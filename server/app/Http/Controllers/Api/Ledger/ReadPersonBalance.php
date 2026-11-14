@@ -27,6 +27,6 @@ final readonly class ReadPersonBalance
      */
     public function __invoke(Person $personId): LedgerBalance
     {
-        return LedgerBalance::of($personId->publicId(), $this->reader->balance($personId));
+        return LedgerBalance::of($personId, $this->reader->balance($personId));
     }
 }

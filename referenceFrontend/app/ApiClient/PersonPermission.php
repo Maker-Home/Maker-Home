@@ -16,10 +16,12 @@ final readonly class PersonPermission
      *
      * @param  string  $permission  The permission.
      * @param  list<RoleSummary>  $roles  The roles of the person's that give it.
+     * @param  list<GivenRoleLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
      */
     public function __construct(
         public string $permission,
         public array $roles,
+        public array $limitedTo,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class PersonPermission
         return new self(
             permission: Decode::asString(Decode::field($data, 'permission')),
             roles: array_map(static fn (mixed $item): RoleSummary => RoleSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'roles'))),
+            limitedTo: array_map(static fn (mixed $item): GivenRoleLimit => GivenRoleLimit::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'limitedTo'))),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class PersonPermission
         $fields = [];
         $fields['permission'] = $this->permission;
         $fields['roles'] = array_map(static fn (RoleSummary $item): array => $item->toArray(), $this->roles);
+        $fields['limitedTo'] = array_map(static fn (GivenRoleLimit $item): array => $item->toArray(), $this->limitedTo);
 
         return $fields;
     }

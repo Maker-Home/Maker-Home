@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Agreements;
+
+use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\AuditClass;
+use App\Http\Resources\Agreements\AgreementSignature as AgreementSignatureAnswer;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Services\Agreements\AgreementBook;
+use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A signature (docs/design.md AGR-2, AGR-8): the person it is for, the version signed, where and when,
+ * the name as signed, and, for a child, the guardian who signed. The text signed is the version's, kept
+ * as it was. A signature is evidence: it is never changed and never removed, a person's other details
+ * deleted included (SEC-5, D147); a merge alone moves the people it names. Written only through
+ * {@see AgreementBook}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $agreement_version_id
+ * @property int $person_id Whom it is for.
+ * @property ?int $guardian_person_id The guardian who signed for a child; null where the person signed.
+ * @property AgreementSigningPlace $place
+ * @property string $name_as_signed
+ * @property CarbonImmutable $signed_at
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('agreement_signatures')]
+#[Fillable(['agreement_version_id', 'person_id', 'guardian_person_id', 'place', 'name_as_signed', 'signed_at'])]
+final class AgreementSignature extends Model implements AuditedRecord, RecordOfPerson
+{
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
+    }
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: the name as signed is a person's name, kept apart.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'agreement_version_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'guardian_person_id' => AuditClass::Ordinary,
+            'place' => AuditClass::Ordinary,
+            'name_as_signed' => AuditClass::Sensitive,
+            'signed_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to: the person it is for, the guardian, who is put in the
+     * history of the person they signed as, and the version.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'agreement_version_id' => AuditReference::toRecord(AgreementVersion::class),
+            'person_id' => AuditReference::toRecord(Person::class),
+            'guardian_person_id' => AuditReference::toOwner(Person::class),
+        ];
+    }
+
+    /**
+     * The name as signed is a field of the person it is for, read in the trail by whoever may see it on
+     * the signature today (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(['name_as_signed' => [new PersonField(AgreementSignatureAnswer::class, 'nameAsSigned')]], 'person_id');
+    }
+
+    /**
+     * The columns that name a person, which a merge moves (MEM-14).
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function personColumns(): array
+    {
+        return ['person_id', 'guardian_person_id'];
+    }
+
+    /**
+     * The row key of the person it belongs to: whom it is for.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'agreement_version_id' => 'integer',
+            'person_id' => 'integer',
+            'guardian_person_id' => 'integer',
+            'place' => AgreementSigningPlace::class,
+            'signed_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

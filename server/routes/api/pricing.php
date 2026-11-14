@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
+use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
 use App\Http\Controllers\Api\Pricing\SetLineKindTaxClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -40,6 +41,7 @@ Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::TaxRateNeeded),
 ]);
 Route::put('/lineKinds/{lineKind}/taxClass', [SetLineKindTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
@@ -66,7 +68,7 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::CodeTaken),
     AnswerStatus::using(201),
 ]);
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([
@@ -81,6 +83,12 @@ Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__i
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::post('/discountCodeClaims/{discountCodeClaimId}/release', [ReleaseDiscountCodeClaim::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyDiscountCodeManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/priceQuotes', [QuotePrice::class, '__invoke'])->middleware([
     CheckPermission::public(),

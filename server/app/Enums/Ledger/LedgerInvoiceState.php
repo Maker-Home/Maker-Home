@@ -16,9 +16,9 @@ enum LedgerInvoiceState: string
     /** Part of it is paid and the rest is still owed. */
     case PartPaid = 'partPaid';
 
-    /** Nothing more is owed on it, and some of it was paid. */
+    /** Nothing more is owed on it, and at least one of its lines is paid in full: paid, waived or priced at nothing. */
     case Paid = 'paid';
 
-    /** Nothing is owed on it and nothing was paid: every line was voided or waived whole, or it charged nothing. */
+    /** Nothing is owed on it and none of its lines is paid in full: every line that charges was voided whole. */
     case Void = 'void';
 }

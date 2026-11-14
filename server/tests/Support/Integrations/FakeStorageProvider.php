@@ -20,7 +20,7 @@ use App\Support\Refusal;
 final class FakeStorageProvider implements StorageProvider
 {
     /** One segment of a name, as the conformance suite holds every provider to. */
-    private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/';
+    private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/';
 
     /** @var array<string, string> What it holds, by location. */
     private array $held = [];

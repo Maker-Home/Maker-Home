@@ -31,9 +31,11 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LedgerSettings;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
+use App\Support\Ledger\PaidLineHandlerFailed;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
@@ -41,15 +43,17 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
  * The ledger's writer and reader (docs/design.md PAY-5, PAY-12, PAY-16, PAY-41, PAY-42, PAY-69, P6, P7,
- * MEM-14, MIG-22): rows are only added, every figure is the sum of the rows, a paid line's handler runs
- * once and inside the payment's transaction, the same call made twice moves money once, a rolled-back
- * change leaves nothing behind, an import's rows say nothing to anyone, and a merge moves who a row
- * belongs to and nothing else.
+ * MEM-14, MIG-22): rows are only added, every figure is the sum of the rows, the handler of a line paid
+ * in full runs once and inside the transaction of the write that leaves it paid in full, whatever the
+ * order of the rows, a void gives back as credit what paid the line, the same call made twice moves money
+ * once, a rolled-back change leaves nothing behind, an import's rows say nothing to anyone, and a merge
+ * moves who a row belongs to and nothing else.
  */
 final class LedgerWriterTest extends LedgerTestCase
 {
@@ -311,6 +315,370 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::CurrencyRefused, $refused->code);
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
+    }
+
+    public function test_an_outside_payment_pays_an_invoice_with_a_line_that_gives_back(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [3000, -1200]);
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame(1800, $reader->view($invoice)->owed());
+
+        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(1800), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null);
+
+        $this->assertInstanceOf(Payment::class, $payment);
+        $this->assertSame(0, $reader->view($invoice)->owed());
+        $this->assertSame(LedgerInvoiceState::Paid, $reader->view($invoice)->state());
+        $this->assertSame(1800, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $payment->id)->sum('amount'));
+    }
+
+    public function test_an_outside_payment_pays_an_invoice_with_a_line_priced_at_nothing(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [2000, 0]);
+
+        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2000), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, null);
+
+        $this->assertInstanceOf(Payment::class, $payment);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+        $this->assertSame(0, $this->stored(Credit::class)->where('from_payment_id', $payment->id)->count());
+    }
+
+    public function test_a_term_discounted_to_nothing_is_paid_in_full_as_it_is_raised_and_runs_its_handler(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $payer = $this->people->person();
+        $term = new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, 'SampleMembership000000c', 'A term', $this->ledgerRows->money(5000)), [new PriceAdjustment($this->ledgerRows->money(-5000), 'A code for the whole price.', 'sampleRule')]);
+
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$term], $this->ledgerRows->day(0)));
+
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        [$line] = $this->linesOf($invoice);
+        $this->assertCount(1, $handler->paid);
+        $this->assertSame([$line->id, null], [$handler->lines()[0]->line->id, $handler->lines()[0]->payment]);
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame(LedgerLineState::Paid, $reader->figures([$line->id])[$line->id]->state());
+        $this->assertSame(LedgerInvoiceState::Paid, $reader->view($invoice)->state());
+        $this->assertSame([], $this->noticesQueued($invoice->public_id), 'Nothing is owed, so the payer is not told to pay.');
+    }
+
+    /**
+     * Writes on a line of 5000, given in one order: each test makes them in that order and then in the
+     * other, and expects where the line stands, how often its handler ran and what the payer holds in
+     * credit, the same both times.
+     *
+     * @return array<string, array{0: list<array{0: string, 1: int}>, 1: LedgerLineState, 2: int, 3: int}>
+     */
+    public static function writesOnALine(): array
+    {
+        return [
+            'paid 3000 and the rest waived' => [[['pay', 3000], ['waive', 2000]], LedgerLineState::Paid, 1, 0],
+            'paid 3000 and the rest voided' => [[['pay', 3000], ['void', 2000]], LedgerLineState::Paid, 1, 0],
+            'voided 3000 and the rest waived' => [[['void', 3000], ['waive', 2000]], LedgerLineState::Paid, 1, 0],
+            'paid 3000 and voided whole' => [[['pay', 3000], ['void', 5000]], LedgerLineState::Void, 0, 3000],
+            'waived 1000, paid 1000 and voided 3000' => [[['waive', 1000], ['pay', 1000], ['void', 3000]], LedgerLineState::Paid, 1, 0],
+        ];
+    }
+
+    /**
+     * @param  list<array{0: string, 1: int}>  $writes  The writes, each its kind and its amount.
+     */
+    #[DataProvider('writesOnALine')]
+    public function test_a_line_is_paid_in_full_or_void_by_its_rows_whatever_their_order(array $writes, LedgerLineState $state, int $handled, int $inCredit): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $reader = $this->app->make(LedgerReader::class);
+        foreach (['in order' => $writes, 'the other way round' => array_reverse($writes)] as $order => $made) {
+            $ran = count($handler->paid);
+            $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership000000d');
+            [$line] = $this->linesOf($invoice);
+            foreach ($made as [$write, $amount]) {
+                $answer = match ($write) {
+                    'pay' => $this->ledgerRows->pay($invoice, $amount),
+                    'waive' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Waive, $amount, 'Forgiven.', null),
+                    'void' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, $amount, 'Taken back.', null),
+                    default => throw new \LogicException("No such write: {$write}."),
+                };
+                $this->assertNotInstanceOf(Refusal::class, $answer, "{$write} {$amount}, {$order}");
+            }
+            $figures = $reader->figures([$line->id])[$line->id];
+            $this->assertSame(
+                ['state' => $state, 'owed' => 0, 'handled' => $handled, 'inCredit' => $inCredit],
+                ['state' => $figures->state(), 'owed' => $figures->owed(), 'handled' => count($handler->paid) - $ran, 'inCredit' => $reader->balance($this->payerOf($invoice))->inCredit->amount],
+                $order,
+            );
+        }
+    }
+
+    public function test_a_term_waived_whole_is_given_free_and_runs_its_handler(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership000000e');
+        [$line] = $this->linesOf($invoice);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Waive, 5000, 'Given free.', null));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertCount(1, $handler->paid);
+        $this->assertNull($handler->lines()[0]->payment);
+        $this->assertSame(LedgerLineState::Paid, $reader->figures([$line->id])[$line->id]->state());
+        $this->assertSame(LedgerInvoiceState::Paid, $reader->view($invoice)->state());
+        $this->assertSame([], $reader->openLinesFor(InvoiceLineKind::MembershipTerm, 'SampleMembership000000e'));
+    }
+
+    public function test_a_line_voided_whole_after_its_handler_ran_gives_its_money_back_as_credit_and_undoes_nothing(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership000000f');
+        [$line] = $this->linesOf($invoice);
+        $payment = $this->ledgerRows->pay($invoice);
+        $this->assertCount(1, $handler->paid);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 5000, 'Taken back.', null));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertCount(1, $handler->paid, 'Nothing it did is undone, and it does not run again.');
+        $this->assertSame(LedgerLineState::Void, $reader->figures([$line->id])[$line->id]->state());
+        $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state());
+        $given = $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->sole();
+        $this->assertSame([5000, $payment->id], [$given->amount, $given->from_payment_id]);
+        $this->assertSame(5000, $reader->balance($this->payerOf($invoice))->inCredit->amount);
+        $refused = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Given back twice.', [new RefundPart($line, 1)]));
+        $this->assertInstanceOf(Refusal::class, $refused, 'What came back as credit is not given back a second time by a refund.');
+        $this->assertSame(RefusalCode::RefundTooLarge, $refused->code);
+    }
+
+    public function test_a_plan_change_voided_whole_owes_nothing_and_gives_back_its_credit_line(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [-1200, 3000]);
+        [$givesBack, $charge] = $this->linesOf($invoice);
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame(1800, $reader->view($invoice)->owed());
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $charge, LedgerAdjustmentKind::Void, 3000, 'The change was a mistake.', null));
+
+        $this->assertSame(0, $reader->view($invoice)->owed());
+        $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state());
+        $given = $this->stored(Credit::class)->where('given_back_of_line_id', $charge->id)->sole();
+        $this->assertSame([1200, $givesBack->id, null], [$given->amount, $given->from_line_id, $given->from_payment_id]);
+        $this->assertSame(1200, $reader->balance($this->payerOf($invoice))->inCredit->amount);
+    }
+
+    public function test_a_line_paid_from_credit_and_voided_gives_the_credit_back(): void
+    {
+        $payer = $this->people->person();
+        $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.'));
+        $invoice = $this->ledgerRows->invoice($payer, [1000]);
+        $this->assertSame(1000, $this->ledger()->spendCredit($invoice));
+        [$line] = $this->linesOf($invoice);
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame(0, $reader->balance($payer)->inCredit->amount);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 1000, 'Taken back.', null));
+
+        $this->assertSame([0, 1000], [$reader->balance($payer)->owed->amount, $reader->balance($payer)->inCredit->amount]);
+        $this->assertSame(1, $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->count());
+    }
+
+    public function test_an_amount_waived_whose_handler_throws_writes_nothing(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
+        $handler->throws = true;
+        $invoice = $this->ledgerRows->invoice(amounts: [900], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding000000000c');
+        [$line] = $this->linesOf($invoice);
+
+        try {
+            $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Waive, 900, 'Forgiven.', null);
+            $this->fail('The failure is thrown: nothing was received to keep.');
+        } catch (PaidLineHandlerFailed) {
+        }
+
+        $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());
+        $this->assertSame(900, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+    }
+
+    public function test_an_invoice_whose_charge_is_ordered_with_it_does_not_tell_the_payer_to_pay(): void
+    {
+        $payer = $this->people->person();
+        $line = new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, 'SampleMembership000000g', 'A term', $this->ledgerRows->money(5000)));
+
+        $charged = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0), chargeOrdered: true));
+        $told = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0)));
+
+        $this->assertInstanceOf(Invoice::class, $charged);
+        $this->assertInstanceOf(Invoice::class, $told);
+        $this->assertSame([], $this->noticesQueued($charged->public_id));
+        $this->assertSame([LedgerNotices::INVOICE_RAISED], $this->noticesQueued($told->public_id));
+    }
+
+    public function test_a_write_for_a_payer_merged_away_writes_nothing_and_answers_not_found(): void
+    {
+        $kept = $this->people->person();
+        $merged = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($merged, [1000]);
+        $line = new PricedLine(new DueItem(InvoiceLineKind::Fee, $merged->public_id, 'A fee', $this->ledgerRows->money(800)));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $counts = fn (): array => [$this->stored(Invoice::class)->count(), $this->stored(Payment::class)->count(), $this->stored(Credit::class)->count(), $this->stored(CreditPayoutOrder::class)->count()];
+        $before = $counts();
+
+        $answers = [
+            $this->ledger()->raise(new NewInvoice($merged, LedgerInvoiceKind::ByHand, [$line], $this->ledgerRows->day(0))),
+            $this->ledger()->recordPayment(new NewPayment($merged, $this->ledgerRows->money(1000), LedgerPaymentMethod::Provider, 'charge.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->linesOf($invoice))),
+            $this->ledger()->giveCredit($merged, $this->ledgerRows->money(100), 'Goodwill.'),
+            $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, $kept),
+        ];
+
+        foreach ($answers as $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::NotFound, $answer->code);
+        }
+        $this->assertSame($before, $counts());
+        foreach (['invoices', 'payments', 'credits', 'credit_payout_orders'] as $table) {
+            $this->assertSame(0, DB::table($table)->where('payer_person_id', $merged->id)->count(), "No row of {$table} names the person merged away.");
+        }
+    }
+
+    public function test_a_brought_invoice_is_dated_when_its_source_raised_it_and_is_brought_once(): void
+    {
+        $payer = $this->people->person();
+        $line = new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, 'SampleMembership000000h', 'A term', $this->ledgerRows->money(3000)));
+        $raisedAt = (new \DateTimeImmutable('@'.now()->getTimestamp()))->modify('-400 days');
+        $origin = 'import.invoice.dated.'.$payer->public_id;
+
+        $this->actors->actAs(self::importActor());
+        $first = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(-400), originKey: $origin, raisedAt: $raisedAt));
+        $second = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(-400), originKey: $origin, raisedAt: $raisedAt));
+        $this->assertRefused(fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(-400), raisedAt: $raisedAt)), 'An invoice brought without the import\'s reference could be brought twice.');
+        $this->actors->actAs(FakeActorContext::person());
+
+        $this->assertInstanceOf(Invoice::class, $first);
+        $this->assertInstanceOf(Invoice::class, $second);
+        $this->assertSame($first->id, $second->id);
+        $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
+        $this->assertSame($raisedAt->getTimestamp(), $this->stored(Invoice::class)->whereKey($first->id)->sole()->raised_at->getTimestamp());
+        $this->assertRefused(fn (): Invoice|Refusal => $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::ByHand, [$line], $this->ledgerRows->day(0), raisedAt: $raisedAt)), 'Only an invoice an import brings is dated at a source.');
+    }
+
+    public function test_an_origin_key_does_not_answer_another_payers_invoice(): void
+    {
+        $first = $this->people->person();
+        $second = $this->people->person();
+        $origin = 'renewal.changed-payer.'.$first->public_id;
+        $line = new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, 'SampleMembership000000i', 'A term', $this->ledgerRows->money(3000)));
+        $this->assertInstanceOf(Invoice::class, $this->ledger()->raise(new NewInvoice($first, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0), originKey: $origin)));
+
+        $this->assertRefused(fn (): Invoice|Refusal => $this->ledger()->raise(new NewInvoice($second, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0), originKey: $origin)), 'The first payer\'s invoice is not handed to the second to charge.');
+
+        $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $second->id)->count());
+    }
+
+    public function test_the_imports_payment_never_pays_a_line_raised_here(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership000000j');
+        $payer = $this->payerOf($invoice);
+
+        $this->actors->actAs(self::importActor());
+        $this->assertRefused(fn (): Payment|Refusal => $this->ledger()->bringPayment(new NewPayment($payer, $this->ledgerRows->money(5000), LedgerPaymentMethod::Provider, 'import.payment.here.'.$payer->public_id, $this->ledgerRows->day(0), $this->linesOf($invoice))), 'A line raised here is paid in full with its handler.');
+        $this->actors->actAs(FakeActorContext::person());
+
+        $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count());
+        $this->assertSame(5000, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+        $this->assertSame([], $handler->paid);
+    }
+
+    public function test_a_merges_move_saves_the_one_column_it_moves_and_nothing_else(): void
+    {
+        $payer = $this->people->person();
+        $other = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [1000]);
+        $stored = fn (): Invoice => $this->stored(Invoice::class)->whereKey($invoice->id)->sole();
+
+        $dirtyDay = $stored();
+        $dirtyDay->setAttribute('due_on', $this->ledgerRows->day(30));
+        $this->assertRefused(static function () use ($dirtyDay, $other): void {
+            DB::transaction(static function () use ($dirtyDay, $other): void {
+                $dirtyDay->movePersonReference('payer_person_id', $other->id);
+            });
+        }, 'A move with a day changed beside it is refused.');
+        $dirtyPerson = $stored();
+        $dirtyPerson->setAttribute('raised_by_person_id', $other->id);
+        $this->assertRefused(static function () use ($dirtyPerson, $other): void {
+            DB::transaction(static function () use ($dirtyPerson, $other): void {
+                $dirtyPerson->movePersonReference('payer_person_id', $other->id);
+            });
+        }, 'A move with a second person column changed beside it is refused.');
+
+        $this->assertSame([$payer->id, null, $invoice->due_on], [$stored()->payer_person_id, $stored()->raised_by_person_id, $stored()->due_on]);
+    }
+
+    public function test_a_payment_recorded_awaiting_a_decision_pays_nothing_and_is_recorded_once(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [900]);
+        $payer = $this->payerOf($invoice);
+        $reference = 'charge.awaiting.'.$payer->public_id;
+        $payment = new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Provider, $reference, $this->ledgerRows->day(0), $this->linesOf($invoice));
+
+        $first = $this->ledger()->recordAwaitingDecision($payment);
+        $again = $this->ledger()->recordAwaitingDecision($payment);
+
+        $this->assertInstanceOf(Payment::class, $first);
+        $this->assertInstanceOf(Payment::class, $again);
+        $this->assertSame($first->id, $again->id);
+        $this->assertSame(1, $this->stored(Payment::class)->where('reference', $reference)->count());
+        $this->assertSame(0, $this->stored(PaymentAllocation::class)->where('payment_id', $first->id)->count());
+        $credit = $this->stored(Credit::class)->where('from_payment_id', $first->id)->sole();
+        $this->assertSame([900, true], [$credit->amount, $credit->awaiting_decision]);
+        $this->assertSame(900, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+        $this->assertSame(1, $this->hooksAbout('payment.succeeded', 'paymentId', $first->public_id));
+
+        $paidReference = 'charge.paid-first.'.$payer->public_id;
+        $paid = $this->ledgerRows->pay($invoice, 900, $paidReference);
+        $rows = fn (): array => [$this->stored(Payment::class)->count(), $this->stored(Credit::class)->count(), $this->stored(PaymentAllocation::class)->count()];
+        $before = $rows();
+        $answer = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Provider, $paidReference, $this->ledgerRows->day(0), []));
+        $this->assertInstanceOf(Payment::class, $answer);
+        $this->assertSame($paid->id, $answer->id);
+        $this->assertSame($before, $rows());
+    }
+
+    public function test_a_line_refunded_in_three_parts_gives_back_its_tax_to_the_minor_unit(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [10000], taxes: [0 => [['Sales tax', 70000, 700]]]);
+        $payment = $this->ledgerRows->pay($invoice);
+        [$line] = $this->linesOf($invoice);
+
+        $parts = [];
+        foreach ([3567, 3567, 3566] as $amount) {
+            $refund = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'A part back.', [new RefundPart($line, $amount)]));
+            $this->assertInstanceOf(Refund::class, $refund);
+            $rows = $this->stored(RefundLine::class)->where('refund_id', $refund->id)->get();
+            $parts[] = [(int) $rows->whereNotNull('invoice_line_tax_id')->sum('amount'), (int) $rows->whereNull('invoice_line_tax_id')->sum('amount')];
+        }
+
+        $this->assertSame([[233, 3334], [234, 3333], [233, 3333]], $parts, 'Each tax its share of all given back so far, less what went before.');
+    }
+
+    public function test_a_payout_order_lapses_after_the_settings_days(): void
+    {
+        $payer = $this->people->person();
+        $admin = $this->people->person();
+        $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.'));
+        $inTime = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(300), LedgerOutsideMethod::Check, null, $admin);
+        $this->travel(1)->days();
+        $late = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(300), LedgerOutsideMethod::Check, null, $admin);
+        $this->assertInstanceOf(CreditPayoutOrder::class, $inTime);
+        $this->assertInstanceOf(CreditPayoutOrder::class, $late);
+
+        $this->travel(LedgerSettings::DEFAULT_PAYOUT_ORDER_DAYS)->days();
+
+        $lapsed = $this->ledger()->confirmPayout($inTime, $admin);
+        $this->assertInstanceOf(Refusal::class, $lapsed);
+        $this->assertSame(RefusalCode::PayoutOrderLapsed, $lapsed->code);
+        $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($late, $admin), 'An order of exactly the setting\'s days is still confirmed.');
+        $this->assertSame(0, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $inTime->id)->count());
+        $this->assertSame(700, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount);
+
+        $this->settings->set(LedgerSettings::PAYOUT_ORDER_DAYS, 60);
+        $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($inTime, $admin), 'The age is worked out when asked, by the setting as it stands.');
     }
 
     public function test_the_open_lines_for_a_thing_are_those_still_owing(): void

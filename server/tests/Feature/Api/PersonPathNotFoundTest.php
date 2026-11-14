@@ -12,13 +12,18 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\People\NewPerson;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
+use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
@@ -148,21 +153,117 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_persons_invoices_payments_and_balance_answer_a_hidden_person_as_an_unknown_id(): void
     {
-        $as = $this->person([], [Area::Money->value => Level::View, Area::Members->value => Level::View]);
+        $admin = $this->people->withSignIn();
+        $as = $this->person([], [Area::Money->value => Level::View, Area::Members->value => Level::View], true, $admin);
+        $subject = 'person:'.$admin->public_id;
         $nameHidden = $this->people->person();
         $moneyHidden = $this->people->person();
         $shown = $this->people->person();
+        $ledger = $this->app->make(LedgerFixture::class);
+        foreach ([$nameHidden, $moneyHidden, $shown] as $payer) {
+            $ledger->pay($ledger->invoice($payer, [500]));
+        }
         $hiding = $this->hiding();
         $hiding->hide($nameHidden->publicId(), VisibilityClass::Name);
         $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
 
-        // The lists declare that they name the person; the balance is that person's money, as its answer says.
-        foreach ([[$nameHidden, '/invoices?limit=1'], [$nameHidden, '/payments?limit=1'], [$moneyHidden, '/balance']] as [$payer, $tail]) {
-            $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.$tail, headers: $as);
-            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $as);
+        // The lists declare that they name the person and ask for the money in their controllers; the
+        // balance names its person whole and is their money, as its answer says.
+        foreach (['/invoices?limit=1', '/payments?limit=1', '/balance'] as $tail) {
+            foreach ([$nameHidden, $moneyHidden] as $payer) {
+                $before = $this->refusals($subject);
+                $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.$tail, headers: $as);
+                $afterHidden = $this->refusals($subject);
+                $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $as);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+                $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+                $this->assertSame([$before + 1, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$tail}: a hidden person and an unknown id each count one refusal.");
+            }
             $this->callOperation('GET', '/api/v1/people/'.$shown->public_id.$tail, headers: $as)->assertStatus(200);
+        }
+    }
+
+    public function test_a_payers_invoice_payment_and_balance_answer_a_caller_who_may_not_name_the_payer_as_an_unknown_id(): void
+    {
+        $as = $this->person([], [Area::Money->value => Level::View]);
+        $naming = $this->person([], [Area::Money->value => Level::View, Area::Members->value => Level::View]);
+        $payer = $this->people->person(name: 'Named Payer');
+        $ledger = $this->app->make(LedgerFixture::class);
+        $invoice = $ledger->invoice($payer, [700]);
+        $payment = $ledger->pay($invoice);
+
+        foreach (['/invoices/'.$invoice->public_id => '/invoices/', '/payments/'.$payment->public_id => '/payments/', '/people/'.$payer->public_id.'/balance' => '/people/'] as $path => $kind) {
+            $hidden = $this->callOperation('GET', '/api/v1'.$path, headers: $as);
+            $unknown = $this->callOperation('GET', '/api/v1'.$kind.$this->ids->next()->value.($kind === '/people/' ? '/balance' : ''), headers: $as);
+            $named = $this->callOperation('GET', '/api/v1'.$path, headers: $naming)->assertStatus(200);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $path);
+            $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], $named->json($kind === '/people/' ? 'person' : 'payer'), "{$path} names the payer whole.");
+        }
+    }
+
+    public function test_raising_an_invoice_to_a_payer_the_caller_may_not_be_given_is_answered_as_for_nobody_and_nothing_is_kept(): void
+    {
+        $currency = $this->app->make(LedgerReader::class)->currency();
+        $as = $this->person([], [Area::Money->value => Level::Work, Area::Members->value => Level::View]);
+        $nameHidden = $this->people->person();
+        $moneyHidden = $this->people->person();
+        $hiding = $this->hiding();
+        $hiding->hide($nameHidden->publicId(), VisibilityClass::Name);
+        $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
+        $body = static fn (string $personId): array => ['personId' => $personId, 'lines' => [['kind' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => $currency]]], 'reason' => 'A fee.'];
+        $nobody = $this->callOperation('POST', '/api/v1/invoices', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'raise-'.$this->ids->next()->value]);
+        $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
+
+        foreach ([$nameHidden, $moneyHidden] as $payer) {
+            $retry = ['Idempotency-Key' => 'raise-'.$this->ids->next()->value];
+            $rows = $this->rowCounts();
+
+            $first = $this->callOperation('POST', '/api/v1/invoices', $body($payer->public_id), [...$as, ...$retry]);
+            $again = $this->callOperation('POST', '/api/v1/invoices', $body($payer->public_id), [...$as, ...$retry]);
+
+            $this->assertSame($nobody->getContent(), $first->getContent());
+            $this->assertSame($nobody->getContent(), $again->getContent(), 'A refusal is not kept, so the retry is tried afresh and answered the same.');
+            $this->assertSame(0, DB::table('invoices')->where('payer_person_id', $payer->id)->count());
+            $this->assertSame($rows, $this->rowCounts(), 'No invoice, job, audit entry, hook or kept answer.');
+        }
+    }
+
+    public function test_the_ledgers_writes_about_a_payer_whose_money_is_hidden_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
+    {
+        $admin = $this->people->withSignIn();
+        $as = $this->person([], [Area::Money->value => Level::Manage, Area::Members->value => Level::View], true, $admin);
+        $subject = 'person:'.$admin->public_id;
+        $ledger = $this->app->make(LedgerFixture::class);
+        $payer = $this->people->person();
+        $invoice = $ledger->invoice($payer, [1000]);
+        $credited = $ledger->invoice($payer, [400]);
+        $ledger->pay($credited, 900);
+        $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
+        $order = $this->app->make(Ledger::class)->orderPayout($payer, $ledger->money(200), LedgerOutsideMethod::Check, null, $admin);
+        $this->assertInstanceOf(CreditPayoutOrder::class, $order);
+        $this->hiding()->hide($payer->publicId(), VisibilityClass::Money);
+        $money = $ledger->money(100);
+        $amount = ['amount' => $money->amount, 'currency' => $money->currency];
+        $calls = [
+            'adjustInvoice' => ['/invoices/', $invoice->public_id, '/adjustments', ['kind' => 'waive', 'lineId' => $line->public_id, 'amount' => $amount, 'reason' => 'Goodwill.']],
+            'recordOutsidePayment' => ['/invoices/', $invoice->public_id, '/outsidePayments', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
+            'orderCreditPayout' => ['/people/', $payer->public_id, '/creditPayoutOrders', ['amount' => $amount, 'method' => 'check']],
+            'confirmCreditPayout' => ['/creditPayoutOrders/', $order->public_id, '/confirmations', null],
+        ];
+        foreach ($calls as $operation => [$kind, $id, $tail, $body]) {
+            $rows = $this->rowCounts();
+            $before = $this->refusals($subject);
+
+            $badInput = $this->callOperation('POST', '/api/v1'.$kind.$id.$tail, ['undeclared' => true], $as);
+            $written = $this->callOperation('POST', '/api/v1'.$kind.$id.$tail, $body, [...$as, 'Idempotency-Key' => $operation.'-'.$this->ids->next()->value]);
+            $afterHidden = $this->refusals($subject);
+            $unknown = $this->callOperation('POST', '/api/v1'.$kind.$this->ids->next()->value.$tail, ['undeclared' => true], $as);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden payer as for nobody.");
+            $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a write about a hidden payer as for nobody.");
+            $this->assertSame([$before + 2, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$operation} counts one refusal for each call, as an unknown id is counted.");
+            $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
         }
     }
 
@@ -276,6 +377,21 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
 
         return $this->callers->signedIn($person, null, $live)['headers'];
+    }
+
+    /**
+     * How many rows the tables hold that a write of the ledger leaves behind.
+     *
+     * @return array<string, int> By table.
+     */
+    private function rowCounts(): array
+    {
+        $counts = [];
+        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries'] as $table) {
+            $counts[$table] = DB::table($table)->count();
+        }
+
+        return $counts;
     }
 
     /**

@@ -22,14 +22,19 @@ use App\Support\Refusal;
  * leaves only through an operation of the part it belongs to.
  *
  * An object's location is its name, a path of segments under the folder. Each segment begins with a
- * letter or a digit and holds only letters, digits, dots, dashes and underscores, so no name can climb
- * out with `..`, start from the root or land on a hidden file; and the folder a name lands in is read
- * with its links resolved, so a link inside the folder cannot lead out of it either. Anything else is
- * refused as malformed. A folder that is not set, not an absolute path to a folder that exists, or that is
+ * letter or a digit and holds only letters, digits, dots, dashes and underscores, and the name ends with
+ * its last one, so no name can climb out with `..`, start from the root, land on a hidden file or carry a
+ * line feed. A name is walked from the folder down a segment at a time: a segment that is a link is
+ * refused, and a missing folder is made singly, so nothing is ever made past a link or outside the
+ * folder. Each folder made takes the mode of the store's own folder, so every account that uses the store
+ * (the server, a worker, a command) reaches what another put there. What is opened or written is held to
+ * the folder again at the use, its links resolved, so a link placed after the name was checked is not
+ * followed. Anything else is refused as malformed. A folder that is not set, not an absolute path to a folder that exists, or that is
  * inside the application's own folders is refused as unavailable.
  *
  * An object is copied in under a hidden name of its own, forced to the disk, checked against its size
- * and SHA-256 and only then given its name, so a copy cut short never stands as an object. A copy a
+ * and SHA-256 and only then given its name, so a copy cut short never stands as an object; a copy that
+ * fails, by a full disk or a stream that gives out, is removed whatever way it fails. A copy a
  * killed process left stays hidden, never listed or opened; it is not swept, since another put may be
  * writing its own beside it. It keeps what it is given until the core removes it.
  */
@@ -42,7 +47,7 @@ final readonly class LocalDiskStorage implements StorageProvider
     private const int CHUNK_BYTES = 65536;
 
     /** One segment of a name. */
-    private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/';
+    private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/';
 
     /**
      * @param  ProviderContext  $context  Its settings.
@@ -91,21 +96,26 @@ final readonly class LocalDiskStorage implements StorageProvider
             return new StorageEntry($object->name, (int) filesize($target), $object->sha256);
         }
         $partial = dirname($target).'/.'.basename($target).'.'.bin2hex(random_bytes(6)).'.partial';
-        $copied = $this->copy($object->content, $partial);
-        if ($copied === null) {
-            @unlink($partial);
-
-            return $this->unavailable('The file could not be copied into the folder: it may be full or not writable.');
-        }
-        if ($copied !== [$object->sizeBytes, $object->sha256]) {
-            unlink($partial);
-
-            return $this->unavailable('The copy in the folder does not match the file it was made from.');
-        }
-        if (! @rename($partial, $target)) {
-            @unlink($partial);
-
-            return $this->unavailable('The file could not be given its name in the folder.');
+        $named = false;
+        try {
+            $copied = $this->copy($object->content, $partial);
+            if ($copied === null) {
+                return $this->unavailable('The file could not be copied into the folder: it may be full or not writable.');
+            }
+            if ($copied !== [$object->sizeBytes, $object->sha256]) {
+                return $this->unavailable('The copy in the folder does not match the file it was made from.');
+            }
+            if (! $this->inside(dirname($partial))) {
+                return self::outside('A folder of the name was made a link that leads out of the store while the file was copied.');
+            }
+            if (! @rename($partial, $target)) {
+                return $this->unavailable('The file could not be given its name in the folder.');
+            }
+            $named = true;
+        } finally {
+            if (! $named) {
+                @unlink($partial);
+            }
         }
 
         return new StorageEntry($object->name, $object->sizeBytes, $object->sha256);
@@ -130,10 +140,19 @@ final readonly class LocalDiskStorage implements StorageProvider
             return StandardRefusals::notFound();
         }
         try {
-            return new \SplFileObject($path, 'rb');
+            $opened = new \SplFileObject($path, 'rb');
         } catch (\RuntimeException) {
             return $this->unavailable('The file is in the folder and cannot be read by the server\'s account.');
         }
+        // What was opened is held to the folder again, so a link placed after the name was checked is not followed.
+        $real = realpath($path);
+        $found = $real === false || ! $this->inside($real) ? false : @stat($real);
+        $held = $opened->fstat();
+        if ($found === false || [$found['dev'], $found['ino']] !== [$held['dev'], $held['ino']]) {
+            return self::outside('The file was reached through a link that leads out of the store.');
+        }
+
+        return $opened;
     }
 
     /**
@@ -236,7 +255,8 @@ final readonly class LocalDiskStorage implements StorageProvider
             if ($chunk === '') {
                 continue;
             }
-            if (fwrite($out, $chunk) !== strlen($chunk)) {
+            // A write the disk refuses, when it is full, is answered here and not raised.
+            if (@fwrite($out, $chunk) !== strlen($chunk)) {
                 fclose($out);
 
                 return null;
@@ -266,25 +286,47 @@ final readonly class LocalDiskStorage implements StorageProvider
         }
         $segments = $this->segments($name);
         if ($segments === null) {
-            return new Refusal(RefusalCode::Malformed, 'That name would reach outside the folder files are kept in.', 'A name is segments of letters, digits, dots, dashes and underscores, each beginning with a letter or a digit, joined by slashes.');
+            return self::outside('A name is segments of letters, digits, dots, dashes and underscores, each beginning with a letter or a digit, joined by slashes.');
         }
-        $parent = $folder.(count($segments) > 1 ? '/'.implode('/', array_slice($segments, 0, -1)) : '');
-        if ($making && ! is_dir($parent) && ! @mkdir($parent, 0o700, true) && ! is_dir($parent)) {
-            return $this->unavailable('A folder for the file could not be made in the folder files are kept in.');
-        }
-        $resolved = is_dir($parent) ? realpath($parent) : false;
-        if ($resolved !== false && $resolved !== $folder && ! str_starts_with($resolved.'/', $folder.'/')) {
-            return new Refusal(RefusalCode::Malformed, 'That name would reach outside the folder files are kept in.', 'A folder inside the store is a link that leads out of it.');
-        }
-        $path = $folder.'/'.implode('/', $segments);
-        if (is_link($path)) {
-            $target = realpath($path);
-            if ($target === false || ! str_starts_with($target, $folder.'/')) {
-                return new Refusal(RefusalCode::Malformed, 'That name would reach outside the folder files are kept in.', 'The file is a link that leads out of the store.');
+        // Walked from the folder down, a segment at a time, so no folder is made past a link and none outside.
+        $mode = fileperms($folder) & 0o777;
+        $path = $folder;
+        foreach ($segments as $index => $segment) {
+            $path .= '/'.$segment;
+            if (is_link($path)) {
+                return self::outside('A segment of the name is a link, which could lead out of the store.');
             }
+            if ($index === count($segments) - 1 || is_dir($path)) {
+                continue;
+            }
+            if (! $making) {
+                break;
+            }
+            if (! @mkdir($path, $mode) && ! is_dir($path)) {
+                return $this->unavailable('A folder for the file could not be made in the folder files are kept in.');
+            }
+            // Made with the store's own mode, whatever the account's mask, so every account that uses the store reaches it.
+            @chmod($path, $mode);
+        }
+        $parent = dirname($path);
+        if (is_dir($parent) && ! $this->inside($parent)) {
+            return self::outside('A folder inside the store leads out of it.');
         }
 
-        return $path;
+        return $folder.'/'.implode('/', $segments);
+    }
+
+    /**
+     * Whether a folder or a file, its links resolved, is inside the store's folder or is that folder.
+     *
+     * @param  string  $path  The folder or the file.
+     */
+    private function inside(string $path): bool
+    {
+        $folder = $this->folder();
+        $real = realpath($path);
+
+        return ! $folder instanceof Refusal && $real !== false && ($real === $folder || str_starts_with($real, $folder.'/'));
     }
 
     /**
@@ -328,6 +370,16 @@ final readonly class LocalDiskStorage implements StorageProvider
         }
 
         return rtrim((string) realpath($set), '/');
+    }
+
+    /**
+     * The refusal of a name or a location that would reach outside the store.
+     *
+     * @param  string  $detail  Why, for an admin.
+     */
+    private static function outside(string $detail): Refusal
+    {
+        return new Refusal(RefusalCode::Malformed, 'That name would reach outside the folder files are kept in.', $detail);
     }
 
     /**

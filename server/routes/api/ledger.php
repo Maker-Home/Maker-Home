@@ -3,8 +3,8 @@
 /*
  * The operations of the ledger tag (docs/design.md PAY-5, PAY-12, PAY-13, PAY-19, PAY-41, P7): invoices
  * and what they come to, payments with their receipts, what a person owes and has in credit, an invoice
- * raised by hand, a void or a waiver, a payment made outside, and a payout of credit ordered and then
- * confirmed. Loaded under /api/v1 in the api group.
+ * raised by hand, a void or an amount waived, a payment made outside, and a payout of credit ordered, then
+ * confirmed, and read back with where it stands. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -18,10 +18,12 @@ use App\Http\Controllers\Api\Ledger\AdjustInvoice;
 use App\Http\Controllers\Api\Ledger\ConfirmCreditPayout;
 use App\Http\Controllers\Api\Ledger\ListInvoices;
 use App\Http\Controllers\Api\Ledger\ListPayments;
+use App\Http\Controllers\Api\Ledger\ListPersonCreditPayoutOrders;
 use App\Http\Controllers\Api\Ledger\ListPersonInvoices;
 use App\Http\Controllers\Api\Ledger\ListPersonPayments;
 use App\Http\Controllers\Api\Ledger\OrderCreditPayout;
 use App\Http\Controllers\Api\Ledger\RaiseInvoice;
+use App\Http\Controllers\Api\Ledger\ReadCreditPayoutOrder;
 use App\Http\Controllers\Api\Ledger\ReadInvoice;
 use App\Http\Controllers\Api\Ledger\ReadPayment;
 use App\Http\Controllers\Api\Ledger\ReadPersonBalance;
@@ -47,7 +49,8 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A caller who may raise and not see the payer's money is answered not found, and nothing is kept (R129).
+    // A payer the caller may not be given is answered as one not on file before anything is written (R129);
+    // notFound stays declared because the answer is a person's record, which the answer writer withholds.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
@@ -58,7 +61,7 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
     CheckPermission::using(Permission::MoneyInvoiceView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyInvoiceAdjust),
@@ -116,7 +119,7 @@ Route::get('/people/{personId}/balance', [ReadPersonBalance::class, '__invoke'])
 ]);
 Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyCreditPayOut),
-    RateLimit::using(RateLimitClass::SignedInMember),
+    RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::CurrencyRefused),
@@ -125,12 +128,25 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);
+// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyCreditPayOut),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/creditPayoutOrders/{creditPayoutOrderId}', [ReadCreditPayoutOrder::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyCreditPayOut),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmCreditPayout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyCreditPayOut),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotEnoughCredit),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

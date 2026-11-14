@@ -20,11 +20,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * One notification of the catalogue (docs/design.md NTF-1, SLK-5), by `readNotification`: what triggers
- * it, who is told, its channels and timing, and its wording for each channel. A person the API says may
- * manage notifications is offered the form that changes the wording and the shared places it is posted
- * to, a preview of each channel with the wording in the form, saved or not, and a test sent to
- * themselves alone. Each test form carries a new idempotency key each time the page is drawn, so a test
+ * One notification of the catalogue (docs/design.md NTF-1, SLK-5, D201), by `readNotification`: what
+ * triggers it, who is told, its channels and timing, and its long and its short version, each where the
+ * notification has it, with the channels that carry it said in words. A channel carries one version as a
+ * fact of the channel, so the page never asks which. A person the API says may manage notifications is
+ * offered the form that changes either version and the shared places it is posted to, a preview of each
+ * version with the wording in the form, saved or not, and a test of each version sent to themselves
+ * alone. Each test form carries a new idempotency key each time the page is drawn, so a test
  * sent twice is sent once (API-4). A shared place's message provider is chosen by name from the message
  * transports, by `listProviders`, where the person may list providers; otherwise it is typed by its id.
  */

@@ -14,8 +14,9 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
 
 /**
- * List the catalogue of notifications (docs/design.md NTF-1, MSG-2): each with the hook that triggers
- * it, who is told, its channels, whether it can be turned off, when it goes and its wording, in key order.
+ * List the catalogue of notifications (docs/design.md NTF-1, MSG-2, D201): each with the hook that
+ * triggers it, who is told, its channels, whether it can be turned off, when it goes, and its long and its
+ * short version where its channels carry them, in key order.
  */
 final readonly class ListNotifications
 {

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Memberships\Standing;
 
 /**
@@ -22,6 +25,20 @@ use App\Enums\Memberships\Standing;
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
  * last paid day (`Y-m-d`), and the standing the source gives it, as a {@see Standing}
  * value, for the comparison alone.
+ *
+ * A record of invoices: the source's id for the person who pays it, required; the kind of invoice, as a
+ * {@see LedgerInvoiceKind} value, where it is given (an invoice raised by hand otherwise); the day it was
+ * raised and the day it is due (`Y-m-d`), at least one of them; its currency, the organization's where
+ * it is not given; what the source says was paid of it, in minor units, for the comparison alone; and its
+ * lines, each under `lines.<n>.` from 0 with no gap: its words and its amount before tax in minor units,
+ * both required, its kind as an {@see InvoiceLineKind} value (a fee otherwise), the first and last day of
+ * the term it pays for (`Y-m-d`), and each tax on it under `lines.<n>.taxes.<m>.`: its name, its rate in
+ * millionths and its amount in minor units. A record of payments: the source's id for the person who
+ * paid, its amount in minor units, the day it was received (`Y-m-d`) and how it was paid, as a
+ * {@see LedgerPaymentMethod} value, each required; its currency; the payment company's own id for it and
+ * the last four digits of the card, where the source has them; a note; and the source's ids of the
+ * invoices it pays, in order, each under `pays.<n>` from 0. Of a card nothing but its last four digits is
+ * ever taken: a record that holds more is refused whole.
  */
 final readonly class ImportFields
 {
@@ -50,6 +67,64 @@ final readonly class ImportFields
     public const string PAID_THROUGH = 'paidThrough';
 
     public const string STANDING = 'standing';
+
+    public const string INVOICE_KIND = 'invoiceKind';
+
+    public const string RAISED_ON = 'raisedOn';
+
+    public const string DUE_ON = 'dueOn';
+
+    public const string CURRENCY = 'currency';
+
+    public const string PAID_AMOUNT = 'paidAmount';
+
+    public const string AMOUNT = 'amount';
+
+    public const string RECEIVED_ON = 'receivedOn';
+
+    public const string PAYMENT_METHOD = 'paymentMethod';
+
+    public const string COMPANY_REFERENCE = 'companyReference';
+
+    public const string CARD_LAST_DIGITS = 'cardLastDigits';
+
+    public const string NOTE = 'note';
+
+    /** A line's words, under {@see lineField()}. */
+    public const string LINE_WORDS = 'words';
+
+    /** A line's kind, under {@see lineField()}. */
+    public const string LINE_KIND = 'kind';
+
+    /** A line's amount before tax, under {@see lineField()}. */
+    public const string LINE_AMOUNT = 'amount';
+
+    /** The first day of a line's term, under {@see lineField()}. */
+    public const string LINE_STARTS_ON = 'termStartsOn';
+
+    /** The last day of a line's term, under {@see lineField()}. */
+    public const string LINE_ENDS_ON = 'termEndsOn';
+
+    /** A tax's name, under {@see taxField()}. */
+    public const string TAX_NAME = 'name';
+
+    /** A tax's rate in millionths, under {@see taxField()}. */
+    public const string TAX_RATE = 'rateMillionths';
+
+    /** A tax's amount, under {@see taxField()}. */
+    public const string TAX_AMOUNT = 'amount';
+
+    /** Every name a line of an invoice may carry, under {@see lineField()}. */
+    public const array INVOICE_LINES = [self::LINE_WORDS, self::LINE_KIND, self::LINE_AMOUNT, self::LINE_STARTS_ON, self::LINE_ENDS_ON];
+
+    /** Every name of a record of invoices that is not a line's. */
+    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_KIND, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT];
+
+    /** Every name of a record of payments that is not an invoice it pays. */
+    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE];
+
+    /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
+    public const int MOST_ITEMS = 200;
 
     /** Every name a record of people may carry. */
     public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT];
@@ -92,5 +167,63 @@ final readonly class ImportFields
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('UTC'));
 
         return $day !== false && $day->format('Y-m-d') === $value ? $value : false;
+    }
+
+    /**
+     * The name of a field of a line of an invoice: `lines.<n>.<name>`.
+     *
+     * @param  int  $line  The line, from 0.
+     * @param  string  $name  One of {@see INVOICE_LINES}.
+     */
+    public static function lineField(int $line, string $name): string
+    {
+        return "lines.{$line}.{$name}";
+    }
+
+    /**
+     * The name of a field of a tax on a line: `lines.<n>.taxes.<m>.<name>`.
+     *
+     * @param  int  $line  The line, from 0.
+     * @param  int  $tax  The tax, from 0.
+     * @param  string  $name  {@see TAX_NAME}, {@see TAX_RATE} or {@see TAX_AMOUNT}.
+     */
+    public static function taxField(int $line, int $tax, string $name): string
+    {
+        return "lines.{$line}.taxes.{$tax}.{$name}";
+    }
+
+    /**
+     * The name of the field that holds the source's id of an invoice a payment pays: `pays.<n>`.
+     *
+     * @param  int  $index  Its place among them, from 0.
+     */
+    public static function paysField(int $index): string
+    {
+        return "pays.{$index}";
+    }
+
+    /**
+     * A field as a whole count of minor units: a whole number, or text of digits with a minus before
+     * them for an amount below nothing.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @param  string  $name  The field.
+     * @return int|false|null The amount; null when it is not given; false when it is given and is not one.
+     */
+    public static function amount(array $fields, string $name): int|false|null
+    {
+        $value = $fields[$name] ?? null;
+        if (is_int($value)) {
+            return $value;
+        }
+        $text = self::text($fields, $name);
+        if ($text === null) {
+            return is_float($value) || is_bool($value) ? false : null;
+        }
+        if (preg_match('/^-?\d{1,15}$/', $text) !== 1) {
+            return false;
+        }
+
+        return (int) $text;
     }
 }

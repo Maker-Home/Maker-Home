@@ -9,6 +9,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
+use App\Enums\Notifications\WordingVersion;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Notifications\Notifications\CatalogueNotification;
@@ -126,21 +127,31 @@ final readonly class CatalogueNotifier implements Notifier
     }
 
     /**
-     * Send an admin a notification on one channel, filled with its made-up values (NTF-1, R81): to them
-     * and to nobody else, recorded as a test.
+     * Send an admin one version of a notification's wording, filled with its made-up values (NTF-1, D201,
+     * R81): to them and to nobody else, recorded as a test, by the first of the notification's channels
+     * that carries the version and reaches the admin. A shared place is never one, since a test goes to
+     * the admin alone.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  Person  $admin  The admin.
-     * @param  Channel  $channel  The channel.
-     * @return Message|Refusal The message, as recorded; a refusal with code `noWorkingChannel` when the
-     *                         admin has no working address on the channel, the notification does not use
-     *                         it, or no transport carries it; `unavailable` when the transport refused it
-     *                         or could not be reached.
+     * @param  WordingVersion  $version  The version.
+     * @return Message|Refusal The message, as recorded; a refusal with code `noWorkingChannel` when none
+     *                         of the notification's channels that carries the version goes to a person,
+     *                         the admin has no working address on any that does, or no transport carries
+     *                         it; `unavailable` when the transport refused it or could not be reached.
      */
-    public function sendTest(NotificationEntry $entry, Person $admin, Channel $channel): Message|Refusal
+    public function sendTest(NotificationEntry $entry, Person $admin, WordingVersion $version): Message|Refusal
     {
         $recipient = Recipient::person($admin);
-        if (! $entry->uses($channel) || $channel->isShared() || ! $this->choice->works($entry, $channel, $recipient)) {
+        $channel = null;
+        foreach ($entry->channelsCarrying($version) as $carrying) {
+            if (! $carrying->isShared() && $this->choice->works($entry, $carrying, $recipient)) {
+                $channel = $carrying;
+
+                break;
+            }
+        }
+        if ($channel === null) {
             return self::noWorkingChannel();
         }
         $origin = $this->ids->next()->value;
@@ -189,6 +200,6 @@ final readonly class CatalogueNotifier implements Notifier
      */
     private static function noWorkingChannel(): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on that channel.', 'The caller has no address on the channel that is not on the do-not-send list, the notification does not use the channel, or no transport carries it.');
+        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on a channel that carries this version.', 'No channel of the notification that carries the version goes to a person, the caller has no address on one that is not on the do-not-send list, or no transport carries it.');
     }
 }

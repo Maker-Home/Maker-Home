@@ -6,9 +6,11 @@ namespace Tests\Support\Pricing;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
+use App\Enums\Pricing\ClaimingOrderKind;
 use App\Models\People\Person;
 use App\Models\Pricing\DiscountRedemption;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Support\Pricing\ClaimingOrder;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\ConnectionInterface;
@@ -44,7 +46,7 @@ final class ConcurrentDiscountClaim
      *
      * @param  string  $code  The code as typed.
      * @param  string  $payerId  The payer's public id.
-     * @param  string  $order  The order's reference.
+     * @param  string  $order  The reference of the order, a charge.
      * @param  string  $day  The day, `Y-m-d`.
      * @param  string  $gate  The session lock to wait at.
      *
@@ -65,7 +67,7 @@ final class ConcurrentDiscountClaim
         }
         $locks->releaseSession($gate);
         $redemptions = $app->make(DiscountRedemptions::class);
-        $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): DiscountRedemption|Refusal => $redemptions->claim($code, $payer, $order, $day));
+        $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): DiscountRedemption|Refusal => $redemptions->claim($code, $payer, new ClaimingOrder(ClaimingOrderKind::Charge, $order), $day));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'claimed');
     }
 }

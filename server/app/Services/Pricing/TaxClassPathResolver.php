@@ -13,7 +13,7 @@ use App\Support\Pricing\TaxClassInPath;
  */
 final readonly class TaxClassPathResolver implements PathRecordResolver
 {
-    /** What a key is: a lower-case letter, then letters and digits. */
+    /** What a key is: a lower-case letter, then letters and digits. It is run with `D`, so `$` is the end and never a line feed before it. */
     public const string KEY_PATTERN = '^[a-z][A-Za-z0-9]{0,39}$';
 
     /** The most characters a key has. */
@@ -33,6 +33,6 @@ final readonly class TaxClassPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?TaxClassInPath
     {
-        return preg_match('/'.self::KEY_PATTERN.'/', $value) === 1 ? new TaxClassInPath($value, $this->table->findClass($value)) : null;
+        return preg_match('/'.self::KEY_PATTERN.'/D', $value) === 1 ? new TaxClassInPath($value, $this->table->findClass($value)) : null;
     }
 }

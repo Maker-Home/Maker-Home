@@ -125,7 +125,7 @@ final readonly class QueueSummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::DailySummary,
-            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: {count} waiting. {link}')],
+            defaults: [Wording::short('{queueName}: {count} waiting. {link}')],
             samples: ['queueName' => 'Sample queue', 'count' => '3', 'link' => self::SAMPLE_LINK],
             handedAgainOnSchedule: true,
         );
@@ -146,7 +146,7 @@ final readonly class QueueSummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: a new item is waiting. {link}')],
+            defaults: [Wording::short('{queueName}: a new item is waiting. {link}')],
             samples: ['queueName' => 'Sample queue', 'link' => self::SAMPLE_LINK],
             handedAgainOnSchedule: true,
         );
@@ -167,7 +167,7 @@ final readonly class QueueSummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: {count} more new items are waiting. {link}')],
+            defaults: [Wording::short('{queueName}: {count} more new items are waiting. {link}')],
             samples: ['queueName' => 'Sample queue', 'count' => '40', 'link' => self::SAMPLE_LINK],
             handedAgainOnSchedule: true,
         );

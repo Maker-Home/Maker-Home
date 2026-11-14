@@ -69,7 +69,7 @@ final class FakePriceQuotes implements PriceQuotes
     }
 
     /**
-     * Price each item as set.
+     * Price each item as set, in the tax class the item names, if any.
      *
      * @param  PriceRequest  $request  What to price.
      * @return list<PricedLine>|Refusal
@@ -83,7 +83,7 @@ final class FakePriceQuotes implements PriceQuotes
         }
         $lines = [];
         foreach ($request->items as $item) {
-            $lines[] = new PricedLine($item, $this->adjustments[$item->forId] ?? [], $this->taxes[$item->forId] ?? []);
+            $lines[] = new PricedLine($item, $this->adjustments[$item->forId] ?? [], $this->taxes[$item->forId] ?? [], $item->taxClassKey);
         }
 
         return $lines;

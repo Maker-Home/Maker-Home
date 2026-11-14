@@ -10,21 +10,29 @@ use App\Contracts\Donations\DonationOffers;
 use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Payments\CheckoutGuard;
+use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Seams\SeamDefault;
+use App\Contracts\Services\UnitOccupancy;
 use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Enums\Pricing\ClaimingOrderKind;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Queues\QueueDeclarations;
 
 /**
  * What still waits for the part that fulfils it: each seam still answered by its default
  * ({@see SeamDefault}), each default made that still answers behind a class that wraps it, each kind of
  * line the schedule bills that no source answers, each reason a renewal is held that no hold is
- * registered for, each kind of link nobody owns, and each queue of the catalogue no part declares. It is
+ * registered for, each kind of link nobody owns, each kind of order that claims discount codes no part
+ * answers for, each queue of the catalogue no part declares, and each kind of record a holding can be
+ * limited to that no part answers for. It is
  * given every seam as the container binds it, so what it reads is what every caller is handed; and since
  * every seam is resolved before it is made, every default made by then is in the record it reads. `mh
  * seams waiting` prints it and fails while anything is listed.
@@ -53,10 +61,14 @@ final readonly class WaitingSeams
      * @param  DonationOffers  $donations  Donations added to a purchase as bound.
      * @param  PaymentReports  $paymentReports  The taker of a payment provider's reports as bound.
      * @param  SubscriptionReports  $subscriptionReports  The taker of reports of subscriptions a provider runs, as bound.
+     * @param  ScopeSubjects  $scopeSubjects  The subjects of scoped tokens as bound.
+     * @param  UnitOccupancy  $units  Which units of an extra service are held, as bound.
      * @param  DueItemSources  $dueItems  The sources of things to bill.
      * @param  RenewalHolds  $holds  The reasons a renewal is held.
      * @param  SinglePurposeLinkKinds  $linkKinds  Who owns each kind of link.
      * @param  QueueDeclarations  $queues  The queues the parts declared.
+     * @param  ClaimingOrders  $claimingOrders  Who answers whether each kind of order that claims codes is live.
+     * @param  HoldingLimitRecords  $limitRecords  Who answers for each kind of record a holding can be limited to.
      * @param  SeamDefaultsMade  $made  Every default made so far.
      * @param  bool  $whole  Whether the phase is declared whole: the tree's {@see self::PHASE_WHOLE}, which
      *                       only a test of what follows from it gives otherwise.
@@ -71,10 +83,14 @@ final readonly class WaitingSeams
         private DonationOffers $donations,
         private PaymentReports $paymentReports,
         private SubscriptionReports $subscriptionReports,
+        private ScopeSubjects $scopeSubjects,
+        private UnitOccupancy $units,
         private DueItemSources $dueItems,
         private RenewalHolds $holds,
         private SinglePurposeLinkKinds $linkKinds,
         private QueueDeclarations $queues,
+        private ClaimingOrders $claimingOrders,
+        private HoldingLimitRecords $limitRecords,
         private SeamDefaultsMade $made,
         private bool $whole = self::PHASE_WHOLE,
     ) {}
@@ -108,6 +124,8 @@ final readonly class WaitingSeams
             DonationOffers::class => $this->donations,
             PaymentReports::class => $this->paymentReports,
             SubscriptionReports::class => $this->subscriptionReports,
+            ScopeSubjects::class => $this->scopeSubjects,
+            UnitOccupancy::class => $this->units,
         ] as $seam => $bound) {
             if ($bound instanceof SeamDefault) {
                 $waiting[] = "The seam {$seam} is still answered by its default, ".$bound::class.'.';
@@ -136,9 +154,19 @@ final readonly class WaitingSeams
                 $waiting[] = "No part owns the kind of link {$kind->value}, so a link of it works for no record.";
             }
         }
+        foreach (ClaimingOrderKind::cases() as $kind) {
+            if (! $this->claimingOrders->isRegistered($kind)) {
+                $waiting[] = "No part answers whether an order of the kind {$kind->value} is live, so a claim of a discount code it holds counts until it is released.";
+            }
+        }
         foreach (QueueKey::cases() as $key) {
             if ($this->queues->find($key) === null) {
                 $waiting[] = "No part declares the queue {$key->value}, so what belongs in it reaches nobody.";
+            }
+        }
+        foreach (HoldingLimitKind::cases() as $kind) {
+            if (! $this->limitRecords->isOwned($kind)) {
+                $waiting[] = "No part answers for the records of the kind {$kind->value}, so no holding can be limited to one.";
             }
         }
 

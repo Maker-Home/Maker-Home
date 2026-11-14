@@ -95,7 +95,7 @@ final class MessageRecordTest extends NotificationsTestCase
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, 'About {name}', 'Open {link}.'), new Wording(Channel::ChatDirectMessage, null, 'Open {link}.')],
+            defaults: [Wording::long('About {name}', 'Open {link}.'), Wording::short('Open {link}.')],
             samples: ['name' => 'Sample Person', 'link' => 'https://example.org/sample'],
             secretParameters: ['link'],
         );

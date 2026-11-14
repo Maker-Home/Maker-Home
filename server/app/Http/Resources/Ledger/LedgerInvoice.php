@@ -10,6 +10,7 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerInvoiceKind;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
@@ -23,14 +24,15 @@ use App\Support\PublicId;
  * from, why, its lines, what paid it, and what it comes to now, worked out from the ledger's rows when it
  * is read: its total, its tax, what was paid, what is still owed, where it stands and whether it is
  * overdue. Every field is the payer's money (D187): a person under 18 on the account reads none of it,
- * and the admin who raised it by hand is the admin class (SEC-10).
+ * and the admin who raised it by hand is the admin class (SEC-10). The payer is named whole, by id and
+ * name, so it is given only to a caller who may see both (R129).
  */
 final readonly class LedgerInvoice implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
-     * @param  PublicId  $payerId  The person who pays it.
+     * @param  PersonSummary  $payer  The person who pays it, named whole.
      * @param  LedgerInvoiceKind  $kind  Where it came from.
      * @param  LedgerInvoiceState  $state  Where it stands now.
      * @param  ?string  $reason  Why, as an admin wrote it; null for one the system raised.
@@ -50,7 +52,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $payerId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceKind $kind,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $reason,
@@ -81,7 +83,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         return new self(
             $invoice->publicId(),
             LedgerReferences::of($invoice->public_id),
-            $view->payer->publicId(),
+            PersonSummary::of($view->payer),
             $invoice->kind,
             $view->state(),
             $invoice->reason,
@@ -106,6 +108,6 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
     #[\Override]
     public function belongsTo(): PublicId
     {
-        return $this->payerId;
+        return $this->payer->id;
     }
 }

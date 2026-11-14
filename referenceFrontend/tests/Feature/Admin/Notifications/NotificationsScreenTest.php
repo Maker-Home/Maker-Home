@@ -8,10 +8,11 @@ use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 
 /**
- * The notifications screens (docs/design.md NTF-1, MSG-2, MSG-8, SLK-5): the catalogue listed and one
- * notification read, its wording and shared places changed, previewed with wording saved or not, and a
- * test sent to the person alone; the fresh proof the change asks for; each refusal in the API's words;
- * and nothing offered to a person without the permission.
+ * The notifications screens (docs/design.md NTF-1, MSG-2, MSG-8, SLK-5, D201): the catalogue listed and
+ * one notification read with its long and its short version and the channels that carry each, either
+ * version and the shared places changed, a version previewed with wording saved or not, and a test of a
+ * version sent to the person alone; the fresh proof the change asks for; each refusal in the API's words;
+ * and nothing offered to a person without the permission, and no channel ever asked for.
  */
 final class NotificationsScreenTest extends IntegrationScreenTestCase
 {
@@ -44,7 +45,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         self::assertMenuOffers($response, 'Notifications', false);
     }
 
-    public function test_one_notification_shows_its_wording_in_a_form_with_a_preview_and_a_test_for_each_channel(): void
+    public function test_one_notification_shows_each_version_with_the_channels_that_carry_it_a_preview_and_a_test(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
         $this->api->answer('GET', self::PATH, 200, self::notification());
@@ -53,31 +54,43 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('name="wording[email][subject]" value="Your membership has lapsed"', false);
+        $response->assertSeeInOrder(['Long version', 'Sent by email.', 'Short version', 'Sent by chat direct message.']);
+        $response->assertSee('name="longVersion[subject]" value="Your membership has lapsed"', false);
         $response->assertSee('Hello {name}, your membership lapsed on {lapsedOn}.');
-        $response->assertDontSee('name="wording[chatDirectMessage][subject]"', false);
-        $response->assertSee('name="previewChannel" value="chatDirectMessage"', false);
-        $response->assertSee('Send a test by email')->assertSee('Send a test by chat direct message');
+        $response->assertDontSee('name="shortVersion[subject]"', false);
+        $response->assertSee('name="previewVersion" value="long"', false)->assertSee('name="previewVersion" value="short"', false);
+        $response->assertSee('Send a test of the long version')->assertSee('Send a test of the short version');
+        $response->assertDontSee('name="channel"', false);
         $response->assertDontSee('data-testid="sharedPlaces"', false);
     }
 
-    public function test_a_channel_the_frontend_does_not_know_is_shown_as_its_text_and_offered_no_form(): void
+    public function test_a_notification_by_email_alone_shows_the_long_version_alone(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $emailOnly = self::notification(['channels' => ['email']]);
+        unset($emailOnly['shortVersion']);
+        $this->api->answer('GET', self::PATH, 200, $emailOnly);
+
+        $response = $this->get('/admin/notifications/'.self::KEY);
+
+        $response->assertOk()->assertSee('Long version')->assertDontSee('Short version');
+        $response->assertDontSee('name="shortVersion[body]"', false)->assertDontSee('Send a test of the short version');
+    }
+
+    public function test_a_channel_the_frontend_does_not_know_is_named_as_its_text(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
         $this->api->answerWithAValueAdded('GET', self::PATH, 200, self::notification([
-            'channels' => ['email', 'pager'],
-            'wording' => [
-                ['channel' => 'email', 'subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-                ['channel' => 'pager', 'subject' => null, 'body' => 'Lapsed.'],
-            ],
+            'channels' => ['email', 'chatDirectMessage', 'pager'],
+            'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage', 'pager']],
         ]));
 
         $response = $this->get('/admin/notifications/'.self::KEY);
 
         $response->assertOk();
-        $response->assertSee('Email, pager');
-        $response->assertSee('name="wording[email][subject]" value="Your membership has lapsed"', false);
-        $response->assertDontSee('name="wording[pager][body]"', false);
+        $response->assertSee('Email, Chat direct message, pager');
+        $response->assertSee('Sent by chat direct message and pager.');
+        $response->assertSee('name="shortVersion[body]"', false);
     }
 
     public function test_a_person_who_may_only_read_sees_the_wording_and_no_form(): void
@@ -87,28 +100,26 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/notifications/'.self::KEY);
 
-        $response->assertOk()->assertSee('Your membership has lapsed');
+        $response->assertOk()->assertSee('Your membership has lapsed')->assertSeeInOrder(['Short version', 'Sent by chat direct message.', 'Your membership lapsed.']);
         $response->assertDontSee('data-testid="wordingForm"', false)->assertDontSee('data-testid="testForm"', false);
     }
 
-    public function test_saving_sends_only_the_channel_whose_wording_changed_and_nothing_when_none_did(): void
+    public function test_saving_sends_only_the_version_whose_wording_changed_and_nothing_when_none_did(): void
     {
         $this->holding(PermissionKey::MessagesNotificationManage);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
-            'email' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-            'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
-        ]])->assertRedirect('http://localhost/admin/notifications/'.self::KEY)->assertSessionHas('admin.done', 'The notification was saved.');
-        $this->assertSame(['wording' => [
-            ['channel' => 'email', 'subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-        ]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+            'shortVersion' => ['body' => 'Your membership lapsed.'],
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY)->assertSessionHas('admin.done', 'The notification was saved.');
+        $this->assertSame(['longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']], $this->onlyCallTo('PATCH', self::PATH)['body']);
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
-            'email' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-            'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
-        ]])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+            'shortVersion' => ['body' => 'Your membership lapsed.'],
+        ])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::PATH));
     }
 
@@ -117,65 +128,60 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
         $this->api->answer('GET', self::PATH, 200, self::notification());
         $page = $this->get('/admin/notifications/'.self::KEY)->assertOk();
-        $page->assertSee('name="drawn[wording][email][subject]" value="Your membership has lapsed"', false);
-        $page->assertSee('name="drawn[wording][chatDirectMessage][body]" value="Your membership lapsed."', false)->assertDontSee('name="drawn[wording][chatDirectMessage][subject]"', false);
+        $page->assertSee('name="drawn[longVersion][subject]" value="Your membership has lapsed"', false);
+        $page->assertSee('name="drawn[shortVersion][body]" value="Your membership lapsed."', false)->assertDontSee('name="drawn[shortVersion][subject]"', false);
         self::assertAnAdminPage($page);
-        $this->api->answer('GET', self::PATH, 200, self::notification(['wording' => [
-            ['channel' => 'email', 'subject' => 'Changed by another admin', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-            ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership lapsed.'],
-        ]]));
+        $this->api->answer('GET', self::PATH, 200, self::notification(['longVersion' => ['subject' => 'Changed by another admin', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']]]));
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
         $drawn = [
-            'email' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-            'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
+            'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+            'shortVersion' => ['body' => 'Your membership lapsed.'],
         ];
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
-            'wording' => [...$drawn, 'chatDirectMessage' => ['body' => 'Your membership has lapsed: renew it to come back.']],
-            'drawn' => ['wording' => $drawn],
+            ...$drawn,
+            'shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.'],
+            'drawn' => $drawn,
         ]);
 
-        $this->assertSame(['wording' => [
-            ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership has lapsed: renew it to come back.'],
-        ]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+        $this->assertSame(['shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.']], $this->onlyCallTo('PATCH', self::PATH)['body']);
     }
 
     public function test_shared_places_changed_since_by_another_admin_are_not_put_back_and_unshown_places_are_never_sent(): void
     {
         $this->holding(PermissionKey::MessagesNotificationManage);
-        $this->api->answer('GET', self::PATH, 200, self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'wording' => [['channel' => 'chatChannel', 'subject' => null, 'body' => 'A class was published.']], 'sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'placeAddedMeanwhile']]]));
+        $this->api->answer('GET', self::PATH, 200, self::posted([['providerId' => 'ChatProviderId00000001', 'place' => 'placeAddedMeanwhile']]));
         $this->api->answer('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'sampleChannel']]]));
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
-            'wording' => ['chatChannel' => ['body' => 'A class was published.']],
+            'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['providerId' => '', 'place' => '']],
-            'drawn' => ['wording' => ['chatChannel' => ['body' => 'A class was published.']], 'placeCount' => '0'],
+            'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0'],
         ])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
-            'email' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-        ]]);
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+        ]);
 
-        $this->assertSame(['wording' => [
-            ['channel' => 'email', 'subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-        ]], $this->onlyCallTo('PATCH', self::PATH)['body'], 'A form that showed no shared places sends none.');
+        $this->assertSame(['longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']], $this->onlyCallTo('PATCH', self::PATH)['body'], 'A form that showed no shared places sends none.');
     }
 
-    public function test_a_notification_told_to_a_shared_place_edits_its_places(): void
+    public function test_a_notification_told_to_a_shared_place_edits_its_places_and_its_short_version_alone(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
-        $shared = self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'wording' => [['channel' => 'chatChannel', 'subject' => null, 'body' => 'A class was published.']], 'sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'sampleChannel']]]);
+        $shared = self::posted([['providerId' => 'ChatProviderId00000001', 'place' => 'sampleChannel']]);
         $this->api->always('GET', self::PATH, 200, $shared);
 
         $this->get('/admin/notifications/'.self::KEY)
             ->assertSee('data-testid="sharedPlaces"', false)
+            ->assertSee('Sent by chat channel.')->assertDontSee('Long version')
             ->assertSee('name="places[0][place]" value="sampleChannel"', false)
             ->assertSee('name="places[1][place]" value=""', false)
             ->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[places][0][place]" value="sampleChannel"', false);
         $this->api->answer('PATCH', self::PATH, 200, $shared);
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
-            'wording' => ['chatChannel' => ['body' => 'A class was published.']],
+            'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['providerId' => '', 'place' => ''], ['providerId' => 'ChatProviderId00000001', 'place' => 'anotherChannel']],
         ]);
         $this->assertSame(['sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
@@ -185,33 +191,44 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['wording.1.body' => 'It names a field the notification does not have.']));
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
-            'email' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'],
-            'chatDirectMessage' => ['body' => 'Hello {unknown}, typed and not saved.'],
-        ]])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'],
+            'shortVersion' => ['body' => 'Hello {unknown}, typed and not saved.'],
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
 
         $page = $this->get('/admin/notifications/'.self::KEY);
 
         $sent = $this->onlyCallTo('PATCH', self::PATH)['body'];
         $this->assertIsArray($sent);
-        $this->assertSame('chatDirectMessage', $sent['wording'][1]['channel'], 'The refusal names the second wording sent.');
+        $this->assertSame(['longVersion', 'shortVersion'], array_keys($sent), 'Both versions changed, so both are sent.');
         $page->assertSee('The wording needs another look.')->assertSee('It names a field the notification does not have.');
         $page->assertSee('class="form-control is-invalid" id="body1"', false)->assertDontSee('class="form-control is-invalid" id="body0"', false);
         $page->assertSee('Hello {unknown}, typed and not saved.');
     }
 
+    public function test_a_version_the_notification_cannot_take_is_marked_on_its_body(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $this->api->always('GET', self::PATH, 200, self::notification());
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
+
+        $this->post('/admin/notifications/'.self::KEY.'/wording', ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed.']]);
+        $page = $this->get('/admin/notifications/'.self::KEY);
+
+        $page->assertSee('class="form-control is-invalid" id="body0"', false)->assertSee('The notification has no long version.');
+    }
+
     public function test_a_refused_shared_place_is_marked_on_its_row_and_its_provider_is_chosen_by_name(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage, PermissionKey::SystemProviderView);
-        $shared = self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'wording' => [['channel' => 'chatChannel', 'subject' => null, 'body' => 'A class was published.']], 'sharedPlaces' => []]);
-        $this->api->always('GET', self::PATH, 200, $shared);
+        $this->api->always('GET', self::PATH, 200, self::posted([]));
         $this->api->always('GET', '/api/v1/providers', 200, ['items' => [self::transport()], 'nextCursor' => null]);
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
-            'wording' => ['chatChannel' => ['body' => 'A class was published.']],
+            'shortVersion' => ['body' => 'A class was published.'],
             'places' => [['providerId' => '', 'place' => ''], ['providerId' => 'ChatProviderId00000001', 'place' => 'noSuchChannel']],
         ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
         $page = $this->get('/admin/notifications/'.self::KEY);
@@ -227,9 +244,9 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 403, self::freshProofNeeded());
         $this->proofAddressAnswered();
-        $wording = ['email' => ['subject' => 'Changed', 'body' => 'Changed body.'], 'chatDirectMessage' => ['body' => 'Your membership lapsed.']];
+        $wording = ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => $wording])
+        $this->post('/admin/notifications/'.self::KEY.'/wording', $wording)
             ->assertRedirectContains('/freshProof/prove?state=');
         $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
         $this->assertIsArray($body);
@@ -239,25 +256,42 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->sendAgainAfterTheProof('POST', '/admin/notifications/'.self::KEY.'/wording')->assertSessionHas('admin.done', 'The notification was saved.');
         $sent = $this->api->callsTo('PATCH', self::PATH)[1]['body'];
         $this->assertIsArray($sent);
-        $this->assertSame(['channel' => 'email', 'subject' => 'Changed', 'body' => 'Changed body.'], $sent['wording'][0]);
+        $this->assertSame(['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.']], $sent);
     }
 
-    public function test_a_preview_sends_the_wording_in_the_form_and_shows_what_would_be_sent(): void
+    public function test_a_preview_sends_the_version_in_the_form_and_shows_what_would_be_sent(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
-        $this->api->answer('POST', self::PATH.'/previews', 200, ['channel' => 'email', 'subject' => 'Unsaved subject', 'body' => 'Hello Sample Person, <b>unsaved</b>.']);
+        $this->api->answer('POST', self::PATH.'/previews', 200, ['version' => 'long', 'subject' => 'Unsaved subject', 'body' => 'Hello Sample Person, <b>unsaved</b>.']);
 
-        $this->post('/admin/notifications/'.self::KEY.'/previews', ['previewChannel' => 'email', 'wording' => ['email' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.']]])
-            ->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'#preview');
-        $this->assertSame(['channel' => 'email', 'wording' => ['channel' => 'email', 'subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.']], $this->onlyCallTo('POST', self::PATH.'/previews')['body']);
+        $this->post('/admin/notifications/'.self::KEY.'/previews', [
+            'previewVersion' => 'long',
+            'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.'],
+            'shortVersion' => ['body' => 'Typed beside it.'],
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'#preview');
+        $this->assertSame(['version' => 'long', 'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.']], $this->onlyCallTo('POST', self::PATH.'/previews')['body']);
         $this->api->answer('GET', self::PATH, 200, self::notification());
 
         $page = $this->get('/admin/notifications/'.self::KEY);
 
-        $page->assertSee('data-testid="preview"', false)->assertSee('Preview by email');
+        $page->assertSee('data-testid="preview"', false)->assertSee('Preview of the long version');
         $page->assertSee('Hello Sample Person, &lt;b&gt;unsaved&lt;/b&gt;.', false);
-        $page->assertSee('name="wording[email][subject]" value="Unsaved subject"', false);
+        $page->assertSee('name="longVersion[subject]" value="Unsaved subject"', false)->assertSee('Typed beside it.');
         $this->assertSame([], $this->api->callsTo('PATCH', self::PATH));
+    }
+
+    public function test_a_preview_of_the_short_version_sends_its_body_alone(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $this->api->answer('POST', self::PATH.'/previews', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
+
+        $this->post('/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']]);
+        $this->assertSame(['version' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], $this->onlyCallTo('POST', self::PATH.'/previews')['body']);
+        $this->api->answer('GET', self::PATH, 200, self::notification());
+
+        $this->get('/admin/notifications/'.self::KEY)->assertSee('Preview of the short version')->assertSee('Lapsed, Sample Person.');
+        $this->post('/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'chatDirectMessage'])->assertSessionHas('admin.refusal');
+        $this->assertCount(1, $this->api->callsTo('POST', self::PATH.'/previews'), 'A version the frontend does not know is not asked for.');
     }
 
     public function test_a_test_is_sent_with_the_pages_idempotency_key_and_one_that_cannot_be_sent_is_refused(): void
@@ -265,16 +299,18 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::MessagesNotificationManage);
         $this->api->answer('POST', self::PATH.'/tests', 202);
 
-        $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'email', 'idempotencyKey' => 'pageKey0'])
-            ->assertSessionHas('admin.done', 'A test was sent to you alone, by email. It is marked as a test.');
+        $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'long', 'idempotencyKey' => 'pageKey0'])
+            ->assertSessionHas('admin.done', 'A test of the long version was sent to you alone. It is marked as a test.');
         $call = $this->onlyCallTo('POST', self::PATH.'/tests');
-        $this->assertSame(['channel' => 'email'], $call['body']);
+        $this->assertSame(['version' => 'long'], $call['body']);
         $this->assertSame('pageKey0', $call['headers']['Idempotency-Key'] ?? null);
 
         $this->api->answer('POST', self::PATH.'/tests', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
-        $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'chatDirectMessage', 'idempotencyKey' => 'pageKey1'])
+        $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'short', 'idempotencyKey' => 'pageKey1'])
             ->assertSessionHas('admin.refusal', ['code' => 'noWorkingChannel', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
             ->assertSessionMissing('admin.done');
+        $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'email', 'idempotencyKey' => 'pageKey2'])->assertSessionHas('admin.refusal');
+        $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/tests'), 'A channel is never chosen for a test.');
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void
@@ -301,12 +337,24 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'channels' => ['email', 'chatDirectMessage'],
             'canBeTurnedOff' => false,
             'timing' => 'decentHour',
-            'wording' => [
-                ['channel' => 'email', 'subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-                ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership lapsed.'],
-            ],
+            'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']],
+            'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage']],
             'sharedPlaces' => [],
         ], ...$overrides];
+    }
+
+    /**
+     * A notification posted to shared places as `readNotification` answers it: a short version alone.
+     *
+     * @param  list<array{providerId: string, place: string}>  $places  Its shared places.
+     * @return array<string, mixed>
+     */
+    private static function posted(array $places): array
+    {
+        $posted = self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'shortVersion' => ['body' => 'A class was published.', 'channels' => ['chatChannel']], 'sharedPlaces' => $places]);
+        unset($posted['longVersion']);
+
+        return $posted;
     }
 
     /**

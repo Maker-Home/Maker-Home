@@ -11,13 +11,16 @@ use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
 use App\Support\Memberships\Money;
+use App\Support\Pricing\ChargedTaxRate;
 use App\Support\Pricing\Millionths;
 
 /**
  * The tax rule that reads the treasurer's table (docs/design.md INT-10, PAY-66 to PAY-68, PAY-71): each tax
  * in force on the day of the request, on the line's price after the price rules, rounded on its own to the
- * nearest minor unit, half up. A credit line gives its tax back by the same arithmetic. A line whose thing
- * names a class there is none of is denied, so a line set apart is never charged as if it were not.
+ * nearest minor unit, half up. A credit line gives its tax back by the same arithmetic; one that gives back
+ * part of a line already charged gives it back at the rates that line carried, which its thing names, and
+ * not at the table's of the day (PAY-69). A line whose thing names a class there is none of is denied, so a
+ * line set apart is never charged as if it were not. The verdict names the class the line was priced in.
  */
 final readonly class TableTaxRule implements TaxRule
 {
@@ -52,11 +55,14 @@ final readonly class TableTaxRule implements TaxRule
         if ($taxes === null) {
             return TaxVerdict::denied(PriceDenialReason::NotPriced, "The line names the tax class {$item->taxClassKey}, which the tax table does not hold.");
         }
+        $rates = $item->givesBackTaxes === null
+            ? $taxes['taxes']
+            : array_map(static fn (ChargedTaxRate $charged): array => ['name' => $charged->name, 'rateMillionths' => $charged->rateMillionths], $item->givesBackTaxes);
         $lineTaxes = [];
-        foreach ($taxes as $tax) {
+        foreach ($rates as $tax) {
             $lineTaxes[] = new LineTax($tax['name'], $tax['rateMillionths'], new Money(Millionths::shareOf($beforeTax->amount, $tax['rateMillionths']), $beforeTax->currency));
         }
 
-        return TaxVerdict::taxed($lineTaxes);
+        return TaxVerdict::taxed($lineTaxes, $taxes['classKey']);
     }
 }

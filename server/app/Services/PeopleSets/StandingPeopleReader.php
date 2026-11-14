@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\PeopleSets;
+
+use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Memberships\Standing;
+use App\Models\People\Person;
+use App\Support\Memberships\PersonStanding;
+use Closure;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Where people stand, as the sets of people built on standing read it (docs/design.md MEM-6, P6): asked
+ * of {@see MembershipStandings}, the one answer to standing, and never worked out here. Listing everyone
+ * of a standing reads the people a page at a time, each page's standing in a few reads.
+ */
+final readonly class StandingPeopleReader
+{
+    /** How many people one read of standing takes. */
+    private const int PAGE = 500;
+
+    /**
+     * @param  MembershipStandings  $standings  Where people stand.
+     */
+    public function __construct(private MembershipStandings $standings) {}
+
+    /**
+     * Where a person stands at a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function at(Person $person, \DateTimeImmutable $at): PersonStanding
+    {
+        return $this->standings->personAt($person, $at);
+    }
+
+    /**
+     * Everyone who is not merged into another and whose standing now passes a test, oldest record first.
+     *
+     * @param  Closure(?Standing): bool  $in  Whether a standing is in; null for a person no membership covers.
+     * @return list<Person>
+     */
+    public function everyoneNow(Closure $in): array
+    {
+        $found = [];
+        Person::query()->whereNull('merged_into_person_id')->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
+            /** @var list<Person> $page */
+            $page = array_values($people->all());
+            $standings = $this->standings->peopleNow($page);
+            foreach ($page as $person) {
+                if ($in($standings[$person->id] ?? null)) {
+                    $found[] = $person;
+                }
+            }
+        });
+
+        return $found;
+    }
+}

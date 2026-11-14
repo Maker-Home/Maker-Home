@@ -12,8 +12,8 @@ use App\Support\Pricing\DiscountCodeChange;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a discount code (docs/design.md PAY-17): its words, its limits and its end, never
- * what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
+ * The input of changing a discount code (docs/design.md PAY-17): its words, its limits and its end, or its
+ * end at once, never what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
  * is refused.
  */
 #[MinimumFields(1)]
@@ -23,7 +23,8 @@ use Illuminate\Validation\Validator;
 #[Describes('How many uses it has in all; null for no limit. Uses already claimed stand.', field: 'usesAllowed')]
 #[Describes('How many uses one person has; null for no limit.', field: 'usesPerPerson')]
 #[Describes('The first day it may be used, in the organization\'s time zone.', field: 'startsOn')]
-#[Describes('The last day it may be used, in the organization\'s time zone, on or after the first; null for no end. Today ends it after today.', field: 'endsOn', checkedBeyondRules: true)]
+#[Describes('The last day it may be used, in the organization\'s time zone, on or after the first; null for no end. Today ends it after today; to stop it at once, send endNow.', field: 'endsOn', checkedBeyondRules: true)]
+#[Describes('Sent as true, ends the code at once and for good: no quote or claim takes it from then on, whatever its days say, and the uses claimed stand. False is refused, since an ended code is never begun again.', field: 'endNow', checkedBeyondRules: true)]
 final class ChangeDiscountCodeRequest extends ApiRequest
 {
     /**
@@ -41,23 +42,32 @@ final class ChangeDiscountCodeRequest extends ApiRequest
             'usesPerPerson' => ['sometimes', 'nullable', 'integer:strict', 'min:1'],
             'startsOn' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'endsOn' => ['sometimes', 'nullable', 'string', PlanFields::DAY_FORMAT],
+            'endNow' => ['sometimes', 'boolean:strict'],
         ];
     }
 
     /**
-     * The check the rules can state for the days sent together: the last on or after the first. Against
-     * the days kept, the change itself is checked.
+     * The checks the rules cannot state: for the days sent together, the last on or after the first
+     * (against the days kept, the change itself is checked); and a code is only ever ended, never begun
+     * again.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return ['endsOn' => function (Validator $validator): void {
-            [$startsOn, $endsOn] = [$this->input('startsOn'), $this->input('endsOn')];
-            if ($validator->errors()->isEmpty() && is_string($startsOn) && is_string($endsOn) && $endsOn < $startsOn) {
-                $validator->errors()->add('endsOn', 'A code ends on or after the day it starts.');
-            }
-        }];
+        return [
+            'endsOn' => function (Validator $validator): void {
+                [$startsOn, $endsOn] = [$this->input('startsOn'), $this->input('endsOn')];
+                if ($validator->errors()->isEmpty() && is_string($startsOn) && is_string($endsOn) && $endsOn < $startsOn) {
+                    $validator->errors()->add('endsOn', 'A code ends on or after the day it starts.');
+                }
+            },
+            'endNow' => function (Validator $validator): void {
+                if ($this->input('endNow') === false) {
+                    $validator->errors()->add('endNow', 'A code is ended by sending true; an ended code is never begun again.');
+                }
+            },
+        ];
     }
 
     /**
@@ -81,6 +91,7 @@ final class ChangeDiscountCodeRequest extends ApiRequest
             usesPerPerson: is_int($usesPerPerson) ? $usesPerPerson : null,
             startsOn: is_string($startsOn) ? $startsOn : null,
             endsOn: is_string($endsOn) ? $endsOn : null,
+            endsNow: $this->validated('endNow') === true,
         );
     }
 }

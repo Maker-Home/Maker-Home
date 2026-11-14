@@ -30,4 +30,7 @@ enum ImportSourceAbility: string implements ProviderAbility
 
     /** It reads only the records changed since a moment it is given. */
     case ReadsChangesSince = 'readsChangesSince';
+
+    /** It reads invoices, with their lines and the taxes on each. */
+    case ReadsInvoices = 'readsInvoices';
 }

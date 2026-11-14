@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Imports;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LineTax;
+use App\Support\Ledger\LineTerm;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+
+/**
+ * An invoice as a source gives it (docs/design.md MIG-2, PAY-5, PAY-68), read from a record by
+ * {@see ImportFields}: who pays it, its kind, its days, and its lines as the ledger takes them, each with
+ * the taxes on it as the source worked them out. Nothing is priced again: the source's own figures are
+ * what is brought.
+ */
+final readonly class ImportedInvoice
+{
+    /**
+     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $personReference  The source's id for the person who pays it.
+     * @param  LedgerInvoiceKind  $kind  Where it came from.
+     * @param  ?string  $raisedOn  The day it was raised, `Y-m-d`; null when the source gives none.
+     * @param  string  $dueOn  The day it is due, `Y-m-d`: the day it was raised where the source gives no other.
+     * @param  string  $currency  Its currency.
+     * @param  ?int  $paidAtSource  What the source says was paid of it, in minor units; null when it does not say.
+     * @param  list<PricedLine>  $lines  Its lines, in order.
+     */
+    public function __construct(
+        public string $outsideId,
+        public string $personReference,
+        public LedgerInvoiceKind $kind,
+        public ?string $raisedOn,
+        public string $dueOn,
+        public string $currency,
+        public ?int $paidAtSource,
+        public array $lines,
+    ) {}
+
+    /**
+     * What it comes to: every line with its taxes.
+     */
+    public function total(): int
+    {
+        return array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $this->lines));
+    }
+
+    /**
+     * What is still owed of it at the source: its total less what the source says was paid, never below
+     * nothing; its total where the source does not say.
+     */
+    public function owedAtSource(): int
+    {
+        return max(0, $this->total() - ($this->paidAtSource ?? 0));
+    }
+
+    /**
+     * Read a record of invoices.
+     *
+     * @param  ImportedRecord  $record  The record.
+     * @param  string  $currency  The organization's currency, for a record that names none.
+     * @param  string  $forId  What each line is for, as the ledger keeps it: the import's own key for the invoice.
+     * @return self|ImportRowProblem The invoice, or why the record cannot be one.
+     */
+    public static function from(ImportedRecord $record, string $currency, string $forId): self|ImportRowProblem
+    {
+        if (ImportRowProblem::holdsCardNumber($record)) {
+            return ImportRowProblem::cardDetails();
+        }
+        $fields = $record->fields;
+        $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);
+        if ($person === null) {
+            return new ImportRowProblem('It does not name the person who pays it.');
+        }
+        $kindText = ImportFields::text($fields, ImportFields::INVOICE_KIND);
+        $kind = $kindText === null ? LedgerInvoiceKind::ByHand : LedgerInvoiceKind::tryFrom($kindText);
+        if ($kind === null) {
+            return new ImportRowProblem('Its kind is not a kind of invoice here. Look at whether the field map gives one.');
+        }
+        $raisedOn = ImportFields::day($fields, ImportFields::RAISED_ON);
+        $dueOn = ImportFields::day($fields, ImportFields::DUE_ON);
+        if ($raisedOn === false || $dueOn === false) {
+            return new ImportRowProblem('One of its days is not a day.');
+        }
+        $due = $dueOn ?? $raisedOn;
+        if ($due === null) {
+            return new ImportRowProblem('It carries neither the day it was raised nor the day it is due.');
+        }
+        $code = ImportFields::text($fields, ImportFields::CURRENCY) ?? $currency;
+        if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {
+            return new ImportRowProblem('Its currency is not a currency\'s code.');
+        }
+        $paid = ImportFields::amount($fields, ImportFields::PAID_AMOUNT);
+        if ($paid === false) {
+            return new ImportRowProblem('What it says was paid of it is not an amount.');
+        }
+        $lines = self::lines($fields, $code, $forId);
+        if ($lines instanceof ImportRowProblem) {
+            return $lines;
+        }
+
+        return new self($record->outsideId, $person, $kind, $raisedOn, $due, $code, $paid, $lines);
+    }
+
+    /**
+     * The lines of a record, in order: each under `lines.<n>.` from 0, until the first that carries
+     * neither words nor an amount.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @param  string  $currency  Its currency.
+     * @param  string  $forId  What each line is for.
+     * @return list<PricedLine>|ImportRowProblem
+     */
+    private static function lines(array $fields, string $currency, string $forId): array|ImportRowProblem
+    {
+        $lines = [];
+        for ($index = 0; $index < ImportFields::MOST_ITEMS; $index++) {
+            $words = ImportFields::text($fields, ImportFields::lineField($index, ImportFields::LINE_WORDS));
+            $amount = ImportFields::amount($fields, ImportFields::lineField($index, ImportFields::LINE_AMOUNT));
+            if ($words === null && $amount === null) {
+                break;
+            }
+            if ($words === null || $amount === null || $amount === false) {
+                return new ImportRowProblem('Line '.($index + 1).' does not carry both its words and its amount.');
+            }
+            $kindText = ImportFields::text($fields, ImportFields::lineField($index, ImportFields::LINE_KIND));
+            $kind = $kindText === null ? InvoiceLineKind::Fee : InvoiceLineKind::tryFrom($kindText);
+            if ($kind === null) {
+                return new ImportRowProblem('Line '.($index + 1).' is of a kind there is no line of here.');
+            }
+            $term = self::term($fields, $index);
+            if ($term instanceof ImportRowProblem) {
+                return $term;
+            }
+            $taxes = self::taxes($fields, $index, $currency);
+            if ($taxes instanceof ImportRowProblem) {
+                return $taxes;
+            }
+            try {
+                $lines[] = new PricedLine(new DueItem($kind, $forId, $words, new Money($amount, $currency), $term), [], $taxes);
+            } catch (\InvalidArgumentException) {
+                return new ImportRowProblem('The taxes on line '.($index + 1).' do not lie on the side of nothing its amount does.');
+            }
+        }
+        if ($lines === []) {
+            return new ImportRowProblem('It has no line.');
+        }
+
+        return $lines;
+    }
+
+    /**
+     * The term a line pays for, where it gives one.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @param  int  $index  The line.
+     */
+    private static function term(array $fields, int $index): LineTerm|ImportRowProblem|null
+    {
+        $starts = ImportFields::day($fields, ImportFields::lineField($index, ImportFields::LINE_STARTS_ON));
+        $ends = ImportFields::day($fields, ImportFields::lineField($index, ImportFields::LINE_ENDS_ON));
+        if ($starts === null && $ends === null) {
+            return null;
+        }
+        if (! is_string($starts) || ! is_string($ends) || $ends < $starts) {
+            return new ImportRowProblem('The term of line '.($index + 1).' is not two days, the last on or after the first.');
+        }
+
+        return new LineTerm($starts, $ends);
+    }
+
+    /**
+     * The taxes on a line, in order: each under `lines.<n>.taxes.<m>.` from 0.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @param  int  $index  The line.
+     * @param  string  $currency  Its currency.
+     * @return list<LineTax>|ImportRowProblem
+     */
+    private static function taxes(array $fields, int $index, string $currency): array|ImportRowProblem
+    {
+        $taxes = [];
+        for ($tax = 0; $tax < ImportFields::MOST_ITEMS; $tax++) {
+            $name = ImportFields::text($fields, ImportFields::taxField($index, $tax, ImportFields::TAX_NAME));
+            $rate = ImportFields::amount($fields, ImportFields::taxField($index, $tax, ImportFields::TAX_RATE));
+            $amount = ImportFields::amount($fields, ImportFields::taxField($index, $tax, ImportFields::TAX_AMOUNT));
+            if ($name === null && $rate === null && $amount === null) {
+                break;
+            }
+            if ($name === null || ! is_int($rate) || $rate < 0 || ! is_int($amount)) {
+                return new ImportRowProblem('A tax on line '.($index + 1).' does not carry its name, its rate and its amount.');
+            }
+            $taxes[] = new LineTax($name, $rate, new Money($amount, $currency));
+        }
+
+        return $taxes;
+    }
+}

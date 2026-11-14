@@ -36,6 +36,15 @@ final class RecordedAccount
     /** @var list<array<string, mixed>> The contacts, in the account's order. */
     private array $contacts = [];
 
+    /** @var array<int, array<string, mixed>> The invoices, by id. */
+    private array $invoices = [];
+
+    /** @var array<int, array<string, mixed>> The payments, by id. */
+    private array $payments = [];
+
+    /** @var array<int, list<array<string, mixed>>> What each payment was allocated to, by the payment's id. */
+    private array $allocations = [];
+
     /** How many tokens it issued. */
     public int $tokensIssued = 0;
 
@@ -106,6 +115,83 @@ final class RecordedAccount
     }
 
     /**
+     * Hold an invoice, as the API gives one: its id, its contact, its date, its total, what was paid of
+     * it, its kind and its lines, each with its taxes where it carries any.
+     *
+     * @param  int  $id  Its id.
+     * @param  int  $contactId  Its contact.
+     * @param  string  $date  Its date, as the account writes one.
+     * @param  list<array<string, mixed>>  $lines  Its lines, as the API gives them.
+     * @param  float  $paid  What was paid of it.
+     */
+    public function holdInvoice(int $id, int $contactId, string $date, array $lines, float $paid = 0.0): void
+    {
+        $this->invoices[$id] = [
+            'Id' => $id,
+            'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/invoices/'.$id,
+            'Value' => array_sum(array_map(static fn (array $line): float => (float) (is_array($line['Taxes'] ?? null) ? $line['Taxes']['Amount'] : $line['Value']), $lines)),
+            'DocumentDate' => $date,
+            'Contact' => ['Id' => $contactId, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts/'.$contactId, 'Name' => 'Sample'],
+            'CreatedDate' => $date,
+            'UpdatedDate' => null,
+            'DocumentNumber' => (string) (1000 + $id),
+            'IsPaid' => $paid > 0,
+            'PaidAmount' => $paid,
+            'OrderType' => 'MembershipRenewal',
+            'OrderDetails' => $lines,
+            'Memo' => '',
+            'PublicMemo' => '',
+        ];
+    }
+
+    /**
+     * Hold a payment, as the API gives one, with the invoices it was allocated to.
+     *
+     * @param  int  $id  Its id.
+     * @param  int  $contactId  Its contact.
+     * @param  string  $date  Its date, as the account writes one.
+     * @param  float  $value  Its amount.
+     * @param  string  $tender  The tender's name.
+     * @param  ?string  $methodId  What the account keeps as the method's id: a card's last digits or a check's number.
+     * @param  array<int, float>  $allocatedTo  What it was allocated to, by the invoice's id.
+     */
+    public function holdPayment(int $id, int $contactId, string $date, float $value, string $tender, ?string $methodId, array $allocatedTo): void
+    {
+        $this->payments[$id] = [
+            'Id' => $id,
+            'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/payments/'.$id,
+            'Value' => $value,
+            'DocumentDate' => $date,
+            'Contact' => ['Id' => $contactId, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts/'.$contactId, 'Name' => 'Sample'],
+            'CreatedDate' => $date,
+            'UpdatedDate' => null,
+            'Tender' => ['Id' => crc32($tender), 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/tenders/'.crc32($tender), 'Name' => $tender],
+            'Comment' => '',
+            'PublicComment' => '',
+            'AllocatedValue' => array_sum($allocatedTo),
+            'RefundedAmount' => 0,
+            'Type' => 'InvoicePayment',
+            'PaymentMethodID' => $methodId,
+            'FieldValues' => [],
+        ];
+        $allocations = [];
+        foreach ($allocatedTo as $invoice => $amount) {
+            $allocations[] = ['Id' => $id * 100 + count($allocations), 'Value' => $amount, 'Invoice' => ['Id' => $invoice, 'Url' => ''], 'Payment' => ['Id' => $id, 'Url' => ''], 'PaymentType' => 'InvoicePayment'];
+        }
+        $this->allocations[$id] = $allocations;
+    }
+
+    /**
+     * Remove an invoice, as when it is voided or deleted on the account.
+     *
+     * @param  int  $id  Its id.
+     */
+    public function removeInvoice(int $id): void
+    {
+        unset($this->invoices[$id]);
+    }
+
+    /**
      * Remove a contact, as when it is deleted on the account.
      *
      * @param  int  $id  Its id.
@@ -150,6 +236,10 @@ final class RecordedAccount
         if ($path === '/v2.3/accounts/'.self::ACCOUNT_ID.'/contactfields' && $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
             return Factory::response(array_map(static fn (string $name): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => 'custom-'.crc32($name), 'Type' => 'String'], self::FIELDS));
         }
+        $money = $this->moneyAnswer($request, $path);
+        if ($money !== null) {
+            return $money;
+        }
         if ($path !== '/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts' || $request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
             return Factory::response(['message' => 'Not found.'], 404);
         }
@@ -176,5 +266,45 @@ final class RecordedAccount
         }
 
         return Factory::response(['code' => 'Validation', 'message' => 'This fake answers the list of contacts only by ids, as the provider reads it.'], 400);
+    }
+
+    /**
+     * The answer to a request for invoices, payments or allocations, as the documentation gives it; null
+     * for any other request.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $path  Its path.
+     */
+    private function moneyAnswer(Request $request, string $path): mixed
+    {
+        $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
+        if (preg_match('#^'.preg_quote($account, '#').'/(invoices|payments|paymentAllocations)(?:/(\d+))?$#', $path, $match) !== 1) {
+            return null;
+        }
+        if ($request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
+            return Factory::response(['message' => 'Not found.'], 404);
+        }
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        if ($match[1] === 'paymentAllocations') {
+            return Factory::response($this->allocations[(int) ($query['PaymentId'] ?? 0)] ?? []);
+        }
+        $documents = $match[1] === 'invoices' ? $this->invoices : $this->payments;
+        if (isset($match[2])) {
+            $document = $documents[(int) $match[2]] ?? null;
+
+            return $document === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($document);
+        }
+        if (($query['idsOnly'] ?? null) !== 'true') {
+            return Factory::response(['code' => 'Validation', 'message' => 'This fake answers the list only by ids, as the provider reads it.'], 400);
+        }
+        $contact = isset($query['contactId']) ? (int) $query['contactId'] : null;
+        $ids = [];
+        foreach ($documents as $id => $document) {
+            if ($contact === null || $document['Contact']['Id'] === $contact) {
+                $ids[] = $id;
+            }
+        }
+
+        return Factory::response([$match[1] === 'invoices' ? 'InvoiceIdentifiers' : 'PaymentIdentifiers' => $ids]);
     }
 }

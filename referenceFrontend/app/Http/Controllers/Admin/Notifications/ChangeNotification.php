@@ -6,17 +6,19 @@ namespace App\Http\Controllers\Admin\Notifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeNotificationRequest;
-use App\ApiClient\Channel;
 use App\ApiClient\Notification;
-use App\ApiClient\NotificationWordingInput;
+use App\ApiClient\NotificationLongVersionInput;
+use App\ApiClient\NotificationShortVersionInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SharedPlace;
 use App\ApiClient\SharedPlaceInput;
+use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\NotificationVersions;
 use App\Support\Admin\ProofFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -24,15 +26,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Sends a notification's changed wording and shared places (docs/design.md NTF-1, SLK-5, SLK-9), by
- * `changeNotification`, which asks for a recent fresh proof. The form carries the wording of each channel
- * and the shared places as the page drew them (`drawn[...]`), and only what the person changed from that
- * is sent: the wording of each channel whose subject or body differs, alone, and the shared places when
- * they differ; never what another admin changed since the page was drawn. What the form drew no value for
- * is compared with the notification as it stands, and shared places the form did not show are not sent.
- * With nothing changed nothing is sent. The API refuses wording that would put something personal in a shared place, in its own
- * words. It names a field at fault by its place in the list sent (`wording.0.body`, `sharedPlaces.1.place`),
- * so each is renamed to the field of the form it came from (`wording.email.body`, `places.2.place`)
+ * Sends a notification's changed wording and shared places (docs/design.md NTF-1, SLK-5, SLK-9, D201), by
+ * `changeNotification`, which asks for a recent fresh proof. The form carries the long version (a
+ * subject and a body) and the short version (a body), each where the notification has it, and the shared
+ * places, with each as the page drew it (`drawn[...]`). Only what the person changed from that is sent:
+ * each version whose subject or body differs, alone, and the shared places when they differ; never what
+ * another admin changed since the page was drawn. What the form drew no value for is compared with the
+ * notification as it stands, and shared places the form did not show are not sent. With nothing changed
+ * nothing is sent. The form's fields of a version are named as the API names them (`longVersion[body]`),
+ * so a field the API refuses is marked as it is named; a shared place is named by its place in the list
+ * sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it came from (`places.2.place`)
  * before the page marks it, and what was typed is put back into the form.
  */
 final readonly class ChangeNotification
@@ -53,8 +56,9 @@ final readonly class ChangeNotification
     /**
      * Send what changed.
      *
-     * @param  Request  $request  The form, with `wording[<channel>][subject|body]`, `places[<n>][providerId|place]`
-     *                            and the same as drawn under `drawn[wording]` and `drawn[places]`, with
+     * @param  Request  $request  The form, with `longVersion[subject|body]`, `shortVersion[body]`,
+     *                            `places[<n>][providerId|place]` and the same as drawn under
+     *                            `drawn[longVersion]`, `drawn[shortVersion]` and `drawn[places]`, with
      *                            `drawn[placeCount]`, which says the places were drawn, none among them.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
@@ -66,14 +70,14 @@ final readonly class ChangeNotification
         }
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
         $sentPlaces = FormInput::group($request, 'places');
-        $wording = self::wordingSent(FormInput::group($request, 'wording'));
+        $wording = self::wordingSent($request->request->all());
         $places = array_key_exists('places', $request->request->all()) ? self::placesSent($sentPlaces) : null;
         $drawn = FormInput::group($request, 'drawn');
         $body = self::changes(
             $notification,
             $wording,
             $places,
-            self::wordingSent(is_array($drawn['wording'] ?? null) ? $drawn['wording'] : []),
+            self::wordingSent($drawn),
             isset($drawn['placeCount']) ? self::placesSent(is_array($drawn['places'] ?? null) ? $drawn['places'] : []) : null,
         );
         if ($body === null) {
@@ -84,35 +88,31 @@ final readonly class ChangeNotification
         $answer = $this->api->changeNotification($notificationKey, $body);
 
         return $this->answers->settle(
-            $answer instanceof Refusal ? self::fieldsOfTheForm($answer, $body, array_keys(self::placeRows($sentPlaces))) : $answer,
+            $answer instanceof Refusal ? self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))) : $answer,
             'changeNotification',
             $page,
             'The notification was saved.',
             new ProofFor(['notificationKey' => $notificationKey], $request),
             [
-                'wording' => array_map(static fn (array $text): array => array_filter($text, is_string(...)), $wording),
+                ...self::typed($wording),
                 'places' => self::placeRows($sentPlaces),
             ],
         );
     }
 
     /**
-     * The refusal with each field it names by its place in the list sent renamed to the field of the
-     * form it came from: a wording by its channel, a shared place by its row of the form.
+     * The refusal with each shared place it names by its place in the list sent renamed to the row of the
+     * form it came from. A version's fields are named in the form as the API names them, and are kept.
      *
      * @param  Refusal  $refusal  The API's refusal.
-     * @param  ChangeNotificationRequest  $body  What was sent.
      * @param  list<int|string>  $rows  The form's row of each shared place sent, in the order sent.
      */
-    public static function fieldsOfTheForm(Refusal $refusal, ChangeNotificationRequest $body, array $rows): Refusal
+    public static function fieldsOfTheForm(Refusal $refusal, array $rows): Refusal
     {
-        $channels = $body->wording instanceof Omitted ? [] : array_map(static fn (NotificationWordingInput $wording): string => $wording->channel->value, $body->wording);
         $fields = [];
         foreach ($refusal->error->fields as $field => $message) {
             $field = (string) $field;
-            if (preg_match('/^wording\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($channels[(int) $at[1]])) {
-                $field = 'wording.'.$channels[(int) $at[1]].'.'.$at[2];
-            } elseif (preg_match('/^sharedPlaces\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($rows[(int) $at[1]])) {
+            if (preg_match('/^sharedPlaces\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($rows[(int) $at[1]])) {
                 $field = 'places.'.$rows[(int) $at[1]].'.'.$at[2];
             }
             $fields[$field] = $message;
@@ -123,63 +123,93 @@ final readonly class ChangeNotification
     }
 
     /**
-     * The operation's body: the wording of each channel whose wording differs from what the page drew,
-     * and the shared places when they differ from what it drew. Where the form drew a channel or the
-     * places no value, they are compared with the notification as saved.
+     * The operation's body: each version whose wording differs from what the page drew, and the shared
+     * places when they differ from what it drew. Where the form drew a version or the places no value,
+     * they are compared with the notification as saved.
      *
      * @param  Notification  $notification  The notification as saved.
-     * @param  array<string, array{subject: ?string, body: string}>  $wording  The wording sent, by channel.
+     * @param  array<string, array{subject: ?string, body: string}>  $wording  The wording sent, by the field of its version.
      * @param  ?list<array{providerId: string, place: string}>  $places  The shared places sent; null where
      *                                                                   the form showed none.
-     * @param  array<string, array{subject: ?string, body: string}>  $drawnWording  The wording the page drew, by channel.
+     * @param  array<string, array{subject: ?string, body: string}>  $drawnWording  The wording the page drew, by the field of its version.
      * @param  ?list<array{providerId: string, place: string}>  $drawnPlaces  The shared places the page
      *                                                                        drew; null where it drew none.
      * @return ?ChangeNotificationRequest Null when nothing differs.
      */
     public static function changes(Notification $notification, array $wording, ?array $places, array $drawnWording = [], ?array $drawnPlaces = null): ?ChangeNotificationRequest
     {
-        $saved = [];
-        foreach ($notification->wording as $channelWording) {
-            $channelName = $channelWording->channel instanceof Channel ? $channelWording->channel->value : $channelWording->channel;
-            $saved[$channelName] = ['subject' => $channelWording->subject, 'body' => $channelWording->body];
-        }
-        $sentWording = [];
-        foreach ($wording as $channelName => $text) {
-            $channel = Channel::tryFrom($channelName);
-            if ($channel === null || ($drawnWording[$channelName] ?? $saved[$channelName] ?? null) === $text) {
-                continue;
-            }
-            $sentWording[] = new NotificationWordingInput($channel, $text['subject'], $text['body']);
-        }
+        $saved = self::savedWording($notification);
+        $long = NotificationVersions::field(WordingVersion::Long);
+        $short = NotificationVersions::field(WordingVersion::Short);
+        $longSent = $wording[$long] ?? null;
+        $shortSent = $wording[$short] ?? null;
+        $longChanged = $longSent !== null && ($drawnWording[$long] ?? $saved[$long] ?? null) !== $longSent;
+        $shortChanged = $shortSent !== null && ($drawnWording[$short] ?? $saved[$short] ?? null) !== $shortSent;
         $savedPlaces = array_map(static fn (SharedPlace $place): array => ['providerId' => $place->providerId, 'place' => $place->place], $notification->sharedPlaces);
         $placesChanged = $places !== null && $places !== ($drawnPlaces ?? $savedPlaces);
-        if ($sentWording === [] && ! $placesChanged) {
+        if (! $longChanged && ! $shortChanged && ! $placesChanged) {
             return null;
         }
 
         return new ChangeNotificationRequest(
-            $sentWording === [] ? Omitted::Field : $sentWording,
+            $longChanged ? new NotificationLongVersionInput((string) $longSent['subject'], $longSent['body']) : Omitted::Field,
+            $shortChanged ? new NotificationShortVersionInput($shortSent['body']) : Omitted::Field,
             $placesChanged ? array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['providerId'], $place['place']), $places) : Omitted::Field,
         );
     }
 
     /**
-     * The wording the form sent, by channel: a subject only where the form had a field for it.
+     * The wording a form sent, by the field of its version: the long version's subject and body and the
+     * short version's body. A long version sent with no subject is sent with an empty one, for the API to
+     * say what is missing.
      *
-     * @param  array<array-key, mixed>  $sent  The form's `wording`: `subject` and `body` texts by channel.
+     * @param  array<array-key, mixed>  $sent  The form, or its `drawn` group.
      * @return array<string, array{subject: ?string, body: string}>
      */
     public static function wordingSent(array $sent): array
     {
         $wording = [];
-        foreach ($sent as $channelName => $text) {
+        foreach (WordingVersion::cases() as $version) {
+            $field = NotificationVersions::field($version);
+            $text = $sent[$field] ?? null;
             if (! is_array($text) || ! is_string($text['body'] ?? null)) {
                 continue;
             }
-            $wording[(string) $channelName] = ['subject' => is_string($text['subject'] ?? null) ? $text['subject'] : null, 'body' => $text['body']];
+            $subject = $text['subject'] ?? null;
+            $wording[$field] = ['subject' => $version === WordingVersion::Long ? (is_string($subject) ? $subject : '') : null, 'body' => $text['body']];
         }
 
         return $wording;
+    }
+
+    /**
+     * The wording typed, as the form is filled in again: each field of each version by its name.
+     *
+     * @param  array<string, array{subject: ?string, body: string}>  $wording  The wording sent, by the field of its version.
+     * @return array<string, array<string, string>>
+     */
+    public static function typed(array $wording): array
+    {
+        return array_map(static fn (array $text): array => array_filter($text, is_string(...)), $wording);
+    }
+
+    /**
+     * The notification's wording as saved, by the field of its version, as the form sends it.
+     *
+     * @param  Notification  $notification  The notification.
+     * @return array<string, array{subject: ?string, body: string}>
+     */
+    private static function savedWording(Notification $notification): array
+    {
+        $saved = [];
+        if ($notification->longVersion !== null) {
+            $saved[NotificationVersions::field(WordingVersion::Long)] = ['subject' => $notification->longVersion->subject, 'body' => $notification->longVersion->body];
+        }
+        if ($notification->shortVersion !== null) {
+            $saved[NotificationVersions::field(WordingVersion::Short)] = ['subject' => null, 'body' => $notification->shortVersion->body];
+        }
+
+        return $saved;
     }
 
     /**

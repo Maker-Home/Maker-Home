@@ -24,11 +24,11 @@ use Illuminate\Support\Facades\DB;
 final class InvoiceOperationsTest extends LedgerTestCase
 {
     /** The fields of an invoice, in their order, for a caller who sees the admin class too. */
-    private const array FIELDS = ['id', 'reference', 'payerId', 'kind', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'blocksRegistrations', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
+    private const array FIELDS = ['id', 'reference', 'payer', 'kind', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'blocksRegistrations', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->quotes->tax($payer->public_id, [new LineTax('Sales tax', 70000, $this->ledgerRows->money(105))]);
 
@@ -42,7 +42,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
         $response->assertStatus(201);
         $this->assertSame(self::FIELDS, array_values(array_diff(array_keys((array) $response->json()), ['raisedByPersonId'])));
-        $response->assertJsonPath('payerId', $payer->public_id)->assertJsonPath('kind', 'byHand')->assertJsonPath('state', 'open')
+        $response->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->name])->assertJsonPath('kind', 'byHand')->assertJsonPath('state', 'open')
             ->assertJsonPath('total.amount', 1605)->assertJsonPath('tax.amount', 105)->assertJsonPath('owed.amount', 1605)
             ->assertJsonPath('lines.0.taxes.0.name', 'Sales tax')->assertJsonPath('lines.0.forId', $payer->public_id)
             ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('blocksRegistrations', true)->assertJsonPath('overdue', false)
@@ -58,7 +58,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_a_repeat_with_the_same_idempotency_key_raises_one_invoice(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
         $body = ['personId' => $payer->public_id, 'lines' => [['kind' => 'noShowFee', 'words' => 'Not coming', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'Booked and not there.'];
@@ -73,7 +73,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_a_raise_is_refused_without_its_proof_its_permission_a_payer_a_price_or_the_currency_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         [, $plain] = $this->signedIn([Permission::MoneyInvoiceView]);
         $payer = $this->people->person();
         $line = ['kind' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]];
@@ -127,9 +127,20 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $asMinor)->assertStatus(404);
     }
 
+    public function test_the_payer_of_a_household_reads_an_adults_own_invoice_and_balance(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->people->household();
+        $invoice = $this->ledgerRows->invoice($adult, [1800]);
+        [, $asPayer] = $this->signedIn(person: $payer);
+
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('payer.id', $adult->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/invoices', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $invoice->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/balance', headers: $asPayer)->assertStatus(200)->assertJsonPath('owed.amount', 1800);
+    }
+
     public function test_an_admin_lists_invoices_by_payer_kind_state_and_overdue(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceList]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $open = $this->ledgerRows->invoice($payer, [500], dueInDays: -2);
         $paid = $this->ledgerRows->invoice($payer, [700]);
@@ -156,7 +167,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_an_admin_waives_part_of_a_line_and_no_more_than_is_owed(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $this->ledgerRows->pay($invoice, 400);
         $other = $this->ledgerRows->invoice(amounts: [1000]);

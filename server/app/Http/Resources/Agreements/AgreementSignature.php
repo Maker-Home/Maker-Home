@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Agreements;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, where and when, the
+ * name as signed, and the guardian who signed for a child. It belongs to the person it is for, and is
+ * given whole to a caller who may see that person's name, or not at all.
+ */
+final readonly class AgreementSignature implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The signature's id.
+     * @param  PublicId  $personId  Whom it is for.
+     * @param  string  $agreementKey  The agreement's key.
+     * @param  int  $versionNumber  The number of the version signed.
+     * @param  ?PublicId  $guardianPersonId  The guardian who signed for a child; null where the person signed.
+     * @param  AgreementSigningPlace  $place  Where it was signed.
+     * @param  string  $nameAsSigned  The name as typed by whoever signed.
+     * @param  \DateTimeInterface  $signedAt  When it was signed.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $agreementKey,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $versionNumber,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PublicId $guardianPersonId,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigningPlace $place,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $nameAsSigned,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
+    ) {}
+
+    /**
+     * The answer for a signature.
+     *
+     * @param  AgreementSignatureRecord  $signature  The signature.
+     * @param  string  $agreementKey  Its agreement's key.
+     * @param  int  $versionNumber  The number of the version it signed.
+     * @param  array<int, string>  $people  The public id of each person it names, by their row keys.
+     *
+     * @throws \LogicException When a person it names is missing or their id is not a public id, which
+     *                         only a broken lookup gives.
+     */
+    public static function of(AgreementSignatureRecord $signature, string $agreementKey, int $versionNumber, array $people): self
+    {
+        return new self(
+            $signature->publicId(),
+            self::idOf($people, $signature->person_id),
+            $agreementKey,
+            $versionNumber,
+            $signature->guardian_person_id === null ? null : self::idOf($people, $signature->guardian_person_id),
+            $signature->place,
+            $signature->name_as_signed,
+            $signature->signed_at,
+        );
+    }
+
+    /**
+     * The person the signature is for.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
+
+    /**
+     * The public id of a person a signature names.
+     *
+     * @param  array<int, string>  $people  The public ids, by row key.
+     * @param  int  $personKey  The person's row key.
+     *
+     * @throws \LogicException When the person is missing or the id is not a public id.
+     */
+    private static function idOf(array $people, int $personKey): PublicId
+    {
+        $id = PublicId::fromText($people[$personKey] ?? '');
+        if ($id instanceof Refusal) {
+            throw new \LogicException('Each person a signature names is looked up before it is answered.');
+        }
+
+        return $id;
+    }
+}

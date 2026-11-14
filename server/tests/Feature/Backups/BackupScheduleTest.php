@@ -66,6 +66,7 @@ final class BackupScheduleTest extends BackupsTestCase
         $this->assertSame([
             ['kind' => 'backup', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['kind' => 'backup', 'contents' => 'auditTrail', 'outcome' => 'succeeded', 'destination' => $this->destination],
+            ['kind' => 'backup', 'contents' => 'storedFiles', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['kind' => 'restoreTest', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
         ], $made);
         $this->assertTrue($this->log->has('error', 'The last good backup is older than the setting allows'));
@@ -83,7 +84,7 @@ final class BackupScheduleTest extends BackupsTestCase
 
         $this->assertSame([0, 0], [$backupCode, $testCode], $backupPrinted.$testPrinted);
         $rows = DB::table('backup_runs')->where('for_person_id', $personId->value)->orderBy('id')->get(['kind', 'outcome'])->map(static fn (object $row): array => [$row->kind, $row->outcome])->all();
-        $this->assertSame([['backup', 'succeeded'], ['backup', 'succeeded'], ['restoreTest', 'succeeded']], $rows);
+        $this->assertSame([['backup', 'succeeded'], ['backup', 'succeeded'], ['backup', 'succeeded'], ['restoreTest', 'succeeded']], $rows);
     }
 
     public function test_storing_and_giving_back_are_held_to_the_backups_own_limit_and_every_other_call_to_the_ordinary_one(): void

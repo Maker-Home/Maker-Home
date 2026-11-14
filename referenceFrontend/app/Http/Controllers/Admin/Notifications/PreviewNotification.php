@@ -5,26 +5,27 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Notifications;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\Channel;
+use App\ApiClient\NotificationLongVersionInput;
 use App\ApiClient\NotificationPreview;
-use App\ApiClient\NotificationWordingInput;
+use App\ApiClient\NotificationShortVersionInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PreviewNotificationRequest;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\IntegrationWords;
+use App\Support\Admin\NotificationVersions;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Previews a notification on one channel (docs/design.md NTF-1), by `previewNotification`: the wording
- * form's button for a channel sends that channel's wording as it stands in the form, saved or not, and
- * the page shows what would be sent. Nothing is sent and nothing is stored; the wording typed is put
- * back in the form.
+ * Previews one version of a notification (docs/design.md NTF-1, D201), by `previewNotification`: the
+ * wording form's button for a version sends that version's wording as it stands in the form, saved or
+ * not, and the page shows what would be sent. Nothing is sent and nothing is stored; the wording typed is
+ * put back in the form.
  */
 final readonly class PreviewNotification
 {
@@ -44,28 +45,29 @@ final readonly class PreviewNotification
     /**
      * Preview it.
      *
-     * @param  Request  $request  The wording form, with `previewChannel` naming the channel.
+     * @param  Request  $request  The wording form, with `previewVersion` naming the version.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
     public function __invoke(Request $request, string $notificationKey): RedirectResponse
     {
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
-        $channel = Channel::tryFrom(FormInput::sent($request, 'previewChannel') ?? '');
-        if ($channel === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the channel to preview.'), $page);
+        $version = WordingVersion::tryFrom(FormInput::sent($request, 'previewVersion') ?? '');
+        if ($version === null) {
+            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the version to preview.'), $page);
         }
-        $wording = ChangeNotification::wordingSent(FormInput::group($request, 'wording'));
-        $typed = $wording[$channel->value] ?? null;
+        $wording = ChangeNotification::wordingSent($request->request->all());
+        $typed = $wording[NotificationVersions::field($version)] ?? null;
         $answer = $this->api->previewNotification($notificationKey, new PreviewNotificationRequest(
-            $channel,
-            $typed === null ? Omitted::Field : new NotificationWordingInput($channel, $typed['subject'], $typed['body']),
+            $version,
+            $version === WordingVersion::Long && $typed !== null ? new NotificationLongVersionInput((string) $typed['subject'], $typed['body']) : Omitted::Field,
+            $version === WordingVersion::Short && $typed !== null ? new NotificationShortVersionInput($typed['body']) : Omitted::Field,
         ));
-        $kept = ['wording' => array_map(static fn (array $text): array => array_filter($text, is_string(...)), $wording)];
+        $kept = ChangeNotification::typed($wording);
         if (! $answer instanceof NotificationPreview) {
             return $this->answers->settle($answer, 'previewNotification', $page, '', null, $kept);
         }
         $this->feedback->keep(ShowNotification::PREVIEW, [
-            'channel' => IntegrationWords::channel($answer->channel),
+            'version' => NotificationVersions::name($answer->version),
             'subject' => $answer->subject,
             'body' => $answer->body,
         ]);

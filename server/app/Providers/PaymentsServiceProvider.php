@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Integrations\Capability;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Jobs\Payments\SettlePendingCharges;
+use App\Services\Integrations\ProviderDependents;
+use App\Services\Payments\ChargePathResolver;
+use App\Services\Payments\Charger;
+use App\Services\Payments\ChargeSettling;
+use App\Services\Payments\ChargeWorker;
+use App\Services\Payments\MethodWorker;
+use App\Services\Payments\PaymentMethodPathResolver;
+use App\Services\Payments\PaymentMethods;
+use App\Services\Payments\PaymentMethodTokens;
+use App\Services\Payments\PaymentsReader;
+use App\Services\Payments\PaymentsReferenceHolder;
+use App\Support\Api\PathRecords;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\Payments\BilledElsewhere;
+use App\Support\Payments\ChargeFollowUps;
+use App\Support\Payments\PaymentsQueue;
+use App\Support\Payments\PaymentsSettings;
+use App\Support\Payments\SavedMethodFollowUps;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\ReencryptableStores;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The payments part (docs/design.md PAY-1, PAY-3, PAY-9, PAY-16, PAY-46 to PAY-48, INT-13, INT-15,
+ * MIG-14): the saved methods, and the charger, the one place a payment provider is told to charge, with
+ * the worker that carries each charge out on the queue of calls to a payment company and the job that
+ * settles what waits on a provider every ten minutes.
+ *
+ * It binds the registries later parts add to: who bills a line's thing elsewhere ({@see BilledElsewhere},
+ * to which it adds memberships), what follows a charge's outcome by its origin ({@see ChargeFollowUps}),
+ * and what follows a method becoming the saved one ({@see SavedMethodFollowUps}). It resolves `chargeId`
+ * and `paymentMethodId`, declares its settings, keeps a provider that holds a saved method or work not
+ * yet settled from being switched off, registers the tokens as a re-encryptable store, and moves a merged
+ * person's methods and charges to the person kept.
+ */
+final class PaymentsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's services and registries.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(BilledElsewhere::class);
+        $this->app->singleton(ChargeFollowUps::class);
+        $this->app->singleton(SavedMethodFollowUps::class);
+        $this->app->singleton(PaymentsQueue::class, static fn (): PaymentsQueue => new PaymentsQueue);
+        $this->app->singleton(PaymentMethods::class);
+        $this->app->singleton(Charger::class);
+        $this->app->singleton(ChargeWorker::class);
+        $this->app->singleton(MethodWorker::class);
+        $this->app->singleton(ChargeSettling::class);
+        $this->app->singleton(PaymentsReader::class);
+    }
+
+    /**
+     * Declare the settings, the path parameters, the dependents, the store of tokens, the holder of
+     * references to people, who bills a membership, and the settling job's schedule.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (PaymentsSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+            $checks->add($declaration->name, SettingChecks::atLeast(1));
+        }
+
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
+        $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
+
+        // A provider that keeps a saved method, or has a charge, a removal or a hand-over not yet settled,
+        // is not switched off under it (INT-15, R150, R213).
+        $this->app->make(ProviderDependents::class)->add(function (InstalledProvider $provider): ?string {
+            if ($provider->manifest->capability !== Capability::PaymentProvider) {
+                return null;
+            }
+            $methods = $this->app->make(PaymentMethods::class);
+            $kept = $methods->keptAt($provider);
+            $charges = $this->app->make(ChargeSettling::class)->chargesWaitingAt($provider);
+            $removals = $methods->removalsWaitingAt($provider);
+            if ($kept + $charges + $removals === 0) {
+                return null;
+            }
+
+            return "It keeps {$kept} saved payment methods and has {$charges} charges and {$removals} removals of a method not yet settled; wind it down to history only, and switch it off once its members have saved methods elsewhere and its work is settled.";
+        });
+
+        // Added once every part has booted, so the settings' own store stays first in the list.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('paymentMethodTokens', fn (): PaymentMethodTokens => $this->app->make(PaymentMethodTokens::class));
+        });
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PaymentsReferenceHolder::class));
+
+        // A membership the import source bills is charged by it, and never here (MIG-14).
+        $this->app->make(BilledElsewhere::class)->add(InvoiceLineKind::MembershipTerm, function (string $membershipId): bool {
+            return $this->app->make(Memberships::class)->find($membershipId)?->isInChargeElsewhere() ?? false;
+        });
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(SettlePendingCharges::class)->everyTenMinutes();
+        });
+    }
+}

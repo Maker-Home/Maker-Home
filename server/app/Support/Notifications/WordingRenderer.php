@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support\Notifications;
 
-use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\WordingVersion;
 
 /**
- * Fills a notification's wording in for one channel (docs/design.md NTF-1, SEC-19).
+ * Fills one version of a notification's wording in (docs/design.md NTF-1, D201, SEC-19).
  *
- * The subject and the text are plain text, every character as it was written, on every channel: the
+ * The subject and the text are plain text, every character as it was written, in both versions: the
  * core knows no product's markup, and a chat transport escapes what its own product reads as markup or
- * as a mention (MSG-1, R82). Email is the one form the core makes besides: its HTML form is the text
+ * as a mention (MSG-1, R82). The long version, which email carries, is the one the core makes another
+ * form of besides: its HTML form is the text
  * with every character that means something in HTML escaped, the wording an admin wrote as well as
  * each parameter's value, and line breaks kept. A subject is one line: line breaks in it are spaces. A
  * parameter the wording names and the values do not hold is left as written, which changing the
@@ -31,9 +32,9 @@ final readonly class WordingRenderer
         $subject = $wording->subject === null ? null : trim((string) preg_replace('/\s*[\r\n]+\s*/', ' ', $this->fill($wording->subject, $values)));
         $text = rtrim($this->fill($wording->body, $values));
 
-        return match ($wording->channel) {
-            Channel::Email => new RenderedMessage($subject, $text, nl2br(htmlspecialchars($text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8'), false)),
-            Channel::ChatDirectMessage, Channel::ChatChannel => new RenderedMessage($subject, $text, null),
+        return match ($wording->version) {
+            WordingVersion::Long => new RenderedMessage($subject, $text, nl2br(htmlspecialchars($text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8'), false)),
+            WordingVersion::Short => new RenderedMessage($subject, $text, null),
         };
     }
 

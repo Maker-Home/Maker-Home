@@ -74,6 +74,8 @@ final class RefusalCodes
         'priceUnavailable' => 503,
         'codeRefused' => 422,
         'currencyRefused' => 422,
+        'taxRateNeeded' => 422,
+        'codeTaken' => 409,
         'methodAlreadySaved' => 409,
         'noSavedMethod' => 422,
         'providerNotOffered' => 422,
@@ -86,6 +88,9 @@ final class RefusalCodes
         'agreementNeeded' => 422,
         'noUnitFree' => 409,
         'offerRanOut' => 409,
+        'unitNumberTaken' => 409,
+        'unitHeld' => 409,
+        'serviceNotNumbered' => 422,
         'notInGoodStanding' => 422,
         'householdFull' => 409,
         'planChangeWaiting' => 409,
@@ -107,6 +112,7 @@ final class RefusalCodes
         'signInNeeded' => 401,
         // The ledger part.
         'notEnoughCredit' => 422,
+        'payoutOrderLapsed' => 422,
         // The API layer.
         'idempotencyKeyNeeded' => 400,
     ];

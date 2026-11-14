@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Enums\Files;
 
+use App\Support\Files\StoredFileDownload;
+
 /**
  * The types of file the system keeps (docs/design.md SEC-17), each decided from the file's own bytes and
  * never from its name or from what the sender says it is. A binary type is known by the bytes it begins
  * with; a text type is a file whose every byte is UTF-8 text with no control character but tab, line
- * feed, form feed and carriage return, which only reading the whole file can show. Nothing that a browser
- * runs as a page or a script is here: no markup and no drawing format that carries script.
+ * feed, form feed and carriage return, which only reading the whole file can show. No type here is one a
+ * browser runs as a page or a script: no markup type and no drawing format that carries script. A text
+ * type is kept whatever its text holds, markup and script among it, since text is text; it is only ever
+ * served as its text type, plain or separated by commas, in a download a browser will not run: an
+ * attachment, its type not to be guessed, under a policy that sandboxes it
+ * ({@see StoredFileDownload}).
  */
 enum StoredFileType: string
 {

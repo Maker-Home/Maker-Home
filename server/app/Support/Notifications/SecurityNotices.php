@@ -119,7 +119,7 @@ final readonly class SecurityNotices
             canBeTurnedOff: false,
             everywhere: $everywhere,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, $subject, $body), new Wording(Channel::ChatDirectMessage, null, $body)],
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: NoticeValues::SAMPLES,
             typedParameters: NoticeValues::TYPED,
         );
@@ -146,7 +146,7 @@ final readonly class SecurityNotices
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, $subject, $body), new Wording(Channel::ChatDirectMessage, null, $body)],
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::BOARD) ?? throw new \LogicException('The board is a starting role with a key.')],
             typedParameters: self::TYPED_FOR_ROLES,

@@ -259,7 +259,7 @@ abstract class NotificationsTestCase extends ApiTestCase
             canBeTurnedOff: $canBeTurnedOff,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: array_map(static fn (Channel $channel): Wording => new Wording($channel, $channel === Channel::Email ? 'About {name}' : null, 'Hello {name}. Open {link}.'), $channels),
+            defaults: $audience->isPersonal() ? [Wording::long('About {name}', 'Hello {name}. Open {link}.'), Wording::short('Hello {name}. Open {link}.')] : [Wording::short('Hello {name}. Open {link}.')],
             samples: ['name' => 'Sample Person', 'link' => 'https://example.org/sample'],
             secretParameters: $secretParameters,
             reason: $reason,

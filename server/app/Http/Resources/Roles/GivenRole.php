@@ -10,13 +10,15 @@ use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Permissions\GivenRoleView;
+use App\Support\Permissions\HoldingLimit;
 use App\Support\PublicId;
 
 /**
  * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
  * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
  * sees everyone's. Who gave it is a person beside the holding's subject, so it is named only to a caller
- * who may see that person's name, and is null for any other (R129).
+ * who may see that person's name, and is null for any other (R129). A holding limited to a kind of record
+ * the catalogue no longer holds gives nothing, and answers no limit.
  */
 final readonly class GivenRole implements PersonRecordAnswer
 {
@@ -29,6 +31,7 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  \DateTimeInterface  $givenAt  When it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
+     * @param  ?GivenRoleLimit  $limit  The one record the holding is limited to; null for a holding with no limit.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PublicId $id,
@@ -38,6 +41,7 @@ final readonly class GivenRole implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?GivenRoleLimit $limit,
     ) {}
 
     /**
@@ -50,6 +54,7 @@ final readonly class GivenRole implements PersonRecordAnswer
     public static function of(GivenRoleView $view, \Closure $nameable): self
     {
         $givenBy = $view->givenBy;
+        $limit = $view->grant->limit();
 
         return new self(
             $view->grant->publicId(),
@@ -59,6 +64,7 @@ final readonly class GivenRole implements PersonRecordAnswer
             $view->grant->created_at,
             $view->grant->ends_at,
             $view->lastUsedAt,
+            $limit instanceof HoldingLimit ? GivenRoleLimit::of($limit) : null,
         );
     }
 

@@ -48,13 +48,20 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Nothing it answers is stored: each figure is added up from the rows when it is asked, and a list kept to
  * one state is filtered by the same sums worked out in the query.
  *
- * What is owed on a line is its total with tax, less its adjustments, less what was paid of it by
- * payments, credits and the invoice's lines that give back. A refund gives money back and takes the same
- * off what the line charges, so what is owed is where it was. A payer owes the sum of what is owed on
- * their lines; their credit is their credits, but those awaiting a decision, less each use of them.
+ * What a line comes to, whether it is paid in full or void, and where an invoice stands are decided in one
+ * place, {@see LineFigures()}, which every figure and every list reads through. A refund gives money back
+ * and leaves what is owed where it was. A payer owes the sum of what is owed on their lines; their credit
+ * is their credits, but those awaiting a decision, less each use of them.
  */
 final readonly class LedgerReader
 {
+    /**
+     * Where an invoice stands, over the figures {@see invoiceFigures()} joins as `figures`: open or part
+     * paid while something is owed, by whether anything was paid; paid once nothing is owed where a line is
+     * paid in full; void where nothing is owed and no line is paid in full.
+     */
+    private const string INVOICE_STATE = "case when coalesce(figures.owed, 0) > 0 then (case when coalesce(figures.paid, 0) > 0 then 'partPaid' else 'open' end) when coalesce(figures.paid_in_full, 0) = 1 then 'paid' else 'void' end";
+
     /**
      * @param  ConnectionInterface  $database  The database the rows are in.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
@@ -110,15 +117,15 @@ final readonly class LedgerReader
 
     /**
      * An order to pay credit out in words, for the page of the fresh proof that confirms it (SEC-59): its
-     * amount, its payer and how it is paid, as stored; null for an order not on file.
+     * amount, its payer and how it is paid, as stored; null where its payer is not on file. It names a
+     * person and an amount, so it is asked only for a caller who may be given both ({@see PayoutProofWords}).
      *
-     * @param  string  $publicId  The order's id.
+     * @param  CreditPayoutOrder  $order  The order.
      */
-    public function payoutWords(string $publicId): ?string
+    public function payoutWords(CreditPayoutOrder $order): ?string
     {
-        $order = $this->payoutOrder($publicId);
-        $payer = $order === null ? null : Person::query()->whereKey($order->payer_person_id)->first();
-        if ($order === null || $payer === null) {
+        $payer = $this->payerOf($order);
+        if ($payer === null) {
             return null;
         }
 
@@ -133,6 +140,16 @@ final readonly class LedgerReader
     public function payoutOf(CreditPayoutOrder $order): ?CreditPayout
     {
         return CreditPayout::query()->where('credit_payout_order_id', $order->id)->first();
+    }
+
+    /**
+     * The person an order pays credit out to; null where they are not on file.
+     *
+     * @param  CreditPayoutOrder  $order  The order.
+     */
+    public function payerOf(CreditPayoutOrder $order): ?Person
+    {
+        return Person::query()->whereKey($order->payer_person_id)->first();
     }
 
     /**
@@ -168,25 +185,30 @@ final readonly class LedgerReader
     }
 
     /**
-     * What each line comes to now.
+     * What each line comes to now, as {@see LineFigures()} decides it.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
-     * @return array<int, LineFigures> By row key, for each line asked.
+     * @return array<int, LineFigures> By row key, for each line asked that is on file.
      */
     public function figures(array $lineKeys): array
     {
         if ($lineKeys === []) {
             return [];
         }
-        $amounts = InvoiceLine::query()->whereIn('id', $lineKeys)->pluck('amount', 'id')->all();
-        $tax = $this->sums('invoice_line_taxes', $lineKeys);
-        $adjusted = $this->sums('invoice_adjustments', $lineKeys);
-        $paid = $this->sums('payment_allocations', $lineKeys);
-        $refunded = $this->sums('refund_lines', $lineKeys);
         $figures = [];
-        foreach ($lineKeys as $key) {
-            $lineTax = $tax[$key] ?? 0;
-            $figures[$key] = new LineFigures((int) ($amounts[$key] ?? 0) + $lineTax, $lineTax, $adjusted[$key] ?? 0, $paid[$key] ?? 0, $refunded[$key] ?? 0);
+        foreach ($this->lineFigures($lineKeys)->get() as $row) {
+            $figures[(int) $row->id] = new LineFigures(
+                (int) $row->total,
+                (int) $row->tax,
+                (int) $row->voided,
+                (int) $row->waived,
+                (int) $row->paid,
+                (int) $row->refunded,
+                (int) $row->charged,
+                (int) $row->owed,
+                (int) $row->paid_in_full === 1,
+                (int) $row->void === 1,
+            );
         }
 
         return $figures;
@@ -227,8 +249,10 @@ final readonly class LedgerReader
         }
 
         $raisedBy = $invoice->raised_by_person_id === null ? null : Person::query()->whereKey($invoice->raised_by_person_id)->first();
+        $figured = $this->invoiceFigures($keys)->where('invoices.id', $invoice->id)->first();
+        $state = LedgerInvoiceState::from($figured === null ? LedgerInvoiceState::Void->value : (string) $figured->state);
 
-        return new InvoiceView($invoice, $payer, $views, $shares, $this->days->today(), $raisedBy);
+        return new InvoiceView($invoice, $payer, $views, $shares, $state, $this->days->today(), $raisedBy);
     }
 
     /**
@@ -262,7 +286,7 @@ final readonly class LedgerReader
             $refunds[] = ['refund' => $refund, 'amount' => (int) RefundLine::query()->where('refund_id', $refund->id)->sum('amount')];
         }
 
-        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->first());
+        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first());
     }
 
     /**
@@ -276,8 +300,10 @@ final readonly class LedgerReader
         $today = $this->days->today();
         $owed = 0;
         $overdue = 0;
-        foreach ($this->invoiceFigures()->where('invoices.payer_person_id', $payer->id)->get() as $row) {
-            $owing = max(0, (int) $row->charged - (int) $row->paid);
+        $lines = $this->database->table('invoice_lines')->select('invoice_lines.id')
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.payer_person_id', $payer->id);
+        foreach ($this->invoiceFigures($lines)->where('invoices.payer_person_id', $payer->id)->get() as $row) {
+            $owing = (int) $row->owed;
             $owed += $owing;
             if ((string) $row->due_on < $today) {
                 $overdue += $owing;
@@ -359,14 +385,9 @@ final readonly class LedgerReader
         if ($filter->raisedBefore !== null) {
             $inner->where('invoices.raised_at', '<', $filter->raisedBefore);
         }
-        $owed = 'greatest(0, coalesce(figures.charged, 0) - coalesce(figures.paid, 0))';
+        $owed = 'coalesce(figures.owed, 0)';
         if ($filter->state !== null) {
-            match ($filter->state) {
-                LedgerInvoiceState::Open => $inner->whereRaw("{$owed} > 0 and coalesce(figures.paid, 0) = 0"),
-                LedgerInvoiceState::PartPaid => $inner->whereRaw("{$owed} > 0 and coalesce(figures.paid, 0) > 0"),
-                LedgerInvoiceState::Paid => $inner->whereRaw("{$owed} = 0 and coalesce(figures.paid, 0) > 0"),
-                LedgerInvoiceState::Void => $inner->whereRaw("{$owed} = 0 and coalesce(figures.paid, 0) = 0"),
-            };
+            $inner->whereRaw(self::INVOICE_STATE.' = ?', [$filter->state->value]);
         }
         if ($filter->overdue !== null) {
             $filter->overdue
@@ -400,38 +421,84 @@ final readonly class LedgerReader
     }
 
     /**
-     * Invoices joined to what their lines charge and what was paid of them: for each, `charged` (what its
-     * lines above nothing charge after their adjustments) and `paid` (what was paid of those lines).
+     * One page of the orders to pay a person's credit out, the newest first, confirmed or not.
+     *
+     * @param  Person  $payer  Whose credit they pay out.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<CreditPayoutOrder>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    private function invoiceFigures(): QueryBuilder
+    public function payoutOrders(Person $payer, PageRequest $page): Page|Refusal
     {
-        $lines = $this->database->table('invoice_lines as l')
-            ->leftJoinSub($this->database->table('invoice_line_taxes')->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 't', 't.invoice_line_id', '=', 'l.id')
-            ->leftJoinSub($this->database->table('invoice_adjustments')->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 'a', 'a.invoice_line_id', '=', 'l.id')
-            ->leftJoinSub($this->database->table('payment_allocations')->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 'p', 'p.invoice_line_id', '=', 'l.id')
-            ->where('l.amount', '>', 0)
-            ->selectRaw('l.invoice_id, sum(greatest(0, l.amount + coalesce(t.amount, 0) - coalesce(a.amount, 0))) as charged, sum(coalesce(p.amount, 0)) as paid')
-            ->groupBy('l.invoice_id');
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = CreditPayoutOrder::query()->where('payer_person_id', $payer->id)->orderByDesc('id');
 
-        return $this->database->table('invoices')->leftJoinSub($lines, 'figures', 'figures.invoice_id', '=', 'invoices.id')
-            ->addSelect(['invoices.due_on', 'figures.charged', 'figures.paid']);
+        /** @var Page<CreditPayoutOrder>|Refusal */
+        return $this->pager->page($query, $page);
     }
 
     /**
-     * The sum of `amount` of a table's rows for each line.
+     * Invoices joined to what their lines come to, as {@see LineFigures()} decides it: for each, `owed`
+     * (what is still owed on its lines), `charged` (what its lines charge after their voids and amounts waived),
+     * `paid` (what was paid of its lines, less what voids gave back) and `state` (where it stands).
      *
-     * @param  string  $table  The table, which has `invoice_line_id` and `amount`.
-     * @param  list<int>  $lineKeys  The lines.
-     * @return array<int, int> By line row key; a line with no row is left out.
+     * @param  list<int>|QueryBuilder|null  $lineKeys  The lines to work out, by row key or as a query of
+     *                                                 them; every line when null. An invoice whose lines are
+     *                                                 left out reads as owing nothing.
      */
-    private function sums(string $table, array $lineKeys): array
+    private function invoiceFigures(array|QueryBuilder|null $lineKeys = null): QueryBuilder
     {
-        $sums = [];
-        foreach ($this->database->table($table)->whereIn('invoice_line_id', $lineKeys)->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->get() as $row) {
-            $sums[(int) $row->invoice_line_id] = (int) $row->amount;
-        }
+        $lines = $this->database->table($this->lineFigures($lineKeys), 'f')
+            ->selectRaw('f.invoice_id, sum(f.owed) as owed, sum(f.charged) as charged, sum(f.paid) as paid, max(f.paid_in_full) as paid_in_full')
+            ->groupBy('f.invoice_id');
 
-        return $sums;
+        return $this->database->table('invoices')->leftJoinSub($lines, 'figures', 'figures.invoice_id', '=', 'invoices.id')
+            ->addSelect(['invoices.due_on', 'figures.owed', 'figures.charged', 'figures.paid'])
+            ->selectRaw(self::INVOICE_STATE.' as state');
+    }
+
+    /**
+     * The one decider of what a line comes to (docs/design.md PAY-5, PAY-24, P6; decision 11 of the plan),
+     * one row for each line, worked out from the rows alone, so the order they were written in never
+     * changes the answer. Every figure the reader gives and every list it filters reads through it.
+     *
+     * A line stands at its total with tax less what voids took off it. What was paid of it is what was
+     * allocated to it, by payments, credits and the invoice's lines that give back, less what voids gave
+     * back of that as credit. What is owed is what it stands at, less what was waived, less what was
+     * paid, and never below nothing. A line is void when voids took the whole of it: a void of part, with
+     * the rest waived or not, leaves it standing. It is paid in full when nothing is owed of it and it is
+     * not void: paid, waived, or priced at nothing. A line that gives back is neither, and owes nothing.
+     *
+     * Each row has `id`, `invoice_id`, `total`, `tax`, `voided`, `waived`, `paid`, `refunded`, `charged`,
+     * `owed`, and `paid_in_full` and `void` as 1 or 0.
+     *
+     * @param  list<int>|QueryBuilder|null  $lineKeys  The lines to work out, by row key or as a query of
+     *                                                 their keys; every line when null.
+     */
+    private function lineFigures(array|QueryBuilder|null $lineKeys = null): QueryBuilder
+    {
+        $kept = static fn (QueryBuilder $query, string $key): QueryBuilder => $lineKeys === null ? $query : $query->whereIn($key, $lineKeys);
+        $summed = fn (string $table): QueryBuilder => $kept($this->database->table($table), 'invoice_line_id')
+            ->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id');
+        $givenBack = $kept($this->database->table('credits'), 'given_back_of_line_id')->whereNotNull('given_back_of_line_id')
+            ->selectRaw('given_back_of_line_id as line_id, sum(amount) as amount')->groupBy('given_back_of_line_id');
+        $adjusted = $kept($this->database->table('invoice_adjustments'), 'invoice_line_id')
+            ->selectRaw("invoice_line_id as line_id, sum(case when kind = 'void' then amount else 0 end) as voided, sum(case when kind = 'waive' then amount else 0 end) as waived")
+            ->groupBy('invoice_line_id');
+        $sums = $kept($this->database->table('invoice_lines as l'), 'l.id')
+            ->leftJoinSub($summed('invoice_line_taxes'), 't', 't.line_id', '=', 'l.id')
+            ->leftJoinSub($adjusted, 'a', 'a.line_id', '=', 'l.id')
+            ->leftJoinSub($summed('payment_allocations'), 'p', 'p.line_id', '=', 'l.id')
+            ->leftJoinSub($summed('refund_lines'), 'r', 'r.line_id', '=', 'l.id')
+            ->leftJoinSub($givenBack, 'g', 'g.line_id', '=', 'l.id')
+            ->selectRaw('l.id, l.invoice_id, l.amount + coalesce(t.amount, 0) as total, coalesce(t.amount, 0) as tax, coalesce(a.voided, 0) as voided, coalesce(a.waived, 0) as waived, coalesce(p.amount, 0) - coalesce(g.amount, 0) as paid, coalesce(r.amount, 0) as refunded');
+        $judged = $this->database->table($sums, 's')->selectRaw(
+            's.*, case when s.total < 0 then 0 else greatest(0, s.total - s.voided - s.waived) end as charged, '
+            .'case when s.total < 0 then 0 else greatest(0, greatest(0, s.total - s.voided) - s.waived - s.paid) end as owed, '
+            .'case when s.total >= 0 and s.voided > 0 and s.voided >= s.total then 1 else 0 end as void'
+        );
+
+        return $this->database->table($judged, 'j')
+            ->selectRaw('j.*, case when j.total >= 0 and j.void = 0 and j.owed = 0 then 1 else 0 end as paid_in_full');
     }
 
     /**

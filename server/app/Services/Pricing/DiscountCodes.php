@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
+use App\Contracts\NamedLock;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
-use App\Models\Pricing\DiscountRedemption;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -18,9 +19,11 @@ use App\Support\Pricing\DiscountCodeChange;
 use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Psr\Clock\ClockInterface;
 
 /**
  * Discount codes (docs/design.md PAY-17, R187): the one place a code is made, changed, found and listed.
@@ -28,22 +31,41 @@ use Illuminate\Database\Eloquent\Model;
  *
  * A code is kept in capitals, so a payer may type it in any case, and two codes never differ only by case.
  * What it takes off is fixed when it is made, in the organization's currency where it is an amount (the
- * plan's decision 3); its words, its limits and its end can change. How many times it is used is counted
- * from its claims ({@see DiscountRedemptions}), never stored.
+ * plan's decision 3); its words, its limits and its end can change, and it can be ended at once, for
+ * good. How many times it is used is counted from its claims ({@see DiscountRedemptions}), never stored.
+ *
+ * A code is made under a named lock on its kept form, taken for the transaction before the check that it
+ * is new, so of two requests that make one code at once the second waits and is answered that the code is
+ * taken, never an error. The person a code is for is a person who stands: one merged into another is not
+ * on file (MEM-14).
  */
 final readonly class DiscountCodes
 {
+    /** The name of the lock a code is made under, before its kept form. */
+    private const string LOCK_PREFIX = 'pricing.discountCode:';
+
+    /** How long a code waits for another request making the same code, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  NamedLock  $locks  The lock a code is made under.
+     * @param  PersonRecords  $people  Finds a person who stands.
+     * @param  DiscountRedemptions  $redemptions  Counts each code's uses.
+     * @param  ClockInterface  $clock  When a code is ended.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private NamedLock $locks,
+        private PersonRecords $people,
+        private DiscountRedemptions $redemptions,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -60,11 +82,13 @@ final readonly class DiscountCodes
      * Make a code.
      *
      * @param  NewDiscountCode  $code  Its facts.
-     * @return DiscountCode|Refusal A refusal: `malformed` naming `code` for a code in use already, naming
-     *                              `amountOff` for an amount of nothing or less, or naming `endsOn` for an
-     *                              end before its start; `currencyRefused` naming `amountOff`
-     *                              for an amount in another currency; `unknownReference` naming
+     * @return DiscountCode|Refusal A refusal: `codeTaken` naming `code` for a code there is already;
+     *                              `malformed` naming `amountOff` for an amount of nothing or less, or
+     *                              naming `endsOn` for an end before its start; `currencyRefused` naming
+     *                              `amountOff` for an amount in another currency; `unknownReference` naming
      *                              `forPersonId` for a person not on file.
+     *
+     * @throws \RuntimeException When another request making the same code holds it past the wait.
      */
     public function create(NewDiscountCode $code): DiscountCode|Refusal
     {
@@ -89,8 +113,11 @@ final readonly class DiscountCodes
                 }
             }
             $kept = self::normalized($code->code);
+            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$kept, self::LOCK_WAIT_SECONDS, $this->database)) {
+                throw new \RuntimeException('Another request making the same discount code did not finish in time.');
+            }
             if (DiscountCode::query()->where('code', $kept)->exists()) {
-                return StandardRefusals::malformed(['code' => 'This code is in use already.']);
+                return new Refusal(RefusalCode::CodeTaken, 'There is a code like this already. Choose another.', 'A discount code with this text exists, in any case.', ['code' => 'This code is in use already.']);
             }
             $record = new DiscountCode([
                 'code' => $kept,
@@ -112,8 +139,9 @@ final readonly class DiscountCodes
     }
 
     /**
-     * Change a code's words and limits: each sent, and nothing else. A change that changes nothing writes
-     * nothing.
+     * Change a code's words and limits: each sent, and nothing else; and end it at once where asked, for
+     * good. A change that changes nothing writes nothing, and ending a code ended already keeps the moment
+     * it was ended.
      *
      * @param  DiscountCode  $code  The code; it is given the stored values after the change.
      * @param  DiscountCodeChange  $change  What changes.
@@ -145,6 +173,9 @@ final readonly class DiscountCodes
             $refusal = self::daysRefusal($stored->starts_on, $stored->ends_on);
             if ($refusal !== null) {
                 return $refusal;
+            }
+            if ($change->endsNow && $stored->ended_at === null) {
+                $stored->ended_at = CarbonImmutable::instance($this->clock->now());
             }
             if ($stored->isDirty()) {
                 $stored->save();
@@ -181,27 +212,14 @@ final readonly class DiscountCodes
     }
 
     /**
-     * How many times each code is used: its claims not released.
+     * How many times each code is used: its claims that count ({@see DiscountRedemptions::uses()}).
      *
      * @param  list<DiscountCode>  $codes  The codes.
      * @return array<int, int> By the codes' row keys.
      */
     public function usesOf(array $codes): array
     {
-        $uses = [];
-        foreach ($codes as $code) {
-            $uses[$code->id] = 0;
-        }
-        if ($uses === []) {
-            return [];
-        }
-        $counted = DiscountRedemption::query()->whereIn('discount_code_id', array_keys($uses))->whereNull('released_at')
-            ->selectRaw('discount_code_id, count(*) as uses')->groupBy('discount_code_id')->get();
-        foreach ($counted as $row) {
-            $uses[(int) $row->getAttribute('discount_code_id')] = (int) $row->getAttribute('uses');
-        }
-
-        return $uses;
+        return $this->redemptions->uses($codes);
     }
 
     /**
@@ -215,13 +233,13 @@ final readonly class DiscountCodes
     }
 
     /**
-     * A person by their public id, or null.
+     * A person who stands, by their public id: null also for one merged into another.
      *
      * @param  string  $publicId  The id as it arrived.
      */
     private function person(string $publicId): ?Person
     {
-        return Person::query()->where('public_id', $publicId)->first();
+        return $this->people->find($publicId);
     }
 
     /**

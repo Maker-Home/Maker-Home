@@ -9,6 +9,7 @@ use App\Http\Requests\Ledger\OrderCreditPayoutRequest;
 use App\Http\Resources\Ledger\LedgerPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
+use App\Services\Ledger\PayoutOrders;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -24,10 +25,12 @@ final readonly class OrderCreditPayout
     /**
      * @param  Ledger  $ledger  Writes the order.
      * @param  PersonRecords  $people  The admin.
+     * @param  PayoutOrders  $orders  The order as read, with where it stands.
      */
     public function __construct(
         private Ledger $ledger,
         private PersonRecords $people,
+        private PayoutOrders $orders,
     ) {}
 
     /**
@@ -40,7 +43,7 @@ final readonly class OrderCreditPayout
      *                                   than the organization's.
      *
      * @throws \LogicException When the caller names no person on file, which a permission for a person only
-     *                         never lets through.
+     *                         never lets through, or the order just written cannot be read back.
      */
     public function __invoke(OrderCreditPayoutRequest $request, Person $personId): LedgerPayoutOrder|Refusal
     {
@@ -54,6 +57,11 @@ final readonly class OrderCreditPayout
             return $order;
         }
 
-        return LedgerPayoutOrder::of($order, $personId->publicId(), $by->publicId(), null, null);
+        $view = $this->orders->view($order);
+        if ($view === null) {
+            throw new \LogicException('An order just written names its payer and its admin, both on file.');
+        }
+
+        return LedgerPayoutOrder::of($view);
     }
 }

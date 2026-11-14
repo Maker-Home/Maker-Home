@@ -8,6 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Services\Pricing\DiscountCodeClaimPathResolver;
 use App\Services\Pricing\DiscountCodePathResolver;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountCodes;
@@ -22,6 +23,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Ledger\DueItem;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Pricing\PricingRules;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
@@ -35,8 +37,10 @@ use Illuminate\Support\ServiceProvider;
  * It fulfils the seam {@see PriceQuotes} with its own quote, bound with `singleton()` so it replaces the
  * refusing default whichever service provider runs first. The rules run in the order given here: the
  * discount code, then the tax table. It registers a membership plan in {@see QuotableThings}, which the
- * parts that sell other things add to, resolves and declares the path parameters `discountCodeId`,
- * `taxClassKey` and `lineKind`, and registers its holder of references to people for a merge.
+ * parts that sell other things add to; holds {@see ClaimingOrders}, where each part that claims codes
+ * registers how its kind of order answers whether an order is live; resolves and declares the path
+ * parameters `discountCodeId`, `discountCodeClaimId`, `taxClassKey` and `lineKind`; and registers its
+ * holder of references to people for a merge.
  */
 final class PricingServiceProvider extends ServiceProvider
 {
@@ -50,6 +54,7 @@ final class PricingServiceProvider extends ServiceProvider
         $this->app->singleton(DiscountCodes::class);
         $this->app->singleton(DiscountRedemptions::class);
         $this->app->singleton(QuotableThings::class);
+        $this->app->singleton(ClaimingOrders::class);
         $this->app->singleton(PricingRules::class, static fn (Application $app): PricingRules => new PricingRules(
             [$app->make(DiscountCodeRule::class)],
             [$app->make(TableTaxRule::class)],
@@ -66,6 +71,7 @@ final class PricingServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('discountCodeId', fn (): PathRecordResolver => $this->app->make(DiscountCodePathResolver::class));
+        $paths->register('discountCodeClaimId', fn (): PathRecordResolver => $this->app->make(DiscountCodeClaimPathResolver::class));
         $paths->register('taxClassKey', fn (): PathRecordResolver => $this->app->make(TaxClassPathResolver::class));
         $paths->register('lineKind', fn (): PathRecordResolver => $this->app->make(LineKindPathResolver::class));
         $schemas = $this->app->make(PathParameterSchemas::class);

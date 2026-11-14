@@ -6,7 +6,8 @@ namespace App\Support\Pricing;
 
 /**
  * A change to a discount code's words, limits and end (docs/design.md PAY-17), never to what it takes
- * off. Each limit that is sent is set, null lifting it; each that is not sent is kept.
+ * off. Each limit that is sent is set, null lifting it; each that is not sent is kept. A code can also be
+ * ended at once, and is then never usable again.
  */
 final readonly class DiscountCodeChange
 {
@@ -21,6 +22,7 @@ final readonly class DiscountCodeChange
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
      * @param  ?string  $startsOn  The first day it may be used, `Y-m-d`; never null where it is sent.
      * @param  ?string  $endsOn  The last day it may be used, `Y-m-d`; null for no end.
+     * @param  bool  $endsNow  Whether the code is ended at once, for good.
      *
      * @throws \InvalidArgumentException When a limit sent is not one of the limits.
      */
@@ -32,6 +34,7 @@ final readonly class DiscountCodeChange
         public ?int $usesPerPerson = null,
         public ?string $startsOn = null,
         public ?string $endsOn = null,
+        public bool $endsNow = false,
     ) {
         foreach ($sent as $limit) {
             if (! in_array($limit, self::LIMITS, true)) {

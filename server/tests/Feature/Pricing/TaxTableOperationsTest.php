@@ -45,6 +45,7 @@ final class TaxTableOperationsTest extends PricingTestCase
 
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'Goods', 'taxed' => true], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
+        $this->callOperation('POST', "/api/v1/taxClasses/{$key}/taxes", ['name' => 'Sales tax', 'rateMillionths' => 75000, 'startsOn' => $this->fixture->day(0)], $as)->assertStatus(201);
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'Goods', 'taxed' => true, 'advisedBy' => 'The accountant, by letter.'], $as)
             ->assertStatus(200)->assertJsonPath('taxed', true)->assertJsonPath('advisedBy', 'The accountant, by letter.');
 
@@ -81,12 +82,14 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'Goods', 'taxed' => false, 'rate' => 5], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['rate']]]);
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'Goods', 'taxed' => 'false'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxed']]]);
         $this->callOperation('PUT', '/api/v1/taxClasses/Not-A-Key', ['name' => 'Goods', 'taxed' => false], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', '/api/v1/lineKinds/fee/taxClass', ['taxClassKey' => null, 'advice' => 'Typed under another name.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['advice']]]);
+        $this->callOperation('POST', '/api/v1/taxClasses/'.$this->pricing->taxClass(taxed: false)->key.'/taxes', ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(0), 'endsOn' => $this->fixture->day(9)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
         $this->assertSame(0, DB::table('tax_classes')->where('key', $key)->count());
     }
 
     public function test_a_kind_is_put_in_a_class_and_back_in_none_and_an_unknown_class_or_kind_is_refused(): void
     {
-        $class = $this->pricing->taxClass();
+        $class = $this->pricing->taxClass(taxed: false);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
 
         $this->callOperation('PUT', '/api/v1/lineKinds/noShowFee/taxClass', ['taxClassKey' => $class->key], $as)
@@ -103,16 +106,56 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->assertNull($this->kindClass(InvoiceLineKind::NoShowFee));
     }
 
-    public function test_a_rate_is_added_from_today_or_later_and_never_twice_for_one_day(): void
+    public function test_a_kind_is_put_in_a_taxed_class_only_on_advice_which_its_audit_entry_carries(): void
     {
-        $class = $this->pricing->taxClass();
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        $path = '/api/v1/lineKinds/membershipTerm/taxClass';
+        $this->callOperation('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200);
+
+        $this->callOperation('PUT', $path, ['taxClassKey' => $class->key], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
+        $this->assertNull($this->kindClass(InvoiceLineKind::MembershipTerm));
+
+        $this->callOperation('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as)
+            ->assertStatus(200)->assertExactJson(['lineKind' => 'membershipTerm', 'taxClassKey' => $class->key]);
+        $this->assertSame($class->key, $this->kindClass(InvoiceLineKind::MembershipTerm));
+        $row = DB::table('line_kind_tax_classes')->where('line_kind', 'membershipTerm')->first();
+        $this->assertNotNull($row);
+        $entry = DB::table('audit_entries')->where('record_kind', 'lineKindTaxClass')->where('record_public_id', $row->public_id)->orderByDesc('id')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame([$treasurer->public_id, 'setLineKindTaxClass'], [$entry->actor_person_id, $entry->operation_id]);
+        $fields = array_column((array) json_decode((string) $entry->changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
+        $this->assertSame('The accountant, by letter.', $fields['advisedBy'] ?? null);
+        $this->callOperation('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200);
+    }
+
+    public function test_a_class_switched_to_taxed_with_no_rate_is_refused_until_a_rate_is_added(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        $key = 'norate'.$this->ids->next()->value;
+        $taxed = ['name' => 'No rate', 'taxed' => true, 'advisedBy' => 'The accountant, by letter.'];
+
+        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $taxed, $as)->assertStatus(422)->assertJsonPath('error.code', 'taxRateNeeded');
+        $this->assertSame(0, DB::table('tax_classes')->where('key', $key)->count());
+        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'No rate', 'taxed' => false], $as)->assertStatus(200);
+        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $taxed, $as)->assertStatus(422)->assertJsonPath('error.code', 'taxRateNeeded');
+        $this->assertFalse((bool) DB::table('tax_classes')->where('key', $key)->value('taxed'));
+
+        $this->callOperation('POST', "/api/v1/taxClasses/{$key}/taxes", ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(5)], $as)->assertStatus(201);
+        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $taxed, $as)->assertStatus(200)->assertJsonPath('taxed', true);
+    }
+
+    public function test_a_rate_is_added_from_today_or_later_and_a_second_for_the_same_day_corrects_it(): void
+    {
+        $class = $this->pricing->taxClass(taxed: false);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::MoneyTaxTableView]);
         $path = "/api/v1/taxClasses/{$class->key}/taxes";
 
         $this->callOperation('POST', $path, ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(2)], $as)
             ->assertStatus(201)->assertExactJson(['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(2)]);
         $this->callOperation('POST', $path, ['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(2)], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['startsOn']]]);
+            ->assertStatus(201)->assertExactJson(['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(2)]);
         $this->callOperation('POST', $path, ['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(-1)], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['startsOn']]]);
         $this->callOperation('POST', $path, ['name' => 'State', 'rateMillionths' => 1000001, 'startsOn' => $this->fixture->day(3)], $as)
@@ -122,10 +165,48 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->callOperation('POST', '/api/v1/taxClasses/noSuchClass/taxes', ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(3)], $as)
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        $this->assertSame(1, DB::table('taxes')->where('tax_class_id', $class->id)->count());
+        $this->assertSame([60000, 65000], DB::table('taxes')->where('tax_class_id', $class->id)->orderBy('id')->pluck('rate_millionths')->all());
+        $read = collect((array) $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->json('classes'))->firstWhere('key', $class->key);
+        $this->assertIsArray($read);
+        $this->assertSame([['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $this->fixture->day(2)]], $read['taxes']);
         $entry = DB::table('audit_entries')->where('record_kind', 'tax')->where('action', 'created')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$treasurer->public_id, 'addTaxRate'], [$entry->actor_person_id, $entry->operation_id]);
+    }
+
+    public function test_a_tax_name_with_space_at_an_end_or_differing_only_by_case_is_refused_naming_the_tax(): void
+    {
+        $class = $this->pricing->taxClass(['State' => 60000]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        $path = "/api/v1/taxClasses/{$class->key}/taxes";
+        $day = $this->fixture->day(30);
+
+        foreach (['State ', ' State', "State\n", "\tState"] as $spaced) {
+            $this->callOperation('POST', $path, ['name' => $spaced, 'rateMillionths' => 65000, 'startsOn' => $day], $as)
+                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        }
+        $refused = $this->callOperation('POST', $path, ['name' => 'state', 'rateMillionths' => 65000, 'startsOn' => $day], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->assertStringContainsString("'State'", (string) $refused->json('error.fields.name'));
+        $this->assertSame(['State'], DB::table('taxes')->where('tax_class_id', $class->id)->pluck('name')->all());
+
+        $this->callOperation('POST', $path, ['name' => 'State', 'rateMillionths' => 65000, 'startsOn' => $day], $as)->assertStatus(201);
+        $this->callOperation('POST', $path, ['name' => 'County', 'rateMillionths' => 15000, 'startsOn' => $day], $as)->assertStatus(201);
+    }
+
+    public function test_a_class_key_with_a_line_feed_after_it_is_refused_in_the_path_and_in_the_body(): void
+    {
+        $class = $this->pricing->taxClass(taxed: false);
+        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        $this->callOperation('PUT', '/api/v1/lineKinds/fee/taxClass', ['taxClassKey' => null], $as)->assertStatus(200);
+
+        $this->callOperation('PUT', "/api/v1/taxClasses/{$class->key}%0A", ['name' => 'Twin', 'taxed' => false], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', "/api/v1/taxClasses/{$class->key}%0A/taxes", ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(0)], $as)->assertStatus(404);
+        $this->callOperation('PUT', '/api/v1/lineKinds/fee/taxClass', ['taxClassKey' => "{$class->key}\n"], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+
+        $this->assertSame(1, DB::table('tax_classes')->where('key', 'like', $class->key.'%')->count());
+        $this->assertNull($this->kindClass(InvoiceLineKind::Fee));
     }
 
     /**

@@ -11,7 +11,7 @@ use App\Models\People\Person;
 /**
  * An invoice as read (docs/design.md PAY-5, PAY-13, P6): the invoice, its payer, its lines with what each
  * comes to, and what each payment paid of it. Its total, what is owed and where it stands are worked out
- * from the lines, never stored.
+ * from the rows, never stored: where it stands is as the reader decided it, by the rule its lists use.
  */
 final readonly class InvoiceView
 {
@@ -20,6 +20,7 @@ final readonly class InvoiceView
      * @param  Person  $payer  Who pays it.
      * @param  list<LineView>  $lines  Its lines, in their order.
      * @param  list<PaidShare>  $payments  What each payment paid of it, the oldest first.
+     * @param  LedgerInvoiceState  $state  Where it stands, as the reader decided it.
      * @param  string  $today  Today, `Y-m-d` in the organization's time zone, which tells whether it is overdue.
      * @param  ?Person  $raisedBy  The admin who raised it by hand; null for one the system raised.
      */
@@ -28,6 +29,7 @@ final readonly class InvoiceView
         public Person $payer,
         public array $lines,
         public array $payments,
+        private LedgerInvoiceState $state,
         public string $today,
         public ?Person $raisedBy = null,
     ) {}
@@ -85,11 +87,6 @@ final readonly class InvoiceView
      */
     public function state(): LedgerInvoiceState
     {
-        $owed = $this->owed();
-        if ($owed > 0) {
-            return $owed < $this->charged() ? LedgerInvoiceState::PartPaid : LedgerInvoiceState::Open;
-        }
-
-        return $this->paid() > 0 ? LedgerInvoiceState::Paid : LedgerInvoiceState::Void;
+        return $this->state;
     }
 }

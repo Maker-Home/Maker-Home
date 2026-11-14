@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\PeopleSets;
+
+use App\Contracts\PeopleSets\PeopleSet;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleHoldings;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * The holders of one role (docs/design.md PRM-4, PRM-6): a person whose holding of it counts at the
+ * moment, given by then and not yet at its end, of a role not yet retired. A holding that carries a limit
+ * is a holding of the role all the same. A role that is not on record holds nobody.
+ */
+final readonly class RoleHolders implements PeopleSet
+{
+    /**
+     * @param  RoleHoldings  $holdings  The holdings that count now.
+     */
+    public function __construct(private RoleHoldings $holdings) {}
+
+    /**
+     * The set of a role's holders.
+     */
+    #[\Override]
+    public function key(): PeopleSetKey
+    {
+        return PeopleSetKey::RoleHolders;
+    }
+
+    /**
+     * Whether the person held the role at the moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?string  $recordId  The role's public id.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
+    {
+        $role = $this->role($recordId);
+        if ($role === null) {
+            return false;
+        }
+        $moment = CarbonImmutable::instance($at)->utc();
+        if ($role->retired_at !== null && ! $role->retired_at->greaterThan($moment)) {
+            return false;
+        }
+        $when = $moment->format(Role::MOMENT_FORMAT);
+
+        return RoleGrant::query()->where('person_id', $person->id)->where('role_id', $role->id)->where('created_at', '<=', $when)
+            ->where(static function (Builder $query) use ($when): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>', $when);
+            })->exists();
+    }
+
+    /**
+     * Everyone who holds the role now.
+     *
+     * @param  ?string  $recordId  The role's public id.
+     * @return list<Person>
+     */
+    #[\Override]
+    public function people(?string $recordId): array
+    {
+        $role = $this->role($recordId);
+        if ($role === null) {
+            return [];
+        }
+
+        return array_values(Person::query()->whereIn('id', $this->holdings->current()->where('role_id', $role->id)->select('person_id'))->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The role a set names, by its public id; null for one not on record.
+     *
+     * @param  ?string  $recordId  The role's public id.
+     */
+    private function role(?string $recordId): ?Role
+    {
+        return $recordId === null ? null : Role::query()->where('public_id', $recordId)->first();
+    }
+}

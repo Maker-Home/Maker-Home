@@ -11,7 +11,8 @@
 # name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend);
 # in development, over HTTPS, on one port and another (dev/site.conf).
 # mh-scheduler runs Laravel's scheduler, mh-worker drains the job queue, mh-webhook-worker the outgoing
-# webhook deliveries and mh-import-worker the import runs; all four run the server's artisan.
+# webhook deliveries, mh-payment-worker the calls to a payment company and mh-import-worker the import
+# runs; all five run the server's artisan.
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
 # PHP-FPM's account does not own the mounted checkout.
 # mh-db is PostgreSQL. mh-playwright and mh-tunnel start only when asked for by their profile, so a plain
@@ -51,6 +52,12 @@ services:
             - tunnelSockets:/run/mhTunnel
             # Removes the sockets an unclean stop left behind, so nginx can bind them again.
             - ./dev/clearTunnelSockets.sh:/docker-entrypoint.d/04-clearTunnelSockets.sh:ro
+            # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
+            # room for several bodies at the 10m limit.
+            - type: tmpfs
+              target: /var/cache/nginx/client_temp
+              tmpfs:
+                  size: 104857600
         restart: unless-stopped
 
     # The API server: server/, a Laravel app, under PHP-FPM, from this repository's image (dev/Dockerfile).
@@ -73,6 +80,14 @@ services:
             - serverStorage:/var/lib/makerhome/storage
             - backups:/var/lib/makerhome/backups
             - files:/var/lib/makerhome/files
+            # A request's body and its uploaded files are written here, in memory, never on a disk
+            # (dev/phpFpmServer.conf, SEC-17); room for several bodies at the web server's 10m limit.
+            - type: tmpfs
+              target: /var/lib/makerhome/requestTemp
+              tmpfs:
+                  size: 104857600
+                  mode: 01777
+            - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -160,6 +175,30 @@ services:
         environment: *laravelStorage
         volumes:
             - webhookWorkerStorage:/var/lib/makerhome/storage
+        depends_on:
+            mh-db:
+                condition: service_healthy
+            mh-server:
+                condition: service_started
+        restart: unless-stopped
+
+    # The payment worker: the same image and entrypoint as mh-worker, draining only the queue of calls to a
+    # payment company (PAY-16, PAY-24): carrying out each charge, removing a saved method at its provider
+    # and reading a method handed over. One call can hold its worker for the whole of the guard's limit,
+    # so these calls have a worker of their own, and a payer watching the checkout page never waits
+    # behind an import run or a slow job on mh-worker.
+    # Depends on: mh-db, server/vendor, and the jobs table.
+    # Trips a newcomer: mh-worker takes no charge and this one takes nothing else, so with this service
+    # down a charge is still ordered and stays ordered until it is back; nobody is charged twice for the
+    # wait, and an order made with the payer there is dropped once its life has passed.
+    # Production: the same, with `--queue=providerCalls`.
+    mh-payment-worker:
+        image: makerhome/php:base
+        pull_policy: never
+        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=providerCalls"]
+        environment: *laravelStorage
+        volumes:
+            - paymentWorkerStorage:/var/lib/makerhome/storage
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -263,6 +302,7 @@ volumes:
     schedulerStorage:
     workerStorage:
     webhookWorkerStorage:
+    paymentWorkerStorage:
     importWorkerStorage:
     # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
     tunnelSockets:

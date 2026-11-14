@@ -17,7 +17,7 @@
 # - Every PHP service starts through production/phpEntrypoint.sh, which prepares Laravel's storage and
 #   runs the service's command as the account that owns the checkout, so mh (run by that account) and the
 #   services read and write the same files.
-# - The server's four services (mh-server, mh-scheduler, mh-worker, mh-webhook-worker) share one storage
+# - The server's services (mh-server, mh-scheduler and the four workers) share one storage
 #   volume, so the token signing pair and the package manifest are one copy for all of them; they run as
 #   one account, so nothing needs a folder of its own.
 # - Secrets come from the host's environment folder, /etc/makerhome, which holds one file for each block
@@ -30,7 +30,7 @@
 #   take the system off the internet: it is started by name, once the server believes the front's header
 #   (production/README.md, step 10), and stopped by name.
 # - Three networks in place of one: the frontend, the internet-facing app, shares one with the web
-#   server alone; the web server, the server's four services and the database share the second; and the
+#   server alone; the web server, the server's services and the database share the second; and the
 #   Composer tool is alone on the third, which reaches the package hosts and nothing of the stack. So the
 #   frontend reaches the API as http://mh-web, as any client does, and neither the frontend nor the tool
 #   ever reaches PHP-FPM's port of the server, which answers anyone who can reach it with the master key
@@ -89,6 +89,12 @@ services:
             - /etc/makerhome/certificates:/etc/nginx/certificates:ro
             - ./server/public:/srv/makerhome/server/public:ro
             - ./referenceFrontend/public:/srv/makerhome/referenceFrontend/public:ro
+            # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
+            # room for several bodies at the 10m limit.
+            - type: tmpfs
+              target: /var/cache/nginx/client_temp
+              tmpfs:
+                  size: 104857600
         ports:
             - "443:443"
         logging: *journal
@@ -109,6 +115,14 @@ services:
             - serverStorage:/var/lib/makerhome/storage
             - *backups
             - files:/var/lib/makerhome/files
+            # A request's body and its uploaded files are written here, in memory, never on a disk
+            # (dev/phpFpmServer.conf, SEC-17); room for several bodies at the web server's 10m limit.
+            - type: tmpfs
+              target: /var/lib/makerhome/requestTemp
+              tmpfs:
+                  size: 104857600
+                  mode: 01777
+            - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
         logging: *journal
 
     # The reference frontend under PHP-FPM: its own folder and the entrypoint, nothing of the server's.
@@ -181,6 +195,23 @@ services:
     mh-webhook-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=webhookDeliveries"]
+        stop_grace_period: 90s
+        env_file: /etc/makerhome/server.env
+        networks:
+            - server
+        working_dir: /srv/makerhome
+        volumes:
+            - .:/srv/makerhome:ro
+            - serverStorage:/var/lib/makerhome/storage
+        logging: *journal
+
+    # The worker for calls to a payment company alone: carrying out each charge, removing a saved method
+    # and reading a method handed over (PAY-16, PAY-24), so a payer watching the checkout page never waits
+    # behind the job queue. Same limits, same restart, the same 90 seconds to finish a call at a stop.
+    # Depends on: mh-db and the installed tables.
+    mh-payment-worker:
+        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
+        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=providerCalls"]
         stop_grace_period: 90s
         env_file: /etc/makerhome/server.env
         networks:
@@ -280,16 +311,17 @@ services:
 networks:
     # The frontend and the web server, and nothing else.
     frontend:
-    # The web server, the server's four services and the database.
+    # The web server, the server's services and the database.
     server:
     # The Composer tool alone, out to the package hosts.
     tools:
 
 volumes:
-    # The one storage volume of the server's four services.
+    # The one storage volume of the server's services.
     serverStorage:
     # The local disk storage provider's folder, the stored files, at /var/lib/makerhome/files in mh-server,
     # mh-scheduler and mh-worker (compose.yml). A volume on the server's own disk, which
-    # production/phpEntrypoint.sh gives to the account that owns the checkout. It is not in the database's
-    # backup.
+    # production/phpEntrypoint.sh gives to the account that owns the checkout. Every backup carries the
+    # files its database records, sealed with the backup key (storedFiles-<time>-<batch>.mhbk beside the
+    # database's), and mh backup restore-files puts them back after a restore (production/README.md).
     files:

@@ -1,15 +1,20 @@
 {{--
-    One notification (App\Http\Controllers\Admin\Notifications\ShowNotification): what it is, its wording
-    for each channel with a preview of each, its shared places, and a test sent to the person alone.
+    One notification (App\Http\Controllers\Admin\Notifications\ShowNotification): what it is, its long and
+    its short version, each with the channels that carry it and a preview, its shared places, and a test
+    of each version sent to the person alone.
 --}}
 @php
-    use App\ApiClient\Channel;
+    use App\ApiClient\WordingVersion;
     use App\Support\Admin\IntegrationWords;
-    $saved = [];
-    foreach ($notification->wording as $channelWording) {
-        $saved[$channelWording->channel instanceof Channel ? $channelWording->channel->value : $channelWording->channel] = $channelWording;
+    use App\Support\Admin\NotificationVersions;
+    // Each version the notification has: its wording as saved, the subject only in the long one.
+    $versions = [];
+    if ($notification->longVersion !== null) {
+        $versions[] = ['version' => WordingVersion::Long, 'subject' => $notification->longVersion->subject, 'body' => $notification->longVersion->body, 'channels' => $notification->longVersion->channels];
     }
-    $channels = array_values(array_filter($notification->channels, static fn (Channel|string $channel): bool => $channel instanceof Channel));
+    if ($notification->shortVersion !== null) {
+        $versions[] = ['version' => WordingVersion::Short, 'subject' => null, 'body' => $notification->shortVersion->body, 'channels' => $notification->shortVersion->channels];
+    }
     $places = $notification->sharedPlaces;
 @endphp
 <x-layouts.admin :title="$notification->key">
@@ -40,18 +45,18 @@
                 </div>
             </section>
 
-            @if ($mayManage && $channels !== [])
+            @if ($mayManage && $versions !== [])
                 <section class="card mt-3" aria-labelledby="testTitle">
                     <div class="card-header"><h2 class="card-title" id="testTitle">Send yourself a test</h2></div>
                     <div class="card-body">
-                        <p class="text-secondary">It goes to you alone, with the saved wording, and is marked as a test.</p>
+                        <p class="text-secondary">It goes to you alone, with the saved wording, by a channel that carries the version, and is marked as a test.</p>
                         <div class="btn-list">
-                            @foreach ($channels as $channel)
+                            @foreach ($versions as $shown)
                                 <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-testid="testForm">
                                     @csrf
-                                    <input type="hidden" name="channel" value="{{ $channel->value }}">
+                                    <input type="hidden" name="version" value="{{ $shown['version']->value }}">
                                     <input type="hidden" name="idempotencyKey" value="{{ $testKey }}{{ $loop->index }}">
-                                    <button type="submit" class="btn btn-outline-secondary">Send a test by {{ mb_strtolower(IntegrationWords::channel($channel)) }}</button>
+                                    <button type="submit" class="btn btn-outline-secondary">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
                                 </form>
                             @endforeach
                         </div>
@@ -67,25 +72,27 @@
                     @if ($mayManage)
                         <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-testid="wordingForm" novalidate>
                             @csrf
-                            @foreach ($channels as $channel)
+                            @foreach ($versions as $shown)
                                 @php
-                                    $wording = $saved[$channel->value] ?? null;
-                                    $hasSubject = $channel === Channel::Email || $wording?->subject !== null;
-                                    $subjectField = 'wording.'.$channel->value.'.subject';
-                                    $bodyField = 'wording.'.$channel->value.'.body';
+                                    $field = NotificationVersions::field($shown['version']);
+                                    $hasSubject = $shown['version'] === WordingVersion::Long;
+                                    $subjectField = $field.'.subject';
+                                    $bodyField = $field.'.body';
                                     $subjectAtFault = $refusal !== null && $refusal->concerns($subjectField);
-                                    $bodyAtFault = $refusal !== null && $refusal->concerns($bodyField);
+                                    $bodyAtFault = $refusal !== null && ($refusal->concerns($bodyField) || $refusal->concerns($field));
+                                    $bodyMessage = $refusal?->fields[$bodyField] ?? $refusal?->fields[$field] ?? null;
                                 @endphp
-                                <fieldset class="mb-4">
-                                    <legend class="h4">{{ IntegrationWords::channel($channel) }}</legend>
+                                <fieldset class="mb-4" data-testid="version">
+                                    <legend class="h4">{{ NotificationVersions::name($shown['version']) }}</legend>
+                                    <p class="form-hint" id="carriedBy{{ $loop->index }}">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
                                     @if ($hasSubject)
-                                        <input type="hidden" name="drawn[wording][{{ $channel->value }}][subject]" value="{{ $wording?->subject ?? '' }}">
+                                        <input type="hidden" name="drawn[{{ $field }}][subject]" value="{{ $shown['subject'] ?? '' }}">
                                     @endif
-                                    <input type="hidden" name="drawn[wording][{{ $channel->value }}][body]" value="{{ $wording?->body ?? '' }}">
+                                    <input type="hidden" name="drawn[{{ $field }}][body]" value="{{ $shown['body'] }}">
                                     @if ($hasSubject)
                                         <div class="mb-2">
                                             <label class="form-label" for="subject{{ $loop->index }}">Subject</label>
-                                            <input type="text" @class(['form-control', 'is-invalid' => $subjectAtFault]) id="subject{{ $loop->index }}" name="wording[{{ $channel->value }}][subject]" value="{{ old($subjectField, $wording?->subject ?? '') }}" @if ($subjectAtFault) aria-invalid="true" aria-describedby="subject{{ $loop->index }}Error" @endif>
+                                            <input type="text" @class(['form-control', 'is-invalid' => $subjectAtFault]) id="subject{{ $loop->index }}" name="{{ $field }}[subject]" value="{{ old($subjectField, $shown['subject'] ?? '') }}" @if ($subjectAtFault) aria-invalid="true" aria-describedby="subject{{ $loop->index }}Error" @endif>
                                             @if ($subjectAtFault)
                                                 <div class="invalid-feedback" id="subject{{ $loop->index }}Error">{{ $refusal->fields[$subjectField] }}</div>
                                             @endif
@@ -93,12 +100,12 @@
                                     @endif
                                     <div class="mb-2">
                                         <label class="form-label" for="body{{ $loop->index }}">Body</label>
-                                        <textarea @class(['form-control', 'is-invalid' => $bodyAtFault]) id="body{{ $loop->index }}" name="wording[{{ $channel->value }}][body]" rows="6" @if ($bodyAtFault) aria-invalid="true" aria-describedby="body{{ $loop->index }}Error" @endif>{{ old($bodyField, $wording?->body ?? '') }}</textarea>
+                                        <textarea @class(['form-control', 'is-invalid' => $bodyAtFault]) id="body{{ $loop->index }}" name="{{ $field }}[body]" rows="6" aria-describedby="carriedBy{{ $loop->index }}{{ $bodyAtFault ? ' body'.$loop->index.'Error' : '' }}" @if ($bodyAtFault) aria-invalid="true" @endif>{{ old($bodyField, $shown['body']) }}</textarea>
                                         @if ($bodyAtFault)
-                                            <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $refusal->fields[$bodyField] }}</div>
+                                            <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $bodyMessage }}</div>
                                         @endif
                                     </div>
-                                    <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewChannel" value="{{ $channel->value }}">Preview the {{ mb_strtolower(IntegrationWords::channel($channel)) }}</button>
+                                    <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewVersion" value="{{ $shown['version']->value }}">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
                                 </fieldset>
                             @endforeach
 
@@ -165,12 +172,13 @@
                             <button type="submit" class="btn btn-primary">Save the wording</button>
                         </form>
                     @else
-                        @foreach ($notification->wording as $wording)
-                            <h3 class="h4">{{ IntegrationWords::channel($wording->channel) }}</h3>
-                            @if ($wording->subject !== null)
-                                <p><strong>{{ $wording->subject }}</strong></p>
+                        @foreach ($versions as $shown)
+                            <h3 class="h4">{{ NotificationVersions::name($shown['version']) }}</h3>
+                            <p class="text-secondary">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
+                            @if ($shown['subject'] !== null)
+                                <p><strong>{{ $shown['subject'] }}</strong></p>
                             @endif
-                            <pre class="mb-3" tabindex="0">{{ $wording->body }}</pre>
+                            <pre class="mb-3" tabindex="0">{{ $shown['body'] }}</pre>
                         @endforeach
                     @endif
                 </div>
@@ -178,7 +186,7 @@
 
             @if ($preview !== null)
                 <section class="card mt-3" id="preview" aria-labelledby="previewTitle" data-testid="preview">
-                    <div class="card-header"><h2 class="card-title" id="previewTitle">Preview by {{ mb_strtolower($preview['channel'] ?? '') }}</h2></div>
+                    <div class="card-header"><h2 class="card-title" id="previewTitle">Preview of the {{ mb_strtolower($preview['version'] ?? '') }}</h2></div>
                     <div class="card-body">
                         <p class="text-secondary">As it would be sent. Nothing was sent and nothing was saved.</p>
                         @if (($preview['subject'] ?? null) !== null)

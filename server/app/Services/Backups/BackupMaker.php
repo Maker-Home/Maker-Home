@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Backups;
 
 use App\Contracts\Capabilities\BackupObject;
+use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunKind;
 use App\Enums\Integrations\BackupKind;
+use App\Services\Files\StoredFilesBackup;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKey;
 use App\Support\Backups\BackupRunRecord;
@@ -30,10 +32,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Makes a backup (docs/design.md OPS-3, OPS-30, OPS-34, AUD-6, D156): the database, dumped by `pg_dump`
- * in its custom format, and the copy of the audit trail, each encrypted as a stream with the backups'
- * own key and handed to the destination.
+ * in its custom format, the copy of the audit trail, and the stored files the database records, each
+ * encrypted as a stream with the backups' own key and handed to the destination.
  *
- * Both are read in one snapshot of the database, which a read-only transaction exports for `pg_dump`,
+ * The stored files are those the database records in the backup's own snapshot, read from their storage
+ * providers once the snapshot is closed, as {@see StoredFilesBackup} writes them: a file its provider does
+ * not give is said in the backup and reported, and never fails the database's backup.
+ *
+ * All are read in one snapshot of the database, which a read-only transaction exports for `pg_dump`,
  * and in the same snapshot each table's rows are counted, for the restore test to compare, and the trail
  * is checked against the last good copy of it sent to the same destination: it must still hold that copy's last entry, at its place and
  * with its fingerprint, or the run fails, so entries removed from the end of the trail show at the next
@@ -65,6 +71,7 @@ final readonly class BackupMaker
      * @param  SettingsReader  $settings  How many backups are kept.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
+     * @param  StoredFilesBackup  $storedFiles  Writes the stored files.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -78,6 +85,7 @@ final readonly class BackupMaker
         private SettingsReader $settings,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private StoredFilesBackup $storedFiles,
     ) {}
 
     /**
@@ -111,21 +119,30 @@ final readonly class BackupMaker
             $stamp = CarbonImmutable::instance($startedAt)->format('Ymd\THis\Z');
             $database = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'database'), $key, BackupKind::Database, $startedAt);
             $audit = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'auditTrail'), $key, BackupKind::AuditTrail, $startedAt);
+            $kept = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'storedFiles'), $key, BackupKind::StoredFiles, $startedAt);
             try {
                 $read = $this->readInOneSnapshot($pgDump, $database, $audit, $destination->name);
                 $databaseFile = $database->finish();
                 $auditFile = $audit->finish();
+                $keptRead = $this->storedFiles->write($read['storedFiles'], static function (string $bytes) use ($kept): void {
+                    $kept->write($bytes);
+                });
+                $keptFile = $kept->finish();
             } finally {
                 $database->abandon();
                 $audit->abandon();
+                $kept->abandon();
             }
             $stored[] = $storedDatabase = $this->store($destination, new BackupObject("database-{$stamp}-{$batch}.mhbk", BackupKind::Database, $database->path(), $databaseFile['sizeBytes'], $databaseFile['sha256']), $batch);
             $stored[] = $storedAudit = $this->store($destination, new BackupObject("auditTrail-{$stamp}-{$batch}.mhbk", BackupKind::AuditTrail, $audit->path(), $auditFile['sizeBytes'], $auditFile['sha256']), $batch);
+            $stored[] = $storedKept = $this->store($destination, new BackupObject("storedFiles-{$stamp}-{$batch}.mhbk", BackupKind::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256']), $batch);
             $finishedAt = $this->now();
             $databaseRow = $this->succeeded($batch, BackupKind::Database, $startedAt, $finishedAt, $storedDatabase, $destination->name, $forPerson, $read['tableRows'], null, null,
                 count($read['tableRows']).' tables, '.array_sum($read['tableRows']).' rows.');
             $this->succeeded($batch, BackupKind::AuditTrail, $startedAt, $finishedAt, $storedAudit, $destination->name, $forPerson, null, $read['audit']['lastSequence'], $read['audit']['lastFingerprint'],
                 $read['audit']['entries'].' audit entries.');
+            $this->succeeded($batch, BackupKind::StoredFiles, $startedAt, $finishedAt, $storedKept, $destination->name, $forPerson, null, null, null,
+                $keptRead['files'].' stored files, '.$keptRead['bytes'].' bytes'.($keptRead['whole'] === $keptRead['files'] ? '.' : '; '.($keptRead['files'] - $keptRead['whole']).' of them could not be read whole and are not in it.'));
             $this->log->info('Backup made', ['batch' => $batch, 'destination' => $destination->name, 'sizeBytes' => $storedDatabase->sizeBytes, 'auditEntries' => $read['audit']['entries']]);
             $this->keepNewest($destination, $this->keepCount(), null);
 
@@ -146,14 +163,14 @@ final readonly class BackupMaker
 
     /**
      * Read the database and the audit trail in one snapshot: count each table's rows, check the trail
-     * against its last good copy, write the copy of the trail, and dump the database with `pg_dump` in
-     * that snapshot.
+     * against its last good copy, write the copy of the trail, read which stored files the database
+     * records, and dump the database with `pg_dump` in that snapshot.
      *
      * @param  string  $pgDump  The tool.
      * @param  EncryptedBackupWriter  $database  Where the dump goes.
      * @param  EncryptedBackupWriter  $audit  Where the copy of the trail goes.
      * @param  string  $destination  The destination, whose last good copy of the trail is compared.
-     * @return array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}}
+     * @return array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<array{0: int, 1: StorageEntry}>}
      *
      * @throws BackupFailure When the connection is not PostgreSQL's, the trail no longer holds the last
      *                       entry of its last good copy, or a tool or a file fails.
@@ -169,7 +186,7 @@ final readonly class BackupMaker
         }
         $address = DatabaseAddress::of($connection);
 
-        /** @var array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}} */
+        /** @var array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<array{0: int, 1: StorageEntry}>} */
         return $connection->transaction(function () use ($connection, $pgDump, $address, $database, $audit, $destination): array {
             $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
             $exported = $connection->selectOne('SELECT pg_export_snapshot() AS snapshot');
@@ -185,7 +202,7 @@ final readonly class BackupMaker
                 $database->write($bytes);
             });
 
-            return ['tableRows' => $tableRows, 'audit' => $copied];
+            return ['tableRows' => $tableRows, 'audit' => $copied, 'storedFiles' => $this->storedFiles->recordsIn($connection)];
         });
     }
 

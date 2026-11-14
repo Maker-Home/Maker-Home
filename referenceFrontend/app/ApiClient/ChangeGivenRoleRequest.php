@@ -13,9 +13,11 @@ final readonly class ChangeGivenRoleRequest
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, a moment later than now; null for no end.
+     * @param  GivenRoleLimitInput|null|Omitted  $limit  The one record the holding is limited to from now on: the permissions of the role that may be limited to its kind are given on that record alone. Null takes the limit away; left out, the limit the holding has is kept.
      */
     public function __construct(
         public ?\DateTimeImmutable $endsAt,
+        public GivenRoleLimitInput|null|Omitted $limit = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class ChangeGivenRoleRequest
     {
         return new self(
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
+            limit: array_key_exists('limit', $data) ? (($data['limit']) === null ? null : GivenRoleLimitInput::fromArray(Decode::asObject($data['limit']))) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class ChangeGivenRoleRequest
     {
         $fields = [];
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        if ($this->limit !== Omitted::Field) {
+            $fields['limit'] = $this->limit === null ? null : $this->limit->toArray();
+        }
 
         return $fields;
     }

@@ -56,7 +56,7 @@ final class UpdateCommandTest extends TestCase
             'git pull --ff-only',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server composer install --no-interaction',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:db:upgrade',
-            'docker compose restart mh-worker mh-webhook-worker mh-import-worker',
+            'docker compose restart mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
         ], $processes->commandLines());
         $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE, 'Development keeps no record.');
     }
@@ -74,7 +74,7 @@ final class UpdateCommandTest extends TestCase
             'git rev-parse HEAD',
             self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel',
             self::COMPOSE.' ps --all --quiet mh-worker',
-            self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-import-worker',
+            self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
             self::SERVER.' php artisan mh:backup:run --for='.self::PERSON,
             'git pull --ff-only',
             'git rev-parse HEAD',
@@ -184,7 +184,7 @@ final class UpdateCommandTest extends TestCase
         $beforeTerminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failedBackup, new FixedHostFacts([], '1000:1000'), $beforeTerminal, true)->run(['--for='.self::PERSON]));
         $beforeLines = $failedBackup->commandLines();
-        $this->assertSame(self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-webhook-worker mh-import-worker', end($beforeLines));
+        $this->assertSame(self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', end($beforeLines));
         $this->assertStringContainsString('The stopped services were started again.', $beforeTerminal->errors());
         $this->assertSame('', file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Nothing changed, so the line is taken out again.');
 
@@ -205,7 +205,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
         $lines = $failed->commandLines();
-        $this->assertSame([self::COMPOSE.' up -d --build', self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-import-worker'], array_slice($lines, -2), 'Those that started are stopped again.');
+        $this->assertSame([self::COMPOSE.' up -d --build', self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker'], array_slice($lines, -2), 'Those that started are stopped again.');
         $this->assertStringContainsString('stopped again', $terminal->errors());
 
         $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
@@ -237,7 +237,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(0, $this->update($again, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
 
         $lines = $again->commandLines();
-        $this->assertSame(self::COMPOSE.' ps --status running --quiet mh-web mh-scheduler mh-worker mh-webhook-worker mh-import-worker', $lines[2]);
+        $this->assertSame(self::COMPOSE.' ps --status running --quiet mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', $lines[2]);
         $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'mh:backup:run'))), 'No second backup: the first one is the one to go back to.');
         $this->assertSame(self::COMPOSE.' up -d --build', end($lines));
         $this->assertStringContainsString('resuming it', $terminal->output());
@@ -296,7 +296,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(0, $this->update($processes, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
         $lines = $processes->commandLines();
         $this->assertSame(self::COMPOSE.' --profile tunnel stop mh-tunnel', $lines[5]);
-        $this->assertSame(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-import-worker', $lines[6]);
+        $this->assertSame(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', $lines[6]);
         $this->assertSame([self::COMPOSE.' up -d --build', self::COMPOSE.' --profile tunnel up -d mh-tunnel'], array_slice($lines, -2));
     }
 
@@ -305,7 +305,7 @@ final class UpdateCommandTest extends TestCase
         $failedBackup = new RecordingProcessRunner([0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, '')]);
         $this->assertSame(1, $this->update($failedBackup, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
         $this->assertSame(
-            [self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-webhook-worker mh-import-worker', self::COMPOSE.' --profile tunnel up -d mh-tunnel'],
+            [self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', self::COMPOSE.' --profile tunnel up -d mh-tunnel'],
             array_slice($failedBackup->commandLines(), -2),
         );
 

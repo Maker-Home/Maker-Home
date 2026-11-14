@@ -6,15 +6,22 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Listeners\Permissions\MakeStartingRoles;
+use App\Services\PeopleSets\MembersInGoodStanding;
+use App\Services\PeopleSets\MembersInGoodStandingOrGrace;
+use App\Services\PeopleSets\MembersOnPlan;
+use App\Services\PeopleSets\RoleHolders;
 use App\Services\Permissions\GivenRolePathResolver;
 use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\PermissionFunction;
@@ -32,7 +39,11 @@ use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\PeopleSets\PeopleSets;
+use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Permissions\NoKeyPermissions;
+use App\Support\Permissions\NoScopeSubjects;
+use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Permissions\ShellAccessSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
@@ -63,6 +74,11 @@ use Illuminate\Support\ServiceProvider;
  * nothing is allowed. The part resolves the path parameters `roleId`, `givenRoleId` and
  * `permissionKey`, moves its references to a person in a merge, and declares the list of who may have a
  * shell on the server ({@see ShellAccessSettings}).
+ *
+ * It also holds what later parts add to: the sets of people, with the four it answers itself
+ * ({@see PeopleSets}); the records a holding can be limited to, by kind ({@see HoldingLimitRecords});
+ * and what is under a scoped token's subject ({@see RecordsUnderSubjects}). The subject of a scoped token
+ * is the sign-in part's to bind, and until it does no token has one ({@see NoScopeSubjects}).
  */
 final class PermissionsServiceProvider extends ServiceProvider
 {
@@ -85,6 +101,10 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(VisibleClassesOfMany::class, PermissionFunction::class);
         $this->app->singleton(PathPersons::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
+        $this->app->singletonIf(ScopeSubjects::class, NoScopeSubjects::class);
+        $this->app->singleton(RecordsUnderSubjects::class);
+        $this->app->singleton(HoldingLimitRecords::class);
+        $this->app->singleton(PeopleSets::class);
         // The gate answers from the caller the API layer identified, never from Laravel's signed-in user.
         $this->app->extend(GateContract::class, static fn (GateContract $gate): GateContract => $gate->forUser(null));
     }
@@ -122,6 +142,11 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RolesReferenceHolder::class));
+        $sets = $this->app->make(PeopleSets::class);
+        $sets->add(PeopleSetKey::GoodStanding, fn (): PeopleSet => $this->app->make(MembersInGoodStanding::class));
+        $sets->add(PeopleSetKey::GoodStandingOrGrace, fn (): PeopleSet => $this->app->make(MembersInGoodStandingOrGrace::class));
+        $sets->add(PeopleSetKey::OnPlan, fn (): PeopleSet => $this->app->make(MembersOnPlan::class));
+        $sets->add(PeopleSetKey::RoleHolders, fn (): PeopleSet => $this->app->make(RoleHolders::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ShellAccessReferenceHolder::class));
 
         foreach (ShellAccessSettings::declarations() as $declaration) {

@@ -25,6 +25,9 @@ use App\Support\Refusal;
  */
 final readonly class PricingFixture
 {
+    /** The advice every taxed class and every kind put in one is given on. */
+    public const string ADVICE = 'A sample accountant.';
+
     /**
      * @param  TaxTable  $table  The tax table.
      * @param  DiscountCodes  $codes  The codes.
@@ -39,7 +42,9 @@ final readonly class PricingFixture
     ) {}
 
     /**
-     * A tax class with its rates, each from today unless a day is given, and kinds of line put in it.
+     * A tax class with its rates, each from today unless a day is given, and kinds of line put in it on a
+     * sample accountant's advice. It is made untaxed, given its rates and then switched to taxed where it
+     * is, as a treasurer does, so a taxed class is given at least one rate.
      *
      * @param  array<string, int>  $rates  The rate of each tax, in millionths, by the tax's name.
      * @param  list<InvoiceLineKind>  $kinds  The kinds of line to put in it.
@@ -48,12 +53,16 @@ final readonly class PricingFixture
      */
     public function taxClass(array $rates = [], array $kinds = [], bool $taxed = true, ?string $startsOn = null): TaxClass
     {
-        $class = $this->accepted($this->table->setClass('sample'.bin2hex($this->random->bytes(4)), 'Sample class', $taxed, $taxed ? 'A sample accountant.' : null));
+        $key = 'sample'.bin2hex($this->random->bytes(4));
+        $class = $this->accepted($this->table->setClass($key, 'Sample class', false, null));
         foreach ($rates as $name => $rate) {
             $this->accepted($this->table->addRate($class, $name, $rate, $startsOn ?? $this->days->today()));
         }
+        if ($taxed) {
+            $class = $this->accepted($this->table->setClass($key, 'Sample class', true, self::ADVICE));
+        }
         foreach ($kinds as $kind) {
-            $this->table->putKindInClass($kind, $class);
+            $this->accepted($this->table->putKindInClass($kind, $class, self::ADVICE));
         }
 
         return $class;

@@ -46,6 +46,25 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
             "startsOn": "Member since",
             "paidThrough": "Renewal due",
             "standing": {"from": "Status", "values": {"Active": "good", "Lapsed": "lapsed"}}
+          },
+          "invoices": {
+            "personRef": "Contact.Id",
+            "raisedOn": "DocumentDate",
+            "paidAmount": "PaidAmount",
+            "invoiceKind": {"from": "OrderType", "values": {"MembershipRenewal": "renewal"}}
+          },
+          "invoiceLines": {
+            "words": "Notes",
+            "amount": "Value",
+            "kind": {"from": "OrderDetailType", "values": {"MemberLevel": "membershipTerm"}}
+          },
+          "payments": {
+            "personRef": "Contact.Id",
+            "amount": "Value",
+            "receivedOn": "DocumentDate",
+            "paymentMethod": {"from": "Tender.Name", "values": {"Credit card": "provider", "Check": "check"}},
+            "cardLastDigits": "PaymentMethodID",
+            "note": "Comment"
           }
         }
         JSON;
@@ -54,6 +73,11 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
     private const int CONTACTS = 5;
 
     private const int MEMBERS = 3;
+
+    /** How many invoices and payments the account holds. */
+    private const int INVOICES = 3;
+
+    private const int PAYMENTS = 2;
 
     private RecordedAccount $account;
 
@@ -73,6 +97,13 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
                 'Member since' => $this->clock->now()->modify('-40 days')->format('Y-m-d\T00:00:00P'),
                 'Renewal due' => $this->clock->now()->modify('+20 days')->format('Y-m-d\T00:00:00P'),
             ]));
+        }
+        $date = $this->clock->now()->modify('-5 days')->format('Y-m-d\T00:00:00');
+        for ($id = 1; $id <= self::INVOICES; $id++) {
+            $this->account->holdInvoice(500 + $id, 100 + $id, $date, [['Value' => 20.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Locker', 'Taxes' => null]]);
+        }
+        for ($id = 1; $id <= self::PAYMENTS; $id++) {
+            $this->account->holdPayment(700 + $id, 100 + $id, $date, 20.0, 'Check', '1001', [500 + $id => 20.0]);
         }
     }
 
@@ -107,7 +138,12 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
     #[\Override]
     protected function heldOf(ImportKind $kind): int
     {
-        return $kind === ImportKind::People ? self::CONTACTS : self::MEMBERS;
+        return match ($kind) {
+            ImportKind::People => self::CONTACTS,
+            ImportKind::Invoices => self::INVOICES,
+            ImportKind::Payments => self::PAYMENTS,
+            default => self::MEMBERS,
+        };
     }
 
     /**
@@ -155,6 +191,147 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
             ImportFields::PERSON_REFERENCE => '901',
         ], $memberships->records[self::MEMBERS]->fields);
         $this->assertSame('901:9', $memberships->records[self::MEMBERS]->outsideId, 'A membership is the contact\'s on its level, so a change of level is a new record.');
+    }
+
+    /**
+     * An invoice is read with its lines, the taxes on each and its amounts in minor units, and a payment
+     * with the invoices it was allocated to; a card's last digits come with a payment by card alone, and a
+     * check's number, which the account keeps in the same place, never does.
+     */
+    public function test_an_invoice_and_a_payment_are_read_by_the_map_in_minor_units(): void
+    {
+        $date = $this->clock->now()->modify('-2 days')->format('Y-m-d\T00:00:00');
+        $this->account->holdInvoice(900, 101, $date, [
+            ['Value' => 50.0, 'OrderDetailType' => 'MemberLevel', 'Notes' => 'Membership', 'Taxes' => ['Amount' => 53.75, 'CalculatedTax1' => 3.75, 'CalculatedTax2' => 0, 'NetAmount' => 50.0, 'RoundedAmount' => 53.75, 'Tax1' => ['Name' => 'Sales tax', 'PublicId' => 'T1', 'Rate' => 7.5], 'Tax2' => null]],
+            ['Value' => -5.5, 'OrderDetailType' => 'Discount', 'Notes' => 'Early', 'Taxes' => null],
+        ], 48.25);
+        $this->account->holdPayment(901, 101, $date, 48.25, 'Credit card', '4242', [900 => 48.25]);
+        $this->account->holdPayment(902, 102, $date, 20.0, 'Check', '100234', [502 => 20.0]);
+        $source = $this->source();
+
+        $invoices = $this->readAll($source, ImportKind::Invoices);
+        $payments = $this->readAll($source, ImportKind::Payments);
+        $invoice = $this->recordOf($invoices, '900');
+        $byCard = $this->recordOf($payments, '901');
+        $byCheck = $this->recordOf($payments, '902');
+
+        $this->assertSame([
+            ImportFields::PERSON_REFERENCE => '101',
+            ImportFields::RAISED_ON => $this->clock->now()->modify('-2 days')->format('Y-m-d'),
+            ImportFields::PAID_AMOUNT => 4825,
+            ImportFields::INVOICE_KIND => 'renewal',
+            ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Membership',
+            ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 5000,
+            ImportFields::lineField(0, ImportFields::LINE_KIND) => 'membershipTerm',
+            ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Sales tax',
+            ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 75000,
+            ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => 375,
+            ImportFields::lineField(1, ImportFields::LINE_WORDS) => 'Early',
+            ImportFields::lineField(1, ImportFields::LINE_AMOUNT) => -550,
+            ImportFields::lineField(1, ImportFields::LINE_KIND) => null,
+        ], $invoice->fields);
+        $this->assertSame([
+            ImportFields::PERSON_REFERENCE => '101',
+            ImportFields::AMOUNT => 4825,
+            ImportFields::RECEIVED_ON => $this->clock->now()->modify('-2 days')->format('Y-m-d'),
+            ImportFields::PAYMENT_METHOD => 'provider',
+            ImportFields::CARD_LAST_DIGITS => '4242',
+            ImportFields::NOTE => null,
+            ImportFields::paysField(0) => '900',
+        ], $byCard->fields);
+        $this->assertArrayNotHasKey(ImportFields::CARD_LAST_DIGITS, $byCheck->fields, 'A check\'s number is no card\'s digits.');
+        $this->assertSame('check', $byCheck->fields[ImportFields::PAYMENT_METHOD]);
+    }
+
+    /**
+     * A refresh reads the invoices and payments of the contacts it names alone, listed by contact, and
+     * one the account no longer holds when its page comes is not answered.
+     */
+    public function test_a_refresh_reads_the_money_of_the_contacts_it_names_and_skips_what_is_gone(): void
+    {
+        $source = $this->source();
+
+        $ids = $source->read(new ImportRequest(ImportKind::Invoices, null, null, 100, ['102']));
+        $this->assertInstanceOf(ImportPage::class, $ids);
+        $this->account->removeInvoice(502);
+        $page = $source->read(new ImportRequest(ImportKind::Invoices, $ids->nextCursor));
+
+        $this->assertInstanceOf(ImportPage::class, $page);
+        $this->assertSame([], $page->records, 'The one invoice of the contact was removed before its page.');
+        $this->assertNull($page->nextCursor);
+        $listed = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), '/invoices?')));
+        $this->assertCount(1, $listed);
+        $this->assertStringContainsString('contactId=102', $listed[0]->url());
+        $this->assertInstanceOf(Refusal::class, $source->read(new ImportRequest(ImportKind::Payments, (string) $ids->nextCursor)), 'A cursor of invoices is no cursor of payments.');
+    }
+
+    /**
+     * A map that reads no money reads none and makes no call for it, and one that names a property an
+     * invoice does not have stops the read and fails its own test.
+     */
+    public function test_a_map_without_money_reads_none_and_a_mistyped_property_stops_the_read(): void
+    {
+        $withoutMoney = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => WildApricotImportSourceTest::peopleOnlyMap()]);
+        $page = $withoutMoney->read(new ImportRequest(ImportKind::Payments));
+        $this->assertInstanceOf(ImportPage::class, $page);
+        $this->assertSame([[], null], [$page->records, $page->nextCursor]);
+        $this->assertSame([], $this->account->requests());
+
+        $mistyped = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"PaidAmount"', '"PayedAmount"', self::FIELD_MAP)]);
+        $ids = $mistyped->read(new ImportRequest(ImportKind::Invoices));
+        $this->assertInstanceOf(ImportPage::class, $ids);
+        $refused = $mistyped->read(new ImportRequest(ImportKind::Invoices, $ids->nextCursor));
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertStringContainsString('PayedAmount', $refused->message);
+        $this->assertFalse($mistyped->selfTest()->passed);
+    }
+
+    /**
+     * The map of the people and memberships alone.
+     */
+    public static function peopleOnlyMap(): string
+    {
+        $map = json_decode(self::FIELD_MAP, true, 8, JSON_THROW_ON_ERROR);
+        unset($map['invoices'], $map['invoiceLines'], $map['payments']);
+
+        return json_encode($map, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Every record of a kind, read to its end, in order.
+     *
+     * @param  ImportSource  $source  The source.
+     * @param  ImportKind  $kind  The kind.
+     * @return list<ImportedRecord>
+     */
+    private function readAll(ImportSource $source, ImportKind $kind): array
+    {
+        $records = [];
+        $cursor = null;
+        do {
+            $page = $source->read(new ImportRequest($kind, $cursor));
+            $this->assertInstanceOf(ImportPage::class, $page);
+            foreach ($page->records as $record) {
+                $records[] = $record;
+            }
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        return $records;
+    }
+
+    /**
+     * The one record read with a source's id.
+     *
+     * @param  list<ImportedRecord>  $records  The records read.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function recordOf(array $records, string $outsideId): ImportedRecord
+    {
+        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->outsideId === $outsideId));
+        $this->assertCount(1, $found);
+
+        return $found[0];
     }
 
     /**

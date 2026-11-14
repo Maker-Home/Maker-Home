@@ -16,7 +16,7 @@ final readonly class LedgerInvoice
      *
      * @param  string  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
-     * @param  string  $payerId  The person who pays it.
+     * @param  PersonSummary  $payer  The person who pays it, named whole.
      * @param  LedgerInvoiceKind|string  $kind  Where it came from.
      * @param  LedgerInvoiceState|string  $state  Where it stands now.
      * @param  string|null  $reason  Why, as an admin wrote it; null for one the system raised.
@@ -36,7 +36,7 @@ final readonly class LedgerInvoice
     public function __construct(
         public string $id,
         public string $reference,
-        public string $payerId,
+        public PersonSummary $payer,
         public LedgerInvoiceKind|string $kind,
         public LedgerInvoiceState|string $state,
         public ?string $reason,
@@ -66,7 +66,7 @@ final readonly class LedgerInvoice
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             reference: Decode::asString(Decode::field($data, 'reference')),
-            payerId: Decode::asString(Decode::field($data, 'payerId')),
+            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             kind: Decode::caseOrValue(LedgerInvoiceKind::class, Decode::asString(Decode::field($data, 'kind'))),
             state: Decode::caseOrValue(LedgerInvoiceState::class, Decode::asString(Decode::field($data, 'state'))),
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::asString(Decode::field($data, 'reason')),
@@ -95,7 +95,7 @@ final readonly class LedgerInvoice
         $fields = [];
         $fields['id'] = $this->id;
         $fields['reference'] = $this->reference;
-        $fields['payerId'] = $this->payerId;
+        $fields['payer'] = $this->payer->toArray();
         $fields['kind'] = ($this->kind instanceof LedgerInvoiceKind ? $this->kind->value : $this->kind);
         $fields['state'] = ($this->state instanceof LedgerInvoiceState ? $this->state->value : $this->state);
         $fields['reason'] = $this->reason;

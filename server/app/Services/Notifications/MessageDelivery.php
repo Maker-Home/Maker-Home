@@ -182,7 +182,7 @@ final readonly class MessageDelivery
 
             return;
         }
-        $rendered = $this->renderer->render($this->wordings->wordingOf($entry, $channel), $values);
+        $rendered = $this->renderer->render($this->wordings->wordingOf($entry, $channel->carries()), $values);
         $sent = $handed->transport->send(new OutgoingMessage(
             $message->public_id,
             $channel->carriedAs(),

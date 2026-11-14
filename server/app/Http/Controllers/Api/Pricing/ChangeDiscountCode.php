@@ -12,8 +12,9 @@ use App\Support\Refusal;
 
 /**
  * Change a discount code's words, limits and end (docs/design.md PAY-17), never what it takes off. A limit
- * lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code,
- * its last day is set.
+ * lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code
+ * after a day, its last day is set; to stop it at once, as a code that leaked is stopped, it is ended now,
+ * and no quote or claim takes it from then on. An ended code is never begun again.
  */
 final readonly class ChangeDiscountCode
 {
@@ -28,7 +29,8 @@ final readonly class ChangeDiscountCode
      * @param  ChangeDiscountCodeRequest  $request  What changes.
      * @param  DiscountCodeRecord  $discountCodeId  The code the path names.
      * @return DiscountCode|Refusal A refusal: `malformed` naming `endsOn` for an end before its start;
-     *                              `unknownReference` naming `forPersonId` for a person not on file.
+     *                              `unknownReference` naming `forPersonId` for a person not on file or
+     *                              merged into another.
      */
     public function __invoke(ChangeDiscountCodeRequest $request, DiscountCodeRecord $discountCodeId): DiscountCode|Refusal
     {

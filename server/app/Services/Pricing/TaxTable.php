@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Models\Pricing\LineKindTaxClass;
 use App\Models\Pricing\Tax;
@@ -20,10 +21,14 @@ use Illuminate\Database\ConnectionInterface;
  * permission function's; each change is audited, with the person who made it.
  *
  * Nothing is taxed until the treasurer says so: a kind of line is in no class until it is put in one, and
- * a class is untaxed until it is switched to taxed, which takes the advice it was switched on. A thing can
- * set its own line apart in another class (PAY-67), by the key its {@see DueItem} carries. A rate is never
- * edited and never starts before the day it is added, so no price already worked out for a day changes
- * after it (P7); a rate of nothing ends a tax from its day.
+ * a class is untaxed until it is switched to taxed, which takes the advice it was switched on and a rate
+ * to charge. A kind is put in a taxed class on somebody's advice too, so no charge becomes taxed with no
+ * advice on record (PAY-72). A thing can set its own line apart in another class (PAY-67), by the key its
+ * {@see DueItem} carries. A rate is never edited and never starts before the day it is added, so no price
+ * already worked out for a day changes after it (P7); a rate of nothing ends a tax from its day. A rate
+ * entered wrongly is corrected by adding another of the same tax for the same day, which is today or later:
+ * the newest rate of a tax for a day is the one in force, and the one it replaced stays on the record. A
+ * tax is named once in a class: a name that differs from one the class has only by case is refused.
  */
 final readonly class TaxTable
 {
@@ -47,14 +52,20 @@ final readonly class TaxTable
     }
 
     /**
-     * Every rate of a class, by the tax's name and then its first day.
+     * Every rate of a class that stands, by the tax's name and then its first day: for each tax and day the
+     * newest rate, a rate a newer one corrected being left out.
      *
      * @param  TaxClass  $class  The class.
      * @return list<Tax>
      */
     public function ratesOf(TaxClass $class): array
     {
-        return array_values(Tax::query()->where('tax_class_id', $class->id)->orderBy('name')->orderBy('starts_on')->get()->all());
+        $standing = [];
+        foreach (Tax::query()->where('tax_class_id', $class->id)->orderBy('name')->orderBy('starts_on')->orderBy('id')->get() as $rate) {
+            $standing[$rate->name."\n".$rate->starts_on] = $rate;
+        }
+
+        return array_values($standing);
     }
 
     /**
@@ -99,7 +110,8 @@ final readonly class TaxTable
      * @param  bool  $taxed  Whether its lines are taxed.
      * @param  ?string  $advisedBy  On whose advice it is set (PAY-72); required where it is taxed.
      * @return TaxClass|Refusal A refusal with code `malformed` naming `advisedBy` for a taxed class with
-     *                          nobody's advice.
+     *                          nobody's advice, or `taxRateNeeded` for a class switched to taxed that holds
+     *                          no rate: a rate is added to it first, and may start on a later day.
      */
     public function setClass(string $key, string $name, bool $taxed, ?string $advisedBy): TaxClass|Refusal
     {
@@ -107,8 +119,11 @@ final readonly class TaxTable
             return StandardRefusals::malformed(['advisedBy' => 'A class is taxed on somebody\'s advice: say whose.']);
         }
 
-        return $this->database->transaction(static function () use ($key, $name, $taxed, $advisedBy): TaxClass {
+        return $this->database->transaction(static function () use ($key, $name, $taxed, $advisedBy): TaxClass|Refusal {
             $class = TaxClass::query()->where('key', $key)->lockForUpdate()->first() ?? new TaxClass(['key' => $key]);
+            if ($taxed && (! $class->exists || ! Tax::query()->where('tax_class_id', $class->id)->exists())) {
+                return new Refusal(RefusalCode::TaxRateNeeded, 'A class is taxed once it has a rate: add the rate first. It may start on a later day.', 'The class holds no rate, so taxed would charge nothing; add a rate with addTaxRate first.', ['taxed' => 'The class holds no rate.']);
+            }
             $class->fill(['name' => $name, 'taxed' => $taxed, 'advised_by' => $advisedBy]);
             if (! $class->exists || $class->isDirty()) {
                 $class->save();
@@ -119,16 +134,26 @@ final readonly class TaxTable
     }
 
     /**
-     * Put a kind of line in a class, or in none. A change that changes nothing writes nothing.
+     * Put a kind of line in a class, or in none, on whose advice. A change that changes nothing writes
+     * nothing.
      *
      * @param  InvoiceLineKind  $kind  The kind.
      * @param  ?TaxClass  $class  The class; null for none, so it is not taxed.
+     * @param  ?string  $advisedBy  On whose advice (PAY-72): required where the class is taxed, as it is read
+     *                              under its lock, and kept on the kind's row; null where nobody's was given.
+     * @return LineKindTaxClass|Refusal A refusal with code `malformed` naming `advisedBy` for a taxed class
+     *                                  with nobody's advice.
      */
-    public function putKindInClass(InvoiceLineKind $kind, ?TaxClass $class): LineKindTaxClass
+    public function putKindInClass(InvoiceLineKind $kind, ?TaxClass $class, ?string $advisedBy): LineKindTaxClass|Refusal
     {
-        return $this->database->transaction(static function () use ($kind, $class): LineKindTaxClass {
+        return $this->database->transaction(static function () use ($kind, $class, $advisedBy): LineKindTaxClass|Refusal {
+            $locked = $class === null ? null : TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
+            if ($locked !== null && $locked->taxed && $advisedBy === null) {
+                return StandardRefusals::malformed(['advisedBy' => 'A kind is put in a taxed class on somebody\'s advice: say whose.']);
+            }
             $row = LineKindTaxClass::query()->where('line_kind', $kind->value)->lockForUpdate()->first() ?? new LineKindTaxClass(['line_kind' => $kind]);
-            $row->tax_class_id = $class?->id;
+            $row->tax_class_id = $locked?->id;
+            $row->advised_by = $advisedBy;
             if (! $row->exists || $row->isDirty()) {
                 $row->save();
             }
@@ -141,11 +166,13 @@ final readonly class TaxTable
      * Add a rate of a tax to a class.
      *
      * @param  TaxClass  $class  The class.
-     * @param  string  $name  The tax's name: a rate of a name the class has takes over from its day.
+     * @param  string  $name  The tax's name: a rate of a name the class has takes over from its day, and one
+     *                        for a day a rate of it already starts on corrects that rate.
      * @param  int  $rateMillionths  The rate, in millionths: 7.5% is 75000.
      * @param  string  $startsOn  The first day it is in force, `Y-m-d`: today or later.
-     * @return Tax|Refusal A refusal with code `malformed` naming `startsOn` for a day before today, or a day a
-     *                     rate of the same tax already starts on.
+     * @return Tax|Refusal A refusal with code `malformed` naming `startsOn` for a day before today, or naming
+     *                     `name` for a name that differs from a tax the class has only by case, which the
+     *                     refusal names.
      */
     public function addRate(TaxClass $class, string $name, int $rateMillionths, string $startsOn): Tax|Refusal
     {
@@ -155,8 +182,11 @@ final readonly class TaxTable
 
         return $this->database->transaction(static function () use ($class, $name, $rateMillionths, $startsOn): Tax|Refusal {
             TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
-            if (Tax::query()->where('tax_class_id', $class->id)->where('name', $name)->where('starts_on', $startsOn)->exists()) {
-                return StandardRefusals::malformed(['startsOn' => 'A rate of this tax already starts on this day, and a rate is never edited.']);
+            foreach (Tax::query()->where('tax_class_id', $class->id)->distinct()->pluck('name') as $held) {
+                $held = (string) $held;
+                if ($held !== $name && mb_strtolower($held) === mb_strtolower($name)) {
+                    return StandardRefusals::malformed(['name' => "The class has the tax '{$held}': name it exactly so, or a second tax is charged beside it."]);
+                }
             }
             $tax = new Tax(['tax_class_id' => $class->id, 'name' => $name, 'rate_millionths' => $rateMillionths, 'starts_on' => $startsOn]);
             $tax->save();
@@ -166,15 +196,16 @@ final readonly class TaxTable
     }
 
     /**
-     * The taxes in force on a thing's line on a day: for each tax of its class, the rate that started
-     * latest on or before the day, leaving out a tax whose rate then is nothing.
+     * The class a thing's line is priced in and the taxes in force on it on a day: for each tax of its
+     * class, the newest of the rates that started latest on or before the day, leaving out a tax whose rate
+     * then is nothing. A taxed class charges nothing before its first rate's day. The answer is the class's
+     * key, null for none, with its taxes by name, none for no class or an untaxed one; or null where the
+     * thing names a class there is none of.
      *
      * @param  DueItem  $item  The thing; the key it carries, if any, names its class, and otherwise its
      *                         kind's class does.
      * @param  string  $day  The day, `Y-m-d`.
-     * @return list<array{name: string, rateMillionths: int}>|null The taxes, by name, none where the line is
-     *                                                             in no class or an untaxed one; null where
-     *                                                             the thing names a class there is none of.
+     * @return array{classKey: ?string, taxes: list<array{name: string, rateMillionths: int}>}|null
      */
     public function taxesOn(DueItem $item, string $day): ?array
     {
@@ -188,10 +219,10 @@ final readonly class TaxTable
             $class = $row?->tax_class_id === null ? null : TaxClass::query()->whereKey($row->tax_class_id)->first();
         }
         if ($class === null || ! $class->taxed) {
-            return [];
+            return ['classKey' => $class?->key, 'taxes' => []];
         }
         $inForce = [];
-        foreach (Tax::query()->where('tax_class_id', $class->id)->where('starts_on', '<=', $day)->orderBy('name')->orderBy('starts_on')->get() as $rate) {
+        foreach (Tax::query()->where('tax_class_id', $class->id)->where('starts_on', '<=', $day)->orderBy('name')->orderBy('starts_on')->orderBy('id')->get() as $rate) {
             $inForce[$rate->name] = $rate->rate_millionths;
         }
         $taxes = [];
@@ -201,6 +232,6 @@ final readonly class TaxTable
             }
         }
 
-        return $taxes;
+        return ['classKey' => $class->key, 'taxes' => $taxes];
     }
 }

@@ -11,15 +11,20 @@ use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\Seams\SeamDefault;
+use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Enums\Pricing\ClaimingOrderKind;
 use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Services\Seams\PlanOnRecordTermPlans;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
+use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\NoScopeSubjects;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Seams\DueItemSources;
@@ -33,8 +38,10 @@ use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\Seams\WaitingSeams;
+use App\Support\Services\NoUnitsHeld;
 use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\RecordingSubscriptionReports;
+use Tests\Support\Permissions\FixedScopeSubjects;
 use Tests\Support\Seams\FakeCheckoutGuard;
 use Tests\Support\Seams\FakeDonationOffers;
 use Tests\Support\Seams\FakeGraceExtensions;
@@ -43,6 +50,7 @@ use Tests\Support\Seams\FakeRecoveryCases;
 use Tests\Support\Seams\FakeSinglePurposeLinks;
 use Tests\Support\Seams\FakeTermPlans;
 use Tests\Support\Seams\SampleDueItemSource;
+use Tests\Support\Services\FakeUnitOccupancy;
 use Tests\TestCase;
 
 /**
@@ -60,14 +68,18 @@ final class WaitingSeamsTest extends TestCase
     {
         $waiting = $this->atDefaults()->waiting();
 
-        $this->assertCount(9 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(QueueKey::cases()), $waiting);
+        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(ClaimingOrderKind::cases()) + count(QueueKey::cases()) + count(HoldingLimitKind::cases()), $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
+        $this->assertContains('The seam App\Contracts\Services\UnitOccupancy is still answered by its default, App\Support\Services\NoUnitsHeld.', $waiting);
         $this->assertContains('No source of things to bill answers the kind of line membershipTerm, so the schedule never bills it.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the kind of link stopDonation, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting);
+        $this->assertContains('No part answers whether an order of the kind charge is live, so a claim of a discount code it holds counts until it is released.', $waiting);
+        $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
+        $this->assertContains('No part answers for the records of the kind mailingList, so no holding can be limited to one.', $waiting);
     }
 
     public function test_nothing_waits_once_every_seam_is_bound_and_everything_is_registered(): void
@@ -216,8 +228,8 @@ final class WaitingSeamsTest extends TestCase
     {
         return new WaitingSeams(
             new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
-            new RefusingPaymentReports, new RefusingSubscriptionReports,
-            new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new SeamDefaultsMade, $whole,
+            new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
+            new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords, new SeamDefaultsMade, $whole,
         );
     }
 
@@ -250,9 +262,22 @@ final class WaitingSeamsTest extends TestCase
 
         return new WaitingSeams(
             new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
-            $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports,
-            $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $made ?? new SeamDefaultsMade,
+            $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
+            $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(), $made ?? new SeamDefaultsMade,
         );
+    }
+
+    /**
+     * The records of every kind a holding can be limited to, each answered for.
+     */
+    private function limitRecords(): HoldingLimitRecords
+    {
+        $records = new HoldingLimitRecords;
+        foreach (HoldingLimitKind::cases() as $kind) {
+            $records->add($kind, static fn (string $recordId): bool => false);
+        }
+
+        return $records;
     }
 
     /**
@@ -300,6 +325,19 @@ final class WaitingSeamsTest extends TestCase
         }
 
         return $kinds;
+    }
+
+    /**
+     * Each kind of claiming order answered for.
+     */
+    private function claimingOrders(): ClaimingOrders
+    {
+        $orders = new ClaimingOrders;
+        foreach (ClaimingOrderKind::cases() as $kind) {
+            $orders->register($kind, static fn (array $references): array => $references);
+        }
+
+        return $orders;
     }
 
     /**

@@ -47,6 +47,12 @@ services:
             # The whole folder, read only, since its public/ comes with the frontend app; nginx serves
             # files from public/ alone.
             - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
+            # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
+            # room for several bodies at the 10m limit.
+            - type: tmpfs
+              target: /var/cache/nginx/client_temp
+              tmpfs:
+                  size: 104857600
         environment:
             # The address the development certificate covers besides the localhost names, when one is set
             # (dev/webCertificate.sh).
@@ -80,6 +86,14 @@ services:
             # The files volume (compose.yml), which the entrypoint opens to every account that runs PHP
             # here, as it does the backups volume; the scheduler and the worker mount it too.
             - files:/var/lib/makerhome/files
+            # A request's body and its uploaded files are written here, in memory, never on a disk
+            # (dev/phpFpmServer.conf, SEC-17); room for several bodies at the web server's 10m limit.
+            - type: tmpfs
+              target: /var/lib/makerhome/requestTemp
+              tmpfs:
+                  size: 104857600
+                  mode: 01777
+            - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
         working_dir: /srv/makerhome
         extra_hosts:
             - "host.docker.internal:host-gateway"
@@ -138,6 +152,12 @@ services:
             - "host.docker.internal:host-gateway"
 
     mh-webhook-worker:
+        image: *developmentImage
+        environment: *serverEnvironment
+        volumes:
+            - .:/srv/makerhome
+
+    mh-payment-worker:
         image: *developmentImage
         environment: *serverEnvironment
         volumes:

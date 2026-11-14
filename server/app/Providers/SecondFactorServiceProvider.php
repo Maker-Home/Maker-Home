@@ -133,7 +133,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, 'A second factor was reset', $body), new Wording(Channel::ChatDirectMessage, null, $body)],
+            defaults: [Wording::long('A second factor was reset', $body), Wording::short($body)],
             samples: [...NoticeValues::SAMPLES, 'person' => 'Another Person'],
             typedParameters: [...NoticeValues::TYPED, 'person' => 'a person'],
         );

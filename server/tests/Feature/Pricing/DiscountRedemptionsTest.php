@@ -5,20 +5,30 @@ declare(strict_types=1);
 namespace Tests\Feature\Pricing;
 
 use App\Contracts\People\PersonMerger;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Pricing\ClaimingOrderKind;
 use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+use App\Support\Pricing\ClaimingOrder;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The uses of a discount code (docs/design.md PAY-17; the plan's decision 11): a use is claimed in the
  * transaction that orders a charge and stands or falls with it; one order claims once; of two orders that
- * claim the last use the second is refused when it is ordered; a released use is free again; and a merge
- * of two people moves the payer of a claim and the person a code is for.
+ * claim the last use the second is refused when it is ordered; a released use is free again; an order
+ * that asks a price is not counted against itself; a claim whose order is no longer live stops counting
+ * with nothing swept; and a merge of two people moves the payer of a claim and the person a code is for.
  */
 final class DiscountRedemptionsTest extends PricingTestCase
 {
@@ -115,6 +125,55 @@ final class DiscountRedemptionsTest extends PricingTestCase
         $this->redemptions->release($this->order());
     }
 
+    public function test_an_order_that_claimed_the_last_use_is_priced_as_before_its_claim_and_no_other_is(): void
+    {
+        $payer = $this->people->person();
+        $oneUse = $this->pricing->shareCode(usesAllowed: 1);
+        $onceEach = $this->pricing->shareCode(usesPerPerson: 1);
+        $order = $this->order();
+
+        foreach ([$oneUse, $onceEach] as $code) {
+            $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $order));
+
+            $own = $this->quote($code->code, $payer, $order);
+            $this->assertIsArray($own, 'The asking order\'s own claim is not counted.');
+            $this->assertSame(-250, $own[0]->adjustments[0]->amount->amount);
+            $this->assertIsArray($this->quote($code->code, $payer, $order), 'Pricing again answers the same.');
+            $this->assertInstanceOf(Refusal::class, $this->quote($code->code, $payer, $this->order()), 'Another order is refused.');
+            $this->assertInstanceOf(Refusal::class, $this->quote($code->code, $payer), 'A quote of no order is refused.');
+        }
+    }
+
+    public function test_a_claim_whose_order_is_no_longer_live_does_not_count(): void
+    {
+        $code = $this->pricing->shareCode(usesAllowed: 1);
+        $stranded = $this->order();
+        $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $this->people->person(), $stranded));
+        $this->assertInstanceOf(Refusal::class, $this->claim($code->code, $this->people->person(), $this->order()), 'While no part answers for the kind, the claim counts.');
+        $asked = [];
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderKind::Charge, static function (array $references) use ($stranded, &$asked): array {
+            $asked[] = $references;
+
+            return array_values(array_diff($references, [$stranded->reference]));
+        });
+
+        $this->assertSame(0, $this->uses($code));
+        $this->assertIsArray($this->quote($code->code, $this->people->person()));
+        $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $this->people->person(), $this->order()));
+        $this->assertSame(1, $this->uses($code));
+        $this->assertContains([$stranded->reference], $asked, 'The kind is asked of its orders, all at once.');
+        $this->assertSame(1, DB::table('discount_redemptions')->where('discount_code_id', $code->id)->where('order_reference', $stranded->reference)->whereNull('released_at')->count(), 'Nothing is swept.');
+    }
+
+    public function test_one_reference_of_two_kinds_is_two_orders(): void
+    {
+        $this->assertTrue((new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleOne')));
+        $this->assertFalse((new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleTwo')));
+        $this->assertFalse((new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleOne'))->is(null));
+        $this->expectException(\InvalidArgumentException::class);
+        new ClaimingOrder(ClaimingOrderKind::Charge, ' ');
+    }
+
     public function test_a_merge_moves_the_payer_of_a_claim_and_the_person_a_code_is_for(): void
     {
         $kept = $this->people->person();
@@ -135,19 +194,19 @@ final class DiscountRedemptionsTest extends PricingTestCase
      *
      * @param  string  $code  The code as typed.
      * @param  Person  $payer  Who pays.
-     * @param  string  $order  The order's reference.
+     * @param  ClaimingOrder  $order  The order.
      */
-    private function claim(string $code, Person $payer, string $order): DiscountRedemption|Refusal
+    private function claim(string $code, Person $payer, ClaimingOrder $order): DiscountRedemption|Refusal
     {
         return DB::transaction(fn (): DiscountRedemption|Refusal => $this->redemptions->claim($code, $payer, $order, $this->fixture->day(0)));
     }
 
     /**
-     * A reference of an order no other test uses.
+     * An order, a charge, no other test uses.
      */
-    private function order(): string
+    private function order(): ClaimingOrder
     {
-        return 'sampleCharge'.$this->ids->next()->value;
+        return new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleCharge'.$this->ids->next()->value);
     }
 
     /**
@@ -158,5 +217,20 @@ final class DiscountRedemptionsTest extends PricingTestCase
     private function uses(DiscountCode $code): int
     {
         return $this->app->make(DiscountCodes::class)->usesOf([$code])[$code->id];
+    }
+
+    /**
+     * What a quote of one fee of 10.00 with a code answers.
+     *
+     * @param  string  $code  The code.
+     * @param  Person  $payer  Who would pay.
+     * @param  ?ClaimingOrder  $order  The order that asks; null for none.
+     * @return list<PricedLine>|Refusal
+     */
+    private function quote(string $code, Person $payer, ?ClaimingOrder $order = null): array|Refusal
+    {
+        $item = new DueItem(InvoiceLineKind::Fee, 'sample'.$this->ids->next()->value, 'A sample fee', new Money(1000, 'USD'));
+
+        return $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$item], $this->fixture->day(0), $payer->public_id, $code, $order));
     }
 }

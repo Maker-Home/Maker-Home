@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Capabilities\PaymentProvider;
+use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Files\StoredFileType;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentProviderAbility;
 use App\Enums\SettingType;
 use App\Models\Files\StoredFile;
+use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Files\StoredFiles;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Services\Integrations\ProviderStores;
+use App\Services\Payments\PaymentMethods;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\Settings\SettingsStore;
 use App\Support\Api\IdempotencyClaim;
@@ -30,9 +37,12 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
 use Providers\LocalDisk\LocalDiskStorage;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Integrations\IntegrationsTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentProvider;
 
 /**
  * The census of the columns that hold values encrypted under the keyring (docs/design.md SEC-64): the
@@ -82,11 +92,17 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $this->app->make(SettingDeclarations::class)->declare($setting);
         $provider = $this->enable($this->placeProvider(), settings: ['signingSecret' => 'census-secret']);
         $storage = $this->enable($this->placeStorage(), settings: [LocalDiskStorage::FOLDER_SETTING => $this->newFolder()]);
+        $this->app->instance(FakePaymentCompany::class, new FakePaymentCompany);
+        $payments = $this->enable($this->placeProvider([
+            'capability' => Capability::PaymentProvider->value, 'contractVersion' => PaymentProvider::VERSION, 'class' => FakePaymentProvider::class,
+            'abilities' => [PaymentProviderAbility::ChargesSavedMethod->value], 'services' => [ClockInterface::class], 'presents' => 'fields', 'checkoutScript' => 'checkout.js',
+            'scriptHosts' => [FakePaymentCompany::FIELDS_HOST], 'frameHosts' => [FakePaymentCompany::FIELDS_HOST], 'connectHosts' => [FakePaymentCompany::API_HOST],
+        ]), settings: [FakePaymentProvider::SECRET_SETTING => 'census-payments']);
         $purpose = new FilePurpose('census'.$this->ids->next()->value, Person::class, [StoredFileType::Text], 1_000, true);
         $this->app->make(FilePurposes::class)->declare($purpose);
-        $actors->actingAs(FakeActorContext::person(), function () use ($setting, $provider, $storage, $purpose): void {
+        $actors->actingAs(FakeActorContext::person(), function () use ($setting, $provider, $storage, $purpose, $payments): void {
             $owner = $this->app->make(PersonFixture::class)->person();
-            DB::transaction(function () use ($setting, $provider, $storage, $purpose, $owner): void {
+            DB::transaction(function () use ($setting, $provider, $storage, $purpose, $owner, $payments): void {
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($setting, 'census'));
                 $this->app->make(ProviderStores::class)->for((int) $provider->recordId)->putSecret('census', 'census-store-secret');
                 $this->app->make(WebhookSubscriptions::class)->add('https://example.org/census', [HookName::PersonCreated], false);
@@ -95,6 +111,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $this->assertInstanceOf(SettingDeclaration::class, $files);
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($files, $storage->id->value));
                 $this->assertInstanceOf(StoredFile::class, $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census')));
+                $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new PaymentSavedMethod('fake-pm-succeeded-census', PaymentMethodKind::Card)));
             });
             $person = $this->app->make(PersonFixture::class)->personWithEveryDetail();
             $factors = $this->app->make(SecondFactorService::class);
@@ -102,7 +119,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Stored file keys', 'Outgoing webhook signing secrets', 'Provider secrets', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Stored file keys', 'Outgoing webhook signing secrets', 'Provider secrets', 'Saved payment method tokens', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
     }
 
     /**

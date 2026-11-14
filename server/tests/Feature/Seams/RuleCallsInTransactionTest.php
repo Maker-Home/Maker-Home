@@ -51,10 +51,11 @@ final class RuleCallsInTransactionTest extends TestCase
              * A write, and an answer.
              *
              * @param  DueItem  $item  The line.
+             * @param  int  $position  The line's position.
              * @param  PriceRequest  $request  The request.
              */
             #[\Override]
-            public function adjust(DueItem $item, PriceRequest $request): PriceVerdict
+            public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict
             {
                 $this->database->table('cache')->insert(['key' => $this->key.$this->database->transactionLevel(), 'value' => 'written', 'expiration' => 2000000000]);
 
@@ -64,8 +65,8 @@ final class RuleCallsInTransactionTest extends TestCase
         $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
         $request = new PriceRequest([$item], now()->toDateString());
 
-        $alone = $calls->price($rule, $item, $request);
-        $inside = DB::transaction(static fn (): PriceVerdict => $calls->price($rule, $item, $request));
+        $alone = $calls->price($rule, $item, 0, $request);
+        $inside = DB::transaction(static fn (): PriceVerdict => $calls->price($rule, $item, 0, $request));
 
         $this->assertFalse($alone->isDenied());
         $this->assertFalse($inside->isDenied());
@@ -97,10 +98,11 @@ final class RuleCallsInTransactionTest extends TestCase
              * A read of a table that is not there.
              *
              * @param  DueItem  $item  The line.
+             * @param  int  $position  The line's position.
              * @param  PriceRequest  $request  The request.
              */
             #[\Override]
-            public function adjust(DueItem $item, PriceRequest $request): PriceVerdict
+            public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict
             {
                 $this->database->select('select * from sample_table_nobody_made');
 
@@ -110,7 +112,7 @@ final class RuleCallsInTransactionTest extends TestCase
         $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
 
         $after = DB::transaction(static function () use ($calls, $rule, $item, $database): array {
-            $verdict = $calls->price($rule, $item, new PriceRequest([$item], now()->toDateString()));
+            $verdict = $calls->price($rule, $item, 0, new PriceRequest([$item], now()->toDateString()));
             $level = $database->transactionLevel();
             $read = $database->selectOne('select 41 + 1 as answer');
 

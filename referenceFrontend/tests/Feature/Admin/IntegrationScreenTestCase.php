@@ -75,6 +75,7 @@ abstract class IntegrationScreenTestCase extends TestCase
             'items' => array_map(static fn (PermissionKey $permission): array => [
                 'permission' => $permission->value,
                 'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']],
+                'limitedTo' => [],
             ], $permissions),
             'nextCursor' => null,
         ]);

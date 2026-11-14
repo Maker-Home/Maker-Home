@@ -16,7 +16,7 @@ final readonly class LedgerPayment
      *
      * @param  string  $id  The payment's id.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
-     * @param  string  $payerId  The person who paid.
+     * @param  PersonSummary  $payer  The person who paid, named whole.
      * @param  LedgerPaymentMethod|string  $method  How it was made.
      * @param  Money  $amount  How much.
      * @param  string  $receivedOn  The day it was received, in the organization's time zone.
@@ -32,7 +32,7 @@ final readonly class LedgerPayment
     public function __construct(
         public string $id,
         public string $reference,
-        public string $payerId,
+        public PersonSummary $payer,
         public LedgerPaymentMethod|string $method,
         public Money $amount,
         public string $receivedOn,
@@ -58,7 +58,7 @@ final readonly class LedgerPayment
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             reference: Decode::asString(Decode::field($data, 'reference')),
-            payerId: Decode::asString(Decode::field($data, 'payerId')),
+            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             method: Decode::caseOrValue(LedgerPaymentMethod::class, Decode::asString(Decode::field($data, 'method'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             receivedOn: Decode::asString(Decode::field($data, 'receivedOn')),
@@ -83,7 +83,7 @@ final readonly class LedgerPayment
         $fields = [];
         $fields['id'] = $this->id;
         $fields['reference'] = $this->reference;
-        $fields['payerId'] = $this->payerId;
+        $fields['payer'] = $this->payer->toArray();
         $fields['method'] = ($this->method instanceof LedgerPaymentMethod ? $this->method->value : $this->method);
         $fields['amount'] = $this->amount->toArray();
         $fields['receivedOn'] = $this->receivedOn;

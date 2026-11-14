@@ -7,27 +7,31 @@ namespace App\Http\Resources\Ledger;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerPayoutOrderState;
 use App\Http\Resources\Memberships\Money;
-use App\Models\Ledger\CreditPayout;
-use App\Models\Ledger\CreditPayoutOrder;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Ledger\PayoutOrderView;
 use App\Support\PublicId;
 
 /**
  * An order to pay a person's credit out to them outside the system, as the API gives it (docs/design.md
- * PAY-41): the amount, how it is paid, the note, and whether it was confirmed. The credit is spent when it
- * is confirmed, and not before. Every field is the payer's money (D187), and who ordered and who confirmed
- * it are the admin class (SEC-10).
+ * PAY-41): the amount, how it is paid, the note, and where it stands: confirmed, waiting, or lapsed once
+ * it has waited too long, worked out when it is read. The credit is spent when it is confirmed, and not
+ * before. Every field is the payer's money (D187), and who ordered and who confirmed
+ * it are the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a
+ * caller who may see both (R129).
  */
 final readonly class LedgerPayoutOrder implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The order's id.
-     * @param  PublicId  $payerId  The person whose credit is paid out.
+     * @param  PersonSummary  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
      * @param  LedgerOutsideMethod  $method  How it is paid.
      * @param  ?string  $note  The note; null for none.
+     * @param  LedgerPayoutOrderState  $state  Where it stands now.
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
      * @param  ?\DateTimeInterface  $confirmedAt  When it was confirmed as made; null while it waits.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it.
@@ -35,10 +39,11 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $payerId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerOutsideMethod $method,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $note,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerPayoutOrderState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
@@ -46,17 +51,15 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
     ) {}
 
     /**
-     * The answer for an order.
+     * The answer for an order, as read.
      *
-     * @param  CreditPayoutOrder  $order  The order.
-     * @param  PublicId  $payerId  Its payer's public id.
-     * @param  PublicId  $orderedBy  The public id of the admin who ordered it.
-     * @param  ?CreditPayout  $payout  Its confirmation; null while it waits.
-     * @param  ?PublicId  $confirmedBy  The public id of the admin who confirmed it.
+     * @param  PayoutOrderView  $view  The order with its people, its confirmation and where it stands.
      */
-    public static function of(CreditPayoutOrder $order, PublicId $payerId, PublicId $orderedBy, ?CreditPayout $payout, ?PublicId $confirmedBy): self
+    public static function of(PayoutOrderView $view): self
     {
-        return new self($order->publicId(), $payerId, new Money($order->amount, $order->currency), $order->method, $order->note, $order->created_at, $payout?->created_at, $orderedBy, $confirmedBy);
+        $order = $view->order;
+
+        return new self($order->publicId(), PersonSummary::of($view->payer), new Money($order->amount, $order->currency), $order->method, $order->note, $view->state, $order->created_at, $view->payout?->created_at, $view->orderedBy, $view->confirmedBy);
     }
 
     /**
@@ -65,6 +68,6 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
     #[\Override]
     public function belongsTo(): PublicId
     {
-        return $this->payerId;
+        return $this->payer->id;
     }
 }

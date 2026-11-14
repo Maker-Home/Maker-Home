@@ -94,7 +94,7 @@ final class EncryptedBackupReader
         }
         if ($expected !== null && $kind !== $expected) {
             $this->close();
-            throw new BackupFailure($kind === BackupKind::AuditTrail ? 'The backup holds the audit trail, not the database.' : 'The backup holds the database, not the audit trail.');
+            throw new BackupFailure("The backup holds the {$kind->words()}, not the {$expected->words()}.");
         }
         $this->kind = $kind;
         $this->madeAt = $madeAt->setTimezone(new \DateTimeZone('UTC'));

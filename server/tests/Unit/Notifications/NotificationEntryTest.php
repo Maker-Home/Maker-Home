@@ -8,6 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Enums\Notifications\WordingVersion;
 use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -22,9 +23,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The catalogue's entries (docs/design.md NTF-1, NTF-3, NTF-9, R42): an entry that contradicts itself is
- * refused when its part declares it, the record keeps the plain parameters alone, the catalogue holds
- * each key once, and the security notices of this phase cannot be switched off.
+ * The catalogue's entries (docs/design.md NTF-1, NTF-3, NTF-9, R42, D201): an entry that contradicts
+ * itself is refused when its part declares it, a version of its wording is declared exactly where one of
+ * its channels carries it, the record keeps the plain parameters alone, the catalogue holds each key
+ * once, and the security notices of this phase cannot be switched off.
  */
 final class NotificationEntryTest extends TestCase
 {
@@ -40,17 +42,21 @@ final class NotificationEntryTest extends TestCase
             'a key with a digit' => [static fn (): NotificationEntry => self::entry(key: 'security.thing2')],
             'no channel' => [static fn (): NotificationEntry => self::entry(channels: [], defaults: [])],
             'a channel twice' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email, Channel::Email])],
-            'a personal notice on a shared place' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email, Channel::ChatChannel], defaults: [new Wording(Channel::Email, null, 'x'), new Wording(Channel::ChatChannel, null, 'x')])],
+            'a personal notice on a shared place' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email, Channel::ChatChannel], defaults: [Wording::long('S', 'x'), Wording::short('x')])],
             'a post that also goes by email' => [static fn (): NotificationEntry => self::entry(audience: Audience::Channel)],
-            'wording missing for a channel' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, null, 'x')])],
-            'wording naming a value it has not' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, null, '{nickname}'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
+            'no short version where a chat message carries it' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long('S', 'x')])],
+            'no long version where email carries it' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::short('x')])],
+            'a long version no channel carries' => [static fn (): NotificationEntry => self::entry(channels: [Channel::ChatDirectMessage], defaults: [Wording::long('S', 'x'), Wording::short('x')])],
+            'a short version no channel carries' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email], defaults: [Wording::long('S', 'x'), Wording::short('x')])],
+            'a version twice' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long('S', 'x'), Wording::long('T', 'y'), Wording::short('x')])],
+            'wording naming a value it has not' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long('S', '{nickname}'), Wording::short('x')])],
             'a secret with no made-up value' => [static fn (): NotificationEntry => self::entry(secretParameters: ['code'])],
             'a hook with no receivers' => [static fn (): NotificationEntry => self::entry(receivers: null)],
             'receivers with no hook' => [static fn (): NotificationEntry => self::entry(hook: null)],
-            'an email with no subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, null, 'x'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
-            'an email with a blank subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, ' ', 'x'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
-            'a chat message with a subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, 'S', 'x'), new Wording(Channel::ChatDirectMessage, 'S', 'x')])],
-            'a subject naming a secret' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], defaults: [new Wording(Channel::Email, 'Your {code}', 'x'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
+            'a long version with no subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(WordingVersion::Long, null, 'x'), Wording::short('x')])],
+            'a long version with a blank subject' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long(' ', 'x'), Wording::short('x')])],
+            'a short version with a subject' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long('S', 'x'), new Wording(WordingVersion::Short, 'S', 'x')])],
+            'a subject naming a secret' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], defaults: [Wording::long('Your {code}', 'x'), Wording::short('x')])],
             'a typed value that is a secret one' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], typedParameters: ['code' => 'a code'])],
             'a typed value with no neutral text' => [static fn (): NotificationEntry => self::entry(typedParameters: ['name' => ' '])],
             'a typed value that is not a parameter' => [static fn (): NotificationEntry => self::entry(typedParameters: ['nickname' => 'there'])],
@@ -70,7 +76,7 @@ final class NotificationEntryTest extends TestCase
 
     public function test_the_record_keeps_every_plain_parameter_and_no_secret_one(): void
     {
-        $entry = self::entry(samples: ['name' => 'N', 'link' => 'L'], secretParameters: ['link'], defaults: [new Wording(Channel::Email, 'S', '{name} {link}'), new Wording(Channel::ChatDirectMessage, null, '{name}')]);
+        $entry = self::entry(samples: ['name' => 'N', 'link' => 'L'], secretParameters: ['link'], defaults: [Wording::long('S', '{name} {link}'), Wording::short('{name}')]);
         $target = new NotificationTarget(Recipient::place(new SharedPlace(new PublicIdGenerator(new FixedRandomSource)->next(), 'placeholderChannel')), [], ['link' => 'secret']);
 
         $this->assertSame(['name'], $entry->plainParameters());
@@ -78,6 +84,31 @@ final class NotificationEntryTest extends TestCase
         $this->assertSame(['link' => 'secret'], $target->values());
         $this->assertTrue($entry->uses(Channel::Email));
         $this->assertFalse($entry->uses(Channel::ChatChannel));
+    }
+
+    public function test_email_carries_the_long_version_and_a_chat_message_the_short_one(): void
+    {
+        $this->assertSame([Channel::Email], array_values(array_filter(Channel::cases(), static fn (Channel $channel): bool => $channel->carries() === WordingVersion::Long)));
+        $this->assertSame([Channel::ChatDirectMessage, Channel::ChatChannel], array_values(array_filter(Channel::cases(), static fn (Channel $channel): bool => $channel->carries() === WordingVersion::Short)));
+        $this->assertTrue(WordingVersion::Long->hasSubject());
+        $this->assertFalse(WordingVersion::Short->hasSubject());
+    }
+
+    public function test_a_notice_answers_the_versions_its_channels_carry_and_no_other(): void
+    {
+        $both = self::entry();
+        $emailOnly = self::entry(channels: [Channel::Email], defaults: [Wording::long('S {name}', 'B {name}')]);
+        $chatOnly = self::entry(channels: [Channel::ChatDirectMessage], defaults: [Wording::short('B {name}')]);
+
+        $this->assertSame([WordingVersion::Long, WordingVersion::Short], $both->versions());
+        $this->assertSame([Channel::ChatDirectMessage], $both->channelsCarrying(WordingVersion::Short));
+        $this->assertSame('S {name}', $both->defaultWording(WordingVersion::Long)->subject);
+        $this->assertSame([WordingVersion::Long], $emailOnly->versions());
+        $this->assertFalse($emailOnly->carries(WordingVersion::Short));
+        $this->assertSame([WordingVersion::Short], $chatOnly->versions());
+        $this->assertSame([], $chatOnly->channelsCarrying(WordingVersion::Long));
+        $this->expectException(\LogicException::class);
+        $emailOnly->defaultWording(WordingVersion::Short);
     }
 
     public function test_a_typed_value_is_replaced_by_its_neutral_text_and_the_facts_choose_the_hooks(): void
@@ -131,7 +162,7 @@ final class NotificationEntryTest extends TestCase
      * @param  ?class-string<PersonOfHook>  $receivers  Its receivers.
      * @param  Audience  $audience  Who it tells.
      * @param  list<Channel>  $channels  Its channels.
-     * @param  ?list<Wording>  $defaults  Its wording; null for one on each channel.
+     * @param  ?list<Wording>  $defaults  Its wording; null for a long and a short version.
      * @param  array<string, string>  $samples  Its made-up values.
      * @param  list<string>  $secretParameters  Its secret parameters.
      * @param  array<string, string>  $typedParameters  Its typed parameters, with their neutral text.
@@ -158,7 +189,7 @@ final class NotificationEntryTest extends TestCase
             canBeTurnedOff: true,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: $defaults ?? [new Wording(Channel::Email, 'S {name}', 'B {name}'), new Wording(Channel::ChatDirectMessage, null, 'B {name}')],
+            defaults: $defaults ?? [Wording::long('S {name}', 'B {name}'), Wording::short('B {name}')],
             samples: $samples,
             secretParameters: $secretParameters,
             typedParameters: $typedParameters,

@@ -40,7 +40,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $this->assertCount($tablesBefore, $backup->tableRows);
         $this->assertGreaterThan(0, $backup->tableRows['migrations']);
         $files = $this->folderFiles();
-        $this->assertCount(4, $files, 'The database and the audit copy, each beside its description.');
+        $this->assertCount(6, $files, 'The database, the audit copy and the stored files, each beside its description.');
         foreach ([$backup->name, $this->auditCopyName($backup->batch)] as $name) {
             $this->assertIsString($name);
             $bytes = (string) file_get_contents($this->folder.'/'.$name);
@@ -179,7 +179,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
 
         $kept = array_values(array_filter($this->folderFiles(), static fn (string $file): bool => ! str_ends_with($file, '.meta.json')));
         sort($kept);
-        $expected = [(string) $second->name, (string) $third->name, $this->auditCopyName($second->batch), $this->auditCopyName($third->batch)];
+        $expected = [(string) $second->name, (string) $third->name, $this->auditCopyName($second->batch), $this->auditCopyName($third->batch), $this->storedFilesName($second->batch), $this->storedFilesName($third->batch)];
         sort($expected);
 
         $this->assertSame($expected, $kept);
@@ -231,6 +231,19 @@ final class BackupAndRestoreTest extends BackupsTestCase
     private function auditCopyName(string $batch): string
     {
         $name = DB::table('backup_runs')->where('batch', $batch)->where('contents', 'auditTrail')->value('name');
+        $this->assertIsString($name);
+
+        return $name;
+    }
+
+    /**
+     * The name of the stored files a backup run made, from its row.
+     *
+     * @param  string  $batch  The run.
+     */
+    private function storedFilesName(string $batch): string
+    {
+        $name = DB::table('backup_runs')->where('batch', $batch)->where('contents', 'storedFiles')->value('name');
         $this->assertIsString($name);
 
         return $name;

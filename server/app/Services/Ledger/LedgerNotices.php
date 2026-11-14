@@ -195,7 +195,7 @@ final readonly class LedgerNotices
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, $subject, $body), new Wording(Channel::ChatDirectMessage, null, $body)],
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: $samples,
             typedParameters: ['name' => 'there'],
         );

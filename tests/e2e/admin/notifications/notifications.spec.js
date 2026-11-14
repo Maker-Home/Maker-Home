@@ -1,6 +1,6 @@
-// The notifications screens, driven as an admin does (docs/design.md NTF-1, MSG-2): the catalogue, one
-// notification's wording previewed without saving, wording saved through the fresh proof and read back,
-// and a test asked for. Every page passes the shared
+// The notifications screens, driven as an admin does (docs/design.md NTF-1, MSG-2, D201): the catalogue,
+// one notification's long version previewed without saving, its wording saved through the fresh proof and
+// read back, and a test of a version asked for. Every page passes the shared
 // checks under the console watch.
 
 import { openPage } from '../../helpers/pages.js';
@@ -62,7 +62,7 @@ test('a test asked for where no transport carries it is refused in the API\'s wo
     await page.getByTestId('notification').first().getByRole('link').click();
 
     // The stage has no message transport in use, so the API refuses the test; a sent test is not seeded.
-    await page.getByRole('button', { name: /^Send a test by / }).first().click();
+    await page.getByRole('button', { name: /^Send a test of the / }).first().click();
 
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');
     await expect(page.getByTestId('notice')).toHaveCount(0);

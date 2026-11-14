@@ -477,12 +477,12 @@ final class NoticeReceiversTest extends NotificationsTestCase
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::ChatChannel, null, 'Something changed at {organization} at {when}.')],
+            defaults: [Wording::short('Something changed at {organization} at {when}.')],
             samples: ['organization' => 'Organization name', 'when' => 'a moment'],
         );
         $this->app->make(NotificationCatalogue::class)->declare($entry);
         $place = 'placeholderChannel'.bin2hex(random_bytes(3));
-        $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, null, [new SharedPlace($posting->id, $place)]));
+        $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, [], [new SharedPlace($posting->id, $place)]));
         $person = $this->people->person();
 
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id]));
@@ -535,7 +535,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, 'Something', 'Hello {name}. {person} changed at {when}.')],
+            defaults: [Wording::long('Something', 'Hello {name}. {person} changed at {when}.')],
             samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'when' => 'a moment'],
             startingRoleKeys: [$startingRoleKey],
         );

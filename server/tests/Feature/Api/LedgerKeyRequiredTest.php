@@ -36,7 +36,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
 
     public function test_an_invoice_raised_twice_without_a_key_is_refused_both_times_and_with_one_raises_one(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $body = ['personId' => $payer->public_id, 'lines' => [['kind' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'A fee.'];
 
@@ -51,7 +51,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
 
     public function test_an_adjustment_sent_twice_without_a_key_is_refused_both_times_and_adjusts_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $body = ['kind' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
@@ -64,7 +64,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
 
     public function test_a_payment_made_outside_sent_twice_without_a_key_is_refused_both_times_and_records_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView]);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [5000]);
         $body = [...self::CHECK, 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(-1)];
 
@@ -76,7 +76,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
 
     public function test_a_payout_ordered_twice_without_a_key_is_refused_both_times_and_orders_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1400);
         $orders = static fn (): int => DB::table('credits')->count();

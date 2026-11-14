@@ -14,11 +14,13 @@ final readonly class ChangeNotificationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<NotificationWordingInput>|Omitted  $wording
+     * @param  NotificationLongVersionInput|Omitted  $longVersion  The long version, which email carries; only a notification with a channel that carries it takes one.
+     * @param  NotificationShortVersionInput|Omitted  $shortVersion  The short version, which a chat message carries, to one person or to a shared place; only a notification with a channel that carries it takes one.
      * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces
      */
     public function __construct(
-        public array|Omitted $wording = Omitted::Field,
+        public NotificationLongVersionInput|Omitted $longVersion = Omitted::Field,
+        public NotificationShortVersionInput|Omitted $shortVersion = Omitted::Field,
         public array|Omitted $sharedPlaces = Omitted::Field,
     ) {}
 
@@ -32,7 +34,8 @@ final readonly class ChangeNotificationRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            wording: array_key_exists('wording', $data) ? (array_map(static fn (mixed $item): NotificationWordingInput => NotificationWordingInput::fromArray(Decode::asObject($item)), Decode::asList($data['wording']))) : Omitted::Field,
+            longVersion: array_key_exists('longVersion', $data) ? (NotificationLongVersionInput::fromArray(Decode::asObject($data['longVersion']))) : Omitted::Field,
+            shortVersion: array_key_exists('shortVersion', $data) ? (NotificationShortVersionInput::fromArray(Decode::asObject($data['shortVersion']))) : Omitted::Field,
             sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
         );
     }
@@ -45,8 +48,11 @@ final readonly class ChangeNotificationRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->wording !== Omitted::Field) {
-            $fields['wording'] = array_map(static fn (NotificationWordingInput $item): array => $item->toArray(), $this->wording);
+        if ($this->longVersion !== Omitted::Field) {
+            $fields['longVersion'] = $this->longVersion->toArray();
+        }
+        if ($this->shortVersion !== Omitted::Field) {
+            $fields['shortVersion'] = $this->shortVersion->toArray();
         }
         if ($this->sharedPlaces !== Omitted::Field) {
             $fields['sharedPlaces'] = array_map(static fn (SharedPlaceInput $item): array => $item->toArray(), $this->sharedPlaces);

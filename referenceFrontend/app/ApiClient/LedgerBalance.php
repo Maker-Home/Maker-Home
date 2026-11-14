@@ -14,14 +14,14 @@ final readonly class LedgerBalance
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $personId  The person.
+     * @param  PersonSummary  $person  The person, named whole.
      * @param  Money  $owed  What they owe on every invoice to them.
      * @param  Money  $overdue  What of that is past its due day.
      * @param  Money  $inCredit  What they have in credit, spent against what they owe or paid out by an admin.
      * @param  Money  $awaitingDecision  Credit held for the treasurer's decision, which is not spent until then.
      */
     public function __construct(
-        public string $personId,
+        public PersonSummary $person,
         public Money $owed,
         public Money $overdue,
         public Money $inCredit,
@@ -38,7 +38,7 @@ final readonly class LedgerBalance
     public static function fromArray(array $data): self
     {
         return new self(
-            personId: Decode::asString(Decode::field($data, 'personId')),
+            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             owed: Money::fromArray(Decode::asObject(Decode::field($data, 'owed'))),
             overdue: Money::fromArray(Decode::asObject(Decode::field($data, 'overdue'))),
             inCredit: Money::fromArray(Decode::asObject(Decode::field($data, 'inCredit'))),
@@ -54,7 +54,7 @@ final readonly class LedgerBalance
     public function toArray(): array
     {
         $fields = [];
-        $fields['personId'] = $this->personId;
+        $fields['person'] = $this->person->toArray();
         $fields['owed'] = $this->owed->toArray();
         $fields['overdue'] = $this->overdue->toArray();
         $fields['inCredit'] = $this->inCredit->toArray();

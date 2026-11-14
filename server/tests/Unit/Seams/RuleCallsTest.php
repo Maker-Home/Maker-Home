@@ -68,7 +68,7 @@ final class RuleCallsTest extends TestCase
         $discount = new PriceAdjustment(new Money(-100, 'USD'), 'A sample code', 'sampleCodes');
         $tax = new LineTax('Sample tax', 75000, new Money(30, 'USD'));
 
-        $priced = $calls->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::priced([$discount])), $this->item(), $this->request());
+        $priced = $calls->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::priced([$discount])), $this->item(), 0, $this->request());
         $taxed = $calls->tax(self::taxRule(static fn (): TaxVerdict => TaxVerdict::taxed([$tax])), $this->item(), new Money(400, 'USD'), $this->request());
 
         $this->assertFalse($priced->isDenied());
@@ -84,7 +84,7 @@ final class RuleCallsTest extends TestCase
     {
         $calls = $this->app->make(RuleCalls::class);
 
-        $priced = $calls->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::failed('A rule saying it failed.')), $this->item(), $this->request());
+        $priced = $calls->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::failed('A rule saying it failed.')), $this->item(), 0, $this->request());
         $taxed = $calls->tax(self::taxRule(static fn (): TaxVerdict => TaxVerdict::failed('A rule saying it failed.')), $this->item(), new Money(500, 'USD'), $this->request());
 
         $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
@@ -103,7 +103,7 @@ final class RuleCallsTest extends TestCase
             $this->level++;
 
             return PriceVerdict::priced();
-        }), $this->item(), $this->request());
+        }), $this->item(), 0, $this->request());
 
         $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
         $this->assertSame(1, $this->level, 'The caller\'s level, as it was.');
@@ -118,7 +118,7 @@ final class RuleCallsTest extends TestCase
             $this->level--;
 
             return PriceVerdict::priced();
-        }), $this->item(), $this->request());
+        }), $this->item(), 0, $this->request());
 
         $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
         $this->assertSame(['error'], array_column($this->log->entries(), 'level'));
@@ -126,7 +126,7 @@ final class RuleCallsTest extends TestCase
 
     public function test_a_rule_that_denies_is_a_denial(): void
     {
-        $verdict = $this->app->make(RuleCalls::class)->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::denied(PriceDenialReason::CodeRefused, 'Sample denial.')), $this->item(), $this->request());
+        $verdict = $this->app->make(RuleCalls::class)->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::denied(PriceDenialReason::CodeRefused, 'Sample denial.')), $this->item(), 0, $this->request());
 
         $this->assertTrue($verdict->isDenied());
         $this->assertSame(PriceDenialReason::CodeRefused, $verdict->reason);
@@ -150,7 +150,7 @@ final class RuleCallsTest extends TestCase
         $calls = $this->app->make(RuleCalls::class);
         $throws = static fn (): never => throw new \RuntimeException('select * from codes where code = \'sampleSecretCode\'');
 
-        $priced = $calls->price(self::priceRule($throws), $this->item(), $this->request());
+        $priced = $calls->price(self::priceRule($throws), $this->item(), 0, $this->request());
         $taxed = $calls->tax(self::taxRule($throws), $this->item(), new Money(500, 'USD'), $this->request());
 
         $this->assertTrue($priced->isDenied());
@@ -211,10 +211,11 @@ final class RuleCallsTest extends TestCase
              * Its answer.
              *
              * @param  DueItem  $item  The line.
+             * @param  int  $position  The line's position.
              * @param  PriceRequest  $request  The request.
              */
             #[\Override]
-            public function adjust(DueItem $item, PriceRequest $request): PriceVerdict
+            public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict
             {
                 return ($this->answer)();
             }

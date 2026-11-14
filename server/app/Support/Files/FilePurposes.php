@@ -6,12 +6,20 @@ namespace App\Support\Files;
 
 /**
  * Every purpose files are kept for (docs/design.md SEC-17), as each part declares its own in its service
- * provider. One per process, bound as a singleton.
+ * provider. One per process, bound as a singleton. The first purpose declared for a kind of record is
+ * handed on, so the files part can guard that kind's deletion while a record of it holds a file
+ * (decision 51 of the plan).
  */
 final class FilePurposes
 {
     /** @var array<string, FilePurpose> The purposes, by name. */
     private array $purposes = [];
+
+    /**
+     * @param  ?\Closure(class-string): void  $firstOfOwner  Told each kind of record the first time a
+     *                                                       purpose names it; nothing is told when null.
+     */
+    public function __construct(private readonly ?\Closure $firstOfOwner = null) {}
 
     /**
      * Declare one purpose.
@@ -25,7 +33,11 @@ final class FilePurposes
         if (isset($this->purposes[$purpose->key])) {
             throw new \LogicException("The file purpose {$purpose->key} is declared twice.");
         }
+        $first = $this->ownedBy($purpose->owner) === [];
         $this->purposes[$purpose->key] = $purpose;
+        if ($first && $this->firstOfOwner !== null) {
+            ($this->firstOfOwner)($purpose->owner);
+        }
     }
 
     /**

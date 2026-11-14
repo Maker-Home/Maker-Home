@@ -9,16 +9,19 @@ use App\Models\Permissions\Role;
 
 /**
  * One person who holds a permission through their roles, with the roles that give it (docs/design.md
- * PRM-8).
+ * PRM-5, PRM-8). A person who holds it only through limited holdings holds it under those limits alone,
+ * and the limits say so; one who holds it everywhere has none.
  */
 final readonly class PermissionHolding
 {
     /**
      * @param  Person  $person  The person.
      * @param  list<Role>  $roles  The roles of theirs that give it.
+     * @param  list<HoldingLimit>  $limitedTo  The limits it is held under; empty where it is held everywhere.
      */
     public function __construct(
         public Person $person,
         public array $roles,
+        public array $limitedTo = [],
     ) {}
 }

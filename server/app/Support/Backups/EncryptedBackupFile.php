@@ -44,13 +44,14 @@ final readonly class EncryptedBackupFile
      * The byte a kind of backup is written as.
      *
      * @param  BackupKind  $kind  What the backup holds.
-     * @return int<1, 2>
+     * @return int<1, 3>
      */
     public static function kindByte(BackupKind $kind): int
     {
         return match ($kind) {
             BackupKind::Database => 1,
             BackupKind::AuditTrail => 2,
+            BackupKind::StoredFiles => 3,
         };
     }
 
@@ -64,6 +65,7 @@ final readonly class EncryptedBackupFile
         return match ($byte) {
             1 => BackupKind::Database,
             2 => BackupKind::AuditTrail,
+            3 => BackupKind::StoredFiles,
             default => null,
         };
     }

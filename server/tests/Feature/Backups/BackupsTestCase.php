@@ -72,7 +72,7 @@ abstract class BackupsTestCase extends ApiTestCase
     protected FakeDatabaseHostDisk $disk;
 
     /** The folder that holds the test's provider folders. */
-    private string $providerRoot;
+    protected string $providerRoot;
 
     #[\Override]
     protected function setUp(): void

@@ -39,7 +39,7 @@ final class AdjustInvoiceRequest extends ApiRequest
     }
 
     /**
-     * A void or a waiver.
+     * A void, or an amount waived.
      */
     public function kind(): LedgerAdjustmentKind
     {

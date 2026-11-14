@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Messages;
 
-use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\WordingVersion;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of sending an admin a notification as a test (docs/design.md NTF-1): the channel.
+ * The input of sending an admin a notification as a test (docs/design.md NTF-1, D201): the version, which
+ * goes by the first of the notification's channels that carries it and reaches the admin.
  */
+#[Describes('The version sent: the long one, which email carries, or the short one, which a chat message carries.', field: 'version')]
 final class SendNotificationTestRequest extends ApiRequest
 {
     /**
@@ -21,14 +24,14 @@ final class SendNotificationTestRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['channel' => ['required', Rule::enum(Channel::class)]];
+        return ['version' => ['required', Rule::enum(WordingVersion::class)]];
     }
 
     /**
-     * The channel.
+     * The version.
      */
-    public function channel(): Channel
+    public function version(): WordingVersion
     {
-        return Channel::from((string) $this->validated('channel'));
+        return WordingVersion::from((string) $this->validated('version'));
     }
 }

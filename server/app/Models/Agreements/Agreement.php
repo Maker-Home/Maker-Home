@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Agreements;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\WritesMoments;
+use App\Services\Agreements\AgreementBook;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * An agreement a person signs: the liability waiver, the member agreement (docs/design.md AGR-1, AGR-3,
+ * MEM-6). Its text is in its numbered versions ({@see AgreementVersion}); the agreement holds its key, its
+ * name, how long a signature counts where signatures run out, and the first day from which a membership
+ * whose cover begins is held at pending until the agreement is signed. Written only through
+ * {@see AgreementBook}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $key Chosen by an admin, lowerCamelCase, never changed.
+ * @property string $name
+ * @property ?string $holds_memberships_from `Y-m-d`; null for an agreement that holds no membership.
+ * @property ?int $signature_lifetime_days Whole days a signature counts; null for one that never runs out.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('agreements')]
+#[Fillable(['key', 'name', 'holds_memberships_from', 'signature_lifetime_days'])]
+final class Agreement extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: nothing of an agreement is a person's.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'key' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'holds_memberships_from' => AuditClass::Ordinary,
+            'signature_lifetime_days' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * The key names the agreement in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['key'];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'signature_lifetime_days' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

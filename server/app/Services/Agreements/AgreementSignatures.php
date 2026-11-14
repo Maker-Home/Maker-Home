@@ -1,0 +1,302 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Agreements;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonAges;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Models\Agreements\Agreement;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Agreements\PersonAgreementState;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * Signatures, and whether a person is current (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, AGE-7): the one
+ * place a signature is recorded, and the one rule of currency, which {@see Agreements} states.
+ *
+ * A signature is recorded inside the caller's transaction, under the lock on its agreement that
+ * publishing takes, and only of the version that is current then. A person known to be under 18 does not
+ * sign for themselves: a guardian on record signs for them, and is named on the signature. A guardian's
+ * reach ends on the child's eighteenth birthday, and so does what their signature counts for; it stays on
+ * record, as every signature does.
+ */
+final readonly class AgreementSignatures implements Agreements
+{
+    /** The age from which a person signs for themselves. */
+    private const int ADULT_AGE = 18;
+
+    /** How a moment is handed to a query: with its microseconds and its offset, so no zone shifts it. */
+    public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * @param  ConnectionInterface  $database  Whether the caller's transaction is open.
+     * @param  AgreementBook  $book  The agreements, their versions and their lock.
+     * @param  Guardianships  $guardianships  Who answers for a child.
+     * @param  PersonAges  $ages  A person's age on a day.
+     * @param  MembershipDays  $days  The time now and the organization's days.
+     * @param  HookAnnouncer  $hooks  Announces a signature.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private AgreementBook $book,
+        private Guardianships $guardianships,
+        private PersonAges $ages,
+        private MembershipDays $days,
+        private HookAnnouncer $hooks,
+    ) {}
+
+    /**
+     * The current version of each agreement a membership whose cover begins at a moment is held to, in
+     * which a person is not current then.
+     *
+     * @param  ?Person  $person  The person; null for one not on file yet.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<AgreementVersion>
+     */
+    #[\Override]
+    public function stillToSign(?Person $person, \DateTimeImmutable $at): array
+    {
+        $day = $this->days->dayOf($at);
+        /** @var list<Agreement> $held */
+        $held = array_values(Agreement::query()->whereNotNull('holds_memberships_from')->where('holds_memberships_from', '<=', $day)->orderBy('key')->get()->all());
+        $current = $this->book->currentVersions($held);
+        $currentIn = $person === null ? [] : $this->currentIn($person, $held, $at);
+        $toSign = [];
+        foreach ($held as $agreement) {
+            if (! ($currentIn[$agreement->id] ?? false)) {
+                $toSign[] = $current[$agreement->id];
+            }
+        }
+
+        return $toSign;
+    }
+
+    /**
+     * Whether a person is current in an agreement at a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function isCurrent(Person $person, Agreement $agreement, \DateTimeImmutable $at): bool
+    {
+        return $this->currentIn($person, [$agreement], $at)[$agreement->id];
+    }
+
+    /**
+     * Record a signature now, inside the caller's transaction.
+     *
+     * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
+     * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` naming `versionNumber`;
+     *                                    `guardianNeeded` for a person under 18 signing for themselves, or a
+     *                                    guardian not on record for a person under 18.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    #[\Override]
+    public function record(SignatureToRecord $signature): AgreementSignature|Refusal
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A signature is recorded inside the transaction of the change it belongs to.');
+        }
+        $agreement = $this->book->agreementOf($signature->version);
+        $this->book->lock($agreement);
+        $current = $this->book->currentVersions([$agreement])[$agreement->id];
+        if ($current->id !== $signature->version->id) {
+            return new Refusal(
+                RefusalCode::VersionNotCurrent,
+                'A newer version of this agreement has been published. Read and sign that one.',
+                "Version {$signature->version->number} of {$agreement->key} is not the current one; version {$current->number} is.",
+                ['versionNumber' => "Version {$current->number} is the current one."],
+            );
+        }
+        $now = $this->days->now();
+        $refusal = $this->signerRefusal($signature->person, $signature->guardian, $now);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        $record = new AgreementSignature([
+            'agreement_version_id' => $signature->version->id,
+            'person_id' => $signature->person->id,
+            'guardian_person_id' => $signature->guardian?->id,
+            'place' => $signature->place,
+            'name_as_signed' => $signature->nameAsSigned,
+            'signed_at' => $now,
+        ]);
+        $record->save();
+        $this->hooks->announce(HookName::AgreementSigned, [
+            'signatureId' => $record->public_id,
+            'personId' => $signature->person->public_id,
+            'agreementKey' => $agreement->key,
+            'versionNumber' => $signature->version->number,
+            'guardianPersonId' => $signature->guardian?->public_id,
+        ]);
+
+        return $record;
+    }
+
+    /**
+     * Where a person stands in each of some agreements at a moment: its current version, whether they are
+     * current, and their signatures, the newest first.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Agreement>  $agreements  The agreements.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<PersonAgreementState> In the agreements' order.
+     */
+    public function statesOf(Person $person, array $agreements, \DateTimeImmutable $at): array
+    {
+        $current = $this->book->currentVersions($agreements);
+        $signatures = $this->signaturesOf($person, $agreements, $at);
+        $currentIn = $this->judged($person, $agreements, $signatures, $at);
+        $states = [];
+        foreach ($agreements as $agreement) {
+            $theirs = array_reverse($signatures['byAgreement'][$agreement->id] ?? []);
+            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $currentIn[$agreement->id], $theirs, $signatures['numbers']);
+        }
+
+        return $states;
+    }
+
+    /**
+     * Whether a person is current in each of some agreements at a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Agreement>  $agreements  The agreements.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, bool> By the agreements' row keys.
+     */
+    public function currentIn(Person $person, array $agreements, \DateTimeImmutable $at): array
+    {
+        return $this->judged($person, $agreements, $this->signaturesOf($person, $agreements, $at), $at);
+    }
+
+    /**
+     * The public id of each person some signatures name, the people they are for and the guardians who
+     * signed.
+     *
+     * @param  list<AgreementSignature>  $signatures  The signatures.
+     * @return array<int, string> By the people's row keys.
+     */
+    public function peopleNamedBy(array $signatures): array
+    {
+        $keys = [];
+        foreach ($signatures as $signature) {
+            $keys[$signature->person_id] = true;
+            if ($signature->guardian_person_id !== null) {
+                $keys[$signature->guardian_person_id] = true;
+            }
+        }
+        if ($keys === []) {
+            return [];
+        }
+        $ids = [];
+        foreach (Person::query()->whereKey(array_keys($keys))->get(['id', 'public_id']) as $person) {
+            $ids[$person->id] = $person->public_id;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Whether a person is current in each agreement, from their signatures of it: one counts that has not
+     * run out where the agreement's signatures run out, and one a guardian gave only while the person is
+     * known to be under 18.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Agreement>  $agreements  The agreements.
+     * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>}  $signatures  Their signatures up to the moment.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, bool> By the agreements' row keys.
+     */
+    private function judged(Person $person, array $agreements, array $signatures, \DateTimeImmutable $at): array
+    {
+        $age = $this->ages->ageOn($person, $at);
+        $guardianCounts = $age !== null && $age < self::ADULT_AGE;
+        $current = [];
+        foreach ($agreements as $agreement) {
+            $current[$agreement->id] = false;
+            foreach ($signatures['byAgreement'][$agreement->id] ?? [] as $signature) {
+                $lifetime = $agreement->signature_lifetime_days;
+                $inTime = $lifetime === null || $signature->signed_at->addDays($lifetime) > $at;
+                if ($inTime && ($signature->guardian_person_id === null || $guardianCounts)) {
+                    $current[$agreement->id] = true;
+                }
+            }
+        }
+
+        return $current;
+    }
+
+    /**
+     * A person's signatures of some agreements made up to a moment, the oldest first, with the number of
+     * each version signed.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Agreement>  $agreements  The agreements.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>} The signatures by the agreements' row keys, and the versions' numbers by their row keys.
+     */
+    private function signaturesOf(Person $person, array $agreements, \DateTimeImmutable $at): array
+    {
+        if ($agreements === []) {
+            return ['byAgreement' => [], 'numbers' => []];
+        }
+        $versions = AgreementVersion::query()->whereIn('agreement_id', array_map(static fn (Agreement $agreement): int => $agreement->id, $agreements))->get();
+        $agreementOf = [];
+        $numbers = [];
+        foreach ($versions as $version) {
+            $agreementOf[$version->id] = $version->agreement_id;
+            $numbers[$version->id] = $version->number;
+        }
+        $byAgreement = [];
+        $found = $agreementOf === [] ? [] : AgreementSignature::query()->where('person_id', $person->id)->whereIn('agreement_version_id', array_keys($agreementOf))
+            ->where('signed_at', '<=', $at->format(self::MOMENT_FORMAT))->orderBy('signed_at')->orderBy('id')->get()->all();
+        foreach ($found as $signature) {
+            $byAgreement[$agreementOf[$signature->agreement_version_id]][] = $signature;
+        }
+
+        return ['byAgreement' => $byAgreement, 'numbers' => $numbers];
+    }
+
+    /**
+     * Why the signer may not sign this, if they may not: a person known to be under 18 signs through a
+     * guardian, and a guardian signs only for a person under 18 they are on record for.
+     *
+     * @param  Person  $person  Whom it is for.
+     * @param  ?Person  $guardian  The guardian who signs; null where the person does.
+     * @param  \DateTimeImmutable  $now  The moment of signing.
+     */
+    private function signerRefusal(Person $person, ?Person $guardian, \DateTimeImmutable $now): ?Refusal
+    {
+        $age = $this->ages->ageOn($person, $now);
+        $under18 = $age !== null && $age < self::ADULT_AGE;
+        if ($guardian === null && ! $under18) {
+            return null;
+        }
+        if ($guardian !== null && $under18) {
+            foreach ($this->guardianships->guardiansOf($person) as $onRecord) {
+                if ($onRecord->id === $guardian->id) {
+                    return null;
+                }
+            }
+        }
+
+        return new Refusal(
+            RefusalCode::GuardianNeeded,
+            $guardian === null ? 'A person under 18 has their agreements signed by a guardian on record.' : 'Only a guardian on record signs for a person under 18.',
+            $guardian === null ? 'The person is under 18 by their date of birth; a guardian on record signs for them.' : 'The guardian named is not on record for this person, or the person is not under 18.',
+        );
+    }
+}

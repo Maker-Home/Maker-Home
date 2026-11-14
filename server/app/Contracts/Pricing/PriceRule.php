@@ -21,10 +21,12 @@ interface PriceRule
     public function name(): string;
 
     /**
-     * The rule's answer for one line.
+     * The rule's answer for one line. The line is told by its position, never by the item alone: one
+     * item may stand at two positions, as two seats of one thing do.
      *
-     * @param  DueItem  $item  The line, at its list price.
+     * @param  DueItem  $item  The line, at its list price: the request's item at that position.
+     * @param  int  $position  The line's position among the request's items, from 0.
      * @param  PriceRequest  $request  The whole request the line is part of.
      */
-    public function adjust(DueItem $item, PriceRequest $request): PriceVerdict;
+    public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict;
 }

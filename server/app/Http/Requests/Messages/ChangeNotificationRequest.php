@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Messages;
 
+use App\Enums\Notifications\WordingVersion;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
@@ -14,14 +15,18 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The input of changing a notification (docs/design.md NTF-1, SLK-5): its wording on one or more
- * channels, and its shared places, sent whole. Only what is sent is changed, and something must be.
+ * The input of changing a notification (docs/design.md NTF-1, SLK-5, D201): its long version, its short
+ * version, either or both, and its shared places, sent whole. Only what is sent is changed, and
+ * something must be.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
-#[NamedInput('wording.*', 'notificationWordingInput')]
+#[NamedInput('longVersion', 'notificationLongVersionInput')]
+#[NamedInput('shortVersion', 'notificationShortVersionInput')]
 #[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
-#[Describes('The subject line, on a channel that has one.', field: 'wording.*.subject')]
+#[Describes('The long version, which email carries; only a notification with a channel that carries it takes one.', field: 'longVersion')]
+#[Describes('The subject line, which is not blank.', field: 'longVersion.subject')]
+#[Describes('The short version, which a chat message carries, to one person or to a shared place; only a notification with a channel that carries it takes one.', field: 'shortVersion')]
 #[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.providerId')]
 #[Describes('The transport\'s own name or id for the place.', field: 'sharedPlaces.*.place')]
 final class ChangeNotificationRequest extends ApiRequest
@@ -37,9 +42,8 @@ final class ChangeNotificationRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'wording' => ['sometimes', 'list', 'max:10'],
-            'wording.*' => ['array'],
-            ...self::wordingRules('wording.*', 'required'),
+            ...self::versionRules(WordingVersion::Long),
+            ...self::versionRules(WordingVersion::Short),
             'sharedPlaces' => ['sometimes', 'list', 'max:10'],
             'sharedPlaces.*' => ['array'],
             'sharedPlaces.*.providerId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
@@ -48,15 +52,13 @@ final class ChangeNotificationRequest extends ApiRequest
     }
 
     /**
-     * The wording sent; null when none was.
+     * The versions sent, the long first; empty when none was.
      *
-     * @return ?list<Wording>
+     * @return list<Wording>
      */
-    public function wordings(): ?array
+    public function wordings(): array
     {
-        $wordings = $this->validated('wording');
-
-        return is_array($wordings) ? array_values(array_map(static fn (mixed $wording): Wording => self::wordingOf((array) $wording), $wordings)) : null;
+        return array_values(array_filter(array_map($this->versionSent(...), WordingVersion::cases())));
     }
 
     /**

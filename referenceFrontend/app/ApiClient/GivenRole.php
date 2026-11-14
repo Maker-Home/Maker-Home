@@ -21,6 +21,7 @@ final readonly class GivenRole
      * @param  \DateTimeImmutable  $givenAt  When it was given.
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).
+     * @param  GivenRoleLimit|null  $limit  The one record the holding is limited to; null for a holding with no limit.
      */
     public function __construct(
         public string $id,
@@ -30,6 +31,7 @@ final readonly class GivenRole
         public \DateTimeImmutable $givenAt,
         public ?\DateTimeImmutable $endsAt,
         public ?\DateTimeImmutable $lastUsedAt,
+        public ?GivenRoleLimit $limit,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ final readonly class GivenRole
             givenAt: Decode::asMoment(Decode::field($data, 'givenAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
+            limit: (Decode::field($data, 'limit')) === null ? null : GivenRoleLimit::fromArray(Decode::asObject(Decode::field($data, 'limit'))),
         );
     }
 
@@ -67,6 +70,7 @@ final readonly class GivenRole
         $fields['givenAt'] = Decode::moment($this->givenAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
+        $fields['limit'] = $this->limit === null ? null : $this->limit->toArray();
 
         return $fields;
     }

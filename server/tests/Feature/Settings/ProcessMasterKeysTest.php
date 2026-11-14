@@ -8,6 +8,7 @@ use App\Contracts\RandomSource;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Settings\ProcessMasterKeys;
+use App\Support\Payments\PaymentsQueue;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\ProcessMasterKey;
@@ -98,6 +99,22 @@ final class ProcessMasterKeysTest extends TestCase
         $this->assertSame($version, $worker[0]->masterVersion);
         $this->assertSame([], $stopped);
         $this->assertCount(1, $scheduler);
+    }
+
+    public function test_the_payment_worker_says_its_key_on_each_turn_of_its_loop_as_the_other_workers_do(): void
+    {
+        $machine = 'machine'.bin2hex(random_bytes(6));
+        $version = $this->app->make(Keyring::class)->currentMasterVersion();
+        $this->app->instance(ProcessMasterKeys::class, $this->processOn($version, $machine));
+
+        Event::dispatch(new Looping('database', PaymentsQueue::PROVIDER_CALLS, new WorkerOptions));
+        $worker = $this->rowsOf($version + 1, $machine.' worker');
+        Event::dispatch(new WorkerStopping(0, new WorkerOptions));
+        $stopped = $this->rowsOf($version + 1, $machine.' worker');
+
+        $this->assertCount(1, $worker, 'The worker that writes a saved method\'s token is counted before a key may leave.');
+        $this->assertSame($version, $worker[0]->masterVersion);
+        $this->assertSame([], $stopped);
     }
 
     /**

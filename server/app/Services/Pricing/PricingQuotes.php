@@ -11,6 +11,7 @@ use App\Contracts\Pricing\TaxVerdict;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Pricing\PriceDenialReason;
+use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
@@ -25,8 +26,9 @@ use Psr\Log\LoggerInterface;
  * one place a thing to bill is priced, and the pricing part's fulfilment of the seam {@see PriceQuotes}.
  *
  * Every thing is first held to the organization's currency, and a thing in another is refused. Then, line
- * by line, every price rule runs in the fixed order {@see PricingRules} gives, and then every tax rule, on
- * the line's price after the price rules: a discount comes off before tax. Each rule is asked through
+ * by line, each told to a rule by its position, every price rule runs in the fixed order
+ * {@see PricingRules} gives, and then every tax rule, on the line's price after the price rules: a
+ * discount comes off before tax. Each rule is asked through
  * {@see RuleCalls}, so a rule that throws denies the price. Any denial stops the whole quote with the
  * refusal its reason gives, so nothing is charged at a price a rule did not agree to, and a line that
  * would break the shape of a priced line is refused as a price that cannot be worked out. It writes
@@ -38,7 +40,8 @@ final readonly class PricingQuotes implements PriceQuotes
      * @param  RuleCalls  $calls  Asks each rule.
      * @param  PricingRules  $rules  The rules, in their order.
      * @param  SettingsReader  $settings  The organization's currency.
-     * @param  LoggerInterface  $log  Where a rule's answer that breaks a line is written.
+     * @param  LoggerInterface  $log  Where a denial somebody should know of, and a rule's answer that breaks
+     *                                a line, are written.
      */
     public function __construct(
         private RuleCalls $calls,
@@ -66,26 +69,28 @@ final readonly class PricingQuotes implements PriceQuotes
             }
         }
         $lines = [];
-        foreach ($request->items as $item) {
+        foreach ($request->items as $position => $item) {
             $adjustments = [];
             foreach ($this->rules->priceRules as $rule) {
-                $verdict = $this->calls->price($rule, $item, $request);
+                $verdict = $this->calls->price($rule, $item, $position, $request);
                 if ($verdict->isDenied()) {
-                    return self::denial($verdict);
+                    return $this->denial($rule->name(), $item, $verdict);
                 }
                 $adjustments = [...$adjustments, ...$verdict->adjustments];
             }
             $beforeTax = new Money($item->amount->amount + array_sum(array_map(static fn (PriceAdjustment $adjustment): int => $adjustment->amount->amount, $adjustments)), $item->amount->currency);
             $taxes = [];
+            $classKey = null;
             foreach ($this->rules->taxRules as $rule) {
                 $verdict = $this->calls->tax($rule, $item, $beforeTax, $request);
                 if ($verdict->isDenied()) {
-                    return self::denial($verdict);
+                    return $this->denial($rule->name(), $item, $verdict);
                 }
                 $taxes = [...$taxes, ...$verdict->taxes];
+                $classKey = $verdict->classKey ?? $classKey;
             }
             try {
-                $lines[] = new PricedLine($item, $adjustments, $taxes);
+                $lines[] = new PricedLine($item, $adjustments, $taxes, $classKey);
             } catch (\InvalidArgumentException) {
                 $this->log->error('A pricing rule answered a line that breaks the shape of a priced line, so the price is denied', ['kind' => $item->kind->value, 'forId' => $item->forId]);
 
@@ -97,13 +102,26 @@ final readonly class PricingQuotes implements PriceQuotes
     }
 
     /**
-     * The refusal a denial's reason gives.
+     * The refusal a denial's reason gives, with the denial written to the log where somebody should know
+     * of it: a price that cannot be worked out at error, since every attempt is refused until somebody
+     * acts, and a line in a currency the rule does not price at warning. A refused code is the payer's
+     * answer and is not logged here, and a rule that failed is logged by {@see RuleCalls} already.
      *
+     * @param  string  $rule  The name of the rule that denied.
+     * @param  DueItem  $item  The line it denied.
      * @param  PriceVerdict|TaxVerdict  $verdict  The denial.
      */
-    private static function denial(PriceVerdict|TaxVerdict $verdict): Refusal
+    private function denial(string $rule, DueItem $item, PriceVerdict|TaxVerdict $verdict): Refusal
     {
-        return self::refusal($verdict->reason ?? PriceDenialReason::RuleFailed, (string) $verdict->denial);
+        $reason = $verdict->reason ?? PriceDenialReason::RuleFailed;
+        $context = ['rule' => $rule, 'reason' => $reason->value, 'kind' => $item->kind->value, 'forId' => $item->forId];
+        match ($reason) {
+            PriceDenialReason::NotPriced => $this->log->error('A pricing rule could not price a line, so the price is refused', $context),
+            PriceDenialReason::CurrencyRefused => $this->log->warning('A pricing rule refused a line in a currency it does not price', $context),
+            PriceDenialReason::CodeRefused, PriceDenialReason::RuleFailed => null,
+        };
+
+        return self::refusal($reason, (string) $verdict->denial);
     }
 
     /**

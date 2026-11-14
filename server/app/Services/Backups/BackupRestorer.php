@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunKind;
 use App\Enums\Integrations\BackupKind;
+use App\Services\Files\StoredFilesBackup;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKeys;
 use App\Support\Backups\BackupRunRecord;
@@ -15,6 +16,7 @@ use App\Support\Backups\ChosenDestination;
 use App\Support\Backups\DatabaseAddress;
 use App\Support\Backups\EncryptedBackupReader;
 use App\Support\Backups\PostgresTools;
+use App\Support\Files\FileArchiveReader;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -35,6 +37,11 @@ use Psr\Log\LoggerInterface;
  * or overwrites what is there. What the backup holds and when it was made are read from its sealed header
  * and told before the restore starts. A restore holds the backup work's lock ({@see BackupWork}); each is
  * a row of `backup_runs`, and one that fails is also logged.
+ *
+ * The stored files made with a backup are put back by a second step, once the server runs on the
+ * restored database ({@see restoreFiles()}): their records and their providers' records are that
+ * database's, so only then is each file put back at the provider its record names. It puts back what the
+ * provider does not hold, changes no record, and can be run again.
  */
 final readonly class BackupRestorer
 {
@@ -50,6 +57,7 @@ final readonly class BackupRestorer
      * @param  PublicIdGenerator  $ids  The run's batch.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
+     * @param  StoredFilesBackup  $storedFiles  Puts the stored files back.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -63,6 +71,7 @@ final readonly class BackupRestorer
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private StoredFilesBackup $storedFiles,
     ) {}
 
     /**
@@ -128,6 +137,75 @@ final readonly class BackupRestorer
     }
 
     /**
+     * Put back the stored files made with a backup of the database, at the providers the live database's
+     * records name, once the server runs on the database that backup was restored into: every file the
+     * live database records and its provider does not hold. Then every record is asked of its provider,
+     * and the run fails while one is not held.
+     *
+     * @param  string  $name  The backup of the database, by its name, or the stored files' own.
+     * @param  ?PublicId  $forPerson  The person it is made for.
+     * @param  \Closure(EncryptedBackupReader, StoredBackup): void  $starting  Told what the backup is, from its
+     *                                                                         sealed header, before anything is put back.
+     * @return BackupRunRecord The run's row, as recorded: its outcome says whether every record's file is held.
+     */
+    public function restoreFiles(string $name, ?PublicId $forPerson, \Closure $starting): BackupRunRecord
+    {
+        $batch = $this->ids->next()->value;
+        $startedAt = $this->now();
+        if (! $this->work->begin()) {
+            return $this->record($batch, $startedAt, $forPerson, null, null, BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so nothing was put back.', null, BackupKind::StoredFiles);
+        }
+        $file = $this->work->temporaryFile('restore', $batch, 'storedFiles');
+        $chosen = null;
+        $backup = null;
+        try {
+            $destination = $this->destinations->current();
+            $keys = $this->keys->keys();
+            foreach ([$destination, $keys] as $answer) {
+                if ($answer instanceof Refusal) {
+                    throw new BackupFailure($answer->message);
+                }
+            }
+            /** @var ChosenDestination $destination */
+            /** @var BackupKeys $keys */
+            $chosen = $destination;
+            [$named, $record] = $this->library->find($destination, $name, null);
+            $made = $named->kind === BackupKind::StoredFiles ? [$named, $record] : $this->library->madeWith($destination, $named, $record, BackupKind::StoredFiles);
+            if ($made === null) {
+                throw new BackupFailure("No backup of the stored files was made with {$name}, so none can be put back from it.");
+            }
+            [$backup, $keptRecord] = $made;
+            $this->library->takeBack($destination, $backup, $keptRecord, $file);
+            $reader = new EncryptedBackupReader($file, $keys, BackupKind::StoredFiles);
+            try {
+                $starting($reader, $backup);
+                $put = $this->storedFiles->restore(new FileArchiveReader(static fn (): ?string => $reader->next()));
+            } catch (\UnexpectedValueException $unreadable) {
+                throw new BackupFailure($unreadable->getMessage());
+            } finally {
+                $reader->close();
+            }
+        } catch (BackupFailure $failure) {
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $failure->getMessage(), null, BackupKind::StoredFiles);
+        } catch (\Throwable $unexpected) {
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, 'Putting the stored files back stopped on an unexpected '.$unexpected::class.'.', $unexpected, BackupKind::StoredFiles);
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
+            }
+            $this->work->end();
+        }
+        $detail = "{$put['restored']} stored files were put back, {$put['held']} were held already, {$put['unrecorded']} the database no longer records were left, and {$put['notRead']} were not in the backup.";
+        if ($put['problems'] !== [] || $put['missing'] !== []) {
+            $missing = $put['missing'] === [] ? '' : ' '.count($put['missing']).' files the database records are not held by their provider: '.implode(', ', array_slice($put['missing'], 0, 5)).'.';
+
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $detail.$missing.($put['problems'] === [] ? '' : ' '.implode(' ', $put['problems'])), null, BackupKind::StoredFiles);
+        }
+
+        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held by its provider.', null, BackupKind::StoredFiles);
+    }
+
+    /**
      * Refuse a database to restore into that is the live one, does not exist, or is not empty.
      *
      * @param  Connection  $server  The live database's connection.
@@ -173,13 +251,14 @@ final readonly class BackupRestorer
      * @param  BackupOutcome  $outcome  How it ended.
      * @param  string  $detail  What was done, or what went wrong.
      * @param  ?\Throwable  $unexpected  What was thrown, when it was not a failure the restore describes.
+     * @param  BackupKind  $contents  What was restored.
      */
-    private function record(string $batch, \DateTimeImmutable $startedAt, ?PublicId $forPerson, ?ChosenDestination $destination, ?StoredBackup $backup, BackupOutcome $outcome, string $detail, ?\Throwable $unexpected = null): BackupRunRecord
+    private function record(string $batch, \DateTimeImmutable $startedAt, ?PublicId $forPerson, ?ChosenDestination $destination, ?StoredBackup $backup, BackupOutcome $outcome, string $detail, ?\Throwable $unexpected = null, BackupKind $contents = BackupKind::Database): BackupRunRecord
     {
         $record = new BackupRunRecord(
             batch: $batch,
             kind: BackupRunKind::Restore,
-            contents: BackupKind::Database,
+            contents: $contents,
             outcome: $outcome,
             startedAt: $startedAt,
             finishedAt: $this->now(),

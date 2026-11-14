@@ -104,7 +104,7 @@ final readonly class SignInPagesNotices
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::Email, $subject, $body)],
+            defaults: [Wording::long($subject, $body)],
             samples: self::SAMPLES,
             secretParameters: ['link'],
             typedParameters: $typed,

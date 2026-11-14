@@ -96,7 +96,7 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::OwnRoles, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld),
+    DeclareRefusals::using(RefusalCode::OwnRoles, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld, RefusalCode::LimitNotAllowed),
     AnswerStatus::using(201),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([
@@ -104,7 +104,7 @@ Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::cl
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles),
+    DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::LimitNotAllowed, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld),
 ]);
 Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::SystemGlobalAdmin),

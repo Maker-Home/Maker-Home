@@ -103,7 +103,7 @@ final readonly class UpdateCommand
     private const array PROJECTS = ['server', Workplace::FRONTEND_FOLDER];
 
     /** What a production host stops while it updates: the door, the scheduler and the workers. */
-    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker'];
+    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
 
     /** The services every step of a production host's update runs in, made again on a new image. */
     private const array STEP_SERVICES = [Workplace::SERVICE, Workplace::FRONTEND_SERVICE];
@@ -231,8 +231,8 @@ final readonly class UpdateCommand
             return ExitCode::Error->value;
         }
         $this->terminal->line('Restarting the workers.');
-        if ($this->processes->run($this->workplace->compose(['restart', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker']), $this->workplace->root) !== 0) {
-            $this->terminal->error('The workers did not restart; run docker compose restart mh-worker mh-webhook-worker mh-import-worker.');
+        if ($this->processes->run($this->workplace->compose(['restart', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker']), $this->workplace->root) !== 0) {
+            $this->terminal->error('The workers did not restart; run docker compose restart mh-worker mh-webhook-worker mh-payment-worker mh-import-worker.');
 
             return ExitCode::Error->value;
         }

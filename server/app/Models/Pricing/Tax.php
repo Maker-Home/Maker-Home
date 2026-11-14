@@ -19,7 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One rate of one tax of a tax class (docs/design.md PAY-66): the tax's name, its rate as a whole count of
  * millionths (7.5% is 75000), and the day it starts. A rate is never edited: a new rate of the same name
- * takes over from its own day, and a rate of nothing ends the tax. Two names on one class are two taxes
+ * takes over from its own day, a newer rate of the same name for the same day corrects it, and a rate of
+ * nothing ends the tax. Two names on one class are two taxes
  * on one line, the state's and the county's. Only ever added, through {@see TaxTable}.
  *
  * @property int $id

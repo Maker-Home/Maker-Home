@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger;
 
 use App\Contracts\FreshProofVerifier;
+use App\Contracts\People\Guardianships;
 use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
@@ -35,7 +36,7 @@ final class PaymentOperationsTest extends LedgerTestCase
 {
     public function test_an_admin_records_a_check_against_an_invoice_once_and_what_is_paid_beyond_it_is_credit(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000, 500]);
         $headers = [...$as, 'Idempotency-Key' => 'check-'.$this->unknownId()->value];
         $body = ['method' => 'check', 'amount' => ['amount' => 1600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(-1), 'note' => 'Check 1042.'];
@@ -78,13 +79,45 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $other)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $other)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $own)->assertStatus(200)->assertJsonPath('owed.amount', 0)->assertJsonPath('personId', $payer->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $own)->assertStatus(200)->assertJsonPath('owed.amount', 0)->assertJsonPath('person', ['id' => $payer->public_id, 'name' => $payer->name]);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $other)->assertStatus(404);
+    }
+
+    public function test_an_adult_on_the_account_reads_the_payers_payment_and_a_person_under_18_a_guardian_outside_it_and_a_personal_token_read_none(): void
+    {
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
+        $payment = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [4000]));
+        $outside = $this->people->person();
+        $this->assertTrue($this->app->make(Guardianships::class)->add($outside, $minor));
+        [, $asAdult] = $this->signedIn(person: $adult);
+        [, $adultsToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $adult);
+        [, $asMinor] = $this->signedIn(person: $minor);
+        [, $asGuardian] = $this->signedIn(person: $outside);
+
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $asAdult)->assertStatus(200)->assertJsonPath('amount.amount', 4000);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $asAdult)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
+        // A person under 18 on it, a guardian of theirs outside it, and an adult on it with a personal token.
+        foreach ([$asMinor, $asGuardian, $adultsToken] as $as) {
+            $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(404);
+            $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $as)->assertStatus(404);
+            $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $as)->assertStatus(404);
+        }
+    }
+
+    public function test_the_payer_of_a_household_reads_an_adults_own_payment_and_balance(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->people->household();
+        $payment = $this->ledgerRows->pay($this->ledgerRows->invoice($adult, [900]), 1200);
+        [, $asPayer] = $this->signedIn(person: $payer);
+
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('payer.id', $adult->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/payments', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/balance', headers: $asPayer)->assertStatus(200)->assertJsonPath('inCredit.amount', 300);
     }
 
     public function test_an_admin_lists_payments_and_one_payers_alone(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyPaymentList]);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentList, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $first = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [100]));
         $second = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [200]));
@@ -100,7 +133,7 @@ final class PaymentOperationsTest extends LedgerTestCase
 
     public function test_a_payout_of_credit_is_ordered_then_confirmed_once_and_spends_the_credit_then(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1400);
         $reader = $this->app->make(LedgerReader::class);
@@ -135,7 +168,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->app->forgetInstance(FreshProofVerifier::class);
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyCreditPayOut]);
+        $this->give($made['person'], [Permission::MoneyCreditPayOut, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Sample Payer');
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
         $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, $made['person']);

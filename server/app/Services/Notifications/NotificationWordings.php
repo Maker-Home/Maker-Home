@@ -6,6 +6,7 @@ namespace App\Services\Notifications;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\WordingVersion;
 use App\Models\Integrations\ProviderRecord;
 use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
@@ -18,14 +19,16 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * A notification's wording and its shared places, as an admin left them (docs/design.md NTF-1, SLK-5):
- * a row over the default its part declares for each channel an admin changed, and the places a
- * notification to a shared place is posted to. Wording set back to the default leaves no row, so a
- * later change to the default reaches it.
+ * A notification's wording and its shared places, as an admin left them (docs/design.md NTF-1, SLK-5,
+ * D201): a row over the default its part declares for each version, the long or the short, that an
+ * admin changed, and the places a notification to a shared place is posted to. Wording is never kept
+ * for a channel: a channel carries one of the two versions. Wording set back to the default leaves no
+ * row, so a later change to the default reaches it.
  *
  * A notice the system sends to a starting role, the board's among them, oversees the people who may
- * change its wording, so a wording of it keeps every parameter its default for that channel names: it
- * can be put in other words and never made to say nothing of the act (D127, NTF-5).
+ * change its wording, so a wording of it keeps every parameter its default in that version names, in
+ * each version there is: it can be put in other words and never made to say nothing of the act (D127,
+ * NTF-5, R299).
  */
 final readonly class NotificationWordings
 {
@@ -39,27 +42,30 @@ final readonly class NotificationWordings
     ) {}
 
     /**
-     * The wording on one channel: the admin's, or the default.
+     * The wording in one version its channels carry: the admin's, or the default.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  Channel  $channel  One of its channels.
+     * @param  WordingVersion  $version  A version one of its channels carries.
+     *
+     * @throws \LogicException When none of its channels carries the version.
      */
-    public function wordingOf(NotificationEntry $entry, Channel $channel): Wording
+    public function wordingOf(NotificationEntry $entry, WordingVersion $version): Wording
     {
-        $row = NotificationWording::query()->where('notification_key', $entry->key)->where('channel', $channel->value)->first();
+        $default = $entry->defaultWording($version);
+        $row = NotificationWording::query()->where('notification_key', $entry->key)->where('version', $version->value)->first();
 
-        return $row === null ? $entry->defaultWording($channel) : new Wording($channel, $row->subject, $row->body);
+        return $row === null ? $default : new Wording($version, $row->subject, $row->body);
     }
 
     /**
-     * The wording on each of its channels, in its order.
+     * The wording in each version its channels carry, the long first.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @return list<Wording>
      */
     public function wordingsOf(NotificationEntry $entry): array
     {
-        return array_map(fn (Channel $channel): Wording => $this->wordingOf($entry, $channel), $entry->channels);
+        return array_map(fn (WordingVersion $version): Wording => $this->wordingOf($entry, $version), $entry->versions());
     }
 
     /**
@@ -87,35 +93,80 @@ final readonly class NotificationWordings
     }
 
     /**
-     * Change the wording sent, on the channels sent, and replace the shared places when they are sent.
+     * What is wrong with a wording an admin sent for a notification, by the field of the version it is
+     * sent as (`longVersion.subject`, `shortVersion.body`, or the version itself where none of the
+     * notification's channels carries it); empty when nothing is. A wording that would leave out a
+     * parameter a notice to a starting role keeps is not judged here ({@see droppedParameters()}).
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  ?list<Wording>  $wordings  The new wording, one or more of its channels; null to leave it.
-     * @param  ?list<SharedPlace>  $places  The new shared places, whole; null to leave them.
-     * @return true|Refusal A refusal with code `malformed` for wording on a channel the notification
-     *                      does not use, twice on one channel, naming a parameter it has no value for, or
-     *                      with a subject its channel does not take (no subject or a blank one on email,
-     *                      one on chat, one naming a secret value),
-     *                      and for a shared place given to a notification that tells people (SLK-9);
-     *                      `wordingDropsParameter` for wording of a notice to a starting role that leaves
-     *                      out a parameter its default on that channel names; `unknownReference` for a
-     *                      place at a provider that is not a transport able to post to one.
+     * @param  Wording  $wording  The wording.
+     * @return array<string, string>
      */
-    public function change(NotificationEntry $entry, ?array $wordings, ?array $places): true|Refusal
+    public static function problemsOf(NotificationEntry $entry, Wording $wording): array
     {
+        $field = self::fieldOf($wording->version);
+        if (! $entry->carries($wording->version)) {
+            return [$field => "The notification has no {$wording->version->value} version: none of its channels carries it."];
+        }
+        $unknown = $entry->unknownParameters($wording);
+        if ($unknown !== []) {
+            return ["{$field}.body" => 'This names a value the notification does not have: '.implode(', ', $unknown).'.'];
+        }
+        $subjectProblem = $entry->subjectProblem($wording);
+
+        return $subjectProblem === null ? [] : ["{$field}.subject" => $subjectProblem];
+    }
+
+    /**
+     * The parameters a wording of a notice to a starting role leaves out of those its default in the
+     * same version names (NTF-5, R299); empty for a notice to anyone else, and for a wording that keeps
+     * them all.
+     *
+     * @param  NotificationEntry  $entry  The notification, which carries the wording's version.
+     * @param  Wording  $wording  The wording.
+     * @return list<string>
+     */
+    public static function droppedParameters(NotificationEntry $entry, Wording $wording): array
+    {
+        return $entry->startingRoleKeys === [] ? [] : array_values(array_diff($entry->defaultWording($wording->version)->parameters(), $wording->parameters()));
+    }
+
+    /**
+     * The field of the API a version's wording is sent and answered under.
+     *
+     * @param  WordingVersion  $version  The version.
+     */
+    public static function fieldOf(WordingVersion $version): string
+    {
+        return $version->value.'Version';
+    }
+
+    /**
+     * Change the wording in the versions sent, and replace the shared places when they are sent.
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  list<Wording>  $wordings  The new wording, each of a version of its own; empty to leave it.
+     * @param  ?list<SharedPlace>  $places  The new shared places, whole; null to leave them.
+     * @return true|Refusal A refusal with code `malformed` for wording in a version none of the
+     *                      notification's channels carries, naming a parameter it has no value for, or
+     *                      with a subject its version does not take (no subject or a blank one in the
+     *                      long version, one in the short, one naming a secret value), and for a shared
+     *                      place given to a notification that tells people (SLK-9);
+     *                      `wordingDropsParameter` for wording of a notice to a starting role that leaves
+     *                      out a parameter its default in that version names; `unknownReference` for a
+     *                      place at a provider that is not a transport able to post to one.
+     *
+     * @throws \LogicException When two wordings sent are of one version, which the request prevents.
+     */
+    public function change(NotificationEntry $entry, array $wordings, ?array $places): true|Refusal
+    {
+        $versions = array_map(static fn (Wording $wording): string => $wording->version->value, $wordings);
+        if (count(array_unique($versions)) !== count($versions)) {
+            throw new \LogicException('Each version of a wording is sent once.');
+        }
         $problems = [];
-        $seen = [];
-        foreach ($wordings ?? [] as $index => $wording) {
-            if (! $entry->uses($wording->channel)) {
-                $problems["wording.{$index}.channel"] = 'The notification does not use this channel.';
-            } elseif (in_array($wording->channel, $seen, true)) {
-                $problems["wording.{$index}.channel"] = 'Each channel is worded once.';
-            } elseif ($entry->unknownParameters($wording) !== []) {
-                $problems["wording.{$index}.body"] = 'This names a value the notification does not have: '.implode(', ', $entry->unknownParameters($wording)).'.';
-            } elseif ($entry->subjectProblem($wording) !== null) {
-                $problems["wording.{$index}.subject"] = (string) $entry->subjectProblem($wording);
-            }
-            $seen[] = $wording->channel;
+        foreach ($wordings as $wording) {
+            $problems = [...$problems, ...self::problemsOf($entry, $wording)];
         }
         if ($places !== null && $places !== [] && $entry->audience->isPersonal()) {
             $problems['sharedPlaces'] = 'A notice to people is never posted to a shared place.';
@@ -124,14 +175,14 @@ final readonly class NotificationWordings
             return StandardRefusals::malformed($problems);
         }
         $dropped = [];
-        foreach ($wordings ?? [] as $index => $wording) {
-            $missing = $entry->startingRoleKeys === [] ? [] : array_values(array_diff($entry->defaultWording($wording->channel)->parameters(), $wording->parameters()));
+        foreach ($wordings as $wording) {
+            $missing = self::droppedParameters($entry, $wording);
             if ($missing !== []) {
-                $dropped["wording.{$index}.body"] = 'A notice to a starting role keeps every value its default names: '.implode(', ', $missing).'.';
+                $dropped[self::fieldOf($wording->version).'.body'] = 'A notice to a starting role keeps every value its default names: '.implode(', ', $missing).'.';
             }
         }
         if ($dropped !== []) {
-            return new Refusal(RefusalCode::WordingDropsParameter, 'This notice tells an act that oversees the people who may word it, so its wording keeps every value it names.', 'A wording of a notice to a starting role names every parameter its default on that channel names.', $dropped);
+            return new Refusal(RefusalCode::WordingDropsParameter, 'This notice tells an act that oversees the people who may word it, so its wording keeps every value it names.', 'A wording of a notice to a starting role names every parameter its default in the same version names, in each version.', $dropped);
         }
         $placeRows = [];
         foreach ($places ?? [] as $index => $place) {
@@ -143,7 +194,7 @@ final readonly class NotificationWordings
         }
 
         return $this->database->transaction(function () use ($entry, $wordings, $places, $placeRows): true {
-            foreach ($wordings ?? [] as $wording) {
+            foreach ($wordings as $wording) {
                 $this->keepWording($entry, $wording);
             }
             if ($places !== null) {
@@ -155,21 +206,21 @@ final readonly class NotificationWordings
     }
 
     /**
-     * Keep one channel's wording: a row when it differs from the default, none when it is the default.
+     * Keep one version's wording: a row when it differs from the default, none when it is the default.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  Wording  $wording  The wording.
+     * @param  Wording  $wording  The wording, of a version its channels carry.
      */
     private function keepWording(NotificationEntry $entry, Wording $wording): void
     {
-        $row = NotificationWording::query()->where('notification_key', $entry->key)->where('channel', $wording->channel->value)->lockForUpdate()->first();
-        $default = $entry->defaultWording($wording->channel);
+        $row = NotificationWording::query()->where('notification_key', $entry->key)->where('version', $wording->version->value)->lockForUpdate()->first();
+        $default = $entry->defaultWording($wording->version);
         if ($wording->subject === $default->subject && $wording->body === $default->body) {
             $row?->delete();
 
             return;
         }
-        $row ??= new NotificationWording(['notification_key' => $entry->key, 'channel' => $wording->channel]);
+        $row ??= new NotificationWording(['notification_key' => $entry->key, 'version' => $wording->version]);
         $row->fill(['subject' => $wording->subject, 'body' => $wording->body]);
         if ($row->isDirty()) {
             $row->save();

@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\PeopleSets;
+
+use App\Contracts\PeopleSets\PeopleSet;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\People\Person;
+use Closure;
+
+/**
+ * The one registry of sets of people (docs/design.md MSG-3, CNT-1, SLK-4): each set registered once, by
+ * its key, from the service provider of the part that answers it. A computed mailing list, a page's
+ * audience and an automatic channel each name a set and ask here; nothing else decides who is in one. A
+ * set nobody registered holds nobody.
+ */
+final class PeopleSets
+{
+    /** @var array<string, Closure(): PeopleSet> */
+    private array $makers = [];
+
+    /** @var array<string, PeopleSet> */
+    private array $made = [];
+
+    /**
+     * Register a set, made the first time it is asked.
+     *
+     * @param  PeopleSetKey  $key  The set.
+     * @param  Closure(): PeopleSet  $maker  Makes it.
+     *
+     * @throws \LogicException When the set is registered already: one part answers each.
+     */
+    public function add(PeopleSetKey $key, Closure $maker): void
+    {
+        if (isset($this->makers[$key->value])) {
+            throw new \LogicException("The set of people {$key->value} is registered already.");
+        }
+        $this->makers[$key->value] = $maker;
+    }
+
+    /**
+     * The sets registered.
+     *
+     * @return list<PeopleSetKey>
+     */
+    public function keys(): array
+    {
+        return array_values(array_filter(PeopleSetKey::cases(), fn (PeopleSetKey $key): bool => isset($this->makers[$key->value])));
+    }
+
+    /**
+     * Whether a person is in a set at a moment: never in a set nobody registered.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function contains(PeopleSetChoice $choice, Person $person, \DateTimeImmutable $at): bool
+    {
+        return $this->set($choice->key)?->contains($person, $choice->recordId, $at) ?? false;
+    }
+
+    /**
+     * Everyone in a set now: nobody in a set nobody registered.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @return list<Person>
+     */
+    public function people(PeopleSetChoice $choice): array
+    {
+        return $this->set($choice->key)?->people($choice->recordId) ?? [];
+    }
+
+    /**
+     * The set registered under a key, made once.
+     *
+     * @param  PeopleSetKey  $key  The set.
+     *
+     * @throws \LogicException When what a maker made is another set.
+     */
+    private function set(PeopleSetKey $key): ?PeopleSet
+    {
+        if (isset($this->made[$key->value])) {
+            return $this->made[$key->value];
+        }
+        $maker = $this->makers[$key->value] ?? null;
+        if ($maker === null) {
+            return null;
+        }
+        $set = $maker();
+        if ($set->key() !== $key) {
+            throw new \LogicException("The set registered as {$key->value} answers as {$set->key()->value}.");
+        }
+
+        return $this->made[$key->value] = $set;
+    }
+}

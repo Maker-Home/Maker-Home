@@ -27,8 +27,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 trait AppendOnly
 {
-    /** Whether the save under way is a merge's move of a person. */
-    private bool $movingPerson = false;
+    /** The column a merge's move of a person is saving; null for any other save. */
+    private ?string $movingColumn = null;
 
     /**
      * The columns that name a person, which a merge alone may move.
@@ -39,12 +39,14 @@ trait AppendOnly
 
     /**
      * Move one column that names a person to the person kept by a merge (MEM-14), and save the row through
-     * the audit path. Nothing else of the row changes.
+     * the audit path. Nothing else of the row changes: a row with any other change waiting, another column
+     * that names a person among them, is refused and nothing is saved.
      *
      * @param  string  $column  One of {@see personColumns()}.
      * @param  int  $toPersonKey  The row key of the person kept.
      *
      * @throws \LogicException When the column names no person.
+     * @throws AuditPathViolation When anything else of the row is changed.
      */
     public function movePersonReference(string $column, int $toPersonKey): void
     {
@@ -52,16 +54,17 @@ trait AppendOnly
             throw new \LogicException("The column {$column} of a ledger row names no person, so a merge does not move it.");
         }
         $this->setAttribute($column, $toPersonKey);
-        $this->movingPerson = true;
+        $this->movingColumn = $column;
         try {
             $this->save();
         } finally {
-            $this->movingPerson = false;
+            $this->movingColumn = null;
         }
     }
 
     /**
-     * Refuse an update, but for a merge's move of a person, which goes through the audit path.
+     * Refuse an update, but for a merge's move of one column that names a person, which changes that
+     * column alone and goes through the audit path.
      *
      * @param  Builder<static>  $query  The model's query.
      *
@@ -71,7 +74,7 @@ trait AppendOnly
     protected function performUpdate(Builder $query): bool
     {
         $changed = array_diff(array_keys($this->getDirty()), [$this->getUpdatedAtColumn()]);
-        if (! $this->movingPerson || array_diff($changed, static::personColumns()) !== []) {
+        if ($this->movingColumn === null || array_values(array_diff($changed, [$this->movingColumn])) !== []) {
             throw new AuditPathViolation('A ledger row is never changed: a correction is a new row that names it (P7).');
         }
 

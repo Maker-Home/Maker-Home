@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An amount in a payer's favor (docs/design.md PAY-41, PAY-42): why, and the payment or the line it
- * came from. Each use of it is a {@see PaymentAllocation} or a {@see CreditPayout}; what is left of a
+ * An amount in a payer's favor (docs/design.md PAY-41, PAY-42): why, the payment or the line it came
+ * from, and the line it gives back of where a void gave back what was paid of a line. Each use of it is a {@see PaymentAllocation} or a {@see CreditPayout}; what is left of a
  * payer's credit is worked out from them when asked. A credit awaiting a decision is a payment whose
  * handlers could not take it, kept for the treasurer to decide on, and is not spent by itself. Written
  * only through {@see Ledger}.
@@ -33,13 +33,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $reason
  * @property ?int $from_payment_id The payment it is left of.
  * @property ?int $from_line_id The line below nothing it is left of.
+ * @property ?int $given_back_of_line_id The line whose paid money it gives back, when that line was voided.
  * @property bool $awaiting_decision Whether it waits for the treasurer's decision, and is not spent until then.
  * @property bool $brought_by_import Whether an import brought it (MIG-22).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('credits')]
-#[Fillable(['payer_person_id', 'amount', 'currency', 'reason', 'from_payment_id', 'from_line_id', 'awaiting_decision', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'amount', 'currency', 'reason', 'from_payment_id', 'from_line_id', 'given_back_of_line_id', 'awaiting_decision', 'brought_by_import'])]
 final class Credit extends Model implements AuditedRecord, RecordOfPerson
 {
     use AppendOnly, Audited {
@@ -66,6 +67,7 @@ final class Credit extends Model implements AuditedRecord, RecordOfPerson
             'reason' => AuditClass::Ordinary,
             'from_payment_id' => AuditClass::Ordinary,
             'from_line_id' => AuditClass::Ordinary,
+            'given_back_of_line_id' => AuditClass::Ordinary,
             'awaiting_decision' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -85,6 +87,7 @@ final class Credit extends Model implements AuditedRecord, RecordOfPerson
             'payer_person_id' => AuditReference::toRecord(Person::class),
             'from_payment_id' => AuditReference::toRecord(Payment::class),
             'from_line_id' => AuditReference::toRecord(InvoiceLine::class),
+            'given_back_of_line_id' => AuditReference::toRecord(InvoiceLine::class),
         ];
     }
 
@@ -121,6 +124,7 @@ final class Credit extends Model implements AuditedRecord, RecordOfPerson
             'amount' => 'integer',
             'from_payment_id' => 'integer',
             'from_line_id' => 'integer',
+            'given_back_of_line_id' => 'integer',
             'awaiting_decision' => 'boolean',
             'brought_by_import' => 'boolean',
             'created_at' => 'immutable_datetime',

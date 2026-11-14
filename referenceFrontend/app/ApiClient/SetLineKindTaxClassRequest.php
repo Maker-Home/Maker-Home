@@ -12,10 +12,12 @@ final readonly class SetLineKindTaxClassRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|null  $taxClassKey  The key of the tax class to put the kind in; null for none, so its lines are not taxed.
+     * @param  string|null  $taxClassKey  The key of the tax class to put the kind in; null for none, so its lines are not taxed. Nothing follows the last letter or digit, not even a line feed.
+     * @param  string|Omitted  $advisedBy  On whose advice the kind is put in the class, such as the accountant who confirmed it. Required where the class is taxed; left out, no advice is recorded.
      */
     public function __construct(
         public ?string $taxClassKey,
+        public string|Omitted $advisedBy = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SetLineKindTaxClassRequest
     {
         return new self(
             taxClassKey: (Decode::field($data, 'taxClassKey')) === null ? null : Decode::asString(Decode::field($data, 'taxClassKey')),
+            advisedBy: array_key_exists('advisedBy', $data) ? (Decode::asString($data['advisedBy'])) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class SetLineKindTaxClassRequest
     {
         $fields = [];
         $fields['taxClassKey'] = $this->taxClassKey;
+        if ($this->advisedBy !== Omitted::Field) {
+            $fields['advisedBy'] = $this->advisedBy;
+        }
 
         return $fields;
     }

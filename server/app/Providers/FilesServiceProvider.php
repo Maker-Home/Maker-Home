@@ -18,6 +18,9 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -29,7 +32,9 @@ use Illuminate\Support\ServiceProvider;
  * It declares its settings, the storage provider new files go to among them, which is not wound down
  * while it names one ({@see ProviderDependents::namedBySetting()}); a provider that keeps a file is not
  * switched off. The files' own keys are a re-encryptable store, and the part moves a merged person's
- * files to the person kept.
+ * files to the person kept. A record of a kind some purpose names is not deleted while it holds a file:
+ * the deletion throws, and the part that owns the record removes its files first
+ * ({@see StoredFiles::removeAllOf()}).
  */
 final class FilesServiceProvider extends ServiceProvider
 {
@@ -39,7 +44,12 @@ final class FilesServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(FilePurposes::class);
+        // A record that holds a file is never deleted: its part removes the files first (decision 51).
+        $this->app->singleton(FilePurposes::class, fn (Application $app): FilePurposes => new FilePurposes(function (string $owner) use ($app): void {
+            $app->make(Dispatcher::class)->listen("eloquent.deleting: {$owner}", function (Model $record) use ($app): void {
+                $app->make(StoredFiles::class)->refuseOwnerDelete($record);
+            });
+        }));
         $this->app->singleton(FilesQueue::class, static fn (): FilesQueue => new FilesQueue);
         $this->app->singleton(StoredFiles::class);
         $this->app->singleton(StoredFileKeys::class);

@@ -52,8 +52,8 @@ final class AdminSupportTest extends TestCase
     public function test_access_reads_every_page_of_the_persons_permissions_once(): void
     {
         $api = $this->signedInApi();
-        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 200, ['items' => [['permission' => 'members.person.list', 'roles' => []]], 'nextCursor' => 'second']);
-        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 200, ['items' => [['permission' => 'system.queue.work', 'roles' => []]], 'nextCursor' => null]);
+        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 200, ['items' => [['permission' => 'members.person.list', 'roles' => [], 'limitedTo' => []]], 'nextCursor' => 'second']);
+        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 200, ['items' => [['permission' => 'system.queue.work', 'roles' => [], 'limitedTo' => []]], 'nextCursor' => null]);
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), new MemoryLogger);
 
         $this->assertTrue($access->holds(PermissionKey::MembersPersonList));

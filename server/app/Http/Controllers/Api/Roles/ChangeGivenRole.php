@@ -15,8 +15,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change when a person's role ends (docs/design.md PRM-6, PRM-7): a new end, or none. Nobody changes
- * their own, and the last system admin's holding is not given an end. A person whose name the caller may
+ * Change when a person's role ends (docs/design.md PRM-5, PRM-6, PRM-7): a new end, or none, and, where it
+ * is sent, the one record the holding is limited to, or none. Nobody changes their own, and the last
+ * system admin's holding is not given an end. A person whose name the caller may
  * not see is not found, by the API layer, before anything is done (R129).
  */
 final readonly class ChangeGivenRole
@@ -38,11 +39,14 @@ final readonly class ChangeGivenRole
      * @param  Person  $personId  The person the path named.
      * @param  RoleGrant  $givenRoleId  Their holding the path named.
      * @param  ChangeGivenRoleRequest  $request  The new end.
-     * @return GivenRole|Refusal A refusal with code `ownRoles` or `lastSystemAdmin`.
+     * @return GivenRole|Refusal A refusal with code `ownRoles`, `lastSystemAdmin`, `limitNotAllowed` for a
+     *                           limit the role gives nothing under, `unknownReference` for a limit's record
+     *                           that is not there, or `roleAlreadyHeld` when another holding of the role
+     *                           carries that limit.
      */
     public function __invoke(Person $personId, RoleGrant $givenRoleId, ChangeGivenRoleRequest $request): GivenRole|Refusal
     {
-        $changed = $this->grants->changeEnd($givenRoleId, $request->endsAt(), $this->acting->of($request));
+        $changed = $this->grants->change($givenRoleId, $request->endsAt(), $this->acting->of($request), $request->sentLimit(), $request->limit());
         if ($changed instanceof Refusal) {
             return $changed;
         }

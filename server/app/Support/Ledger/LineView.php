@@ -19,7 +19,7 @@ final readonly class LineView
      * @param  InvoiceLine  $line  The line.
      * @param  list<InvoiceLinePriceChange>  $priceChanges  Its price changes, in the order the rules ran.
      * @param  list<InvoiceLineTax>  $taxes  Its taxes, in order.
-     * @param  list<InvoiceAdjustment>  $adjustments  Its voids and waivers, the oldest first.
+     * @param  list<InvoiceAdjustment>  $adjustments  Its voids and amounts waived, the oldest first.
      * @param  LineFigures  $figures  What it comes to now.
      */
     public function __construct(

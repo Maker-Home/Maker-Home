@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Agreements;
+
+use App\Models\Agreements\Agreement;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementVersion;
+
+/**
+ * Where one person stands in one agreement at a moment (docs/design.md AGR-2, AGR-3, AGR-8): its current
+ * version, whether the person is current in it, and each signature of theirs, the newest first, each with
+ * the number of the version it signed. Derived when asked, never stored.
+ */
+final readonly class PersonAgreementState
+{
+    /**
+     * @param  Agreement  $agreement  The agreement.
+     * @param  AgreementVersion  $currentVersion  Its current version.
+     * @param  bool  $current  Whether the person is current in it.
+     * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
+     * @param  array<int, int>  $versionNumbers  The number of each version signed, by the versions' row keys.
+     */
+    public function __construct(
+        public Agreement $agreement,
+        public AgreementVersion $currentVersion,
+        public bool $current,
+        public array $signatures,
+        public array $versionNumbers,
+    ) {}
+}

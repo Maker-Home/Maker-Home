@@ -9,12 +9,13 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `ledger` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
- * declares only where it declares one.
+ * and a declaration changed on a route is changed here too, on purpose. A row holds `namesPerson`
+ * always, and says its answer status, `firstParty`, `ownTransactions`, `rateLimitTarget` and
+ * `idempotencyKeyRequired` only where they hold: one it leaves out reads as the walk's default.
  */
 final class Ledger
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'adjustInvoice' => [
             'permission' => 'money.invoice.adjust',
@@ -36,7 +37,7 @@ final class Ledger
             'ownRecords' => false,
             'namesPerson' => true,
             'idempotencyKey' => true,
-            'refusals' => ['notEnoughCredit'],
+            'refusals' => ['notEnoughCredit', 'payoutOrderLapsed'],
             'answerStatus' => 201,
         ],
         'listInvoices' => [
@@ -56,6 +57,16 @@ final class Ledger
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPersonCreditPayoutOrders' => [
+            'permission' => 'money.credit.payOut',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -81,7 +92,7 @@ final class Ledger
         ],
         'orderCreditPayout' => [
             'permission' => 'money.credit.payOut',
-            'rateLimitClass' => 'signedInMember',
+            'rateLimitClass' => 'admin',
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
@@ -103,11 +114,21 @@ final class Ledger
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
+        'readCreditPayoutOrder' => [
+            'permission' => 'money.credit.payOut',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'readInvoice' => [
             'permission' => 'money.invoice.view',
             'rateLimitClass' => 'signedInMember',
             'freshProof' => 'none',
-            'scopes' => ['everything', 'payLink', 'personalToken'],
+            'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
             'idempotencyKey' => false,

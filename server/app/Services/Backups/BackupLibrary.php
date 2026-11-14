@@ -41,7 +41,7 @@ final readonly class BackupLibrary
         $kind ??= $name === null ? BackupKind::Database : null;
         $record = $name === null ? $this->runs->lastGood($kind ?? BackupKind::Database, $destination->name) : $this->runs->backupNamed($name, $destination->name);
         if ($record !== null && $kind !== null && $record->contents !== $kind) {
-            throw new BackupFailure(self::otherKind($name ?? '', $record->contents));
+            throw new BackupFailure(self::otherKind($name ?? '', $record->contents, $kind));
         }
         $stored = $record?->stored();
         if ($stored !== null) {
@@ -50,7 +50,7 @@ final readonly class BackupLibrary
         foreach ($this->held($destination) as $one) {
             if ($name === null ? $one->kind === $kind : $one->name === $name) {
                 if ($kind !== null && $one->kind !== $kind) {
-                    throw new BackupFailure(self::otherKind($one->name, $one->kind));
+                    throw new BackupFailure(self::otherKind($one->name, $one->kind, $kind));
                 }
 
                 return [$one, null];
@@ -58,6 +58,39 @@ final readonly class BackupLibrary
         }
 
         throw new BackupFailure($name === null ? 'There is no backup of the '.self::words($kind ?? BackupKind::Database).' to read.' : "There is no backup named {$name}.");
+    }
+
+    /**
+     * The backup of another kind made in the same run as a backup, found by the run's row or, where this
+     * server has none, by the run's batch at the end of the names the destination lists.
+     *
+     * @param  ChosenDestination  $destination  The destination.
+     * @param  StoredBackup  $backup  The backup.
+     * @param  ?BackupRunRecord  $record  Its row, when this server made it.
+     * @param  BackupKind  $kind  What the other must hold.
+     * @return ?array{0: StoredBackup, 1: ?BackupRunRecord} The other, and its row when this server made it;
+     *                                                      null when the run made none.
+     *
+     * @throws BackupFailure When the destination lists and could not.
+     */
+    public function madeWith(ChosenDestination $destination, StoredBackup $backup, ?BackupRunRecord $record, BackupKind $kind): ?array
+    {
+        $batch = $record->batch ?? self::batchOf($backup->name);
+        if ($batch === null) {
+            return null;
+        }
+        $row = $this->runs->backupInBatch($batch, $kind);
+        $stored = $row?->stored();
+        if ($stored !== null) {
+            return [$stored, $row];
+        }
+        foreach ($this->held($destination) as $one) {
+            if ($one->kind === $kind && self::batchOf($one->name) === $batch) {
+                return [$one, null];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -137,16 +170,25 @@ final readonly class BackupLibrary
     }
 
     /**
+     * The run a backup's name says it was made in: the last part of `<kind>-<time>-<batch>.mhbk`.
+     *
+     * @param  string  $name  The name.
+     */
+    private static function batchOf(string $name): ?string
+    {
+        return preg_match('/-([^-.]+)\.mhbk$/D', $name, $found) === 1 ? $found[1] : null;
+    }
+
+    /**
      * The failure of a backup that holds the other kind.
      *
      * @param  string  $name  Its name.
      * @param  BackupKind  $holds  What it holds.
+     * @param  BackupKind  $wanted  What it was to hold.
      */
-    private static function otherKind(string $name, BackupKind $holds): string
+    private static function otherKind(string $name, BackupKind $holds, BackupKind $wanted): string
     {
-        return $holds === BackupKind::AuditTrail
-            ? "The backup {$name} holds the audit trail, not the database."
-            : "The backup {$name} holds the database, not the audit trail.";
+        return "The backup {$name} holds the {$holds->words()}, not the {$wanted->words()}.";
     }
 
     /**
@@ -156,6 +198,6 @@ final readonly class BackupLibrary
      */
     public static function words(BackupKind $kind): string
     {
-        return $kind === BackupKind::AuditTrail ? 'audit trail' : 'database';
+        return $kind->words();
     }
 }

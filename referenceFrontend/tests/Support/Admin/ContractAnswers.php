@@ -86,7 +86,7 @@ final class ContractAnswers
      */
     public static function personPermission(string $permission): array
     {
-        return ['permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')]];
+        return ['permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')], 'limitedTo' => []];
     }
 
     /**
@@ -160,7 +160,7 @@ final class ContractAnswers
     {
         return [
             'id' => self::id($word), 'person' => self::personSummary($personWord, $personName), 'role' => self::roleSummary($roleWord, $roleName),
-            'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt,
+            'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null,
         ];
     }
 

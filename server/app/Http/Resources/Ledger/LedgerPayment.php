@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
@@ -20,14 +21,15 @@ use App\Support\PublicId;
  * A payment, as the API gives it (docs/design.md PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
  * when it was received, and the receipt's facts, each line it paid with its taxes; then each refund of it,
  * what is left of it as credit, and whether it waits for the treasurer's decision. Every field is the
- * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10).
+ * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10). The payer is
+ * named whole, by id and name, so it is given only to a caller who may see both (R129).
  */
 final readonly class LedgerPayment implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The payment's id.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
-     * @param  PublicId  $payerId  The person who paid.
+     * @param  PersonSummary  $payer  The person who paid, named whole.
      * @param  LedgerPaymentMethod  $method  How it was made.
      * @param  Money  $amount  How much.
      * @param  string  $receivedOn  The day it was received, in the organization's time zone.
@@ -43,7 +45,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $payerId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerPaymentMethod $method,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $receivedOn,
@@ -71,7 +73,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
         return new self(
             $payment->publicId(),
             LedgerReferences::of($payment->public_id),
-            $view->payer->publicId(),
+            PersonSummary::of($view->payer),
             $payment->method,
             new Money($payment->amount, $currency),
             $payment->received_on,
@@ -92,6 +94,6 @@ final readonly class LedgerPayment implements PersonRecordAnswer
     #[\Override]
     public function belongsTo(): PublicId
     {
-        return $this->payerId;
+        return $this->payer->id;
     }
 }

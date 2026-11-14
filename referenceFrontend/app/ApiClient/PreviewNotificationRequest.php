@@ -12,11 +12,14 @@ final readonly class PreviewNotificationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  NotificationWordingInput|Omitted  $wording  Wording not yet saved, to preview in place of the saved wording.
+     * @param  WordingVersion  $version  The version previewed: the long one, which email carries, or the short one, which a chat message carries.
+     * @param  NotificationLongVersionInput|Omitted  $longVersion  A long version not yet saved, to preview in place of the saved one; sent only when the long version is previewed.
+     * @param  NotificationShortVersionInput|Omitted  $shortVersion  A short version not yet saved, to preview in place of the saved one; sent only when the short version is previewed.
      */
     public function __construct(
-        public Channel $channel,
-        public NotificationWordingInput|Omitted $wording = Omitted::Field,
+        public WordingVersion $version,
+        public NotificationLongVersionInput|Omitted $longVersion = Omitted::Field,
+        public NotificationShortVersionInput|Omitted $shortVersion = Omitted::Field,
     ) {}
 
     /**
@@ -29,8 +32,9 @@ final readonly class PreviewNotificationRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            channel: Decode::case(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
-            wording: array_key_exists('wording', $data) ? (NotificationWordingInput::fromArray(Decode::asObject($data['wording']))) : Omitted::Field,
+            version: Decode::case(WordingVersion::class, Decode::asString(Decode::field($data, 'version'))),
+            longVersion: array_key_exists('longVersion', $data) ? (NotificationLongVersionInput::fromArray(Decode::asObject($data['longVersion']))) : Omitted::Field,
+            shortVersion: array_key_exists('shortVersion', $data) ? (NotificationShortVersionInput::fromArray(Decode::asObject($data['shortVersion']))) : Omitted::Field,
         );
     }
 
@@ -42,9 +46,12 @@ final readonly class PreviewNotificationRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['channel'] = $this->channel->value;
-        if ($this->wording !== Omitted::Field) {
-            $fields['wording'] = $this->wording->toArray();
+        $fields['version'] = $this->version->value;
+        if ($this->longVersion !== Omitted::Field) {
+            $fields['longVersion'] = $this->longVersion->toArray();
+        }
+        if ($this->shortVersion !== Omitted::Field) {
+            $fields['shortVersion'] = $this->shortVersion->toArray();
         }
 
         return $fields;

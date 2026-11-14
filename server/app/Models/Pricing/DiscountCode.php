@@ -24,7 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  * what it takes off a line of one kind, or of any kind but a donation: an amount in minor units of a
  * currency, or a share in millionths, never both. Its limits: one person or anyone, how many uses in all
  * and for one person, and the days it may be used on, both ends included. What it takes off never changes
- * once it is made; its limits and its end do. How many times it is used is counted from its
+ * once it is made; its limits and its end do, and it can be ended at once, after which it is never usable
+ * again. How many times it is used is counted from its
  * {@see DiscountRedemption}s, never stored. Made and changed only through {@see DiscountCodes}.
  *
  * @property int $id
@@ -40,11 +41,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $uses_per_person How many uses one person has; null for no limit.
  * @property string $starts_on The first day it may be used, `Y-m-d`.
  * @property ?string $ends_on The last day it may be used, `Y-m-d`; null for no end.
+ * @property ?CarbonImmutable $ended_at When it was ended at once; null for a code not ended.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('discount_codes')]
-#[Fillable(['code', 'words', 'line_kind', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on'])]
+#[Fillable(['code', 'words', 'line_kind', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on', 'ended_at'])]
 final class DiscountCode extends Model implements AuditedRecord
 {
     use Audited;
@@ -72,6 +74,7 @@ final class DiscountCode extends Model implements AuditedRecord
             'uses_per_person' => AuditClass::Ordinary,
             'starts_on' => AuditClass::Ordinary,
             'ends_on' => AuditClass::Ordinary,
+            'ended_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -122,6 +125,7 @@ final class DiscountCode extends Model implements AuditedRecord
             'for_person_id' => 'integer',
             'uses_allowed' => 'integer',
             'uses_per_person' => 'integer',
+            'ended_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

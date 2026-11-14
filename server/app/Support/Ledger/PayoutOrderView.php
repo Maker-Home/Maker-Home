@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Ledger;
+
+use App\Enums\Ledger\LedgerPayoutOrderState;
+use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditPayoutOrder;
+use App\Models\People\Person;
+use App\Support\PublicId;
+
+/**
+ * An order to pay credit out as read (docs/design.md PAY-41): the order, its payer, who ordered it, its
+ * confirmation and who made it, and where it stands now.
+ */
+final readonly class PayoutOrderView
+{
+    /**
+     * @param  CreditPayoutOrder  $order  The order.
+     * @param  Person  $payer  Whose credit it pays out.
+     * @param  PublicId  $orderedBy  The admin who ordered it.
+     * @param  ?CreditPayout  $payout  Its confirmation; null while it is not confirmed.
+     * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it is not confirmed.
+     * @param  LedgerPayoutOrderState  $state  Where it stands now.
+     */
+    public function __construct(
+        public CreditPayoutOrder $order,
+        public Person $payer,
+        public PublicId $orderedBy,
+        public ?CreditPayout $payout,
+        public ?PublicId $confirmedBy,
+        public LedgerPayoutOrderState $state,
+    ) {}
+}

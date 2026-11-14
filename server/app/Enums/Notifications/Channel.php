@@ -35,6 +35,18 @@ enum Channel: string
     }
 
     /**
+     * Which version of a notification's wording a message on this channel is made from (D201, R277): a
+     * fact of the channel, never chosen for one notification. A channel added later says which.
+     */
+    public function carries(): WordingVersion
+    {
+        return match ($this) {
+            self::Email => WordingVersion::Long,
+            self::ChatDirectMessage, self::ChatChannel => WordingVersion::Short,
+        };
+    }
+
+    /**
      * Whether it goes to a shared place, where nothing personal is ever sent (SLK-9).
      */
     public function isShared(): bool

@@ -17,8 +17,9 @@ use PHPUnit\Framework\TestCase;
  * provider's own test extends it. An object it keeps is held whole under its name, as its size and
  * checksum say, and given back byte for byte; putting it again stores nothing new; putting other bytes
  * under the name replaces them; it says whether it holds one; removing one leaves it not held and not
- * found; a name or a location that would reach outside its store is refused as malformed and nothing is
- * kept; and, where it declares it, it lists what it holds in byte order, a page at a time. Its own test
+ * found; a name or a location that would reach outside its store, or that is not a plain path of
+ * segments by any spelling (an encoded dot, a backslash, an empty segment, a closing slash, a closing line
+ * feed), is refused as malformed by every call and nothing is kept; and, where it declares it, it lists what it holds in byte order, a page at a time. Its own test
  * answers without throwing. Every name is a fresh one, so a store that keeps what earlier tests put still
  * passes.
  */
@@ -111,6 +112,28 @@ abstract class StorageProviderConformance extends TestCase
         $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->open($entry)));
         $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->holds($entry)));
         $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->remove($entry)));
+    }
+
+    public function test_a_name_that_climbs_out_by_another_spelling_is_refused_everywhere_and_nothing_is_kept(): void
+    {
+        $provider = $this->provider();
+        $stem = 'spelled'.bin2hex(random_bytes(6));
+        $spellings = ["{$stem}/%2e%2e/x", "%2e%2e%2f{$stem}", "{$stem}\\..\\x", "{$stem}//b", "{$stem}/", "{$stem}/..", "{$stem}/x\n", "{$stem}/x\r", "{$stem}/x "];
+        $before = in_array(StorageProviderAbility::Lists, $this->abilities(), true) ? $provider->held(null, 100_000) : null;
+
+        foreach ($spellings as $name) {
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->put($this->object($name, 'bytes'))), json_encode($name, JSON_THROW_ON_ERROR));
+            $entry = new StorageEntry($name, 5, hash('sha256', 'bytes'));
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->open($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->holds($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->remove($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+        }
+        foreach (["{$stem}/x", "{$stem}/b", $stem] as $plain) {
+            $this->assertFalse($provider->holds(new StorageEntry($plain, 5, hash('sha256', 'bytes'))), "Nothing was kept under {$plain}.");
+        }
+        if ($before !== null) {
+            $this->assertSame($before, $provider->held(null, 100_000), 'A refused put kept nothing anywhere the store lists.');
+        }
     }
 
     public function test_what_it_declares_it_lists_in_byte_order_a_page_at_a_time(): void

@@ -8,7 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Http\Resources\Ledger\LedgerPayoutOrder;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Services\Ledger\Ledger;
-use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayoutOrders;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -23,13 +23,13 @@ final readonly class ConfirmCreditPayout
 {
     /**
      * @param  Ledger  $ledger  Writes the confirmation.
-     * @param  LedgerReader  $reader  The payer, and who ordered it.
      * @param  PersonRecords  $people  The admin.
+     * @param  PayoutOrders  $orders  The order as read, with where it stands.
      */
     public function __construct(
         private Ledger $ledger,
-        private LedgerReader $reader,
         private PersonRecords $people,
+        private PayoutOrders $orders,
     ) {}
 
     /**
@@ -47,16 +47,18 @@ final readonly class ConfirmCreditPayout
     {
         $callerId = Caller::of($request)->personId;
         $by = $callerId === null ? null : $this->people->find($callerId->value);
-        $payerId = $this->reader->personId($creditPayoutOrderId->payer_person_id);
-        $orderedBy = $this->reader->personId($creditPayoutOrderId->ordered_by_person_id);
-        if ($by === null || $payerId === null || $orderedBy === null) {
-            throw new \LogicException('money.credit.payOut is for a person only, and an order\'s people are on file.');
+        if ($by === null) {
+            throw new \LogicException('money.credit.payOut is for a person only, and the caller is a person on file.');
         }
         $payout = $this->ledger->confirmPayout($creditPayoutOrderId, $by);
         if ($payout instanceof Refusal) {
             return $payout;
         }
+        $view = $this->orders->view($creditPayoutOrderId);
+        if ($view === null) {
+            throw new \LogicException('An order just confirmed names its people, all on file.');
+        }
 
-        return LedgerPayoutOrder::of($creditPayoutOrderId, $payerId, $orderedBy, $payout, $this->reader->personId($payout->confirmed_by_person_id));
+        return LedgerPayoutOrder::of($view);
     }
 }

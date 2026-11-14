@@ -17,8 +17,9 @@ use Psr\Http\Message\ResponseInterface;
  * The account's API, as the vendor documents it: the key is exchanged for a token at the token address,
  * and the token is sent with each read; the contacts are read synchronously, the id of every contact in
  * one call (`idsOnly`, which the vendor leaves unpaged) and then the contacts by id, at most 100 a call
- * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; the account's
- * contact fields are read by name, for the self-test; and the requests a minute are limited, lowest for
+ * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; the ids of its
+ * invoices and payments are read the same way, every id in one call, and each document then by its id,
+ * with what a payment was allocated to; the account's contact fields are read by name, for the self-test; and the requests a minute are limited, lowest for
  * the list of contacts. Only these fixed addresses are called, never one from a setting.
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
@@ -35,6 +36,12 @@ final class AccountApi
 
     /** The API's address, at the version this provider reads. */
     public const string API_ADDRESS = 'https://api.wildapricot.org/v2.3';
+
+    /** The account's invoices, as their addresses name them. */
+    public const string INVOICES = 'invoices';
+
+    /** The account's payments, as their addresses name them. */
+    public const string PAYMENTS = 'payments';
 
     /** The most contacts one page holds. */
     public const int PAGE_MAXIMUM = 100;
@@ -218,6 +225,127 @@ final class AccountApi
         }
 
         return $names;
+    }
+
+    /**
+     * The ids of the account's invoices or payments, in one call, as the vendor documents each list's
+     * ids (`idsOnly`), of one contact where one is named (`contactId`).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  ?int  $contactId  The one contact whose documents are listed; null for every contact's.
+     * @return list<int>|Refusal The ids, in the account's order; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
+     */
+    public function documentIds(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId): array|Refusal
+    {
+        $list = match ($documents) {
+            self::INVOICES => 'InvoiceIdentifiers',
+            self::PAYMENTS => 'PaymentIdentifiers',
+            default => throw new \InvalidArgumentException('Only the lists of invoices and payments are read by id.'),
+        };
+        $query = ['idsOnly' => 'true'];
+        if ($contactId !== null) {
+            $query['contactId'] = $contactId;
+        }
+        $answer = $this->other($apiKey, $accountId, '/'.$documents, $query, "the list of {$documents}");
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $ids = $answer === null ? null : ($answer[$list] ?? null);
+        if (! is_array($ids) || ! array_is_list($ids)) {
+            return self::refused("The account's list of {$documents} is not what its documentation gives.");
+        }
+        foreach ($ids as $id) {
+            if (! is_int($id)) {
+                return self::refused("The account's list of {$documents} holds something that is not an id.");
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * One invoice or payment, by id, as the vendor documents each (`/invoices/{id}`, `/payments/{id}`).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  int  $id  Its id.
+     * @return array<array-key, mixed>|Refusal|null The document; null when the account no longer holds it; a
+     *                                              refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
+     */
+    public function document(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, int $id): array|Refusal|null
+    {
+        if ($documents !== self::INVOICES && $documents !== self::PAYMENTS) {
+            throw new \InvalidArgumentException('Only invoices and payments are read by id.');
+        }
+        $answer = $this->other($apiKey, $accountId, '/'.$documents.'/'.$id, [], 'a document of '.$documents);
+        if ($answer instanceof Refusal || $answer === null) {
+            return $answer;
+        }
+
+        return ($answer['Id'] ?? null) === $id ? $answer : self::refused("The account's answer for one of its {$documents} is not what its documentation gives.");
+    }
+
+    /**
+     * What a payment was allocated to, as the vendor documents the list of allocations of one payment
+     * (`paymentAllocations?PaymentId=`).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $paymentId  The payment's id.
+     * @return list<array<array-key, mixed>>|Refusal The allocations; a refusal with code `unavailable`.
+     */
+    public function allocations(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $paymentId): array|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/paymentAllocations', ['PaymentId' => $paymentId], 'the allocations of a payment');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer === null || ! array_is_list($answer)) {
+            return self::refused('The account\'s allocations of a payment are not what its documentation gives.');
+        }
+        $allocations = [];
+        foreach ($answer as $allocation) {
+            if (! is_array($allocation)) {
+                return self::refused('The account\'s allocations of a payment hold something that is not one.');
+            }
+            $allocations[] = $allocation;
+        }
+
+        return $allocations;
+    }
+
+    /**
+     * One call to any address but the list of contacts, paced to its limit.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $path  The address under the account, from a fixed list.
+     * @param  array<string, string|int>  $query  The query.
+     * @param  string  $what  What is asked for, for the message.
+     * @return array<array-key, mixed>|Refusal|null The answer's body; null for an answer that it is not found;
+     *                                              a refusal with code `unavailable`.
+     */
+    private function other(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $path, array $query, string $what): array|Refusal|null
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.$path, $query));
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        return $this->answerOf($response, $what);
     }
 
     /**

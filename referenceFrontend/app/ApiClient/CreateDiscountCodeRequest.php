@@ -12,9 +12,9 @@ final readonly class CreateDiscountCodeRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $code  The code a payer types: letters, digits and dashes. It is kept in capitals, so it may be typed in any case.
+     * @param  string  $code  The code a payer types: six to forty letters, digits and dashes, since a short code is soon guessed. It is kept in capitals, so it may be typed in any case.
      * @param  string  $words  What the code is, as a line it takes something off says it.
-     * @param  InvoiceLineKind|null|Omitted  $lineKind  The kind of invoice line it applies to; left out or null for any kind but a donation.
+     * @param  CreateDiscountCodeRequestLineKind|null|Omitted  $lineKind  The kind of invoice line it applies to; left out or null for any kind but a donation and a line that gives money back, which no code applies to and none is made for.
      * @param  int|Omitted  $shareOffMillionths  The share it takes off each line it applies to, in millionths: 250000 is a quarter. Exactly one of amountOff, which comes off once across the lines it applies to, and shareOffMillionths is sent.
      * @param  string|null|Omitted  $forPersonId  The id of the one person who may use it; left out or null for anyone.
      * @param  int|null|Omitted  $usesAllowed  How many uses it has in all; left out or null for no limit.
@@ -25,7 +25,7 @@ final readonly class CreateDiscountCodeRequest
     public function __construct(
         public string $code,
         public string $words,
-        public InvoiceLineKind|null|Omitted $lineKind = Omitted::Field,
+        public CreateDiscountCodeRequestLineKind|null|Omitted $lineKind = Omitted::Field,
         public MoneyInput|Omitted $amountOff = Omitted::Field,
         public int|Omitted $shareOffMillionths = Omitted::Field,
         public string|null|Omitted $forPersonId = Omitted::Field,
@@ -47,7 +47,7 @@ final readonly class CreateDiscountCodeRequest
         return new self(
             code: Decode::asString(Decode::field($data, 'code')),
             words: Decode::asString(Decode::field($data, 'words')),
-            lineKind: array_key_exists('lineKind', $data) ? (($data['lineKind']) === null ? null : Decode::case(InvoiceLineKind::class, Decode::asString($data['lineKind']))) : Omitted::Field,
+            lineKind: array_key_exists('lineKind', $data) ? (($data['lineKind']) === null ? null : Decode::case(CreateDiscountCodeRequestLineKind::class, Decode::asString($data['lineKind']))) : Omitted::Field,
             amountOff: array_key_exists('amountOff', $data) ? (MoneyInput::fromArray(Decode::asObject($data['amountOff']))) : Omitted::Field,
             shareOffMillionths: array_key_exists('shareOffMillionths', $data) ? (Decode::asInt($data['shareOffMillionths'])) : Omitted::Field,
             forPersonId: array_key_exists('forPersonId', $data) ? (($data['forPersonId']) === null ? null : Decode::asString($data['forPersonId'])) : Omitted::Field,

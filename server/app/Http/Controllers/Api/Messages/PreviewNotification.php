@@ -13,9 +13,9 @@ use App\Support\Notifications\WordingRenderer;
 use App\Support\Refusal;
 
 /**
- * Preview a notification as it would be sent on one channel (docs/design.md NTF-1), with the saved
- * wording or with wording not yet saved, filled in with its made-up values. Nothing is sent and nothing
- * is stored.
+ * Preview one version of a notification as it would be sent (docs/design.md NTF-1, D201), the long or the
+ * short, with the saved wording or with wording of that version not yet saved, filled in with its
+ * made-up values. Nothing is sent and nothing is stored.
  */
 final readonly class PreviewNotification
 {
@@ -31,31 +31,32 @@ final readonly class PreviewNotification
     /**
      * The preview.
      *
-     * @param  PreviewNotificationRequest  $request  The channel and the wording.
+     * @param  PreviewNotificationRequest  $request  The version and the wording.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
-     * @return NotificationPreview|Refusal A refusal with code `malformed` for a channel the notification
-     *                                     does not use, wording for another channel, wording that names
-     *                                     a value the notification does not have, or a subject its
-     *                                     channel does not take.
+     * @return NotificationPreview|Refusal A refusal with code `malformed` for a version none of the
+     *                                     notification's channels carries, wording of the version not
+     *                                     previewed, wording that names a value the notification does
+     *                                     not have, or a subject its version does not take.
      */
     public function __invoke(PreviewNotificationRequest $request, NotificationEntry $notificationKey): NotificationPreview|Refusal
     {
-        $channel = $request->channel();
-        if (! $notificationKey->uses($channel)) {
-            return StandardRefusals::malformed(['channel' => 'The notification does not use this channel.']);
+        $version = $request->version();
+        if (! $notificationKey->carries($version)) {
+            return StandardRefusals::malformed(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
         }
-        $wording = $request->wording();
-        if ($wording !== null && $wording->channel !== $channel) {
-            return StandardRefusals::malformed(['wording.channel' => 'The wording is for the channel previewed.']);
+        $wording = null;
+        foreach ($request->wordings() as $sent) {
+            if ($sent->version !== $version) {
+                return StandardRefusals::malformed([NotificationWordings::fieldOf($sent->version) => 'Only wording of the version previewed is sent.']);
+            }
+            $problems = NotificationWordings::problemsOf($notificationKey, $sent);
+            if ($problems !== []) {
+                return StandardRefusals::malformed($problems);
+            }
+            $wording = $sent;
         }
-        if ($wording !== null && $notificationKey->unknownParameters($wording) !== []) {
-            return StandardRefusals::malformed(['wording.body' => 'This names a value the notification does not have: '.implode(', ', $notificationKey->unknownParameters($wording)).'.']);
-        }
-        if ($wording !== null && $notificationKey->subjectProblem($wording) !== null) {
-            return StandardRefusals::malformed(['wording.subject' => (string) $notificationKey->subjectProblem($wording)]);
-        }
-        $rendered = $this->renderer->render($wording ?? $this->wordings->wordingOf($notificationKey, $channel), $notificationKey->samples);
+        $rendered = $this->renderer->render($wording ?? $this->wordings->wordingOf($notificationKey, $version), $notificationKey->samples);
 
-        return new NotificationPreview($channel, $rendered->subject, $rendered->text);
+        return new NotificationPreview($version, $rendered->subject, $rendered->text);
     }
 }

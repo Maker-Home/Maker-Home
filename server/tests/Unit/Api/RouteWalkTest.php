@@ -153,7 +153,7 @@ final class RouteWalkTest extends TestCase
             'scopes' => [['personalToken'], '["everything"]', '["personalToken"]'],
             'ownRecords' => [true, 'false', 'true'],
             'idempotencyKey' => [true, 'false', 'true'],
-            'refusals' => [['ownRoles'], '["ownRoles","roleAlreadyHeld","unknownReference"]', '["ownRoles"]'],
+            'refusals' => [['ownRoles'], '["limitNotAllowed","ownRoles","roleAlreadyHeld","unknownReference"]', '["ownRoles"]'],
             'namesPerson' => [false, 'true', 'false'],
             'answerStatus' => [null, '201', 'null'],
             'rateLimitTarget' => ['caller', 'null', '"caller"'],

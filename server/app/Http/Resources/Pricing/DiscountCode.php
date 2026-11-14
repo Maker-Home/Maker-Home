@@ -13,7 +13,7 @@ use App\Support\PublicId;
 
 /**
  * A discount code, as the API gives it (docs/design.md PAY-17): what it takes off, which never changes, its
- * limits, and how many times it is used, counted from its claims.
+ * limits, whether it was ended at once, and how many times it is used, counted from its claims that count.
  */
 final readonly class DiscountCode
 {
@@ -27,9 +27,10 @@ final readonly class DiscountCode
      * @param  ?string  $forPersonId  The id of the one person who may use it; null for anyone.
      * @param  ?int  $usesAllowed  How many uses it has in all; null for no limit.
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
-     * @param  int  $uses  How many times it is used: the uses claimed by charges ordered, less those released.
+     * @param  int  $uses  How many times it is used: the uses claimed by orders, less those released and those of an order no longer live.
      * @param  string  $startsOn  The first day it may be used, in the organization's time zone.
      * @param  ?string  $endsOn  The last day it may be used; null for no end.
+     * @param  ?\DateTimeInterface  $endedAt  When it was ended at once, after which it is never usable; null for a code not ended.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      */
@@ -46,6 +47,7 @@ final readonly class DiscountCode
         public int $uses,
         #[Format(StringFormat::Date)] public string $startsOn,
         #[Format(StringFormat::Date)] public ?string $endsOn,
+        public ?\DateTimeInterface $endedAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}
@@ -74,6 +76,7 @@ final readonly class DiscountCode
             $uses,
             $code->starts_on,
             $code->ends_on,
+            $code->ended_at,
             $code->created_at,
             $code->updated_at,
         );

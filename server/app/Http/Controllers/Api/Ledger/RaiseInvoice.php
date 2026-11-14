@@ -13,6 +13,7 @@ use App\Http\Requests\Ledger\RaiseInvoiceRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
 use App\Support\Ledger\DueItem;
@@ -28,7 +29,9 @@ use App\Support\Refusal;
  * saved method is a second act of its own. It takes an `Idempotency-Key`, so a second press raises no
  * second invoice (API-4).
  *
- * A person not on file, or one merged into another, is `unknownReference`.
+ * A person not on file, one merged into another, and one whose name or money the caller may not be given
+ * are each `unknownReference`, in the same words and before anything is priced or written, so the answer
+ * tells nobody whether the id is a person's (R129, SEC-10).
  */
 final readonly class RaiseInvoice
 {
@@ -38,6 +41,7 @@ final readonly class RaiseInvoice
      * @param  PriceQuotes  $quotes  Prices its lines.
      * @param  PersonRecords  $people  The payer, and the admin.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
+     * @param  PayerSight  $sight  Whether the caller may be given the payer.
      */
     public function __construct(
         private Ledger $ledger,
@@ -45,24 +49,27 @@ final readonly class RaiseInvoice
         private PriceQuotes $quotes,
         private PersonRecords $people,
         private MembershipDays $days,
+        private PayerSight $sight,
     ) {}
 
     /**
      * Raise it.
      *
      * @param  RaiseInvoiceRequest  $request  The payer, the lines, the reason, the due day and the block.
-     * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a payer not on file,
+     * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a payer not on file or
+     *                               one the caller may not be given,
      *                               `priceUnavailable` where the lines cannot be priced now, or
      *                               `currencyRefused` for a line in another currency than the
      *                               organization's.
      */
     public function __invoke(RaiseInvoiceRequest $request): LedgerInvoice|Refusal
     {
+        $caller = Caller::of($request);
         $payer = $this->people->find($request->personId());
-        if ($payer === null) {
+        if ($payer === null || ! $this->sight->shows($caller, $payer->publicId())) {
             return new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'personId names no person.', ['personId' => 'No such person.']);
         }
-        $callerId = Caller::of($request)->personId;
+        $callerId = $caller->personId;
         $items = array_map(static fn (array $line): DueItem => new DueItem($line['kind'], $payer->public_id, $line['words'], $line['amount']), $request->lines());
         $today = $this->days->today();
         $priced = $this->quotes->quote(new PriceRequest($items, $today, $payer->public_id));
@@ -81,7 +88,10 @@ final readonly class RaiseInvoice
             raisedBy: $callerId === null ? null : $this->people->find($callerId->value),
         ));
         if ($invoice instanceof Refusal) {
-            return $invoice;
+            // A payer merged away while the invoice was raised is answered as one not on file.
+            return $invoice->code === RefusalCode::NotFound
+                ? new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'personId names no person.', ['personId' => 'No such person.'])
+                : $invoice;
         }
 
         return LedgerInvoice::of($this->reader->view($invoice));

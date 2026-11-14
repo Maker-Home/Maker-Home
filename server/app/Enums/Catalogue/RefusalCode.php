@@ -228,6 +228,12 @@ enum RefusalCode: string
     /** The amount is not in the currency the organization charges in. */
     case CurrencyRefused = 'currencyRefused';
 
+    /** A tax class is taxed once it holds a rate: add the rate first, which may start on a later day (PAY-66, D103). */
+    case TaxRateNeeded = 'taxRateNeeded';
+
+    /** The discount code is one there is already: choose another (PAY-17). */
+    case CodeTaken = 'codeTaken';
+
     // The payments part.
 
     /** A payment method is saved already: it is replaced, not added to (PAY-46). */
@@ -273,6 +279,15 @@ enum RefusalCode: string
 
     /** The offer of a unit ran out, and it was passed on (SVC-10). */
     case OfferRanOut = 'offerRanOut';
+
+    /** Another unit of the service that is not retired has that number already (SVC-1). */
+    case UnitNumberTaken = 'unitNumberTaken';
+
+    /** The unit is held, so it is not retired until it is given up and found empty (SVC-8, SVC-12). */
+    case UnitHeld = 'unitHeld';
+
+    /** The service hands out no numbered units, so it has none to add (SVC-1). */
+    case ServiceNotNumbered = 'serviceNotNumbered';
 
     // The membership changes part.
 
@@ -362,6 +377,12 @@ enum RefusalCode: string
     /** That is more than the person has in credit, so it cannot be paid out (PAY-41). */
     case NotEnoughCredit = 'notEnoughCredit';
 
+    /**
+     * The order to pay credit out was made longer ago than the ledger's setting allows, so it is no longer
+     * confirmed: the payout is ordered again (PAY-41).
+     */
+    case PayoutOrderLapsed = 'payoutOrderLapsed';
+
     // The API layer.
 
     /**
@@ -439,7 +460,9 @@ enum RefusalCode: string
             // The pricing part.
             self::PriceUnavailable => RefusalKind::Unavailable,
             self::CodeRefused,
-            self::CurrencyRefused => RefusalKind::Rule,
+            self::CurrencyRefused,
+            self::TaxRateNeeded => RefusalKind::Rule,
+            self::CodeTaken => RefusalKind::Conflict,
             // The payments part.
             self::MethodAlreadySaved,
             self::NothingOwed => RefusalKind::Conflict,
@@ -456,7 +479,10 @@ enum RefusalCode: string
             self::AgreementNeeded => RefusalKind::Rule,
             // The services part.
             self::NoUnitFree,
-            self::OfferRanOut => RefusalKind::Conflict,
+            self::OfferRanOut,
+            self::UnitNumberTaken,
+            self::UnitHeld => RefusalKind::Conflict,
+            self::ServiceNotNumbered => RefusalKind::Rule,
             // The membership changes part.
             self::NotInGoodStanding => RefusalKind::Rule,
             self::HouseholdFull,
@@ -484,7 +510,8 @@ enum RefusalCode: string
             self::SignInRanOut => RefusalKind::Conflict,
             self::SignInNeeded => RefusalKind::NoCredential,
             // The ledger part.
-            self::NotEnoughCredit => RefusalKind::Rule,
+            self::NotEnoughCredit,
+            self::PayoutOrderLapsed => RefusalKind::Rule,
             // The API layer.
             self::IdempotencyKeyNeeded => RefusalKind::Malformed,
         };

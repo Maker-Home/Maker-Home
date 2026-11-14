@@ -16,10 +16,13 @@ enum LedgerLineState: string
     /** Part of it is paid and the rest is still owed. */
     case PartPaid = 'partPaid';
 
-    /** Nothing more is owed on it, and some of it was paid. */
+    /**
+     * It is paid in full: nothing more is owed on it and it was not voided whole. It was paid, waived or priced
+     * at nothing.
+     */
     case Paid = 'paid';
 
-    /** Nothing is owed on it and nothing was paid: it was voided or waived whole. */
+    /** It was voided whole: nothing is owed on it, and what was paid of it came back to the payer as credit. */
     case Void = 'void';
 
     /** It gives back: a line below nothing, spent on the invoice's other lines. */

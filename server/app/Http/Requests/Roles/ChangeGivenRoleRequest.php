@@ -6,26 +6,32 @@ namespace App\Http\Requests\Roles;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NamedInput;
 
 /**
- * The input of changing when a person's role ends (docs/design.md PRM-6): the new end, or null for one
- * that lasts until it is ended.
+ * The input of changing a person's holding of a role (docs/design.md PRM-5, PRM-6): the new end, or null
+ * for one that lasts until it is ended, and, where it is sent, the limit the holding carries from now on.
  */
 #[Describes('When the role ends by itself, a moment later than now; null for no end.', field: 'endsAt', checkedBeyondRules: true)]
+#[NamedInput('limit', 'givenRoleLimitInput')]
+#[Describes('The one record the holding is limited to from now on: the permissions of the role that may be limited to its kind are given on that record alone. Null takes the limit away; left out, the limit the holding has is kept.', field: 'limit')]
+#[Describes('The id of the record of that kind.', field: 'limit.recordId')]
 final class ChangeGivenRoleRequest extends ApiRequest
 {
     use ReadsEnd;
+    use ReadsLimit;
 
     /**
      * The fields.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
     {
         return [
             'endsAt' => ['present', 'nullable', 'string', 'date_format:'.self::momentFormats()],
+            ...self::limitRules(),
         ];
     }
 }

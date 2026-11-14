@@ -6,6 +6,7 @@ namespace App\Support\Ledger;
 
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Support\Memberships\Money;
+use App\Support\Pricing\ChargedTaxRate;
 
 /**
  * A thing to bill, before it is priced (docs/design.md PAY-5, INT-10): what kind of line it becomes, what
@@ -24,8 +25,14 @@ final readonly class DueItem
      * @param  ?LineTerm  $term  The days it pays for, where it pays for days.
      * @param  ?string  $taxClassKey  The tax class its own line is in, where it is set apart from the usual
      *                                class of its kind (PAY-67); null for its kind's class.
+     * @param  ?list<ChargedTaxRate>  $givesBackTaxes  Where it gives back part of a line already charged,
+     *                                                 such as the unused days of a changed plan, the taxes
+     *                                                 that line carried, by name and rate, none included:
+     *                                                 its tax is given back at those rates and not at the
+     *                                                 table's (PAY-69). Null for any other line.
      *
-     * @throws \InvalidArgumentException When the words are empty.
+     * @throws \InvalidArgumentException When the words are empty, or the taxes of a charged line are given
+     *                                   for an amount that is not below nothing.
      */
     public function __construct(
         public InvoiceLineKind $kind,
@@ -34,9 +41,13 @@ final readonly class DueItem
         public Money $amount,
         public ?LineTerm $term = null,
         public ?string $taxClassKey = null,
+        public ?array $givesBackTaxes = null,
     ) {
         if (trim($words) === '') {
             throw new \InvalidArgumentException('A thing to bill says what it is.');
+        }
+        if ($givesBackTaxes !== null && $amount->amount >= 0) {
+            throw new \InvalidArgumentException('Only a line that gives back part of a charge carries the taxes of that charge.');
         }
     }
 }

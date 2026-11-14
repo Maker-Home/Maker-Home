@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Agreements;
+
+use App\Models\Agreements\Agreement;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\People\Person;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Refusal;
+
+/**
+ * What other parts ask of agreements (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, MEM-4): what a person
+ * still has to sign, whether they are current in an agreement, and recording a signature inside the
+ * caller's own transaction, so that joining, the portal and a hand-over record it with the change it
+ * belongs to.
+ *
+ * A person is current in an agreement at a moment when they have a signature of any of its versions from
+ * then or before that still counts: one that has not run out, where the agreement's signatures run out,
+ * and one a guardian gave only while the person is known to be under 18, so it stops counting on the
+ * eighteenth birthday (AGR-3, AGR-8, AGE-7). A new version ends nobody's currency (D70).
+ */
+interface Agreements
+{
+    /**
+     * The current version of each agreement that a membership whose cover begins at a moment is held to,
+     * and in which a person is not current then, in the agreements' order (MEM-4, MEM-6): what joining asks
+     * to be signed. A person not on file yet has signed nothing.
+     *
+     * @param  ?Person  $person  The person; null for one not on file yet.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<AgreementVersion>
+     */
+    public function stillToSign(?Person $person, \DateTimeImmutable $at): array;
+
+    /**
+     * Whether a person is current in an agreement at a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function isCurrent(Person $person, Agreement $agreement, \DateTimeImmutable $at): bool;
+
+    /**
+     * Record a signature, now, inside the caller's transaction, and announce `agreement.signed` once it
+     * commits.
+     *
+     * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
+     * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` for a version that is not its
+     *                                    agreement's current one; `guardianNeeded` for a person known to be
+     *                                    under 18 signing for themselves, or a guardian who is not on record
+     *                                    for a person under 18.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function record(SignatureToRecord $signature): AgreementSignature|Refusal;
+}

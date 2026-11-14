@@ -17,9 +17,10 @@ use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
 
 /**
- * The mirror's source (docs/design.md MIG-2, MIG-6): the account's people and memberships, read through
- * its API ({@see AccountApi}), a page of contacts at a time, and given to the import by the import's own
- * field names through the account's field map ({@see FieldMap}).
+ * The mirror's source (docs/design.md MIG-2, MIG-6, D179): the account's people and memberships, read
+ * through its API ({@see AccountApi}), a page of contacts at a time, and its invoices and payments, one
+ * document a page, each given to the import by the import's own field names through the account's field
+ * map ({@see FieldMap}).
  *
  * A person is a contact, by the contact's id. A membership is the membership a contact holds on its
  * level, by the contact's id and the level's together (`<contact>:<level>`), since the account gives a
@@ -32,6 +33,9 @@ use App\Support\Refusal;
  * fits inside the limit on one provider call (INT-11); each cursor carries
  * the ids still to read, so the contacts are read as they stood when the read began, and one added or
  * removed meanwhile shifts no other: one added is read by the next run, and one removed is not answered.
+ * An invoice and a payment are read the same way, by their own ids: every id first, in one call (or
+ * those of the contacts a refresh names), then each one by id, a payment with what it was allocated to.
+ * A map that reads none of them reads nothing of them.
  * It only reads, and keeps nothing: what a record becomes is the import's decision.
  *
  * Nothing is read while the field map is not set or cannot be read, whatever the run, since without it
@@ -41,8 +45,14 @@ use App\Support\Refusal;
  */
 final readonly class WildApricotImportSource implements ImportSource
 {
-    /** The front of every cursor it gives. */
+    /** The front of every cursor of contacts it gives. */
     private const string CURSOR = 'contacts:';
+
+    /** The front of every cursor of invoices it gives. */
+    private const string INVOICE_CURSOR = 'invoices:';
+
+    /** The front of every cursor of payments it gives. */
+    private const string PAYMENT_CURSOR = 'payments:';
 
     /** The most a cursor's ids may take once unpacked. */
     private const int CURSOR_MAXIMUM_BYTES = 10_000_000;
@@ -80,7 +90,7 @@ final readonly class WildApricotImportSource implements ImportSource
         if ($fields instanceof Refusal) {
             return new SelfTestOutcome(false, $fields->message);
         }
-        $unknown = $map->unknownNames($fields);
+        $unknown = [...$map->unknownNames($fields), ...$map->unknownDocumentNames(null)];
         if ($unknown !== []) {
             return new SelfTestOutcome(false, "The key was taken for account {$account}, but the field map names what the account has no field for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
         }
@@ -99,12 +109,15 @@ final readonly class WildApricotImportSource implements ImportSource
     #[\Override]
     public function read(ImportRequest $request): ImportPage|Refusal
     {
+        if ($request->kind === ImportKind::Invoices || $request->kind === ImportKind::Payments) {
+            return $this->readDocuments($request);
+        }
         if ($request->kind !== ImportKind::People && $request->kind !== ImportKind::Memberships) {
             return StandardRefusals::malformed(['kind' => "This source does not read {$request->kind->value}."]);
         }
         $remaining = null;
         if ($request->cursor !== null) {
-            $remaining = self::idsIn($request->cursor);
+            $remaining = self::idsIn(self::CURSOR, $request->cursor);
             if ($remaining === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
@@ -132,7 +145,7 @@ final readonly class WildApricotImportSource implements ImportSource
             }
             sort($ids);
 
-            return new ImportPage([], $ids === [] ? null : self::cursorOf($ids));
+            return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids));
         }
         if ($remaining === []) {
             return new ImportPage([], null);
@@ -168,33 +181,114 @@ final readonly class WildApricotImportSource implements ImportSource
             }
         }
 
-        return new ImportPage($records, $rest === [] ? null : self::cursorOf($rest));
+        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest));
+    }
+
+    /**
+     * Read one page of invoices or of payments. The first page reads the id of every one in one call, or
+     * for a refresh those of the contacts it names, and holds no record; each later page reads the next
+     * one by its id, with what a payment was allocated to, so a read fits inside the limit on one provider
+     * call. One the account no longer holds when its page comes is not answered. A map that reads none of
+     * the kind reads nothing and makes no call.
+     *
+     * @param  ImportRequest  $request  What to read: invoices or payments.
+     */
+    private function readDocuments(ImportRequest $request): ImportPage|Refusal
+    {
+        $invoices = $request->kind === ImportKind::Invoices;
+        $front = $invoices ? self::INVOICE_CURSOR : self::PAYMENT_CURSOR;
+        $remaining = null;
+        if ($request->cursor !== null) {
+            $remaining = self::idsIn($front, $request->cursor);
+            if ($remaining === null) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+            }
+        }
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        if (is_string($map)) {
+            return new Refusal(RefusalCode::Unavailable, $map, 'The provider reads nothing until its fieldMap setting is set.');
+        }
+        if (! ($invoices ? $map->readsInvoices() : $map->readsPayments())) {
+            return new ImportPage([], null);
+        }
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The provider reads nothing until its apiKey setting is set.');
+        }
+        $accountId = $this->context->settings->integer('accountId');
+        $documents = $invoices ? AccountApi::INVOICES : AccountApi::PAYMENTS;
+        if ($remaining === null) {
+            $ids = [];
+            $contacts = $request->onlyPeople === null ? [null] : array_values(array_unique(array_map(intval(...), array_filter($request->onlyPeople, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
+            foreach ($contacts as $contact) {
+                $found = $this->api->documentIds($key, $accountId, $documents, $contact);
+                if ($found instanceof Refusal) {
+                    return $found;
+                }
+                $ids = [...$ids, ...$found];
+            }
+            $ids = array_values(array_unique($ids));
+            sort($ids);
+
+            return new ImportPage([], $ids === [] ? null : self::cursorOf($front, $ids));
+        }
+        if ($remaining === []) {
+            return new ImportPage([], null);
+        }
+        $id = $remaining[0];
+        $rest = array_slice($remaining, 1);
+        $next = $rest === [] ? null : self::cursorOf($front, $rest);
+        $document = $this->api->document($key, $accountId, $documents, $id);
+        if ($document instanceof Refusal) {
+            return $document;
+        }
+        if ($document === null) {
+            return new ImportPage([], $next);
+        }
+        $unknown = $map->unknownDocumentNames($invoices ? null : FieldSource::fieldNamesOf($document));
+        if ($unknown !== []) {
+            return new Refusal(RefusalCode::Unavailable, "The field map names what the account's {$documents} have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a documented property of what its section reads.');
+        }
+        $changedAt = self::moment($document['UpdatedDate'] ?? null) ?? self::moment($document['CreatedDate'] ?? null);
+        if ($invoices) {
+            $fields = $map->invoice($document);
+        } else {
+            $allocations = $this->api->allocations($key, $accountId, $id);
+            if ($allocations instanceof Refusal) {
+                return $allocations;
+            }
+            $fields = $map->payment($document, $allocations);
+        }
+
+        return new ImportPage($fields === null ? [] : [new ImportedRecord($request->kind, (string) $id, $fields, $changedAt)], $next);
     }
 
     /**
      * The cursor of the ids still to read: packed, since it holds every one of them.
      *
+     * @param  string  $front  The front of a cursor of its kind.
      * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
      */
-    private static function cursorOf(array $ids): string
+    private static function cursorOf(string $front, array $ids): string
     {
         $packed = gzdeflate(implode(',', $ids), 9);
 
-        return self::CURSOR.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
+        return $front.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
     }
 
     /**
      * The ids still to read from a cursor this source gave, or null for one it did not give.
      *
+     * @param  string  $front  The front of a cursor of the kind read.
      * @param  string  $cursor  The cursor.
      * @return ?list<int>
      */
-    private static function idsIn(string $cursor): ?array
+    private static function idsIn(string $front, string $cursor): ?array
     {
-        if (! str_starts_with($cursor, self::CURSOR)) {
+        if (! str_starts_with($cursor, $front)) {
             return null;
         }
-        $packed = base64_decode(strtr(substr($cursor, strlen(self::CURSOR)), '-_', '+/'), true);
+        $packed = base64_decode(strtr(substr($cursor, strlen($front)), '-_', '+/'), true);
         $text = $packed === false || $packed === '' ? false : @gzinflate($packed, self::CURSOR_MAXIMUM_BYTES);
         if (! is_string($text) || preg_match('/^\d{1,18}(,\d{1,18})*$/', $text) !== 1) {
             return null;

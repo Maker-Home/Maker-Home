@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Agreements;
+
+/**
+ * Where a signature was given (docs/design.md AGR-2, AGR-5). The check-in tablet and paper are the
+ * events part's, and are added with it.
+ */
+enum AgreementSigningPlace: string
+{
+    /** While joining online, as part of the join (MEM-4). */
+    case Joining = 'joining';
+
+    /** In the portal, or through any client, by the person or their guardian signed in. */
+    case Portal = 'portal';
+
+    /** On an admin's screen handed over to the person, which reaches only their own forms (ADM-10). */
+    case HandOver = 'handOver';
+}

@@ -24,7 +24,8 @@ use Database\Fixtures\PricingFixture;
  * The ledger and the pricing part joined: the application binds the pricing part's quote to the seam the
  * ledger reads its prices through, so an invoice raised by hand carries the tax table's tax, and one raised
  * from a quote that took a discount code carries the discount as a price change and the tax worked out on
- * the price after it.
+ * the price after it. Each line keeps the tax class it was priced in, so moving a kind later never re-files
+ * a past sale.
  */
 final class PricedInvoiceTest extends LedgerTestCase
 {
@@ -47,7 +48,7 @@ final class PricedInvoiceTest extends LedgerTestCase
 
     public function test_an_invoice_raised_by_hand_carries_the_tax_of_its_kinds_class(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
 
@@ -64,7 +65,7 @@ final class PricedInvoiceTest extends LedgerTestCase
 
     public function test_an_invoice_from_a_quote_with_a_discount_code_carries_the_discount_and_the_tax_after_it(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
         $code = $this->pricing->shareCode(250000);
@@ -84,7 +85,7 @@ final class PricedInvoiceTest extends LedgerTestCase
     public function test_a_line_set_apart_in_a_class_of_its_own_is_taxed_by_it_and_keeps_its_key(): void
     {
         $payer = $this->people->person();
-        $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
+        $usual = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
         $apart = $this->pricing->taxClass(['Use tax' => 50000]);
         $items = [
             new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'Goods taken home', $this->ledgerRows->money(1000)),
@@ -97,7 +98,32 @@ final class PricedInvoiceTest extends LedgerTestCase
         $this->assertInstanceOf(Invoice::class, $invoice);
 
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
-        $this->assertSame([null, $apart->key], $lines->pluck('tax_class_key')->all());
+        $this->assertSame([$usual->key, $apart->key], $lines->pluck('tax_class_key')->all());
         $this->assertSame(['Sales tax', 'Use tax'], $lines->map(fn (InvoiceLine $line): string => (string) $this->stored(InvoiceLineTax::class)->where('invoice_line_id', $line->id)->value('name'))->all());
+    }
+
+    public function test_an_invoice_raised_by_hand_keeps_the_class_of_each_line_when_the_kind_is_later_moved(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        $payer = $this->people->person();
+        $before = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
+        $untaxed = $this->pricing->taxClass([], [InvoiceLineKind::MaterialsFee], taxed: false);
+
+        $response = $this->callOperation('POST', '/api/v1/invoices', [
+            'personId' => $payer->public_id,
+            'lines' => [
+                ['kind' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]],
+                ['kind' => 'materialsFee', 'words' => 'Wood for a class', 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY]],
+            ],
+            'reason' => 'The blade broken in the shop, and the wood used.',
+        ], $as);
+        // 8% of 15.00 is 1.20; the materials are untaxed.
+        $response->assertStatus(201)->assertJsonPath('tax.amount', 120)->assertJsonPath('total.amount', 3620);
+        $after = $this->pricing->taxClass([], [InvoiceLineKind::Fee, InvoiceLineKind::MaterialsFee], taxed: false);
+
+        $invoice = $this->stored(Invoice::class)->where('public_id', (string) $response->json('id'))->sole();
+        $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
+        $this->assertSame([$before->key, $untaxed->key], $lines->pluck('tax_class_key')->all());
+        $this->assertNotSame($before->key, $after->key);
     }
 }

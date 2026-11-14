@@ -25,13 +25,13 @@ final readonly class NewPayment
      *                             A provider's charge gives its own id; a payment made outside gives a
      *                             random one.
      * @param  string  $receivedOn  The day it was received, `Y-m-d` in the organization's time zone.
-     * @param  list<InvoiceLine>  $lines  The lines it pays, in order; each the payer's.
+     * @param  list<InvoiceLine>  $lines  The lines it pays, in order; each the payer's, and each once.
      * @param  ?string  $providerId  The public id of the provider it came through; null for one made outside.
      * @param  ?string  $note  A note, as an admin wrote it.
      * @param  ?Person  $recordedBy  The admin who records it by hand; null for the system.
      *
-     * @throws \InvalidArgumentException When the amount is not above nothing, the reference is empty or the
-     *                                   day is not `Y-m-d`.
+     * @throws \InvalidArgumentException When the amount is not above nothing, the reference is empty, the
+     *                                   day is not `Y-m-d`, or a line is named twice.
      */
     public function __construct(
         public Person $payer,
@@ -53,6 +53,10 @@ final readonly class NewPayment
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $receivedOn);
         if ($parsed === false || $parsed->format('Y-m-d') !== $receivedOn) {
             throw new \InvalidArgumentException("A payment's day is Y-m-d: {$receivedOn}.");
+        }
+        $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
+        if (count(array_unique($keys)) !== count($keys)) {
+            throw new \InvalidArgumentException('A payment names each line once.');
         }
     }
 }

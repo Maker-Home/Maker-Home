@@ -31,7 +31,7 @@ final readonly class StorageObject
         public int $sizeBytes,
         public string $sha256,
     ) {
-        if ($name === '' || strlen($name) > self::NAME_LIMIT || str_contains($name, "\0") || $sizeBytes < 0 || preg_match('/^[0-9a-f]{64}$/', $sha256) !== 1) {
+        if ($name === '' || strlen($name) > self::NAME_LIMIT || str_contains($name, "\0") || $sizeBytes < 0 || preg_match('/^[0-9a-f]{64}\z/', $sha256) !== 1) {
             throw new \InvalidArgumentException('An object to keep has a name, its size and its SHA-256 in hex.');
         }
     }

@@ -4,13 +4,13 @@
   "capability": "importSource",
   "contractVersion": "1",
   "class": "Providers\\WildApricot\\WildApricotImportSource",
-  "abilities": ["readsPeople", "readsMemberships"],
+  "abilities": ["readsPeople", "readsMemberships", "readsInvoices", "readsPayments"],
   "settings": [
     {"key": "apiKey", "type": "text", "secret": true, "description": "The API key of a server application authorized on the account with the read-only access setting."},
     {"key": "accountId", "type": "integer", "secret": false, "description": "The account's number. Left empty, the account the key's token names is read."},
-    {"key": "fieldMap", "type": "text", "secret": false, "description": "Which of the account's fields give each of the import's, as JSON: a person's name, email address, phone number, day of birth, the bundle they are in, whether they are its coordinator and the first day they were in it, and the id of their chat account; a membership's level, first day, last paid day and status. Nothing is read until it is set. The two access card numbers with the member id kept beside each, the Meetup id, and the PayPal address and subscription id are not read: nothing here takes them yet."}
+    {"key": "fieldMap", "type": "text", "secret": false, "description": "Which of the account's fields give each of the import's, as JSON: a person's name, email address, phone number, day of birth, the bundle they are in, whether they are its coordinator and the first day they were in it, and the id of their chat account; a membership's level, first day, last paid day and status; an invoice's payer, kind, days and what was paid of it, each of its lines' words, kind, amount and term; a payment's payer, amount, day, way of paying, the payment company's id for it, the card's last four digits and a note. Nothing is read until it is set. The two access card numbers with the member id kept beside each, the Meetup id, and the PayPal address and subscription id are not read: nothing here takes them yet."}
   ],
-  "leastAuthority": "An authorized server application with the read-only access setting: it reads the list of contact ids and the contacts by id, with their membership levels, and changes nothing.",
+  "leastAuthority": "An authorized server application with the read-only access setting: it reads the list of contact ids and the contacts by id, with their membership levels, the lists of invoice and payment ids and each by id, with what each payment was allocated to, and changes nothing.",
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface"],
   "listensTo": []
 }

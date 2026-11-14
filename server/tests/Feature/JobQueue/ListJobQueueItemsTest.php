@@ -102,17 +102,19 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
             $this->pushItem($queue);
         }
 
+        // Kept to the test's own kind of job: the run's database holds every job the other tests left, and
+        // paging all of them three at a time would pass the admin's rate limit.
         $whole = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?kind=writeThingJob&limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             $whole = [...$whole, ...array_column((array) $page->json('items'), 'id')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
         $paged = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?limit=3'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?kind=writeThingJob&limit=3'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             $paged = [...$paged, ...array_column((array) $page->json('items'), 'id')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));

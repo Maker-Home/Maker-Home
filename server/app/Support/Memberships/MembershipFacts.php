@@ -20,6 +20,11 @@ use App\Enums\Memberships\Standing;
  * after the last paid day, so a pause that runs past the paid-through day leaves the grace whole for
  * the days after it resumes. Days are `Y-m-d` in the organization's time zone, and a span's last day
  * and a grace period's days are whole days.
+ *
+ * One more input is given beside the suspension: whether a standing condition holds the person at
+ * pending (the plan's decision 44, {@see StandingConditions}). Held, a day that would stand good or in
+ * grace is pending; every other answer stands as it is, so a suspension, an end, a pause and a lapse are
+ * never hidden by it. A membership's own standing, which billing reads, is asked with nobody held.
  */
 final readonly class MembershipFacts
 {
@@ -43,8 +48,22 @@ final readonly class MembershipFacts
      *
      * @param  string  $day  The day, `Y-m-d`.
      * @param  bool  $suspended  Whether the holder is suspended at the moment asked about.
+     * @param  bool  $heldPending  Whether a standing condition holds the person it is asked for at pending.
      */
-    public function standingOn(string $day, bool $suspended): Standing
+    public function standingOn(string $day, bool $suspended, bool $heldPending = false): Standing
+    {
+        $standing = $this->unheldStandingOn($day, $suspended);
+
+        return $heldPending && in_array($standing, [Standing::Good, Standing::Grace], true) ? Standing::Pending : $standing;
+    }
+
+    /**
+     * The standing on a day with no condition holding anyone.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  bool  $suspended  Whether the holder is suspended at the moment asked about.
+     */
+    private function unheldStandingOn(string $day, bool $suspended): Standing
     {
         if ($suspended) {
             return Standing::Suspended;

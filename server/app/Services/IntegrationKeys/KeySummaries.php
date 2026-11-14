@@ -89,7 +89,7 @@ final readonly class KeySummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::DailySummary,
-            defaults: [new Wording(Channel::Email, 'Integration keys made and replaced', $body), new Wording(Channel::ChatDirectMessage, null, $body)],
+            defaults: [Wording::long('Integration keys made and replaced', $body), Wording::short($body)],
             samples: ['name' => 'Sample Person', 'organization' => 'Organization name', 'day' => 'the day before', 'made' => 'Sample door reader', 'replaced' => self::NONE],
             typedParameters: ['name' => 'there', 'made' => self::NAMES_NOT_SHOWN, 'replaced' => self::NAMES_NOT_SHOWN],
             handedAgainOnSchedule: true,

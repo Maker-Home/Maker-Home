@@ -9,16 +9,17 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 
 /**
- * A line of an invoice that has just become paid in full (docs/design.md PAY-24, decision 11 of the
- * plan): the line, its invoice, and the payment that finished paying it, where a payment did.
+ * A line of an invoice that has just become paid in full (docs/design.md PAY-24, decision 11 of the plan):
+ * paid in full, waived, or priced at nothing. The line, its invoice, and the payment that paid it in full,
+ * where a payment did.
  */
 final readonly class PaidLine
 {
     /**
      * @param  InvoiceLine  $line  The line.
      * @param  Invoice  $invoice  Its invoice.
-     * @param  ?Payment  $payment  The payment that finished paying it; null where a credit or a line that
-     *                             gives back did.
+     * @param  ?Payment  $payment  The payment that paid it in full; null where anything else did: credit, a line
+     *                             that gives back, an amount waived, a void of part, or a price of nothing.
      */
     public function __construct(
         public InvoiceLine $line,

@@ -7,6 +7,7 @@ namespace Tests\Unit\Production;
 use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestTime;
+use App\Support\Payments\PaymentsQueue;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -24,10 +25,10 @@ final class ProductionFilesTest extends TestCase
     private const array SECRET_ENDINGS = ['_KEY', '_PASSWORD', '_SECRET', '_TOKEN'];
 
     /** The services production runs, whose PHP starts through production's entrypoint. */
-    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker', 'mh-composer'];
+    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker', 'mh-composer'];
 
     /** The server's services, which share one storage volume and get the server's block. */
-    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker'];
+    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
 
     /** The services that keep and open stored files, which all see the files volume at one path. */
     private const array FILES_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
@@ -95,6 +96,7 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
         $this->assertStringNotContainsString('--queue=', $services['mh-worker']);
         $this->assertStringContainsString('"--queue=webhookDeliveries"', $services['mh-webhook-worker']);
+        $this->assertStringContainsString('"--queue='.PaymentsQueue::PROVIDER_CALLS.'"', $services['mh-payment-worker'], 'Calls to a payment company have a worker of their own.');
         $this->assertStringContainsString('"queue:work", "imports"', $services['mh-import-worker'], 'Import runs have a connection of their own.');
         $this->assertStringContainsString('"--queue=imports"', $services['mh-import-worker']);
         $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');
@@ -133,6 +135,30 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('files:/', $production['mh-frontend']);
         $this->assertSame(1, preg_match('/^    files:$/m', self::shared()), 'compose.yml declares the volume.');
         $this->assertSame(1, preg_match('/^    files:$/m', self::production()), 'The production file declares the volume, in its own project.');
+    }
+
+    public function test_a_requests_body_is_written_to_memory_alone_by_the_web_server_and_by_the_servers_php_in_every_compose_file(): void
+    {
+        $pool = (string) file_get_contents(self::root().'/dev/phpFpmServer.conf');
+        if (preg_match('/^php_admin_value\[sys_temp_dir\] = (\S+)$/m', $pool, $temp) !== 1) {
+            $this->fail('PHP-FPM\'s temporary folder is not named.');
+        }
+        $this->assertStringContainsString("php_admin_value[upload_tmp_dir] = {$temp[1]}\n", $pool, 'Uploaded files go to the same folder.');
+        $this->assertStringNotContainsString('sys_temp_dir', (string) file_get_contents(self::root().'/dev/phpIni.ini'), 'A command keeps the container\'s own temporary folder.');
+        $memory = static fn (string $target): string => "            - type: tmpfs\n              target: {$target}\n              tmpfs:\n                  size: ";
+
+        foreach (['compose.yml' => self::shared(), 'compose.override.yml' => (string) file_get_contents(self::root().'/compose.override.yml'), 'production/compose.yml' => self::production()] as $file => $compose) {
+            $services = self::services($compose);
+            $this->assertStringContainsString($memory('/var/cache/nginx/client_temp'), $services['mh-web'], "{$file}: nginx's body buffer is memory.");
+            $this->assertStringContainsString($memory($temp[1]), $services['mh-server'], "{$file}: PHP's temporary folder is memory.");
+            $this->assertStringContainsString('- ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro', $services['mh-server'], "{$file}: the server's pool takes the folder.");
+            $this->assertStringNotContainsString('phpFpmServer.conf', $services['mh-frontend'] ?? '', "{$file}: the frontend's pool keeps its own.");
+            if (preg_match('/^              target: \/var\/cache\/nginx\/client_temp\n              tmpfs:\n                  size: (\d+)$/m', $services['mh-web'], $size) !== 1) {
+                $this->fail("{$file}: nginx's body buffer has no size.");
+            }
+            $this->assertGreaterThanOrEqual(3 * 10 * 1024 * 1024, (int) $size[1], "{$file}: room for several bodies at the 10m limit.");
+        }
+        $this->assertStringContainsString('client_max_body_size 10m;', (string) file_get_contents(self::root().'/production/site.conf.template'), 'The size is reckoned from the body limit.');
     }
 
     public function test_the_frontend_reaches_the_web_server_alone_and_never_the_servers_php_or_the_database(): void
@@ -182,7 +208,7 @@ final class ProductionFilesTest extends TestCase
     {
         $services = self::services(self::production());
 
-        foreach (['mh-worker', 'mh-webhook-worker'] as $worker) {
+        foreach (['mh-worker', 'mh-webhook-worker', 'mh-payment-worker'] as $worker) {
             if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services[$worker], $grace) !== 1) {
                 $this->fail("{$worker} has no grace period at a stop.");
             }
@@ -230,6 +256,35 @@ final class ProductionFilesTest extends TestCase
 
         $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.profile'), 'With .profile alone, the line goes there.');
         $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.bash_profile'), 'Where .bash_profile is made, bash reads it first, and the line goes there.');
+    }
+
+    public function test_the_lost_server_and_going_back_put_the_stored_files_back_once_the_server_runs_on_the_restored_database(): void
+    {
+        $readme = (string) file_get_contents(self::root().'/production/README.md');
+        $section = static function (string $heading) use ($readme): string {
+            if (preg_match('/^## '.preg_quote($heading, '/').'\n(.*?)(?=^## )/ms', $readme, $found) !== 1) {
+                self::fail("production/README.md has no section {$heading}.");
+            }
+
+            return $found[1];
+        };
+        $lost = $section('A lost server');
+        $back = $section('Going back to the version left');
+
+        foreach (['A lost server' => $lost, 'Going back' => $back] as $name => $steps) {
+            $restore = (int) strpos($steps, './mh backup restore <');
+            $files = (int) strpos($steps, './mh backup restore-files <');
+            $this->assertGreaterThan(0, $files, "{$name}: the stored files are put back.");
+            $this->assertGreaterThan($restore, $files, "{$name}: after the database is restored.");
+            $this->assertGreaterThan((int) strpos($steps, 'MH_DB'), $files, "{$name}: once the server runs on the restored database, whose records name the files.");
+        }
+        $this->assertLessThan(
+            (int) strpos($lost, 'the scheduler and the workers now too'),
+            (int) strpos($lost, './mh backup restore-files <'),
+            'On a lost server the files are back before the scheduler can make a backup that lacks them.',
+        );
+        $this->assertStringContainsString('./mh files unrecorded', $back, 'Going back names the files kept since the backup, which no record names now.');
+        $this->assertStringNotContainsString('not in the database\'s backup', $readme.self::production());
     }
 
     public function test_the_lost_servers_step_three_names_the_newest_backup_by_the_time_in_its_name(): void

@@ -50,7 +50,7 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertStringContainsString('The restore held.', $testPrinted);
         $this->assertStringContainsString('Last good backup: ', $statusPrinted);
         $this->assertStringContainsString('Last restore test: succeeded, ', $statusPrinted);
-        $this->assertSame(2, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('kind', 'backup')->count());
+        $this->assertSame(3, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('kind', 'backup')->count());
         $this->assertSame(1, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('kind', 'restoreTest')->count());
 
         $this->travel(3)->days();

@@ -68,7 +68,7 @@ abstract class AdminTestCase extends TestCase
         ]);
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null]);
         $this->api->always('GET', '/api/v1/people/'.self::ME.'/permissions', 200, self::page(array_map(
-            static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']]],
+            static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']], 'limitedTo' => []],
             array_values($permissions),
         )));
     }

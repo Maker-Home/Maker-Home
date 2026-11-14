@@ -157,6 +157,110 @@ final class LocalDiskStorageTest extends StorageProviderConformance
     }
 
     /**
+     * A name through a link inside the folder makes no folder outside it, at any depth.
+     */
+    public function test_a_name_through_a_link_inside_the_folder_makes_no_folder_outside_it_at_any_depth(): void
+    {
+        $elsewhere = $this->makeFolder('elsewhere');
+        symlink($elsewhere, $this->folder.'/link');
+        $store = $this->provider();
+
+        $deep = $store->put($this->object('link/sub/planted', 'bytes'));
+        $deeper = $store->put($this->object('link/sub/more/planted', 'bytes'));
+
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($deep));
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($deeper));
+        $this->assertSame([], array_values(array_diff(scandir($elsewhere) ?: [], ['.', '..'])), 'Nothing was made outside the folder.');
+    }
+
+    /**
+     * A folder swapped for a link after the name was checked is caught at the use.
+     */
+    public function test_a_file_reached_through_a_link_placed_after_it_was_kept_is_not_given_back(): void
+    {
+        $store = $this->provider();
+        $entry = $store->put($this->object('ab/cd/object', 'the bytes'));
+        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $elsewhere = $this->makeFolder('elsewhere');
+        mkdir($elsewhere.'/cd');
+        file_put_contents($elsewhere.'/cd/object', 'the bytes');
+        rename($this->folder.'/ab', $this->folder.'/moved');
+        symlink($elsewhere, $this->folder.'/ab');
+
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->open($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->holds($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->remove($entry)));
+        $this->assertFileExists($elsewhere.'/cd/object');
+    }
+
+    /**
+     * Each folder the store makes takes the mode of the store's own folder, so every account that may
+     * use the store reaches what another put there.
+     */
+    public function test_each_folder_the_store_makes_takes_the_mode_of_its_own_folder(): void
+    {
+        foreach ([0o700, 0o777] as $mode) {
+            $folder = $this->makeFolder('mode');
+            chmod($folder, $mode);
+            $store = $this->storeWriting($folder);
+
+            $this->assertInstanceOf(StorageEntry::class, $store->put($this->object('ab/cd/object', 'bytes')));
+
+            clearstatcache();
+            $this->assertSame($mode, fileperms($folder.'/ab') & 0o777, sprintf('%o', $mode));
+            $this->assertSame($mode, fileperms($folder.'/ab/cd') & 0o777, sprintf('%o', $mode));
+        }
+    }
+
+    /**
+     * A put whose stream fails part way leaves no copy of it behind, hidden or not.
+     */
+    public function test_a_put_whose_stream_fails_part_way_leaves_no_copy_behind(): void
+    {
+        $failing = new class('php://temp', 'w+b') extends \SplFileObject
+        {
+            /** How many parts it has given. */
+            private int $given = 0;
+
+            /**
+             * One part, then a failure, as a disk or a stream that gives out part way would.
+             *
+             * @param  int  $length  How many bytes.
+             *
+             * @throws \RuntimeException On the second part.
+             */
+            #[\Override]
+            public function fread(int $length): string
+            {
+                if ($this->given++ > 0) {
+                    throw new \RuntimeException('The stream gave out part way.');
+                }
+
+                return str_repeat('x', $length);
+            }
+
+            /**
+             * It never ends of itself.
+             */
+            #[\Override]
+            public function eof(): bool
+            {
+                return false;
+            }
+        };
+        $failure = null;
+
+        try {
+            $this->provider()->put(new StorageObject('ab/failed', $failing, 200_000, hash('sha256', 'whatever')));
+        } catch (\RuntimeException $thrown) {
+            $failure = $thrown->getMessage();
+        }
+
+        $this->assertSame('The stream gave out part way.', $failure);
+        $this->assertSame([], array_values(array_diff(scandir($this->folder.'/ab') ?: [], ['.', '..'])), 'The hidden copy is removed.');
+    }
+
+    /**
      * A copy that does not match its checksum is refused and not kept.
      */
     public function test_a_copy_that_does_not_match_its_checksum_is_refused_and_not_kept(): void
@@ -255,9 +359,9 @@ final class LocalDiskStorageTest extends StorageProviderConformance
     /**
      * The code of an answer that must be a refusal.
      *
-     * @param  \SplFileObject|Refusal  $answer  The answer.
+     * @param  StorageEntry|\SplFileObject|bool|Refusal  $answer  The answer.
      */
-    private function refusalCode(\SplFileObject|Refusal $answer): RefusalCode
+    private function refusalCode(StorageEntry|\SplFileObject|bool|Refusal $answer): RefusalCode
     {
         $this->assertInstanceOf(Refusal::class, $answer);
 

@@ -9,7 +9,9 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RolePermissionApart;
+use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Permissions\PersonHoldings;
 use Carbon\CarbonImmutable;
@@ -25,7 +27,12 @@ use Psr\Log\LoggerInterface;
  *
  * A stored permission apart that the catalogue no longer holds gives nothing and is logged, so a key
  * renamed or removed in the code never stops the role's other permissions, or every request of its
- * holders; a change of the role clears it.
+ * holders; a change of the role clears it. A holding limited to a kind of record the catalogue no longer
+ * holds gives nothing at all, and is logged, so a rename never widens a limited holding.
+ *
+ * A limited holding is kept apart from what a person holds everywhere (PRM-5): each permission of its
+ * role that may be limited to the limit's kind is given only under that limit, and the role's other
+ * permissions as by a holding with no limit.
  */
 final readonly class RoleHoldings
 {
@@ -39,29 +46,46 @@ final readonly class RoleHoldings
     ) {}
 
     /**
-     * What a person's roles give them now.
+     * What a person's roles give them now, a limited holding kept apart ({@see PersonHoldings}).
      *
      * @param  int  $personKey  The person's row key.
      */
     public function of(int $personKey): PersonHoldings
     {
-        $roles = array_values($this->inUse()->whereIn('id', $this->current()->where('person_id', $personKey)->select('role_id'))
-            ->orderBy('id')->get()->all());
+        $grants = array_values($this->current()->where('person_id', $personKey)->orderBy('id')->get()->all());
+        $roles = $this->inUse()->whereIn('id', array_map(static fn (RoleGrant $grant): int => $grant->role_id, $grants))->orderBy('id')->get()->keyBy('id');
+        $apart = $this->apartOf(array_values($roles->all()));
         $given = [];
-        $apart = $this->apartOf($roles);
-        foreach ($roles as $role) {
+        $limited = [];
+        $held = [];
+        foreach ($grants as $grant) {
+            $role = $roles->get($grant->role_id);
+            $limit = $this->limitOf($grant);
+            if (! $role instanceof Role || $limit === false) {
+                continue;
+            }
+            $held[$role->id] = $role;
             foreach (LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []) as $permission) {
-                $given[$permission->value][] = $role;
+                if ($limit !== null && $limit->limits($permission)) {
+                    $limited[$permission->value][] = new LimitedGiving($limit, $role);
+                } elseif (! in_array($role, $given[$permission->value] ?? [], true)) {
+                    $given[$permission->value][] = $role;
+                }
             }
         }
         $ordered = [];
+        $orderedLimited = [];
         foreach (Permission::cases() as $permission) {
             if (isset($given[$permission->value])) {
                 $ordered[$permission->value] = $given[$permission->value];
+            } elseif (isset($limited[$permission->value])) {
+                $orderedLimited[$permission->value] = $limited[$permission->value];
             }
         }
 
-        return new PersonHoldings($ordered, $roles);
+        ksort($held);
+
+        return new PersonHoldings($ordered, array_values($held), $orderedLimited);
     }
 
     /**
@@ -104,7 +128,8 @@ final readonly class RoleHoldings
 
     /**
      * Everyone who holds a permission through their roles now, with the roles that give it, in the order
-     * the people were first recorded.
+     * the people were first recorded. A person who holds it only through limited holdings is listed with
+     * those limits ({@see PermissionHolding}).
      *
      * @param  Permission  $permission  The permission.
      * @return list<PermissionHolding>
@@ -123,10 +148,21 @@ final readonly class RoleHoldings
             return [];
         }
         $byPerson = [];
-        foreach ($this->current()->whereIn('role_id', array_keys($giving))->orderBy('person_id')->orderBy('role_id')->get() as $grant) {
+        $everywhere = [];
+        $limits = [];
+        foreach ($this->current()->whereIn('role_id', array_keys($giving))->orderBy('person_id')->orderBy('role_id')->orderBy('id')->get() as $grant) {
+            $limit = $this->limitOf($grant);
+            if ($limit === false) {
+                continue;
+            }
             $already = $byPerson[$grant->person_id] ?? [];
             if (! in_array($giving[$grant->role_id], $already, true)) {
                 $byPerson[$grant->person_id] = [...$already, $giving[$grant->role_id]];
+            }
+            if ($limit !== null && $limit->limits($permission)) {
+                $limits[$grant->person_id][] = $limit;
+            } else {
+                $everywhere[$grant->person_id] = true;
             }
         }
         $people = Person::query()->whereIn('id', array_keys($byPerson))->get()->keyBy('id');
@@ -134,7 +170,7 @@ final readonly class RoleHoldings
         foreach ($byPerson as $personKey => $personRoles) {
             $person = $people->get($personKey);
             if ($person instanceof Person) {
-                $holdings[] = new PermissionHolding($person, $personRoles);
+                $holdings[] = new PermissionHolding($person, $personRoles, isset($everywhere[$personKey]) ? [] : self::distinct($limits[$personKey] ?? []));
             }
         }
 
@@ -163,6 +199,40 @@ final readonly class RoleHoldings
         }
 
         return array_values(array_unique(array_map('intval', $query->pluck('person_id')->all())));
+    }
+
+    /**
+     * A holding's limit; false for one whose kind the catalogue no longer holds, which gives nothing and
+     * is logged, as a permission apart the catalogue no longer holds is.
+     *
+     * @param  RoleGrant  $grant  The holding.
+     */
+    private function limitOf(RoleGrant $grant): HoldingLimit|false|null
+    {
+        $limit = $grant->limit();
+        if ($limit === false) {
+            $this->log->warning('A holding carries a limit of a kind the catalogue no longer holds', ['roleGrantId' => $grant->public_id, 'limitKind' => $grant->limit_kind]);
+        }
+
+        return $limit;
+    }
+
+    /**
+     * Limits with each one once, in the order first met.
+     *
+     * @param  list<HoldingLimit>  $limits  The limits.
+     * @return list<HoldingLimit>
+     */
+    private static function distinct(array $limits): array
+    {
+        $kept = [];
+        foreach ($limits as $limit) {
+            if (array_filter($kept, static fn (HoldingLimit $held): bool => $held->equals($limit)) === []) {
+                $kept[] = $limit;
+            }
+        }
+
+        return $kept;
     }
 
     /**

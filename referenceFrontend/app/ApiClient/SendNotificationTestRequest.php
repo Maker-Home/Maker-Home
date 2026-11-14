@@ -11,9 +11,11 @@ final readonly class SendNotificationTestRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  WordingVersion  $version  The version sent: the long one, which email carries, or the short one, which a chat message carries.
      */
     public function __construct(
-        public Channel $channel,
+        public WordingVersion $version,
     ) {}
 
     /**
@@ -26,7 +28,7 @@ final readonly class SendNotificationTestRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            channel: Decode::case(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
+            version: Decode::case(WordingVersion::class, Decode::asString(Decode::field($data, 'version'))),
         );
     }
 
@@ -38,7 +40,7 @@ final readonly class SendNotificationTestRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['channel'] = $this->channel->value;
+        $fields['version'] = $this->version->value;
 
         return $fields;
     }

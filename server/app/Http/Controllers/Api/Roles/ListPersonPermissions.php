@@ -6,17 +6,20 @@ namespace App\Http\Controllers\Api\Roles;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Roles\GivenRoleLimit;
 use App\Http\Resources\Roles\PersonPermission;
 use App\Http\Resources\Roles\PersonPermissionList;
 use App\Http\Resources\Roles\RoleSummary;
 use App\Models\People\Person;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\JobQueue\SectionPager;
+use App\Support\Permissions\LimitedGiving;
 use App\Support\Refusal;
 
 /**
- * List what a person may do through their roles (docs/design.md PRM-8, PRM-11): each permission their
- * roles give now, in the catalogue's order, with the roles that give it. A person reads their own, which
+ * List what a person may do through their roles (docs/design.md PRM-5, PRM-8, PRM-11): each permission
+ * their roles give now, in the catalogue's order, with the roles that give it, and, for one that only
+ * limited holdings give, the records it is limited to. A person reads their own, which
  * is how a screen decides what to show. What a relationship to a record gives is not listed: it is
  * answered for each record by the permission function. The list is about the person, so a person whose
  * name the caller may not see is not found, by the API layer (R129).
@@ -43,8 +46,16 @@ final readonly class ListPersonPermissions
     {
         $held = $this->holdings->of($personId->id);
         $rows = [];
-        foreach ($held->given as $key => $roles) {
-            $rows[] = new PersonPermission(Permission::from($key), array_map(RoleSummary::of(...), $roles), $personId->publicId());
+        foreach (Permission::cases() as $permission) {
+            if ($held->gives($permission)) {
+                $rows[] = new PersonPermission($permission, array_map(RoleSummary::of(...), $held->rolesGiving($permission)), [], $personId->publicId());
+
+                continue;
+            }
+            $limited = $held->givesWithin($permission);
+            if ($limited !== []) {
+                $rows[] = new PersonPermission($permission, self::rolesOf($limited), self::limitsOf($limited), $personId->publicId());
+            }
         }
         $page = $this->pager->page([$rows], $request->page());
         if ($page instanceof Refusal) {
@@ -54,5 +65,37 @@ final readonly class ListPersonPermissions
         $items = $page->items;
 
         return new PersonPermissionList($items, $page->nextCursor);
+    }
+
+    /**
+     * The roles of some limited holdings, each once, in the order first met.
+     *
+     * @param  list<LimitedGiving>  $limited  The limited holdings.
+     * @return list<RoleSummary>
+     */
+    private static function rolesOf(array $limited): array
+    {
+        $roles = [];
+        foreach ($limited as $giving) {
+            $roles[$giving->role->id] ??= RoleSummary::of($giving->role);
+        }
+
+        return array_values($roles);
+    }
+
+    /**
+     * The limits of some limited holdings, each once, in the order first met.
+     *
+     * @param  list<LimitedGiving>  $limited  The limited holdings.
+     * @return list<GivenRoleLimit>
+     */
+    private static function limitsOf(array $limited): array
+    {
+        $limits = [];
+        foreach ($limited as $giving) {
+            $limits[$giving->limit->key()] ??= GivenRoleLimit::of($giving->limit);
+        }
+
+        return array_values($limits);
     }
 }

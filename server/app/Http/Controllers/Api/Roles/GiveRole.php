@@ -21,8 +21,11 @@ use App\Support\Refusal;
  * effect at once and is announced (`role.granted`), and giving a role that makes the person a system
  * admin is told to the board afterwards. Nobody gives themselves a role. The role's powers count only once its holder has set up a second
  * factor (SEC-2). A role the person
- * holds already, with the end asked for, is answered as the holding they have; with another end it is
- * refused, and its end is changed by changeGivenRole. A person whose name the caller may not see is not
+ * holds already, under the same limit and with the end asked for, is answered as the holding they have;
+ * with another end it is refused, and its end is changed by changeGivenRole. A holding may be limited to
+ * one record (PRM-5): the role's permissions that may be limited to the record's kind are then given on
+ * that record alone, and the role's others everywhere. A role that gives nothing that may be limited to
+ * the kind is refused a limit of it. One person may hold one role under several limits. A person whose name the caller may not see is not
  * found, by the API layer, before the input or the fresh proof is looked at (R129).
  */
 final readonly class GiveRole
@@ -45,9 +48,11 @@ final readonly class GiveRole
      *
      * @param  Person  $personId  The person the path named.
      * @param  GiveRoleRequest  $request  The role and its end.
-     * @return GivenRole|Refusal A refusal with code `unknownReference` for a role not in use, `ownRoles`
-     *                           when the person is the caller, or `roleAlreadyHeld` when the person holds
-     *                           the role with another end.
+     * @return GivenRole|Refusal A refusal with code `unknownReference` for a role not in use or a limit's
+     *                           record that is not there, `ownRoles` when the person is the caller,
+     *                           `limitNotAllowed` for a limit the role gives nothing under, or
+     *                           `roleAlreadyHeld` when the person holds the role under the same limit with
+     *                           another end.
      */
     public function __invoke(Person $personId, GiveRoleRequest $request): GivenRole|Refusal
     {
@@ -55,7 +60,7 @@ final readonly class GiveRole
         if ($role === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no such role.', 'roleId names no role in use.', ['roleId' => 'There is no such role.']);
         }
-        $grant = $this->grants->give($personId, $role, $request->endsAt(), $this->acting->of($request));
+        $grant = $this->grants->give($personId, $role, $request->endsAt(), $this->acting->of($request), $request->limit());
         if ($grant instanceof Refusal) {
             return $grant;
         }

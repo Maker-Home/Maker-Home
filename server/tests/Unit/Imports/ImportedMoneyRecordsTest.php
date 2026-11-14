@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Imports;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Integrations\ImportKind;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Support\Imports\ImportedInvoice;
+use App\Support\Imports\ImportedPayment;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRowProblem;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * How the import reads a source's invoices and payments by its own field names (docs/design.md MIG-2,
+ * PAY-1, PAY-68): what makes a record one, what is taken where the source says nothing, and why one is
+ * not, a record that holds more of a card than its last four digits above all.
+ */
+final class ImportedMoneyRecordsTest extends TestCase
+{
+    public function test_an_invoice_is_read_with_its_lines_and_taxes_and_the_defaults_where_the_source_says_nothing(): void
+    {
+        $invoice = ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '31', [
+            ImportFields::PERSON_REFERENCE => 9,
+            ImportFields::RAISED_ON => self::day(-3),
+            ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Term',
+            ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => '4000',
+            ImportFields::lineField(0, ImportFields::LINE_KIND) => 'membershipTerm',
+            ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Tax',
+            ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 50000,
+            ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => 200,
+            ImportFields::lineField(1, ImportFields::LINE_WORDS) => 'Back',
+            ImportFields::lineField(1, ImportFields::LINE_AMOUNT) => '-1000',
+            ImportFields::lineField(3, ImportFields::LINE_WORDS) => 'After a gap, never read',
+        ]), 'XTS', 'key');
+
+        $this->assertInstanceOf(ImportedInvoice::class, $invoice);
+        $this->assertSame(['9', LedgerInvoiceKind::ByHand, self::day(-3), self::day(-3), 'XTS', null], [$invoice->personReference, $invoice->kind, $invoice->raisedOn, $invoice->dueOn, $invoice->currency, $invoice->paidAtSource]);
+        $this->assertCount(2, $invoice->lines);
+        $this->assertSame([InvoiceLineKind::MembershipTerm, InvoiceLineKind::Fee], [$invoice->lines[0]->item->kind, $invoice->lines[1]->item->kind]);
+        $this->assertSame('key', $invoice->lines[0]->item->forId);
+        $this->assertSame(3200, $invoice->total());
+        $this->assertSame(3200, $invoice->owedAtSource());
+    }
+
+    public function test_an_invoice_that_cannot_be_one_says_why(): void
+    {
+        $line = [ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Fee', ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 100];
+        $cases = [
+            'It does not name the person who pays it.' => [ImportFields::RAISED_ON => self::day(-3), ...$line],
+            'It carries neither the day it was raised nor the day it is due.' => [ImportFields::PERSON_REFERENCE => 'p', ...$line],
+            'It has no line.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3)],
+            'Line 1 does not carry both its words and its amount.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => '1.50'],
+            'The taxes on line 1 do not lie on the side of nothing its amount does.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ...$line, ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Tax', ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 1, ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => -5],
+            'Its kind is not a kind of invoice here. Look at whether the field map gives one.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::INVOICE_KIND => 'Donation', ...$line],
+        ];
+        foreach ($cases as $why => $fields) {
+            $read = ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '1', $fields), 'XTS', 'key');
+            $this->assertInstanceOf(ImportRowProblem::class, $read, $why);
+            $this->assertSame([$why, false], [$read->reason, $read->refused]);
+        }
+    }
+
+    public function test_a_payment_is_read_with_its_company_id_its_cards_last_digits_and_the_invoices_it_pays(): void
+    {
+        $payment = ImportedPayment::from(new ImportedRecord(ImportKind::Payments, '40', [
+            ImportFields::PERSON_REFERENCE => 'p',
+            ImportFields::AMOUNT => 2500,
+            ImportFields::RECEIVED_ON => self::day(-3),
+            ImportFields::PAYMENT_METHOD => 'provider',
+            ImportFields::COMPANY_REFERENCE => '4111111111111111',
+            ImportFields::CARD_LAST_DIGITS => '0042',
+            ImportFields::paysField(0) => 'a',
+            ImportFields::paysField(1) => 'b',
+            ImportFields::paysField(2) => 'a',
+        ]), 'XTS');
+
+        $this->assertInstanceOf(ImportedPayment::class, $payment);
+        $this->assertSame([2500, LedgerPaymentMethod::Provider, '4111111111111111', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->companyReference, $payment->cardLastDigits, $payment->invoiceReferences], 'A company numbers what it did as it does, a number in a card network\'s range included.');
+    }
+
+    public function test_a_payment_holding_more_of_a_card_than_its_last_four_digits_is_refused_whole(): void
+    {
+        $base = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'cash'];
+        foreach ([
+            'a whole number in a note' => [ImportFields::NOTE => 'paid with 4111 1111 1111 1111'],
+            'a whole number as the last digits' => [ImportFields::CARD_LAST_DIGITS => '4111111111111111'],
+            'the last digits with a security code' => [ImportFields::CARD_LAST_DIGITS => '1111 737'],
+            'more digits than the last four' => [ImportFields::CARD_LAST_DIGITS => '11111'],
+        ] as $case => $more) {
+            $read = ImportedPayment::from(new ImportedRecord(ImportKind::Payments, '41', [...$base, ...$more]), 'XTS');
+            $this->assertInstanceOf(ImportRowProblem::class, $read, $case);
+            $this->assertTrue($read->refused, $case);
+            $this->assertStringNotContainsString('1111', $read->reason, 'Its words hold nothing of the record.');
+        }
+        $this->assertInstanceOf(ImportRowProblem::class, ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '42', [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Card 4111111111111111', ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 1]), 'XTS', 'k'));
+    }
+
+    public function test_a_payment_that_cannot_be_one_says_why(): void
+    {
+        $base = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'cash'];
+        foreach ([
+            'Its amount is not an amount above nothing.' => [ImportFields::AMOUNT => 0],
+            'It does not carry the day it was received.' => [ImportFields::RECEIVED_ON => null],
+            'It does not say how it was paid in a way known here. Look at whether the field map gives it.' => [ImportFields::PAYMENT_METHOD => 'Credit card'],
+            'Its currency is not a currency\'s code.' => [ImportFields::CURRENCY => 'dollars'],
+        ] as $why => $more) {
+            $read = ImportedPayment::from(new ImportedRecord(ImportKind::Payments, '43', [...$base, ...$more]), 'XTS');
+            $this->assertInstanceOf(ImportRowProblem::class, $read, $why);
+            $this->assertSame([$why, false], [$read->reason, $read->refused]);
+        }
+    }
+
+    public function test_an_amount_is_a_whole_count_of_minor_units(): void
+    {
+        $fields = ['a' => 12, 'b' => '-34', 'c' => '1.5', 'd' => 1.5, 'e' => '', 'f' => true];
+        $this->assertSame([12, -34, false, false, null, false, null], [
+            ImportFields::amount($fields, 'a'), ImportFields::amount($fields, 'b'), ImportFields::amount($fields, 'c'),
+            ImportFields::amount($fields, 'd'), ImportFields::amount($fields, 'e'), ImportFields::amount($fields, 'f'), ImportFields::amount($fields, 'g'),
+        ]);
+    }
+
+    /**
+     * A day some days from today, `Y-m-d`.
+     *
+     * @param  int  $days  How many days on; negative goes back.
+     */
+    private static function day(int $days): string
+    {
+        return (new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->modify(sprintf('%+d days', $days))->format('Y-m-d');
+    }
+}

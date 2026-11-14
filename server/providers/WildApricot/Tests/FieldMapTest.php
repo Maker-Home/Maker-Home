@@ -85,7 +85,11 @@ final class FieldMapTest extends TestCase
         $cases = [
             [null, 'The field map, which says which of the account\'s fields give each of the import\'s, is not set, so nothing is read. It is set once the account\'s fields have been surveyed.'],
             ['{"people": ["Name"]}', 'The field map\'s people is not an object of the import\'s fields.'],
-            ['{"people": {"name": "N"}, "events": {}}', 'The field map is an object of people and, where memberships are read, memberships.'],
+            ['{"people": {"name": "N"}, "events": {}}', 'The field map is an object of people and, where each is read, memberships, invoices with invoiceLines, and payments.'],
+            ['{"people": {"name": "N"}, "invoices": {"raisedOn": "DocumentDate"}, "invoiceLines": {"words": "Notes", "amount": "Value"}}', 'The field map does not say where the person who pays an invoice comes from.'],
+            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id"}, "invoiceLines": {"words": "Notes"}}', 'The field map does not say where the words and the amount of an invoice\'s line come from.'],
+            ['{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value"}}', 'The field map does not say where a payment\'s person, amount, day and way of paying come from.'],
+            ['{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "cardNumber": "Card"}}', 'The field map\'s payments names cardNumber, which the import does not take.'],
             ['{"people": {"email": "Email"}}', 'The field map does not say where a person\'s name comes from.'],
             ['{"people": {"name": "N"}, "memberships": {"startsOn": "S"}}', 'The field map does not say where a membership\'s plan comes from.'],
             ['{"people": {"name": "N", "personRef": "Id"}}', 'The field map\'s people names personRef, which the import does not take.'],

@@ -8,14 +8,18 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Enums\Notifications\WordingVersion;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\SharedPlace as Place;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
 
 /**
- * One notification of the catalogue, as the API gives it (docs/design.md NTF-1): what its part declares,
- * with its wording as an admin left it.
+ * One notification of the catalogue, as the API gives it (docs/design.md NTF-1, D201): what its part
+ * declares, with its long and its short version as an admin left them. Each version is left out where
+ * none of its channels carries it: a notification by email alone has no short version, and one by chat
+ * alone no long one.
  */
 final readonly class Notification
 {
@@ -27,7 +31,8 @@ final readonly class Notification
      * @param  list<Channel>  $channels  The channels it may use.
      * @param  bool  $canBeTurnedOff  Whether the person can turn it off entirely (NTF-3).
      * @param  Timing  $timing  When it goes.
-     * @param  list<NotificationWording>  $wording  Its wording for each channel.
+     * @param  ?NotificationLongVersion  $longVersion  Its long version, which email carries; left out where none of its channels carries it.
+     * @param  ?NotificationShortVersion  $shortVersion  Its short version, which a chat message carries; left out where none of its channels carries it.
      * @param  list<SharedPlace>  $sharedPlaces  The shared places it is posted to (SLK-5).
      */
     public function __construct(
@@ -38,7 +43,8 @@ final readonly class Notification
         public array $channels,
         public bool $canBeTurnedOff,
         public Timing $timing,
-        public array $wording,
+        #[MayBeLeftOut] public ?NotificationLongVersion $longVersion,
+        #[MayBeLeftOut] public ?NotificationShortVersion $shortVersion,
         public array $sharedPlaces,
     ) {}
 
@@ -47,11 +53,20 @@ final readonly class Notification
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  list<PublicId>  $roleIds  The roles it tells, for a notification to a role.
-     * @param  list<Wording>  $wordings  Its wording on each channel.
+     * @param  list<Wording>  $wordings  Its wording in each version its channels carry.
      * @param  list<Place>  $places  Its shared places.
      */
     public static function of(NotificationEntry $entry, array $roleIds, array $wordings, array $places): self
     {
+        $long = null;
+        $short = null;
+        foreach ($wordings as $wording) {
+            match ($wording->version) {
+                WordingVersion::Long => $long = NotificationLongVersion::of($entry, $wording),
+                WordingVersion::Short => $short = NotificationShortVersion::of($entry, $wording),
+            };
+        }
+
         return new self(
             $entry->key,
             $entry->hook,
@@ -60,7 +75,8 @@ final readonly class Notification
             $entry->channels,
             $entry->canBeTurnedOff,
             $entry->timing,
-            array_map(NotificationWording::of(...), $wordings),
+            $long,
+            $short,
             array_map(SharedPlace::of(...), $places),
         );
     }

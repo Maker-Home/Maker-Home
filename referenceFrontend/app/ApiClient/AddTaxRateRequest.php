@@ -12,9 +12,9 @@ final readonly class AddTaxRateRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $name  The tax's name, as an invoice shows it. A rate of a name the class already has takes over from its own day.
+     * @param  string  $name  The tax's name, as an invoice shows it, with no space or line feed at either end. A rate of a name the class already has takes over from its own day, and is given that name exactly: a name that differs from one the class has only by case is refused.
      * @param  int  $rateMillionths  The rate, a whole count of millionths: 7.5% is 75000. A rate of 0 ends the tax from its day.
-     * @param  string  $startsOn  The first day the rate is in force, in the organization's time zone: today or later, and not a day another rate of the same tax starts on.
+     * @param  string  $startsOn  The first day the rate is in force, in the organization's time zone: today or later. A rate for a day another rate of the same tax starts on corrects that rate, which is no longer charged.
      */
     public function __construct(
         public string $name,

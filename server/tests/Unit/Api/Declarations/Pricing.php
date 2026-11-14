@@ -9,12 +9,13 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `pricing` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
- * declares only where it declares one.
+ * and a declaration changed on a route is changed here too, on purpose. A row holds `namesPerson`
+ * always, and says its answer status, `firstParty`, `ownTransactions`, `rateLimitTarget` and
+ * `idempotencyKeyRequired` only where they hold: one it leaves out reads as the walk's default.
  */
 final class Pricing
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'addTaxRate' => [
             'permission' => 'money.taxTable.manage',
@@ -45,7 +46,7 @@ final class Pricing
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['taxRateNeeded'],
         ],
         'createDiscountCode' => [
             'permission' => 'money.discountCode.manage',
@@ -55,7 +56,7 @@ final class Pricing
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['currencyRefused', 'unknownReference'],
+            'refusals' => ['codeTaken', 'currencyRefused', 'unknownReference'],
             'answerStatus' => 201,
         ],
         'listDiscountCodes' => [
@@ -92,6 +93,16 @@ final class Pricing
             'permission' => 'money.taxTable.view',
             'rateLimitClass' => 'admin',
             'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'releaseDiscountCodeClaim' => [
+            'permission' => 'money.discountCode.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

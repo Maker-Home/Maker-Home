@@ -73,6 +73,8 @@ enum RefusalCode: string
     case PriceUnavailable = 'priceUnavailable';
     case CodeRefused = 'codeRefused';
     case CurrencyRefused = 'currencyRefused';
+    case TaxRateNeeded = 'taxRateNeeded';
+    case CodeTaken = 'codeTaken';
     case MethodAlreadySaved = 'methodAlreadySaved';
     case NoSavedMethod = 'noSavedMethod';
     case ProviderNotOffered = 'providerNotOffered';
@@ -85,6 +87,9 @@ enum RefusalCode: string
     case AgreementNeeded = 'agreementNeeded';
     case NoUnitFree = 'noUnitFree';
     case OfferRanOut = 'offerRanOut';
+    case UnitNumberTaken = 'unitNumberTaken';
+    case UnitHeld = 'unitHeld';
+    case ServiceNotNumbered = 'serviceNotNumbered';
     case NotInGoodStanding = 'notInGoodStanding';
     case HouseholdFull = 'householdFull';
     case PlanChangeWaiting = 'planChangeWaiting';
@@ -104,5 +109,6 @@ enum RefusalCode: string
     case SignInRanOut = 'signInRanOut';
     case SignInNeeded = 'signInNeeded';
     case NotEnoughCredit = 'notEnoughCredit';
+    case PayoutOrderLapsed = 'payoutOrderLapsed';
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
 }

@@ -23,7 +23,7 @@ final readonly class StorageEntry
         public int $sizeBytes,
         public string $sha256,
     ) {
-        if (trim($location) === '' || str_contains($location, "\0") || $sizeBytes < 0 || preg_match('/^[0-9a-f]{64}$/', $sha256) !== 1) {
+        if (trim($location) === '' || str_contains($location, "\0") || $sizeBytes < 0 || preg_match('/^[0-9a-f]{64}\z/', $sha256) !== 1) {
             throw new ProviderNonsense('A kept object has its location, its size and its SHA-256 in hex.');
         }
     }

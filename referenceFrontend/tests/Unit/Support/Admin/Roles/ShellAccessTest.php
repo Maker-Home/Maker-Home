@@ -18,7 +18,7 @@ final class ShellAccessTest extends TestCase
 {
     public function test_each_admin_is_ticked_where_listed_and_the_rest_of_the_list_stands_apart(): void
     {
-        $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), []), new PermissionHolder(new PersonSummary('adminTwoAdminTwoAdmin2', 'Two'), [])];
+        $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), [], []), new PermissionHolder(new PersonSummary('adminTwoAdminTwoAdmin2', 'Two'), [], [])];
 
         $listed = (object) ['adminTwoAdminTwoAdmin2' => true, 'goneGoneGoneGoneGone01' => true, 'hiddenHiddenHiddenHid1' => true];
 
@@ -33,7 +33,7 @@ final class ShellAccessTest extends TestCase
 
     public function test_a_setting_with_nothing_set_or_not_an_object_ticks_nobody(): void
     {
-        $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), [])];
+        $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), [], [])];
 
         $this->assertFalse(ShellAccess::of($holders, null, [])->admins[0]['listed']);
         $this->assertFalse(ShellAccess::of($holders, 'adminOneAdminOneAdmin1', [])->admins[0]['listed']);

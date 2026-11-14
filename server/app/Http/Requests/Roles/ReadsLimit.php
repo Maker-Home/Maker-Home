@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Roles;
+
+use App\Enums\Catalogue\HoldingLimitKind;
+use App\Support\Permissions\HoldingLimit;
+use Illuminate\Validation\Rule;
+
+/**
+ * The limit of a holding as a form request takes it (docs/design.md PRM-5): `limit`, an object naming a
+ * kind of record and one record of it by its id, or null for a holding with no limit. Whether the role
+ * can be limited to the kind and whether the record is there are the operation's to answer.
+ */
+trait ReadsLimit
+{
+    /**
+     * The rules of the limit, which may be left out.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private static function limitRules(): array
+    {
+        return [
+            'limit' => ['sometimes', 'nullable', 'array', 'min:1'],
+            'limit.kind' => ['required_with:limit', Rule::enum(HoldingLimitKind::class)],
+            'limit.recordId' => ['required_with:limit', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+        ];
+    }
+
+    /**
+     * Whether a limit was sent, as an object or as null.
+     */
+    public function sentLimit(): bool
+    {
+        return array_key_exists('limit', $this->validated());
+    }
+
+    /**
+     * The limit sent; null when none was, or when null was sent.
+     */
+    public function limit(): ?HoldingLimit
+    {
+        $limit = $this->validated('limit');
+        if (! is_array($limit)) {
+            return null;
+        }
+
+        return new HoldingLimit(HoldingLimitKind::from((string) $limit['kind']), (string) $limit['recordId']);
+    }
+}

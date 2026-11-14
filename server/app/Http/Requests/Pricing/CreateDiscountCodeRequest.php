@@ -8,6 +8,7 @@ use App\Enums\Ledger\InvoiceLineKind;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountCodeRule;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
@@ -23,9 +24,9 @@ use Illuminate\Validation\Validator;
  * JSON numbers.
  */
 #[NamedInput('amountOff', 'moneyInput')]
-#[Describes('The code a payer types: letters, digits and dashes. It is kept in capitals, so it may be typed in any case.', field: 'code')]
+#[Describes('The code a payer types: six to forty letters, digits and dashes, since a short code is soon guessed. It is kept in capitals, so it may be typed in any case.', field: 'code')]
 #[Describes('What the code is, as a line it takes something off says it.', field: 'words')]
-#[Describes('The kind of invoice line it applies to; left out or null for any kind but a donation.', field: 'lineKind')]
+#[Describes('The kind of invoice line it applies to; left out or null for any kind but a donation and a line that gives money back, which no code applies to and none is made for.', field: 'lineKind')]
 #[Describes('A count of minor units.', field: 'amountOff.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'amountOff.currency')]
 #[Describes('The share it takes off each line it applies to, in millionths: 250000 is a quarter. Exactly one of amountOff, which comes off once across the lines it applies to, and shareOffMillionths is sent.', field: 'shareOffMillionths', checkedBeyondRules: true)]
@@ -37,8 +38,8 @@ use Illuminate\Validation\Validator;
 #[Example(['code' => 'SPRING-25', 'words' => 'A quarter off the first month', 'lineKind' => 'membershipTerm', 'shareOffMillionths' => 250000, 'usesAllowed' => 100, 'usesPerPerson' => 1])]
 final class CreateDiscountCodeRequest extends ApiRequest
 {
-    /** What a code is. */
-    public const string CODE_PATTERN = 'regex:/^[A-Za-z0-9-]{3,40}$/';
+    /** What a code is: six characters at least, so it is not soon guessed. */
+    public const string CODE_PATTERN = 'regex:/^[A-Za-z0-9-]{6,40}$/';
 
     /**
      * The fields.
@@ -51,7 +52,7 @@ final class CreateDiscountCodeRequest extends ApiRequest
         return [
             'code' => ['required', 'string', self::CODE_PATTERN],
             'words' => ['required', 'string', 'min:1', 'max:200'],
-            'lineKind' => ['sometimes', 'nullable', Rule::enum(InvoiceLineKind::class)],
+            'lineKind' => ['sometimes', 'nullable', Rule::enum(InvoiceLineKind::class)->except(DiscountCodeRule::NEVER_DISCOUNTED)],
             'amountOff' => ['sometimes', 'array', 'min:1'],
             'amountOff.amount' => ['required_with:amountOff', 'integer:strict'],
             'amountOff.currency' => ['required_with:amountOff', 'string', PlanFields::CURRENCY_PATTERN],

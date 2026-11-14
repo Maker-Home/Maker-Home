@@ -67,6 +67,8 @@ final class ReencryptSecretsCommandTest extends TestCase
         'app/Services/Hooks/WebhookSubscriptions.php' => 'Outgoing webhook signing secrets',
         'app/Services/Integrations/ProviderSettingValues.php' => 'Provider secrets',
         'app/Services/Integrations/ProviderStores.php' => 'Provider secrets',
+        'app/Services/Payments/PaymentMethodTokens.php' => 'Saved payment method tokens',
+        'app/Services/Payments/PaymentMethods.php' => 'Saved payment method tokens',
         'app/Services/SecondFactor/SecondFactorService.php' => 'Authenticator app secrets',
         'app/Services/Settings/SettingsStore.php' => 'Settings',
         'app/Services/SignIn/SigningKeys.php' => 'Token signing key pair',
@@ -414,6 +416,7 @@ final class ReencryptSecretsCommandTest extends TestCase
             'Stored file keys',
             'Outgoing webhook signing secrets',
             'Provider secrets',
+            'Saved payment method tokens',
             'Authenticator app secrets',
         ], $names);
         $this->assertSame([], $counted, 'A store that only counts keeps the retired key in the environment for good.');

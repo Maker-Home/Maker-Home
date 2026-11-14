@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Backups;
 
+use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\DatabaseHostDisk;
 use App\Enums\Backups\BackupOutcome;
@@ -14,6 +15,7 @@ use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WriteGuard;
 use App\Services\Database\DiskGuard;
+use App\Services\Files\StoredFilesBackup;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKeys;
 use App\Support\Backups\BackupRunRecord;
@@ -24,6 +26,7 @@ use App\Support\Backups\PostgresTools;
 use App\Support\Backups\RestoreKeys;
 use App\Support\Backups\TableCounts;
 use App\Support\Database\ByteSize;
+use App\Support\Files\FileArchiveReader;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -46,7 +49,10 @@ use Psr\Log\LoggerInterface;
  * straight into `pg_restore`. In the scratch database the migrations must be there, every table must hold
  * the rows it held in the backup's own snapshot, the audit trail's chain must verify and end where the
  * copy of the trail made with the backup ends, and one value the keyring encrypted must open with the
- * master key. Then every copy of the audit trail the destination still keeps is taken back and read
+ * master key. The stored files made with the backup are taken back too and read through: they must hold,
+ * whole, the bytes of every file the restored database records, but for those the backup said it could not
+ * read when it was made, which it reported then and which are counted here ({@see StoredFilesBackup}).
+ * Then every copy of the audit trail the destination still keeps is taken back and read
  * through, and the server's trail must still hold the last entry of each, so entries removed from the end
  * of the trail show for as long as a copy made before the removal is kept.
  *
@@ -84,6 +90,7 @@ final readonly class RestoreTester
      * @param  PublicIdGenerator  $ids  The test's batch.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
+     * @param  StoredFilesBackup  $storedFiles  Reads the stored files of a backup.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -103,6 +110,7 @@ final readonly class RestoreTester
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private StoredFilesBackup $storedFiles,
     ) {}
 
     /**
@@ -150,7 +158,8 @@ final readonly class RestoreTester
             $file = $files[] = $this->work->temporaryFile('restoreTest', $batch, 'database');
             $this->library->takeBack($destination, $backup, $record, $file);
             $masterKeys = $given->master ?? $this->keyring;
-            $found = $this->restoreAndCheck($file, $keys, $pgRestore, $record, $masterKeys, $given?->master !== null, $given?->backup !== null);
+            [$found, $recorded] = $this->restoreAndCheck($file, $keys, $pgRestore, $record, $masterKeys, $given?->master !== null, $given?->backup !== null);
+            $found[] = $this->checkStoredFiles($destination, $keys, $backup, $record, $recorded, $batch, $files);
             $found[] = $this->checkAuditCopies($destination, $keys, $batch, $files);
         } catch (BackupFailure $failure) {
             return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $failure->getMessage());
@@ -169,7 +178,8 @@ final readonly class RestoreTester
     }
 
     /**
-     * Restore the dump into the scratch database, check it there, and drop the database.
+     * Restore the dump into the scratch database, check it there, read which stored files it records, and
+     * drop the database.
      *
      * @param  string  $file  The encrypted dump.
      * @param  BackupKeys  $keys  The backups' keys.
@@ -178,7 +188,8 @@ final readonly class RestoreTester
      * @param  Keyring  $masterKeys  The master keys an encrypted value must open with.
      * @param  bool  $masterGiven  Whether the master keys were given by hand.
      * @param  bool  $backupKeyGiven  Whether the backup keys were given by hand.
-     * @return list<string> What was found, in words.
+     * @return array{0: list<string>, 1: list<array{0: int, 1: StorageEntry}>} What was found, in words, and
+     *                                                                         the stored files it records.
      *
      * @throws BackupFailure When there is no room, the restore fails or a check does not hold.
      */
@@ -207,7 +218,9 @@ final readonly class RestoreTester
             }
             $this->config->set("database.connections.{$connectionName}", [...$server->getConfig(), 'name' => $connectionName, 'database' => $scratch]);
 
-            return [...$found, ...$this->check($this->databases->connection($connectionName), $connectionName, $record, $masterKeys, $masterGiven)];
+            $restored = $this->databases->connection($connectionName);
+
+            return [[...$found, ...$this->check($restored, $connectionName, $record, $masterKeys, $masterGiven)], $this->storedFiles->recordsIn($restored)];
         } finally {
             $reader->close();
             $this->databases->purge($connectionName);
@@ -326,6 +339,51 @@ final readonly class RestoreTester
         }
 
         return ucfirst($what).' in it opens with the master key'.($masterGiven ? ' given by hand.' : ' from the environment.');
+    }
+
+    /**
+     * Take back the stored files made with the backup, read them through, and check them against the
+     * files the restored database records.
+     *
+     * @param  ChosenDestination  $destination  The destination.
+     * @param  BackupKeys  $keys  The backups' keys.
+     * @param  StoredBackup  $backup  The backup of the database.
+     * @param  ?BackupRunRecord  $record  Its row, when this server made it.
+     * @param  list<array{0: int, 1: StorageEntry}>  $recorded  The files the restored database records.
+     * @param  string  $batch  The test.
+     * @param  list<string>  $files  The files taken back, to remove; this one is added.
+     * @return string What was found, in words.
+     *
+     * @throws BackupFailure When none was made with it while the database records files, it does not
+     *                       read, or it does not hold them.
+     */
+    private function checkStoredFiles(ChosenDestination $destination, BackupKeys $keys, StoredBackup $backup, ?BackupRunRecord $record, array $recorded, string $batch, array &$files): string
+    {
+        $made = $this->library->madeWith($destination, $backup, $record, BackupKind::StoredFiles);
+        if ($made === null) {
+            if ($recorded === []) {
+                return 'It records no stored file, and none was backed up with it.';
+            }
+
+            throw new BackupFailure('The restored database records '.count($recorded).' stored files, and no backup of their bytes was made with it, so a restore would bring back none of them.');
+        }
+        [$kept, $keptRecord] = $made;
+        $file = $files[] = $this->work->temporaryFile('restoreTest', $batch, 'storedFiles');
+        $this->library->takeBack($destination, $kept, $keptRecord, $file);
+        $reader = new EncryptedBackupReader($file, $keys, BackupKind::StoredFiles);
+        try {
+            $checked = $this->storedFiles->check($recorded, new FileArchiveReader(static fn (): ?string => $reader->next()));
+        } catch (\UnexpectedValueException $unreadable) {
+            throw new BackupFailure($unreadable->getMessage().' The backup is '.$kept->name.'.');
+        } finally {
+            $reader->close();
+        }
+        unlink($file);
+        if ($checked['problems'] !== []) {
+            throw new BackupFailure(implode(' ', $checked['problems']).' The backup is '.$kept->name.'.');
+        }
+
+        return "The stored files made with it hold {$checked['whole']} of the files it records whole".($checked['notRead'] === 0 ? '.' : ", and {$checked['notRead']} that could not be read when it was made are not in it.");
     }
 
     /**

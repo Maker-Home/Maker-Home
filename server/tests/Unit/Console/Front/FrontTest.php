@@ -125,7 +125,7 @@ final class FrontTest extends TestCase
             'php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git pull --ff-only',
             'php artisan mh:db:upgrade',
-            'docker compose restart mh-worker mh-webhook-worker mh-import-worker',
+            'docker compose restart mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
         ], $this->processes->commandLines());
         $this->assertStringContainsString('Update complete.', $this->terminal->output());
     }

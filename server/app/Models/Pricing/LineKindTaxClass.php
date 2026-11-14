@@ -20,18 +20,20 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The tax class a kind of invoice line is in (docs/design.md PAY-65, PAY-66): one row a kind at most. A
  * kind with no row, or a row that names no class, is in no class and is not taxed, so every kind starts
- * untaxed and is taxed only because the treasurer put it in a taxed class. Written only through
- * {@see TaxTable}.
+ * untaxed and is taxed only because the treasurer put it in a taxed class, on whose advice the row keeps.
+ * Written only through {@see TaxTable}.
  *
  * @property int $id
  * @property string $public_id
  * @property InvoiceLineKind $line_kind
  * @property ?int $tax_class_id The class; null for none.
+ * @property ?string $advised_by On whose advice the kind was put in its class: always given for a taxed
+ *                               class; null where nobody's was given.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('line_kind_tax_classes')]
-#[Fillable(['line_kind', 'tax_class_id'])]
+#[Fillable(['line_kind', 'tax_class_id', 'advised_by'])]
 final class LineKindTaxClass extends Model implements AuditedRecord
 {
     use Audited;
@@ -50,6 +52,7 @@ final class LineKindTaxClass extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'line_kind' => AuditClass::Ordinary,
             'tax_class_id' => AuditClass::Ordinary,
+            'advised_by' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

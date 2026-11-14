@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Pricing;
 
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Pricing\ClaimingOrderKind;
 use App\Models\Memberships\Plan;
 use App\Services\Memberships\PlanService;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Support\Memberships\PlanChange;
+use App\Support\Pricing\ClaimingOrder;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +74,7 @@ final class QuotePriceTest extends PricingTestCase
         $this->travelTo(now()->startOfMinute()->addSeconds(5));
         $plan = $this->fixture->plan();
         $usedUp = $this->pricing->shareCode(usesAllowed: 1);
-        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), 'sampleCharge'.$this->ids->next()->value, $this->fixture->day(0)));
+        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleCharge'.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
         $body = ['kind' => 'membershipTerm', 'thingId' => $plan->public_id];
 

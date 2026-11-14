@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * role and who gave it. Each holding moves to the person kept through its own audit path, under the
  * roles' lock that every change of a holding takes.
  *
- * Where both people hold one role now, the two are folded into the kept person's holding: it keeps the
+ * Where both people hold one role now under the same limit, or both with none, the two are folded into the kept person's holding: it keeps the
  * later of the two ends (no end being the latest), and takes the later stamp of use, and the merged
  * person's is removed. So a merge never shortens what either person held, and never leaves fewer people
  * holding the global admin permission with no end than the two were. Roles belong to the person and not
@@ -79,11 +79,11 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         $this->roles->lock();
         $kept = [];
         foreach ($this->holdings->current()->where('person_id', $to->id)->orderBy('id')->get() as $holding) {
-            $kept[$holding->role_id] ??= $holding;
+            $kept[self::foldKey($holding)] ??= $holding;
         }
         $current = $this->holdings->current()->where('person_id', $from->id)->pluck('id')->all();
         foreach (RoleGrant::query()->where('person_id', $from->id)->orderBy('id')->get() as $grant) {
-            $keptHolding = in_array($grant->id, $current, true) ? ($kept[$grant->role_id] ?? null) : null;
+            $keptHolding = in_array($grant->id, $current, true) ? ($kept[self::foldKey($grant)] ?? null) : null;
             if ($keptHolding !== null) {
                 if ($keptHolding->ends_at !== null && ($grant->ends_at === null || $grant->ends_at->greaterThan($keptHolding->ends_at))) {
                     $keptHolding->ends_at = $grant->ends_at;
@@ -105,5 +105,16 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
             $grant->save();
         }
         $this->memo->forget();
+    }
+
+    /**
+     * What two holdings must share to be folded into one: the role and the limit, so a holding under one
+     * limit is never folded into one under another or into one with none (PRM-5).
+     *
+     * @param  RoleGrant  $grant  A holding.
+     */
+    private static function foldKey(RoleGrant $grant): string
+    {
+        return $grant->role_id.' '.($grant->limit_kind ?? '').' '.($grant->limit_record ?? '');
     }
 }

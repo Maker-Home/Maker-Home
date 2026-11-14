@@ -7,10 +7,14 @@ namespace Tests\Unit\Ledger;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\LedgerLineState;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\People\Person;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\LineFigures;
+use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\RefundShares;
 use App\Support\Memberships\Money;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,32 +24,35 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
 /**
  * The ledger's arithmetic and values (docs/design.md PAY-5, PAY-69, SEC-59, decision 9 of the plan): what
  * a line owes and where it stands, a tax's share of a refund rounded half up, an amount in words, the
- * short reference, and one handler for a kind of paid line.
+ * short reference, one handler for a kind of paid line, and a payment that names each line once.
  */
 final class LedgerValuesTest extends TestCase
 {
     /**
-     * A line's figures and what follows from them.
+     * A line's figures as the reader decided them, and the state they name.
      *
-     * @return array<string, array{0: LineFigures, 1: int, 2: LedgerLineState}>
+     * @return array<string, array{0: LineFigures, 1: LedgerLineState}>
      */
     public static function lines(): array
     {
         return [
-            'nothing paid' => [new LineFigures(1070, 70, 0, 0, 0), 1070, LedgerLineState::Open],
-            'part paid' => [new LineFigures(1070, 70, 0, 300, 0), 770, LedgerLineState::PartPaid],
-            'paid, then refunded' => [new LineFigures(1070, 70, 0, 1070, 535), 0, LedgerLineState::Paid],
-            'waived the rest' => [new LineFigures(1000, 0, 400, 600, 0), 0, LedgerLineState::Paid],
-            'voided whole' => [new LineFigures(1000, 0, 1000, 0, 0), 0, LedgerLineState::Void],
-            'gives back' => [new LineFigures(-200, 0, 0, 0, 0), 0, LedgerLineState::Credit],
+            'nothing paid' => [new LineFigures(1070, 70, 0, 0, 0, 0, 1070, 1070, false, false), LedgerLineState::Open],
+            'part paid' => [new LineFigures(1070, 70, 0, 0, 300, 0, 1070, 770, false, false), LedgerLineState::PartPaid],
+            'waived in part, nothing paid' => [new LineFigures(1000, 0, 0, 400, 0, 0, 600, 600, false, false), LedgerLineState::Open],
+            'paid, then refunded' => [new LineFigures(1070, 70, 0, 0, 1070, 535, 1070, 0, true, false), LedgerLineState::Paid],
+            'waived the rest' => [new LineFigures(1000, 0, 0, 400, 600, 0, 600, 0, true, false), LedgerLineState::Paid],
+            'waived whole' => [new LineFigures(1000, 0, 0, 1000, 0, 0, 0, 0, true, false), LedgerLineState::Paid],
+            'priced at nothing' => [new LineFigures(0, 0, 0, 0, 0, 0, 0, 0, true, false), LedgerLineState::Paid],
+            'voided whole' => [new LineFigures(1000, 0, 1000, 0, 0, 0, 0, 0, false, true), LedgerLineState::Void],
+            'gives back' => [new LineFigures(-200, 0, 0, 0, 0, 0, 0, 0, false, false), LedgerLineState::Credit],
         ];
     }
 
     #[DataProvider('lines')]
-    public function test_a_line_owes_its_total_less_its_adjustments_and_what_was_paid(LineFigures $figures, int $owed, LedgerLineState $state): void
+    public function test_a_lines_state_is_named_from_what_the_reader_decided(LineFigures $figures, LedgerLineState $state): void
     {
-        $this->assertSame($owed, $figures->owed());
         $this->assertSame($state, $figures->state());
+        $this->assertSame($figures->voided + $figures->waived, $figures->adjusted);
     }
 
     /**
@@ -103,5 +110,19 @@ final class LedgerValuesTest extends TestCase
         $this->assertNull($handlers->of(InvoiceLineKind::Fee));
         $this->expectException(\LogicException::class);
         $handlers->register(InvoiceLineKind::MembershipTerm, static fn (): PaidLineHandler => new RecordingPaidLineHandler);
+    }
+
+    public function test_a_payment_that_names_one_line_twice_is_refused(): void
+    {
+        $line = new InvoiceLine;
+        $line->id = 41;
+        $other = new InvoiceLine;
+        $other->id = 42;
+        $payer = new Person;
+        new NewPayment($payer, new Money(2000, 'USD'), LedgerPaymentMethod::Provider, 'charge.sampleReference', '2000-01-01', [$line, $other]);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        new NewPayment($payer, new Money(2000, 'USD'), LedgerPaymentMethod::Provider, 'charge.sampleReference', '2000-01-01', [$line, $other, $line]);
     }
 }

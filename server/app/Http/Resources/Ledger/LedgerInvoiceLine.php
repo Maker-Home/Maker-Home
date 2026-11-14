@@ -18,7 +18,7 @@ use App\Support\PublicId;
 /**
  * One line of an invoice, as the API gives it (docs/design.md PAY-5, PAY-42, PAY-68, PAY-70): what it is
  * for, its price before tax with how it was reached, each tax, the days it pays for, and what it comes to
- * now, worked out from the ledger's rows: its total, what voids and waivers took off it, what was paid of
+ * now, worked out from the ledger's rows: its total, what voids and amounts waived took off it, what was paid of
  * it and given back, what is still owed and where it stands. A line below nothing gives back, and was
  * spent on the invoice's other lines as it was raised.
  */
@@ -35,8 +35,8 @@ final readonly class LedgerInvoiceLine
      * @param  ?string  $termStartsOn  The first day it pays for; null for a line that pays for no days.
      * @param  ?string  $termEndsOn  The last day it pays for; null for a line that pays for no days.
      * @param  Money  $total  Its price and its taxes.
-     * @param  Money  $adjusted  What voids and waivers took off it.
-     * @param  list<LedgerAdjustment>  $adjustments  Its voids and waivers, the oldest first.
+     * @param  Money  $adjusted  What voids and amounts waived took off it.
+     * @param  list<LedgerAdjustment>  $adjustments  Its voids and amounts waived, the oldest first.
      * @param  Money  $paid  What was paid of it, by payments, credit and the invoice's lines that give back.
      * @param  Money  $refunded  What refunds gave back of it. A refund takes the same off what the line charges, so it leaves what is owed where it was.
      * @param  Money  $owed  What is still owed on it.

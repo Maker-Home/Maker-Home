@@ -53,11 +53,12 @@ final readonly class RuleCalls
      *
      * @param  PriceRule  $rule  The rule.
      * @param  DueItem  $item  The line.
+     * @param  int  $position  The line's position among the request's items, from 0.
      * @param  PriceRequest  $request  The whole request.
      */
-    public function price(PriceRule $rule, DueItem $item, PriceRequest $request): PriceVerdict
+    public function price(PriceRule $rule, DueItem $item, int $position, PriceRequest $request): PriceVerdict
     {
-        $verdict = $this->ask($rule->name(), static fn (): PriceVerdict => $rule->adjust($item, $request));
+        $verdict = $this->ask($rule->name(), static fn (): PriceVerdict => $rule->adjust($item, $position, $request));
 
         return $verdict ?? PriceVerdict::failed("The price rule {$rule->name()} failed, so the price is denied.");
     }

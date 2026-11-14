@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
 use App\Models\SignIn\FreshProof;
 use App\Services\Contract\DeclaredTypes;
+use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use Closure;
 use Illuminate\Container\Attributes\Singleton;
@@ -20,34 +24,49 @@ use Illuminate\Routing\Router;
  * A record is named by its id, unless the part that owns its kind of path record gives words for it, so
  * the proof's page can say what it is about: the amount and the person of a payout of credit. A part
  * gives them from its service provider's `boot()`, by the name of the path parameter, read from the record
- * as stored and never from what the client sent:
+ * as stored and never from what the client sent. It gives them once the registry is first built, never by
+ * building it at boot, since the registry reads sign-in sessions and the server must boot before it can
+ * reach them:
  *
- *     $this->app->make(FreshProofWords::class)->describe('creditPayoutOrderId', fn (string $id): ?string => ...);
+ *     $this->app->afterResolving(FreshProofWords::class, fn (FreshProofWords $words) => $words->describe('creditPayoutOrderId', fn (string $id, Caller $caller): ?string => ...));
+ *
+ * Anyone signed in can ask for a proof naming any id, so a describer is handed the person the proof is
+ * for, as a caller on the sign-in session that asked, and every describer keeps one rule: it gives words
+ * only where the permission function says that caller may do the operation on that record and may be given
+ * every person and every amount the words name. Otherwise it answers null, exactly as it does for an id
+ * that names nothing, so the page names the record by its id for both and tells nobody whether the id is
+ * a record's (SEC-10, R129). Where the proof's session or person is gone, no describer is asked.
  *
  * One per process, so what the parts gave is kept.
  */
 #[Singleton]
 final class FreshProofWords
 {
-    /** @var array<string, Closure(string): ?string> The words of a record, by its path parameter. */
+    /** @var array<string, Closure(string, Caller): ?string> The words of a record, by its path parameter. */
     private array $describers = [];
 
     /**
      * @param  Router  $router  The operations.
      * @param  OperationDeclarations  $operations  Tells an operation by its id.
      * @param  DeclaredTypes  $docs  Reads a controller's summary.
+     * @param  SignInSessions  $sessions  The session that asked for a proof.
+     * @param  SignInAccounts  $accounts  The person a proof is for, while they may sign in.
      */
     public function __construct(
         private readonly Router $router,
         private readonly OperationDeclarations $operations,
         private readonly DeclaredTypes $docs,
+        private readonly SignInSessions $sessions,
+        private readonly SignInAccounts $accounts,
     ) {}
 
     /**
      * Give the words of the records one path parameter names.
      *
      * @param  string  $parameter  The path parameter, as the path writes it: `creditPayoutOrderId`.
-     * @param  Closure(string): ?string  $words  The words of the record with that public id; null to name it by its id.
+     * @param  Closure(string, Caller): ?string  $words  The words of the record with that public id for the person
+     *                                                   the proof is for; null to name it by its id, as for an
+     *                                                   id that names nothing.
      *
      * @throws \LogicException When the parameter has words already.
      */
@@ -87,13 +106,37 @@ final class FreshProofWords
     public function records(FreshProof $proof): array
     {
         $parameters = $this->routeOf($proof)?->parameterNames() ?? [];
+        $caller = $this->callerOf($proof);
         $records = [];
         foreach ($proof->record_ids as $index => $id) {
             $describer = $this->describers[$parameters[$index] ?? ''] ?? null;
-            $records[] = ($describer === null ? null : $describer($id)) ?? $id;
+            $records[] = ($describer === null || $caller === null ? null : $describer($id, $caller)) ?? $id;
         }
 
         return $records;
+    }
+
+    /**
+     * The person a proof is for, as a caller on the sign-in session that asked for it, with the scope that
+     * session's kind gives its tokens; null where the session or a person who may sign in is not there.
+     *
+     * @param  FreshProof  $proof  The proof.
+     */
+    private function callerOf(FreshProof $proof): ?Caller
+    {
+        $session = $this->sessions->findByRowKey($proof->sign_in_session_id);
+        $person = $session === null ? null : $this->accounts->ofProof($proof);
+        if ($session === null || $person === null) {
+            return null;
+        }
+        $personal = $session->isPersonalToken();
+
+        return new Caller(
+            $personal ? CredentialKind::PersonalToken : CredentialKind::Token,
+            $person->publicId(),
+            $session->publicId(),
+            [$personal ? TokenScope::PersonalToken : TokenScope::Everything],
+        );
     }
 
     /**

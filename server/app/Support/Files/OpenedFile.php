@@ -10,7 +10,9 @@ use App\Enums\Files\StoredFileType;
  * A stored file opened through the record it belongs to (docs/design.md SEC-17, CNT-3): what its record
  * says of it and its bytes as a stream, decrypted as they are read where it was kept encrypted. The
  * bytes are read once, from the start; what is read is held to the size and the fingerprint its record
- * holds, so a file changed where it is kept is never taken for the one that was stored.
+ * holds, so a file changed where it is kept is never taken for the one that was stored. A file kept
+ * encrypted has no plain fingerprint on its record: its sealed stream, which tells a part changed, cut
+ * short or carrying more, proves it instead.
  */
 final readonly class OpenedFile
 {
@@ -21,18 +23,24 @@ final readonly class OpenedFile
      * @param  string  $fileId  The stored file's id.
      * @param  StoredFileType  $type  Its type.
      * @param  int  $sizeBytes  Its own size.
-     * @param  string  $sha256  The SHA-256 of its own bytes, in hex.
+     * @param  ?string  $sha256  The SHA-256 of its own bytes, in hex; null for a file kept encrypted.
      * @param  \SplFileObject  $kept  What the storage provider gave back.
      * @param  ?string  $key  Its own key, when it was kept encrypted.
+     *
+     * @throws \InvalidArgumentException When a file kept as it is has no fingerprint to be held to.
      */
     public function __construct(
         public string $fileId,
         public StoredFileType $type,
         public int $sizeBytes,
-        public string $sha256,
+        public ?string $sha256,
         private \SplFileObject $kept,
         #[\SensitiveParameter] private ?string $key,
-    ) {}
+    ) {
+        if ($sha256 === null && $key === null) {
+            throw new \InvalidArgumentException('A file kept as it is is held to its fingerprint.');
+        }
+    }
 
     /**
      * Its bytes, a part at a time, from the start. The last part is given only once the whole file has
@@ -58,7 +66,7 @@ final readonly class OpenedFile
             }
             $waiting = $part;
         }
-        if ($size !== $this->sizeBytes || hash_final($digest) !== $this->sha256) {
+        if ($size !== $this->sizeBytes || ($this->sha256 !== null && hash_final($digest) !== $this->sha256)) {
             throw new StoredFileDamaged('The stored file is not the one its record holds the fingerprint of.');
         }
         if ($waiting !== null) {

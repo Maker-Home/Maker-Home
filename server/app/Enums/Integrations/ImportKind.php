@@ -14,6 +14,7 @@ enum ImportKind: string
     case Payments = 'payments';
     case Events = 'events';
     case Lists = 'lists';
+    case Invoices = 'invoices';
 
     /**
      * The ability a source declares when it reads this kind.
@@ -26,6 +27,7 @@ enum ImportKind: string
             self::Payments => ImportSourceAbility::ReadsPayments,
             self::Events => ImportSourceAbility::ReadsEvents,
             self::Lists => ImportSourceAbility::ReadsLists,
+            self::Invoices => ImportSourceAbility::ReadsInvoices,
         };
     }
 }

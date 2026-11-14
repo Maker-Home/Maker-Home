@@ -12,19 +12,21 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * One thing a person may do, and which of their roles gives it (docs/design.md PRM-8, PRM-11). The
- * person is named by {@see belongsTo()} and not by a field.
+ * One thing a person may do, and which of their roles gives it (docs/design.md PRM-5, PRM-8, PRM-11).
+ * The person is named by {@see belongsTo()} and not by a field.
  */
 final readonly class PersonPermission implements PersonRecordAnswer
 {
     /**
      * @param  Permission  $permission  The permission.
      * @param  list<RoleSummary>  $roles  The roles of the person's that give it.
+     * @param  list<GivenRoleLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
      * @param  PublicId  $personId  Whose it is; not a field of the answer.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public Permission $permission,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $roles,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public array $limitedTo,
         private PublicId $personId,
     ) {}
 

@@ -10,6 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Enums\Notifications\WordingVersion;
 
 /**
  * One notification in the catalogue (docs/design.md NTF-1, NTF-3, NTF-9, MSG-2), as the part it belongs
@@ -19,8 +20,9 @@ use App\Enums\Notifications\Timing;
  * values; who it tells; the channels it may use, in the order they are tried; whether a person may
  * switch it off, which a notice about their own money, registrations, waiver, certifications, security
  * or a closure may not (NTF-3); whether it goes on every channel the person has, whatever they chose,
- * as some security notices do (NTF-9); when it goes; its default wording on each of its channels; a
- * made-up value for each parameter, which a preview and a test send are filled with; which parameters
+ * as some security notices do (NTF-9); when it goes; its default wording in each version its channels
+ * carry (D201: email carries the long version, a chat message the short one, so a notice by email alone
+ * has no short version and one by chat alone no long one); a made-up value for each parameter, which a preview and a test send are filled with; which parameters
  * are secret (a link that carries a secret, a code), so are put in the message and kept nowhere else
  * (R42, LOG-3); which parameters hold a value a person typed, each with the fixed neutral text a
  * message to an address nobody confirmed carries in its place (SEC-14, R80); for a notification sent
@@ -33,7 +35,7 @@ use App\Enums\Notifications\Timing;
  * that two such notices are two messages and say which record each is about; and the facts of its hook it
  * is sent for, where it is not sent for every hook of its name.
  *
- * An email's wording has a subject that is not blank and a chat's has none, and no subject names a
+ * The long version has a subject that is not blank and the short one has none, and no subject names a
  * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
  */
 final readonly class NotificationEntry
@@ -53,7 +55,7 @@ final readonly class NotificationEntry
      * @param  bool  $canBeTurnedOff  Whether a person may switch it off entirely.
      * @param  bool  $everywhere  Whether it goes on every channel the person has (NTF-9).
      * @param  Timing  $timing  When it goes.
-     * @param  list<Wording>  $defaults  Its default wording, one for each of its channels.
+     * @param  list<Wording>  $defaults  Its default wording, one for each version its channels carry.
      * @param  array<string, string>  $samples  A made-up value for each parameter, plain and secret.
      * @param  list<string>  $secretParameters  The names of the parameters that are secret.
      * @param  ?class-string<NotificationReason>  $reason  The check that its reason still holds; null when it always does.
@@ -78,8 +80,10 @@ final readonly class NotificationEntry
      *                                       never given up by its age.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
-     *                                   channel, wording for another channel, naming a parameter it has
-     *                                   no value for or with a subject its channel does not take, a
+     *                                   channel, a version its channels carry with no default or a
+     *                                   default of a version none of them carries, a version worded
+     *                                   twice, wording naming a parameter it has no value for or with a
+     *                                   subject its version does not take, a
      *                                   personal notice on a shared place, a hook with no receivers, a
      *                                   typed parameter that is not a plain one or has no neutral text.
      */
@@ -115,12 +119,18 @@ final readonly class NotificationEntry
                 throw new \InvalidArgumentException("The notification {$key}: a notice to people is never posted to a shared place, and one to a shared place goes nowhere else (SLK-9).");
             }
         }
-        $worded = array_map(static fn (Wording $wording): string => $wording->channel->value, $defaults);
-        $named = array_map(static fn (Channel $channel): string => $channel->value, $channels);
-        sort($worded);
-        sort($named);
-        if ($worded !== $named) {
-            throw new \InvalidArgumentException("The notification {$key} has one default wording for each of its channels.");
+        $worded = array_map(static fn (Wording $wording): string => $wording->version->value, $defaults);
+        if (count(array_unique($worded)) !== count($worded)) {
+            throw new \InvalidArgumentException("The notification {$key} declares each version of its wording once.");
+        }
+        foreach (WordingVersion::cases() as $version) {
+            $carried = $this->carries($version);
+            if ($carried && ! in_array($version->value, $worded, true)) {
+                throw new \InvalidArgumentException("The notification {$key} has a channel that carries the {$version->value} version, and no default {$version->value} version.");
+            }
+            if (! $carried && in_array($version->value, $worded, true)) {
+                throw new \InvalidArgumentException("The notification {$key} declares a {$version->value} version that none of its channels carries.");
+            }
         }
         foreach ($defaults as $wording) {
             $unknown = $this->unknownParameters($wording);
@@ -159,20 +169,51 @@ final readonly class NotificationEntry
     }
 
     /**
-     * Its default wording on one of its channels.
+     * Whether one of its channels carries a version of the wording.
      *
-     * @param  Channel  $channel  The channel.
-     *
-     * @throws \LogicException When it does not use the channel.
+     * @param  WordingVersion  $version  The version.
      */
-    public function defaultWording(Channel $channel): Wording
+    public function carries(WordingVersion $version): bool
+    {
+        return $this->channelsCarrying($version) !== [];
+    }
+
+    /**
+     * Its channels that carry a version of the wording, in its order.
+     *
+     * @param  WordingVersion  $version  The version.
+     * @return list<Channel>
+     */
+    public function channelsCarrying(WordingVersion $version): array
+    {
+        return array_values(array_filter($this->channels, static fn (Channel $channel): bool => $channel->carries() === $version));
+    }
+
+    /**
+     * The versions of the wording its channels carry, the long first.
+     *
+     * @return list<WordingVersion>
+     */
+    public function versions(): array
+    {
+        return array_values(array_filter(WordingVersion::cases(), $this->carries(...)));
+    }
+
+    /**
+     * Its default wording in a version its channels carry.
+     *
+     * @param  WordingVersion  $version  The version.
+     *
+     * @throws \LogicException When none of its channels carries the version.
+     */
+    public function defaultWording(WordingVersion $version): Wording
     {
         foreach ($this->defaults as $wording) {
-            if ($wording->channel === $channel) {
+            if ($wording->version === $version) {
                 return $wording;
             }
         }
-        throw new \LogicException("The notification {$this->key} does not use the channel {$channel->value}.");
+        throw new \LogicException("The notification {$this->key} has no {$version->value} version: none of its channels carries it.");
     }
 
     /**
@@ -186,19 +227,20 @@ final readonly class NotificationEntry
     }
 
     /**
-     * What is wrong with a wording's subject on its channel; null when nothing is. An email's subject is
-     * there and not blank, a chat's is null, and no subject names a secret parameter.
+     * What is wrong with a wording's subject for its version; null when nothing is. The long version's
+     * subject is there and not blank, the short version has none, and no subject names a secret
+     * parameter.
      *
      * @param  Wording  $wording  The wording.
      */
     public function subjectProblem(Wording $wording): ?string
     {
         $subject = $wording->subject;
-        if ($wording->channel === Channel::Email && ($subject === null || trim($subject) === '')) {
-            return 'An email has a subject.';
+        if ($wording->version->hasSubject() && ($subject === null || trim($subject) === '')) {
+            return 'The long version has a subject.';
         }
-        if ($wording->channel !== Channel::Email && $subject !== null) {
-            return 'A chat message has no subject.';
+        if (! $wording->version->hasSubject() && $subject !== null) {
+            return 'The short version has no subject.';
         }
         preg_match_all(Wording::PARAMETER_PATTERN, (string) $subject, $named);
         $secret = array_values(array_intersect($named[1], $this->secretParameters));

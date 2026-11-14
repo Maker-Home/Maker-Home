@@ -109,7 +109,7 @@ final class CurrentPersonPermissionsTest extends TestCase
     private static function permissionPage(array $keys, ?string $nextCursor): string
     {
         return (string) json_encode([
-            'items' => array_map(static fn (string $key): array => ['permission' => $key, 'roles' => [['id' => 'Role00000000000000000001', 'name' => 'Sample role']]], $keys),
+            'items' => array_map(static fn (string $key): array => ['permission' => $key, 'roles' => [['id' => 'Role00000000000000000001', 'name' => 'Sample role']], 'limitedTo' => []], $keys),
             'nextCursor' => $nextCursor,
         ]);
     }
