@@ -280,8 +280,10 @@ final class RouteWalkTest extends TestCase
                 $uri === 'oauth/token' => $method === 'POST',
                 $uri === 'specification' => $method === 'GET',
                 $uri === '.well-known/security.txt' => $method === 'GET',
-                // The browser stage's fixture address, which is registered in the testing environment only.
+                // The browser stage's fixture address and its stand-in for a client's return address, which
+                // are registered in the testing environment only.
                 $uri === 'stage/fixtures/{fixture}/{method}' => $method === 'POST',
+                $uri === 'stage/clientReturns/{name}' => $method === 'GET',
                 default => in_array($method.' '.$uri, self::SIGN_IN_PAGES, true),
             };
             if (! $accounted) {

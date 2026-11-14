@@ -133,9 +133,28 @@ p a:not(.btn) {
 /*
  * The dialog that confirms it is you. The server draws it open, so without script it is a box at the
  * top of the page, above what it covers; the dialog's script opens it as a modal, over a dimmed page.
- * Its card is the kit's modal content, and it is never wider than a phone's screen at 360 pixels.
+ * Its card is the kit's modal content, and it is never wider than a phone's screen at 360 pixels. The kit
+ * sets the card's colours and spacing on its own modal wrapper, which the dialog does not use, so the
+ * dialog sets the same values itself: without them the card has no background and the page shows
+ * through it.
  */
 dialog.mh-confirm {
+    --tblr-modal-padding: 1.5rem;
+    --tblr-modal-color: var(--tblr-body-color);
+    --tblr-modal-bg: var(--tblr-bg-surface);
+    --tblr-modal-border-color: transparent;
+    --tblr-modal-border-width: var(--tblr-border-width);
+    --tblr-modal-border-radius: var(--tblr-border-radius-lg);
+    --tblr-modal-box-shadow: var(--tblr-box-shadow);
+    --tblr-modal-inner-border-radius: calc(var(--tblr-border-radius-lg) - var(--tblr-border-width));
+    --tblr-modal-header-padding: 1.5rem;
+    --tblr-modal-header-border-color: var(--tblr-border-color);
+    --tblr-modal-header-border-width: var(--tblr-border-width);
+    --tblr-modal-title-line-height: 1.4285714286;
+    --tblr-modal-footer-gap: 0.75rem;
+    --tblr-modal-footer-bg: var(--tblr-bg-surface-tertiary);
+    --tblr-modal-footer-border-color: var(--tblr-border-color);
+    --tblr-modal-footer-border-width: var(--tblr-border-width);
     width: min(34rem, calc(100vw - 2rem));
     max-height: calc(100vh - 2rem);
     padding: 0;

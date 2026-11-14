@@ -78,7 +78,7 @@ final class FreshProofsTest extends TestCase
     public function test_an_answer_the_server_says_needs_a_new_sign_in_keeps_the_form_across_it_for_the_same_person(): void
     {
         $refused = (string) json_encode(['error' => ['code' => 'signInNeeded', 'message' => 'Sign in again.', 'devMessage' => 'No.', 'fields' => []]]);
-        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()], [401, $refused]]);
+        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()], [401, $refused], [204, '']]);
         $proofs = Harness::proofs($this->session, $transport, signedIn: true);
         $proofs->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'createRole', [], self::form());
         $state = (string) $this->session->get(FreshProofs::DIALOG_KEY.'.state');
@@ -87,9 +87,57 @@ final class FreshProofsTest extends TestCase
 
         $this->assertSame(ConfirmOutcome::SignInAgain, $outcome);
         $this->assertSame([], $this->session->get(FreshProofs::SESSION_KEY));
-        $proofs->signOutKeepingWhatWaits(fn (): bool => $this->session->invalidate());
+        $this->assertSame('https://frontend.mh.test/signIn?returnTo=%2Fconfirm%2Fagain', $proofs->signInAgain()->getTargetUrl());
+        $this->assertSame('/api/v1/frontendSignIns/signOuts', $transport->calls[3]['path']);
         $this->assertSame(['a' => '1'], $this->session->get(FreshProofs::AFTER_SIGN_IN_KEY.'.input'), 'Signing out does not forget the form kept across it.');
+        $this->assertNull($this->session->get(FreshProofs::SENT_KEY), 'Signing out forgets the rest of the browser\'s session.');
         $this->assertFalse($proofs->wasSent($state));
+    }
+
+    public function test_a_proof_the_server_will_not_begin_for_want_of_a_sign_in_keeps_the_form_across_a_new_one_and_asks_it_once_the_person_is_back(): void
+    {
+        $refused = (string) json_encode(['error' => ['code' => 'signInNeeded', 'message' => 'Sign in again.', 'devMessage' => 'No.', 'fields' => []]]);
+        $transport = new FakeApiTransport([[200, Harness::token()], [401, $refused], [204, ''], [200, Harness::begun()]]);
+        $proofs = Harness::proofs($this->session, $transport, signedIn: true);
+
+        $answer = $proofs->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'createRole', [], self::form());
+
+        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertSame('https://frontend.mh.test/signIn?returnTo=%2Fconfirm%2Fagain', $answer->getTargetUrl());
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendProofs', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
+        $kept = PendingProof::fromStored((array) $this->session->get(FreshProofs::AFTER_SIGN_IN_KEY));
+        $this->assertSame([ProofKind::FreshProof, null, ['a' => '1'], '/page?tab=a'], [$kept?->kind, $kept?->proofId, $kept?->input, $kept?->from]);
+        $this->assertNull($this->session->get(FreshProofs::DIALOG_KEY), 'No dialog is drawn for a proof that was not begun.');
+
+        $again = $proofs->afterSignIn();
+
+        $this->assertInstanceOf(RedirectResponse::class, $again);
+        $this->assertSame('/page?tab=a', $again->getTargetUrl());
+        $this->assertSame('/api/v1/frontendProofs', $transport->calls[3]['path']);
+        $this->assertSame('/form', $this->session->get(FreshProofs::DIALOG_KEY.'.sendTo'));
+    }
+
+    public function test_a_form_sent_from_a_page_that_cannot_be_opened_again_draws_the_dialog_over_the_page_at_its_own_address(): void
+    {
+        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
+        $proofs = Harness::proofs($this->session, $transport, signedIn: true, cameFrom: 'https://frontend.mh.test/form/review');
+
+        $answer = $proofs->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'createRole', [], self::form());
+
+        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertSame('/form', $answer->getTargetUrl());
+        $this->assertSame('/form', $this->session->get(FreshProofs::DIALOG_KEY.'.shownAt'));
+    }
+
+    public function test_a_form_from_nowhere_the_frontend_opens_at_an_address_it_does_not_open_draws_the_dialog_over_the_home_page(): void
+    {
+        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
+        $proofs = Harness::proofs($this->session, $transport, signedIn: true, cameFrom: 'https://frontend.mh.test/nowhere?tab=a');
+
+        $answer = $proofs->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'createRole', [], Request::create('https://frontend.mh.test/form/review', 'POST', ['a' => '1']));
+
+        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertSame('/', $answer->getTargetUrl());
     }
 
     public function test_an_answer_with_nobody_signed_in_finds_nothing_and_one_the_api_cannot_place_leaves_the_form_waiting(): void

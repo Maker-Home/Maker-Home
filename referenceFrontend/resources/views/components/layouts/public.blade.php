@@ -21,7 +21,7 @@
                     @if ($signedIn)
                         <span class="align-self-center me-2" data-testid="signedIn">Signed in</span>
                         <a class="btn btn-primary me-2" href="{{ route('portal.home') }}">Your portal</a>
-                        <a class="btn btn-outline-secondary me-2" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}" data-testid="signInAndSecurity">Sign-in and security</a>
+                        <a class="btn btn-outline-secondary me-2" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">Sign-in and security</a>
                         <form method="post" action="{{ route('signOut') }}">
                             @csrf
                             <button type="submit" class="btn btn-outline-secondary">Sign out</button>

@@ -45,8 +45,9 @@ test('a key is changed, replaced with a value shown once, and revoked', async ({
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
     await page.getByRole('button', { name: 'Revoke the key' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Revoke' }).click();
-    // Revoking asks for a recent proof, and the replacement just gave one; a slower run is asked again.
-    await expect(page.getByTestId('confirmDialog').or(page.getByTestId('keyState'))).toBeVisible();
+    // Revoking asks for a recent proof, and the replacement just gave one; a slower run is asked again,
+    // with the dialog drawn over the key as it stood.
+    await expect(page.getByTestId('confirmDialog').or(page.getByTestId('keyState').filter({ hasText: 'Revoked' }))).toBeVisible();
     if ((await page.getByTestId('confirmDialog').count()) > 0) {
         await giveFreshProof(page, admin);
     }

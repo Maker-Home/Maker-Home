@@ -633,6 +633,37 @@ final class StandardsCheckerTest extends TestCase
         }
     }
 
+    public function test_what_a_browser_run_leaves_is_never_read_and_the_specs_beside_it_are(): void
+    {
+        $root = sys_get_temp_dir().'/standardsRoot'.bin2hex(random_bytes(6));
+        $oldWord = '// The pro'."vider is switched off.\n";
+        $files = [
+            'tests/e2e/admin/sample.spec.js' => $oldWord,
+            'tests/e2e/report/index.html' => $oldWord,
+            'tests/e2e/runs/sample/results/page.html' => $oldWord,
+            'tests/e2e/serverLog' => $oldWord,
+            'tests/e2e/frontendLog' => $oldWord,
+        ];
+        try {
+            foreach ($files as $relative => $contents) {
+                $this->assertTrue(is_dir(dirname($root.'/'.$relative)) || mkdir(dirname($root.'/'.$relative), 0700, true));
+                $this->assertNotFalse(file_put_contents($root.'/'.$relative, $contents));
+            }
+
+            $this->assertSame(
+                ['tests/e2e/admin/sample.spec.js  oldWord'],
+                array_map(static fn (Finding $finding): string => $finding->file.'  '.$finding->rule, (new StandardsChecker($root))->check()),
+            );
+        } finally {
+            foreach (array_keys($files) as $relative) {
+                @unlink($root.'/'.$relative);
+            }
+            foreach (['tests/e2e/admin', 'tests/e2e/report', 'tests/e2e/runs/sample/results', 'tests/e2e/runs/sample', 'tests/e2e/runs', 'tests/e2e', 'tests', ''] as $folder) {
+                @rmdir($root.($folder === '' ? '' : '/'.$folder));
+            }
+        }
+    }
+
     public function test_the_frontend_reaching_into_the_server_is_found(): void
     {
         $checker = new StandardsChecker('/nowhere');

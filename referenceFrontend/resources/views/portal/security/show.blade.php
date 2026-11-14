@@ -23,7 +23,7 @@
             <section class="card" aria-labelledby="signInTitle" data-testid="serverSecurity">
                 <div class="card-header"><h2 class="card-title" id="signInTitle">How you sign in</h2></div>
                 <div class="card-body">
-                    <p>Your password, the address you sign in with and your second factor are changed on the member system's own sign-in pages.</p>
+                    <p>Change your password, the address you sign in with and your second factors.</p>
                     <a class="btn btn-outline-primary" href="{{ $serverSecurity }}">Change how you sign in</a>
                 </div>
             </section>

@@ -62,7 +62,7 @@
                         @endforeach
                         @unless ($offline)
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}" data-testid="signInAndSecurity">
+                                <a class="nav-link" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">
                                     <span class="nav-link-title">Sign-in and security</span>
                                 </a>
                             </li>

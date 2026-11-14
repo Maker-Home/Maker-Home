@@ -28,6 +28,7 @@ final class SecurityTest extends PortalTestCase
         $response->assertSee('Phone, Sample browser')->assertSee('This browser')->assertSee('Desktop, Sample browser');
         $response->assertSee('Calendar script');
         $response->assertSee('href="http://localhost/signInAndSecurity?returnTo=%2Fportal%2Fsecurity"', false);
+        $response->assertSee('Change your password, the address you sign in with and your second factors.')->assertDontSee('own sign-in pages');
         $response->assertSee('data-mh-sign-out', false);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'"\s+data-mh-sign-out\s*>#', (string) $response->getContent());
     }

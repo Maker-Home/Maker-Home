@@ -11,7 +11,9 @@ final class StageRouteTest extends TestCase
 {
     public function test_the_fixture_address_exists_in_the_testing_environment(): void
     {
-        $this->assertContains('stage/fixtures/{fixture}/{method}', $this->routesIn('testing'));
+        $routes = $this->routesIn('testing');
+        $this->assertContains('stage/fixtures/{fixture}/{method}', $routes);
+        $this->assertContains('stage/clientReturns/{name}', $routes);
     }
 
     public function test_in_the_local_and_production_environments_the_fixture_address_does_not_exist_at_all(): void

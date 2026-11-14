@@ -28,7 +28,7 @@
                         @endforeach
                     </ul>
                     <div class="mt-auto px-3 pt-3">
-                        <a class="btn btn-outline-secondary w-100" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}" data-testid="signInAndSecurity">
+                        <a class="btn btn-outline-secondary w-100" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">
                             Sign-in and security
                         </a>
                     </div>

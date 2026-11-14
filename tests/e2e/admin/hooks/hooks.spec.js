@@ -5,7 +5,7 @@
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
-import { expect, test } from '../../helpers/watch.js';
+import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 import { giveFreshProof, giveFreshProofToRead, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin. */
@@ -77,6 +77,8 @@ test('a subscription changed through the fresh proof keeps what was not touched'
 test('the delivery log and the incoming log open after a recent proof', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
 
+    // Until the proof is given the API refuses the log, and the page answers with that status under the dialog.
+    expectErrorStatus(page, '/admin/webhookDeliveries', 403);
     await page.goto('/admin/webhookDeliveries');
     await giveFreshProofToRead(page, admin);
     await expect(page.getByRole('heading', { name: 'Webhook deliveries' })).toBeVisible();

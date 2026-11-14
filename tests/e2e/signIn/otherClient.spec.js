@@ -3,8 +3,8 @@
 // browser signs in on the server's own sign-in pages, arrives back at the client's return address with a
 // code and the state it was sent with, and the client exchanges the code at the token address with its own
 // secret and reads the token it got. The reference frontend no longer signs people in this way; every
-// other client still does. The client's return address is on the stage's server host, where the browser is
-// answered by the spec itself, so no request leaves the stage.
+// other client still does. The client's return address is the stage's stand-in for one, on the stage's
+// server host, which answers a plain page, so no request leaves the stage.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { runFixture } from '../helpers/fixtures.js';
@@ -25,16 +25,11 @@ function base64Url(bytes) {
 }
 
 test('a client that is not first-party sends the browser to the server\'s pages and exchanges the code it is given with its own secret', async ({ page, context, request }) => {
-    const returnAddress = serverAddress(`/otherClient${Date.now()}/signedIn`);
+    const returnAddress = serverAddress(`/stage/clientReturns/otherClient${Date.now()}`);
     const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     const verifier = base64Url(randomBytes(48));
     const state = base64Url(randomBytes(24));
-    await page.route((url) => url.href.startsWith(`${returnAddress}?`), (route) => route.fulfill({
-        status: 200,
-        contentType: 'text/html; charset=utf-8',
-        body: '<!doctype html><html lang="en"><title>Signed in</title><p>Signed in.</p></html>',
-    }));
     const authorize = new URL(serverAddress('/oauth/authorize'));
     authorize.search = new URLSearchParams({
         response_type: 'code',
@@ -55,6 +50,7 @@ test('a client that is not first-party sends the browser to the server\'s pages 
     await form.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(new RegExp(`^${returnAddress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
+    await expect(page.getByText('Back at the client.')).toBeVisible();
     const arrived = new URL(page.url()).searchParams;
     expect(arrived.get('state'), 'the state comes back as it was sent').toBe(state);
     const code = arrived.get('code') ?? '';

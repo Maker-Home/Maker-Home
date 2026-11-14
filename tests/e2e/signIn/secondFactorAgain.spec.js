@@ -15,14 +15,10 @@ import { checkSignInPage, openSignInPage, serverAddress } from './signInPages.js
 
 test('an admin whose role powers lapsed gives the second factor again on the server\'s step and is sent back to the client', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    const returnAddress = serverAddress(`/otherClient${Date.now()}/again`);
+    // The stage's stand-in for the client's return address, which answers a plain page.
+    const returnAddress = serverAddress(`/stage/clientReturns/otherClient${Date.now()}`);
     const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
     const state = `again${Date.now()}${Math.floor(Math.random() * 1e9)}`;
-    await page.route((url) => url.href.startsWith(`${returnAddress}?`), (route) => route.fulfill({
-        status: 200,
-        contentType: 'text/html; charset=utf-8',
-        body: '<!doctype html><html lang="en"><title>Back at the client</title><p>Back.</p></html>',
-    }));
     await openSignInPage(page, '/signIn');
     const form = page.getByRole('region', { name: 'With your password' });
     await form.getByLabel('Email address').fill(admin.address);
@@ -41,6 +37,7 @@ test('an admin whose role powers lapsed gives the second factor again on the ser
     await giveSecondFactor(page, admin);
 
     await expect(page).toHaveURL(new RegExp(`^${returnAddress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
+    await expect(page.getByText('Back at the client.')).toBeVisible();
     expect(new URL(page.url()).searchParams.get('state'), 'the state comes back as it was sent').toBe(state);
     expect(new URL(page.url()).searchParams.get('error')).toBeNull();
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(true);

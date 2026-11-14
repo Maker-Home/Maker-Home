@@ -42,7 +42,7 @@ final class LayoutTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
-        $this->get('/admin/roles?cursor=next')->assertSee('href="http://localhost/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext"', false);
+        $this->get('/admin/roles?cursor=next')->assertSee('href="http://localhost/signInAndSecurity"', false)->assertDontSee('returnTo=%2Fadmin', false);
 
         $toSecurity = $this->get('/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext');
 
@@ -53,6 +53,20 @@ final class LayoutTest extends AdminScreenTestCase
         }
         $this->get('/freshProof/return')->assertNotFound();
         $this->get('/freshProof/prove')->assertNotFound();
+    }
+
+    public function test_no_layout_writes_the_address_it_was_drawn_at_into_a_link(): void
+    {
+        $this->signedIn();
+        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'A Workshop', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        foreach (['/nowhere/at/all?secret=aSecretInTheQuery' => 404, '/admin/roles?code=aSecretInTheQuery' => 200] as $address => $status) {
+            $page = $this->get($address);
+
+            $page->assertStatus($status)->assertSee('href="http://localhost/signInAndSecurity"', false);
+            $this->assertStringNotContainsString('aSecretInTheQuery', (string) $page->getContent(), $address);
+        }
     }
 
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_first(): void

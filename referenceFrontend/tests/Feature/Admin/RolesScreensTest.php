@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FreshProofs;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -146,6 +147,21 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'The role was changed.');
         $this->assertSame(['name' => 'Front of house', 'levels' => $levels, 'permissionsApart' => []], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[1]['body']);
+    }
+
+    public function test_a_change_sent_from_its_review_draws_the_dialog_over_the_role_since_the_review_cannot_be_opened_again(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $roleId = A::id('front');
+        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'view');
+        $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
+
+        $answer = $this->from('/admin/roles/'.$roleId.'/review')->patch('/admin/roles/'.$roleId, ['name' => 'Front of house', 'levels' => $levels]);
+
+        $answer->assertRedirect('/admin/roles/'.$roleId);
+        $this->assertSame('/admin/roles/'.$roleId, session(FreshProofs::DIALOG_KEY.'.shownAt'));
+        $this->assertSame('/admin/roles/'.$roleId, session(FreshProofs::DIALOG_KEY.'.sendTo'));
     }
 
     public function test_retiring_a_role_someone_holds_shows_the_apis_refusal(): void

@@ -43,7 +43,7 @@
                             <button type="submit" class="btn btn-primary">Sign out</button>
                         </form>
                     @endif
-                    <a class="btn btn-secondary" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}">Sign-in and security</a>
+                    <a class="btn btn-secondary" href="{{ route('signIn.security') }}">Sign-in and security</a>
                 </div>
             @endif
         </div>

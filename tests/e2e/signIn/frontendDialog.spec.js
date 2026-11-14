@@ -20,7 +20,7 @@ import { BROWSER_COOKIE } from '../helpers/smoke.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { giveFreshProofWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
-import { frontendAddress, mayBeRefusedInPlace, serverVisits, startsWith } from './frontendSignInPages.js';
+import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages.js';
 
 /** What the dialog says making a personal token is, in the server's words. */
 const MAKE_A_TOKEN = 'Make a personal token';
@@ -78,7 +78,6 @@ test('a wrong code is drawn back in the dialog with the form still kept, and the
 
     // A code of a time step far from now, which the server never accepts.
     const region = dialog.getByRole('region', { name: 'With a code from your authenticator app' });
-    await mayBeRefusedInPlace(page, region, 400);
     await region.getByLabel('The code your app shows now').fill(authenticatorCode(admin.authenticatorSecret, 20));
     await region.getByRole('button', { name: 'Confirm' }).click();
 
@@ -112,6 +111,9 @@ test('a form sent while the role\'s powers are lapsed is sent once the second fa
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
 
     await page.getByLabel('Expected to call at least every (seconds)').fill('900');
+    // The key's page the dialog is drawn over is itself refused while the powers are lapsed, and answers
+    // with that status.
+    expectErrorStatus(page, `/admin/keys/${key.publicId}`, 403);
     await page.getByRole('button', { name: 'Save the key' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveSecondFactor(page, admin);
@@ -177,6 +179,8 @@ test('a person with no password confirms by an emailed link, which works in the 
     expect(link).toMatch(/^\/confirm\/link\?secret=/);
 
     const elsewhere = await (await newContext()).newPage();
+    // Opened where nobody is signed in, the landing says so and answers with its status.
+    expectErrorStatus(elsewhere, '/confirm/linkOpened', 409);
     await elsewhere.goto(link);
     await expect(elsewhere.getByTestId('confirmLinkElsewhere')).toBeVisible();
     await expect(elsewhere.getByRole('button', { name: 'Confirm' })).toHaveCount(0);
@@ -224,6 +228,11 @@ test('a browser whose sign-in the server no longer knows signs in again, and the
     await form.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn/secondFactor')));
     await giveSecondFactor(page, admin);
-    await expect(page).toHaveURL(startsWith(frontendAddress('/confirm/again')));
-    await expect(page.getByTestId('confirmAgain')).toBeVisible();
+
+    // Signed in again, the browser comes back by /confirm/again to the page the form was sent from, with
+    // the dialog asked anew over it; its one answer sends the form as it was typed.
+    await expect(page).toHaveURL(startsWith(frontendAddress('/admin/sessions')));
+    await expect(page.getByTestId('confirmDialog').getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await giveFreshProof(page, admin);
+    await expectTheToken(page, name, '/admin/sessions');
 });

@@ -21,6 +21,7 @@ use App\Http\Middleware\ConfirmAndResume;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SessionSignInStore;
 use App\Services\SignIn\SignedInSession;
+use App\Services\SignIn\SignInFlow;
 use App\Support\Admin\ConfirmDialog;
 use App\Support\Admin\ConfirmOutcome;
 use App\Support\Admin\Face;
@@ -31,8 +32,11 @@ use App\Support\LocalPath;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Session\Store;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Confirming it is you, in one dialog asked once (docs/design.md SEC-59, SEC-21, D200), for the two
@@ -62,9 +66,15 @@ use Psr\Clock\ClockInterface;
  * never kept. A second press of Confirm finds the state marked and is answered as already sent, with no
  * call. A wrong answer draws the dialog again with the server's words and fresh options; the form still
  * waits. Who is signed in is asked before a kept form is taken: where the API cannot say, the form waits
- * on. Where the server says the browser is not signed in to the session that asked (`signInNeeded`), the
- * frontend's sign-in is ended, the form is kept across a new sign-in for the same person only, and asked
- * again at `/confirm/again`.
+ * on. Where the server says the browser is not signed in to the session that asked (`signInNeeded`), as
+ * it does to a browser signed in before its handle was kept, whether at the answer or when the proof is
+ * begun, the frontend's sign-in is ended, the form or page is kept across a new sign-in for the same
+ * person only, and asked again at `/confirm/again`.
+ *
+ * The dialog of a form is drawn over the page the form was sent from, when the frontend opens that page
+ * by its address; a form sent from a page that is itself the answer to a form, as the review of a role's
+ * change is, is drawn over the page at the form's own address instead, and over the face's home when
+ * there is none.
  *
  * A few forms wait at most, the oldest forgotten first, and one page beside them, a newer one replacing
  * the older. A form waits as long as its proof, or a while for the second factor, and one that has run
@@ -144,6 +154,8 @@ final readonly class FreshProofs
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  SignedInSession  $signedIn  Whether anyone is signed in here.
      * @param  AdminFeedback  $feedback  A refusal carried to the page the browser goes back to.
+     * @param  Router  $router  Which addresses the frontend opens as a page.
+     * @param  SignInFlow  $signIn  Ends the sign-in when the server no longer knows it.
      */
     public function __construct(
         private ApiClient $api,
@@ -155,6 +167,8 @@ final readonly class FreshProofs
         private RefusalsForPeople $refusals,
         private SignedInSession $signedIn,
         private AdminFeedback $feedback,
+        private Router $router,
+        private SignInFlow $signIn,
     ) {}
 
     /**
@@ -171,9 +185,10 @@ final readonly class FreshProofs
      * @param  ?array<string, string>  $proofFor  Its path parameters by name, which name the record a fresh
      *                                            proof is for; null for an operation that never asks one.
      * @param  Request  $request  The form the person sent, or the page they asked for.
-     * @return RedirectResponse|ShownRefusal Back to the form's page with the dialog, or the refusal to show:
-     *                                       the call's own, which a page is drawn with under the dialog, or
-     *                                       the API's refusal to begin a proof.
+     * @return RedirectResponse|ShownRefusal Back to the form's page with the dialog, or to sign in again
+     *                                       where the server no longer knows the browser's sign-in; or the
+     *                                       refusal to show: the call's own, which a page is drawn with
+     *                                       under the dialog, or the API's refusal to begin a proof.
      */
     public function roundTrip(ShownRefusal $refusal, string $operationId, ?array $proofFor, Request $request): RedirectResponse|ShownRefusal
     {
@@ -196,11 +211,13 @@ final readonly class FreshProofs
             return $refusal;
         }
         $draft = $this->draft($operationId, $asksProof ? $proofFor : [], $request);
-        $state = $asksProof
-            ? $this->wait($draft, ProofKind::FreshProof, $kind === ProofKind::SecondFactor ? [...$trips, ProofKind::SecondFactor] : $trips)
-            : $this->wait($draft, ProofKind::SecondFactor, $trips);
+        $waitFor = $asksProof ? ProofKind::FreshProof : ProofKind::SecondFactor;
+        $madeBefore = $asksProof && $kind === ProofKind::SecondFactor ? [...$trips, ProofKind::SecondFactor] : $trips;
+        $state = $this->wait($draft, $waitFor, $madeBefore);
         if ($state instanceof ShownRefusal) {
-            return $state;
+            return $state->knownCode() === RefusalCode::SignInNeeded
+                ? $this->signInAgainKeeping($draft->waitingFor($waitFor, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $madeBefore))
+                : $state;
         }
 
         return $request->isMethod('GET') ? $refusal : new RedirectResponse($this->drawnAt($draft), 303);
@@ -408,18 +425,19 @@ final readonly class FreshProofs
     }
 
     /**
-     * Sign out, keeping the form kept across a new sign-in, which signing out would forget with the rest
-     * of the browser's session.
-     *
-     * @param  callable(): mixed  $signOut  What signs out.
+     * End the frontend's sign-in, keeping the form kept across a new sign-in, which signing out would
+     * forget with the rest of the browser's session, and send the browser to sign in, coming back by
+     * `/confirm/again`.
      */
-    public function signOutKeepingWhatWaits(callable $signOut): void
+    public function signInAgain(): RedirectResponse
     {
         $kept = $this->session->get(self::AFTER_SIGN_IN_KEY);
-        $signOut();
+        $this->signIn->signOut();
         if (is_array($kept)) {
             $this->session->put(self::AFTER_SIGN_IN_KEY, $kept);
         }
+
+        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $this->urls->route('confirm.again', [], false)]), 303);
     }
 
     /**
@@ -703,6 +721,19 @@ final readonly class FreshProofs
     }
 
     /**
+     * Keep a form or page across a new sign-in, where the server would not begin its proof because the
+     * browser is not signed in there to the session that asked, and send the browser to sign in again.
+     *
+     * @param  PendingProof  $pending  The form or page, waiting for what it asked, with nothing begun.
+     */
+    private function signInAgainKeeping(PendingProof $pending): RedirectResponse
+    {
+        $this->session->put(self::AFTER_SIGN_IN_KEY, $pending->toArray());
+
+        return $this->signInAgain();
+    }
+
+    /**
      * Take the form that waits under a state, so it is sent once.
      *
      * @param  string  $state  The state.
@@ -764,7 +795,7 @@ final readonly class FreshProofs
             self::inputOf($request),
             null,
             null,
-            $page ? null : (self::resumedFrom($request) ?? $this->formPage()),
+            $page ? null : (self::resumedFrom($request) ?? $this->formPage($request)),
             $pathParameters,
             $this->person->id(),
         );
@@ -912,20 +943,40 @@ final readonly class FreshProofs
     }
 
     /**
-     * The page the form being sent now was sent from, as its path and query on the frontend.
+     * The page the form being sent now was sent from, as its path and query on the frontend, where the
+     * dialog is drawn: when the frontend does not open that address as a page, as for a page that is
+     * itself the answer to a form, the page at the form's own address.
      *
-     * @return ?string Null when it is not a path on the frontend.
+     * @param  Request  $request  The form.
+     * @return ?string Null when neither is a page of the frontend.
      */
-    private function formPage(): ?string
+    private function formPage(Request $request): ?string
     {
         $previous = $this->urls->previous();
         $path = parse_url($previous, PHP_URL_PATH);
-        if (! is_string($path) || ! LocalPath::is($path)) {
-            return null;
-        }
-        $query = parse_url($previous, PHP_URL_QUERY);
+        if (is_string($path) && LocalPath::is($path) && $this->opensAsPage($path)) {
+            $query = parse_url($previous, PHP_URL_QUERY);
 
-        return is_string($query) && $query !== '' ? $path.'?'.$query : $path;
+            return is_string($query) && $query !== '' ? $path.'?'.$query : $path;
+        }
+        $own = $request->getPathInfo();
+
+        return LocalPath::is($own) && $this->opensAsPage($own) ? $own : null;
+    }
+
+    /**
+     * Whether the frontend opens a path as a page: a route of its own answers it for GET, the fallback
+     * that answers every address no page has aside.
+     *
+     * @param  string  $path  The path.
+     */
+    private function opensAsPage(string $path): bool
+    {
+        try {
+            return ! $this->router->getRoutes()->match(Request::create($path, 'GET'))->isFallback;
+        } catch (NotFoundHttpException|MethodNotAllowedHttpException) {
+            return false;
+        }
     }
 
     /**

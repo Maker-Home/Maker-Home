@@ -88,7 +88,7 @@ test('a recovery code signs in once, and used again it is refused and not drawn 
 
     await signInWithPassword(page, made.address, PASSWORD);
     await expectTheStep(page);
-    await mayBeRefusedInPlace(page, page.getByRole('region', { name: WITH_RECOVERY_CODE }), 400);
+    await mayBeRefusedInPlace(page, page.getByRole('region', { name: WITH_RECOVERY_CODE }), 422);
     await giveRecoveryCode(page, code);
     await expectTheStep(page);
     await expect(page.getByRole('region', { name: WITH_RECOVERY_CODE }).getByLabel('Recovery code', { exact: true })).toHaveValue('');
@@ -104,7 +104,7 @@ test('a wrong code is refused and drawn back empty, and the right one then signs
 
     await signInWithPassword(page, made.address, PASSWORD);
     await expectTheStep(page);
-    await mayBeRefusedInPlace(page, page.getByRole('region', { name: WITH_CODE }), 400);
+    await mayBeRefusedInPlace(page, page.getByRole('region', { name: WITH_CODE }), 422);
     await giveCode(page, wrong);
     await expectTheStep(page);
     await expect(page.getByRole('region', { name: WITH_CODE }).getByLabel('The code your app shows now')).toHaveValue('');
@@ -124,7 +124,7 @@ test('a role holder with no second factor is led to set one up, sees the codes o
     await page.getByRole('button', { name: 'Add an authenticator app' }).click();
     await giveFreshProofWithPassword(page);
     await expect(page.getByTestId('authenticatorQr')).toBeVisible();
-    const secret = await page.getByTestId('authenticatorSecret').innerText();
+    const secret = await page.getByTestId('authenticatorSecret').inputValue();
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(secret));
     await page.getByRole('button', { name: 'Confirm and set it up' }).click();

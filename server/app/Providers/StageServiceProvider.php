@@ -10,9 +10,10 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The browser stage's part on the server (docs/codingStandards.md, Browser tests): the fixture address,
- * which exists in the testing environment and nowhere else. In the local and production environments its
- * route is never registered, so there is nothing to answer at its address but not found.
+ * The browser stage's part on the server (docs/codingStandards.md, Browser tests): the fixture address and
+ * the stand-in for a client's return address, which exist in the testing environment and nowhere else. In
+ * the local and production environments their routes are never registered, so there is nothing to answer
+ * at their addresses but not found.
  */
 final class StageServiceProvider extends ServiceProvider
 {
@@ -28,7 +29,7 @@ final class StageServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the fixture address, in the testing environment only.
+     * Register the stage's addresses, in the testing environment only.
      */
     public function boot(): void
     {

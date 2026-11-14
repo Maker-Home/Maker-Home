@@ -64,8 +64,11 @@ test('a change of the sign-in address is refused while the undo of the last one 
 
     await openPage(page, '/portal/security/signInAddress');
 
-    await expect(page.getByTestId('signInAddressForm')).toBeVisible();
-    await expect(page.getByTestId('undoPending')).toBeVisible();
+    // The server refuses a change while the undo runs, so the page says until when and offers no form.
+    await expect(page.getByTestId('undoPending')).toContainText('can still be undone');
+    await expect(page.getByTestId('undoPending').locator('time')).toBeVisible();
+    await expect(page.getByTestId('signInAddressForm')).toHaveCount(0);
+    await expect(page.getByLabel('New email address')).toHaveCount(0);
 });
 
 test('an authenticator app is set up through the dialog, and its recovery codes are shown once', async ({ page, request }) => {
@@ -76,7 +79,7 @@ test('an authenticator app is set up through the dialog, and its recovery codes 
     await page.getByRole('button', { name: 'Add an authenticator app' }).click();
     await giveFreshProofWithPassword(page);
     await expect(page.getByTestId('authenticatorQr')).toBeVisible();
-    const secret = await page.getByTestId('authenticatorSecret').innerText();
+    const secret = await page.getByTestId('authenticatorSecret').inputValue();
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(secret));
     await page.getByRole('button', { name: 'Confirm and set it up' }).click();
@@ -133,7 +136,7 @@ test('new recovery codes are made through the dialog and shown once, and the old
     await signOutOfThePortal(page);
     await signInWithPassword(page, admin.address, PASSWORD);
     const step = page.getByRole('region', { name: 'With a recovery code' });
-    await mayBeRefusedInPlace(page, step, 400);
+    await mayBeRefusedInPlace(page, step, 422);
     await step.getByLabel('Recovery code', { exact: true }).fill(admin.recoveryCodes[admin.recoveryCodes.length - 1]);
     await step.getByRole('button', { name: 'Go on' }).click();
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn/secondFactor')));

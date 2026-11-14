@@ -90,6 +90,34 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->get('/confirm/again')->assertNotFound()->assertSee('data-testid="confirmAgain"', false);
     }
 
+    public function test_a_proof_the_server_will_not_begin_for_want_of_a_sign_in_ends_this_one_keeps_the_form_and_asks_the_proof_once_the_person_is_back(): void
+    {
+        $this->holding(PermissionKey::SystemPluginManage);
+        $this->api->answer('PUT', self::PLUGIN_PATH, 403, self::freshProofNeeded());
+        $this->api->answer('POST', '/api/v1/frontendProofs', 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
+        $this->api->answer('POST', self::END_SESSION, 204, null);
+
+        $sent = $this->from('/admin/plugins/PluginId00000000000001')->put(self::FORM, ['state' => 'off']);
+
+        $sent->assertStatus(303);
+        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', (string) parse_url((string) $sent->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $sent->headers->get('Location'), PHP_URL_QUERY));
+        $this->assertNull(session(FreshProofs::DIALOG_KEY), 'No dialog is drawn for a proof that was not begun.');
+        $this->assertSame(['state' => 'off'], session(FreshProofs::AFTER_SIGN_IN_KEY.'.input'));
+        $this->assertCount(1, $this->api->callsTo('POST', self::END_SESSION), 'The frontend\'s sign-in was ended at the API.');
+        $this->get('/admin')->assertRedirect();
+
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
+        $this->proofAddressAnswered();
+        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be switched off.'));
+        $this->get('/confirm/again')->assertRedirect('/admin/plugins/PluginId00000000000001');
+
+        $begun = $this->api->callsTo('POST', '/api/v1/frontendProofs');
+        $this->assertCount(2, $begun);
+        $this->assertSame(['operationId' => 'changePluginState', 'pathParameters' => ['pluginId' => 'PluginId00000000000001']], $begun[1]['body']);
+        $this->sendAgainAfterTheProof('PUT', self::FORM);
+        $this->assertSame(['state' => 'off'], $this->api->callsTo('PUT', self::PLUGIN_PATH)[1]['body'], 'The form is sent as it was typed before the new sign-in.');
+    }
+
     public function test_a_form_kept_across_a_new_sign_in_is_sent_for_nobody_but_the_person_who_sent_it(): void
     {
         $this->holding(PermissionKey::SystemPluginManage);

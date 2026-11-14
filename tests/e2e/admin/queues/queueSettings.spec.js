@@ -25,14 +25,14 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
 
     try {
         await box(form).check();
-        await form.getByLabel('Posts each new item').check();
+        await form.getByLabel('Posts each new item', { exact: true }).check();
         await form.getByRole('button', { name: 'Save the settings' }).click();
 
         await expect(page.getByTestId('done')).toHaveText('The queue\'s settings were saved.');
         // The page passed its checks above; it is opened again only to read what was saved.
         await page.goto('/admin/queues/unreachable/settings');
         await expect(box(page.getByTestId('queueSettingsForm'))).toBeChecked();
-        await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts each new item')).toBeChecked();
+        await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts each new item', { exact: true })).toBeChecked();
     } finally {
         await page.goto('/admin/queues/unreachable/settings');
         const again = page.getByTestId('queueSettingsForm');

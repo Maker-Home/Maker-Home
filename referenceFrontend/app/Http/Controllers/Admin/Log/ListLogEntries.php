@@ -26,8 +26,9 @@ use Illuminate\Http\Response;
  * by time, by request id, by person, by a line's own id (the address a link to one line opens, each
  * line's time linking to it) and by level (that level and above), a page at a time by the API's
  * cursor, without access to the server. Reading it asks for a fresh proof given in the last few
- * minutes: when the API says one is needed, the person is sent to the server's proof page and comes
- * back to this page, with the same search. Times are typed and shown in the organization's time zone.
+ * minutes: when the API says one is needed, the page is drawn refused, with its status, under the
+ * dialog that confirms it is you, whose answer opens this page again with the same search. Times are
+ * typed and shown in the organization's time zone.
  */
 final readonly class ListLogEntries
 {
