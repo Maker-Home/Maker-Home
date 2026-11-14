@@ -506,10 +506,58 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $listed->checkText('a probe of the product', 'server/app/Services/Sample.php'));
     }
 
+    public function test_a_products_name_is_found_in_each_apps_routes_views_database_and_scripts_and_not_its_sandbox_settings(): void
+    {
+        $listed = new StandardsChecker('/nowhere', [], [hash('sha256', 'probeproduct')]);
+        foreach (['server/routes/api/sample.php', 'server/resources/views/sample.blade.php', 'server/database/fixtures/SampleFixture.php', 'referenceFrontend/resources/views/checkout.blade.php', 'referenceFrontend/public/assets/checkout.js', 'referenceFrontend/routes/web/sample.php'] as $path) {
+            $this->assertSame(['productName'], array_map(static fn (Finding $finding): string => $finding->rule, $listed->checkText('if (provider === "ProbeProduct") {}', $path)), $path);
+        }
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/config/sandbox.php'));
+        $this->assertSame([], $listed->checkText('// A call ProbeProduct sends.', 'server/database/migrations/2000_01_01_000000_sample.php'), 'A migration that ran is never edited.');
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/providers/ProbeProduct/Provider.php'));
+    }
+
+    public function test_a_products_name_that_is_also_a_word_is_found_as_a_value_or_a_name_and_never_in_prose(): void
+    {
+        $listed = new StandardsChecker('/nowhere', [], [], [hash('sha256', 'probe')]);
+        $file = static fn (string $body): string => "<?php\ndeclare(strict_types=1);\nnamespace App\\Services;\n".$body;
+
+        $this->assertSame(['line 4'], self::productFindings($listed->checkPhp($file('function sample(string $name): bool { return $name === \'Probe\'; }'), 'server/app/Services/sample.php')));
+        $this->assertSame(['line 4'], self::productFindings($listed->checkPhp($file('use App\\Probe\\Sample;'), 'server/app/Services/sample.php')));
+        $this->assertSame(['line 4', 'line 4'], self::productFindings($listed->checkPhp($file('function sample(): int { $probe = 1; return $probe - 1; }'), 'server/app/Services/sample.php')));
+        $this->assertSame(['line 1'], self::productFindings($listed->checkText("if (provider === 'probe') {}", 'referenceFrontend/public/assets/checkout.js')));
+        $this->assertSame([], self::productFindings($listed->checkPhp($file("// One black path on a white probe.\nfunction isProbeLike(string \$text): bool { return \$text === 'a probe shape'; }"), 'server/app/Services/sample.php')));
+        $this->assertSame([], self::productFindings($listed->checkText('a white probe that frames it', 'server/app/Services/sample.php')));
+        $this->assertSame([], self::productFindings($listed->checkPhp($file('function sample(): string { return \'Probe\'; }'), 'server/tests/Unit/SampleTest.php')), 'The tests name products.');
+    }
+
+    public function test_each_held_products_name_in_its_usual_spellings_is_found_under_an_app_by_the_default_checker(): void
+    {
+        $checker = new StandardsChecker('/nowhere');
+        foreach (['AffiniPay', 'affinipay', 'PayPal', 'paypal', 'PAYPAL', 'Slack', 'slack', 'SES', 'AmazonSES', 'Wild Apricot', 'WildApricot', 'wild_apricot', 'wildApricot'] as $spelling) {
+            $this->assertNotSame([], self::productFindings($checker->checkText("<?php\n// Sent through {$spelling}.", 'server/app/Services/Sample.php')), $spelling);
+        }
+        foreach (['Square', 'square', 'SQUARE'] as $spelling) {
+            $code = "<?php\ndeclare(strict_types=1);\nnamespace App\\Services;\nfunction sample(string \$name): bool { return \$name === '{$spelling}'; }";
+            $this->assertSame(['line 4'], self::productFindings($checker->checkPhp($code, 'server/app/Services/sample.php')), $spelling);
+        }
+    }
+
+    /**
+     * Where each finding of the rule on products' names is.
+     *
+     * @param  list<Finding>  $findings  The findings.
+     * @return list<string>
+     */
+    private static function productFindings(array $findings): array
+    {
+        return array_values(array_map(static fn (Finding $finding): string => $finding->function, array_filter($findings, static fn (Finding $finding): bool => $finding->rule === 'productName')));
+    }
+
     public function test_the_list_of_products_names_nothing_and_is_not_the_organizations(): void
     {
         $this->assertNotSame([], StandardsChecker::PRODUCT_HASHES);
-        foreach (StandardsChecker::PRODUCT_HASHES as $hash) {
+        foreach ([...StandardsChecker::PRODUCT_HASHES, ...StandardsChecker::PRODUCT_WORD_HASHES] as $hash) {
             $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
             $this->assertNotContains($hash, StandardsChecker::WORD_HASHES);
         }

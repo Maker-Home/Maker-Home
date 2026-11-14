@@ -6,6 +6,7 @@ namespace App\Support\Seams;
 
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Seams\SeamDefault;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Support\Refusal;
@@ -14,7 +15,7 @@ use App\Support\Refusal;
  * The cases of failed payments until the recovery part binds its own (docs/design.md PAY-22): none is
  * opened, and none is open.
  */
-final readonly class RefusingRecoveryCases implements RecoveryCases
+final readonly class RefusingRecoveryCases implements RecoveryCases, SeamDefault
 {
     /**
      * Open none.

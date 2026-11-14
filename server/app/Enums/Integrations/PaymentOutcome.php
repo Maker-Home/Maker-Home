@@ -10,7 +10,10 @@ namespace App\Enums\Integrations;
  */
 enum PaymentOutcome: string
 {
-    /** The money moved: taken for a charge, given back for a refund. */
+    /**
+     * It went through: for a refund, the money was given back; for a charge, the money was taken, or,
+     * for one not captured, held on the method, which only its capture takes.
+     */
     case Succeeded = 'succeeded';
 
     /** The provider has it and has not said yet; it is read again later, never taken as failed. */

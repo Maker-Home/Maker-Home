@@ -19,10 +19,11 @@ final readonly class RefusingSubscriptionReports implements SubscriptionReports
     /**
      * Take none.
      *
+     * @param  InstalledProvider  $provider  The provider whose call carried it.
      * @param  SubscriptionReport  $report  The report.
      */
     #[\Override]
-    public function record(SubscriptionReport $report): Refusal
+    public function record(InstalledProvider $provider, SubscriptionReport $report): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, 'Subscription reports cannot be taken yet.', 'Nothing takes reports of subscriptions a provider runs in this server yet.');
     }

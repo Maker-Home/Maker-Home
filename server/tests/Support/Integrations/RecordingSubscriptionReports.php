@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
 /**
@@ -17,15 +18,20 @@ final class RecordingSubscriptionReports implements SubscriptionReports
     /** @var list<SubscriptionReport> Every report it was handed, in order. */
     public array $reports = [];
 
+    /** @var list<string> The name of the provider each report came from, in the same order. */
+    public array $providers = [];
+
     /**
      * Keep a report.
      *
+     * @param  InstalledProvider  $provider  The provider whose call carried it.
      * @param  SubscriptionReport  $report  The report.
      */
     #[\Override]
-    public function record(SubscriptionReport $report): true|Refusal
+    public function record(InstalledProvider $provider, SubscriptionReport $report): true|Refusal
     {
         $this->reports[] = $report;
+        $this->providers[] = $provider->name();
 
         return true;
     }

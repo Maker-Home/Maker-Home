@@ -6,7 +6,6 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\ProviderSettings;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -18,26 +17,25 @@ use Tests\Support\Integrations\FakePaymentProvider;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 use Tests\Support\Integrations\MemoryProviderStore;
 use Tests\Support\Integrations\ProviderScript;
-use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
  * The fake payment provider's incoming calls pass the webhook receiver's conformance suite
- * (docs/design.md INT-5, INT-9, SEC-26): what processing does to the core is the reports it takes, and the
- * core takes one report once, so a call processed twice has no further effect there.
+ * (docs/design.md INT-5, INT-9, SEC-26): processing answers what the call reports and changes nothing of
+ * its own, so a call processed twice has no further effect, and the core takes the same report once.
  */
 final class FakePaymentReceiverTest extends WebhookReceiverConformance
 {
     /** The secret its calls are signed with. */
     private const string SECRET = 'fake-receiver-secret';
 
-    private RecordingPaymentReports $reports;
+    private FakePaymentCompany $company;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->reports = new RecordingPaymentReports;
+        $this->company = new FakePaymentCompany;
     }
 
     /**
@@ -48,9 +46,8 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     {
         return new FakePaymentProvider(
             new ProviderContext('FakePayments', new ProviderSettings([FakePaymentProvider::SECRET_SETTING => self::SECRET]), new MemoryProviderStore),
-            new FakePaymentCompany,
+            $this->company,
             new ProviderScript,
-            $this->reports,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
     }
@@ -151,14 +148,14 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * The reports the core took: each once, however often it was handed.
+     * What its company holds, which processing a call leaves as it was: the reports are in its answer.
      *
      * @param  WebhookReceiver  $receiver  The receiver.
      */
     #[\Override]
     protected function effects(WebhookReceiver $receiver): string
     {
-        return implode("\n", array_unique(array_map(static fn (PaymentReport $report): string => serialize($report), $this->reports->reports)));
+        return serialize($this->company);
     }
 
     /**
@@ -169,6 +166,6 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
      */
     private function body(string $record, string $callId): string
     {
-        return FakePaymentProvider::chargeCallBody($callId, new PaymentCharge('charge-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1799999990')));
+        return FakePaymentProvider::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1799999990')));
     }
 }

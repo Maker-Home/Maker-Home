@@ -9,12 +9,14 @@ use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutHosts;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentMethodAdopter;
 use App\Contracts\Capabilities\PaymentMethodPage;
 use App\Contracts\Capabilities\PaymentMethodReceiver;
+use App\Contracts\Capabilities\PaymentOutcomeUnknown;
 use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentOutsideReporter;
 use App\Contracts\Capabilities\PaymentPageRequest;
@@ -26,6 +28,9 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
+use App\Contracts\Capabilities\ProviderFailure;
+use App\Contracts\Capabilities\ProviderNonsense;
+use App\Contracts\Capabilities\ProviderTimedOut;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentOutcome;
@@ -36,40 +41,61 @@ use App\Support\Integrations\InstalledProvider;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
+use Psr\Log\LoggerInterface;
 
 /**
  * A payment provider as the core is handed it (docs/design.md INT-11, section 8.2): the one wrapper the
- * registry hands out, and every call goes through the guard.
+ * registry hands out, and every call goes through the guard. It carries every call of the contract and of
+ * the abilities that add calls, in the core's own answers: it is not itself a provider, since it answers
+ * what no provider may.
  *
  * A call whose answer says the payment company acted (a charge, a completed checkout, a refund, a removed
  * method, and likewise an authorization, a capture, a release and an ended subscription) asks the guard
  * to keep its answer when it comes after the time limit: its fault is recorded and the answer is passed
- * on, so what the company did is recorded and never done twice. Beginning a checkout moves nothing, so a
- * late answer to it is not used, and a checkout begun at the provider runs out there.
+ * on, so what the company did is recorded and never done twice. When such a call was put to the provider
+ * and no answer the contract allows came back (it threw, it was late with nothing usable, it answered
+ * nonsense), the money may have moved, and the call answers {@see PaymentOutcomeUnknown}, never a
+ * refusal: a refusal says nothing was done, and comes only from the provider itself, for a call it did
+ * not carry out, or from this wrapper, before the provider is asked. Beginning a checkout moves nothing,
+ * so a late answer to it is not used, a fault there is the core's `unavailable`, and a checkout begun at
+ * the provider runs out there.
  *
  * Of a provider that is history only it lets through a refund and every read, and refuses every other
  * call that acts (INT-15, PAY-50); of one that is closing, it refuses what would save a new method
  * (PAY-49). It refuses before the provider is asked what its manifest does not let it do: a charge to a
  * saved method without {@see PaymentProviderAbility::ChargesSavedMethod}, a part refund without
  * {@see PaymentProviderAbility::RefundsInPart}, a checkout that sends the payer away and gives no way
- * back, and a payer's entry that holds what could be a card's number (PAY-1). A call of an ability the
+ * back, and a payer's entry that holds what could be a card's number (PAY-1), which it says at warning
+ * with the provider's name and the checkout's reference and never the entry. A call of an ability the
  * provider does not declare is never made: the core asks first.
  *
- * An answer is held to what was asked, so one that names another charge, another amount or more than its
- * manifest lets a checkout page allow is nonsense, recorded as a fault: a presentation of the kind the
- * manifest presents, whose hosts are among the manifest's under each directive.
+ * An answer is held to what was asked, so one that names another charge, another amount, a method nobody
+ * asked to save, a checkout's charge that was only held, or more than its manifest lets a checkout page
+ * allow is nonsense, recorded as a fault: a presentation of the kind the manifest presents, whose hosts
+ * are among the manifest's under each directive, whose redirect goes to a host the manifest names, and
+ * which carries the value of none of the provider's secret settings. A provider's own words are held as
+ * well: a refusal whose texts are not short plain words, or that carry what could be a card's number, is
+ * nonsense, and the message of a contract exception it throws is replaced by fixed words before the
+ * fault record and the log see it (LOG-3).
  */
-final readonly class GuardedPaymentProvider implements PaymentAuthorizer, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentProvider, PaymentSettlementReporter, PaymentSubscriptionEnder
+final readonly class GuardedPaymentProvider
 {
+    /** What the fault record says in place of a provider's own words that are not held to be safe. */
+    private const string WORDS_HELD_BACK = 'Its own words were held back: they were not short plain text, or held what could be a card\'s number.';
+
     /**
      * @param  ProviderGuard  $guard  The boundary.
      * @param  InstalledProvider  $provider  Which provider it is.
      * @param  PaymentProvider  $inner  The provider itself.
+     * @param  LoggerInterface  $log  The log.
+     * @param  list<string>  $secrets  The values of its secret settings, which nothing it hands a payer's browser carries.
      */
     public function __construct(
         private ProviderGuard $guard,
         private InstalledProvider $provider,
         private PaymentProvider $inner,
+        private LoggerInterface $log,
+        #[\SensitiveParameter] private array $secrets = [],
     ) {}
 
     /**
@@ -83,18 +109,17 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
     /**
      * The provider's own test, guarded.
      */
-    #[\Override]
     public function selfTest(): SelfTestOutcome|Refusal
     {
-        return $this->guard->call($this->provider, 'paymentProvider.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        /** @var SelfTestOutcome|Refusal */
+        return $this->asked('paymentProvider.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
     }
 
     /**
-     * Begin a checkout, guarded. Its late answer is not used.
+     * Begin a checkout, guarded. Its late answer is not used, and a fault is the core's `unavailable`.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for.
      */
-    #[\Override]
     public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
     {
         $refused = $this->refuseNew('paymentProvider.beginCheckout', $request->saveMethod);
@@ -105,13 +130,12 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
         if ($presents === PaymentPresentationKind::Redirect && ! $request->givesReturn()) {
             return new Refusal(RefusalCode::Malformed, "The {$this->provider->name()} provider sends the payer away, and was given no address to send them back to.", 'A checkout of a provider that presents redirect gives its return and cancel addresses and its state.');
         }
-        $declared = $this->provider->manifest->checkoutHosts;
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentCheckoutStart|Refusal */
+        return $this->asked(
             'paymentProvider.beginCheckout',
             fn (): PaymentCheckoutStart|Refusal => $this->inner->beginCheckout($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCheckoutStart && $answer->presentation->kind === $presents && $answer->presentation->hosts->within($declared),
+            fn (mixed $answer): bool => $answer instanceof PaymentCheckoutStart && $this->presentable($answer),
         );
     }
 
@@ -120,25 +144,25 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
      */
-    #[\Override]
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|PaymentOutcomeUnknown|Refusal
     {
         $refused = $this->refuseNew('paymentProvider.completeCheckout', $completion->saveMethod);
         if ($refused !== null) {
             return $refused;
         }
         if (PaymentCardDigits::anyHoldsCardNumber($completion->entry)) {
+            $this->log->warning('A payer\'s entry that holds what could be a card number was refused', ['provider' => $this->provider->name(), 'reference' => $completion->reference]);
+
             return new Refusal(RefusalCode::Malformed, 'Card details are typed only into the payment company\'s own fields, never sent here.', 'The payer\'s entry holds what could be a card\'s number, which this system never takes (PAY-1).');
         }
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentCheckoutOutcome|PaymentOutcomeUnknown|Refusal */
+        return $this->acting(
             'paymentProvider.completeCheckout',
             fn (): PaymentCheckoutOutcome|Refusal => $this->inner->completeCheckout($completion),
             static fn (mixed $answer): bool => $answer instanceof PaymentCheckoutOutcome
-                && ($completion->amount->amount === 0 ? $answer->charge === null : self::answers($answer->charge, $completion->reference, $completion))
+                && ($completion->amount->amount === 0 ? $answer->charge === null : self::takes($answer->charge, $completion->reference, $completion))
                 && ($completion->saveMethod || $answer->savedMethod === null),
-            keepLateAnswer: true,
         );
     }
 
@@ -147,19 +171,17 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @param  PaymentChargeRequest  $request  The charge.
      */
-    #[\Override]
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
+    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|PaymentOutcomeUnknown|Refusal
     {
         if (! $this->provider->can(PaymentProviderAbility::ChargesSavedMethod)) {
             return $this->undeclared(PaymentProviderAbility::ChargesSavedMethod);
         }
 
-        return $this->guard->refuseActing($this->provider, 'paymentProvider.chargeSavedMethod') ?? $this->guard->call(
-            $this->provider,
+        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
+        return $this->guard->refuseActing($this->provider, 'paymentProvider.chargeSavedMethod') ?? $this->acting(
             'paymentProvider.chargeSavedMethod',
             fn (): PaymentCharge|Refusal => $this->inner->chargeSavedMethod($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && $answer->captured && self::answers($answer, $request->reference, $request),
-            keepLateAnswer: true,
+            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && self::takes($answer, $request->reference, $request),
         );
     }
 
@@ -169,19 +191,17 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @param  PaymentRefundRequest  $request  The refund.
      */
-    #[\Override]
-    public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal
+    public function refund(PaymentRefundRequest $request): PaymentRefund|PaymentOutcomeUnknown|Refusal
     {
         if ($request->isPartial() && ! $this->provider->can(PaymentProviderAbility::RefundsInPart)) {
             return $this->undeclared(PaymentProviderAbility::RefundsInPart);
         }
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentRefund|PaymentOutcomeUnknown|Refusal */
+        return $this->acting(
             'paymentProvider.refund',
             fn (): PaymentRefund|Refusal => $this->inner->refund($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentRefund && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
-            keepLateAnswer: true,
         );
     }
 
@@ -190,15 +210,13 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @param  string  $token  The saved method's token.
      */
-    #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal
+    public function removeMethod(#[\SensitiveParameter] string $token): true|PaymentOutcomeUnknown|Refusal
     {
-        return $this->guard->refuseActing($this->provider, 'paymentProvider.removeMethod') ?? $this->guard->call(
-            $this->provider,
+        /** @var true|PaymentOutcomeUnknown|Refusal */
+        return $this->guard->refuseActing($this->provider, 'paymentProvider.removeMethod') ?? $this->acting(
             'paymentProvider.removeMethod',
             fn (): true|Refusal => $this->inner->removeMethod($token),
             static fn (mixed $answer): bool => $answer === true,
-            keepLateAnswer: true,
         );
     }
 
@@ -207,11 +225,10 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @param  string  $reference  The system's own id for the charge.
      */
-    #[\Override]
     public function readCharge(string $reference): PaymentCharge|Refusal|null
     {
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentCharge|Refusal|null */
+        return $this->asked(
             'paymentProvider.readCharge',
             fn (): PaymentCharge|Refusal|null => $this->inner->readCharge($reference),
             static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && $answer->reference === $reference),
@@ -225,13 +242,12 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it adopts saved methods.
      */
-    #[\Override]
     public function listSavedMethods(PaymentPageRequest $request): PaymentMethodPage|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::AdoptsSavedMethods, PaymentMethodAdopter::class);
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentMethodPage|Refusal */
+        return $this->asked(
             'paymentProvider.listSavedMethods',
             static fn (): PaymentMethodPage|Refusal => $inner->listSavedMethods($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentMethodPage && count($answer->methods) <= $request->limit,
@@ -245,17 +261,16 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it authorizes without capturing.
      */
-    #[\Override]
-    public function authorize(PaymentChargeRequest $request): PaymentCharge|Refusal
+    public function authorize(PaymentChargeRequest $request): PaymentCharge|PaymentOutcomeUnknown|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
 
-        return $this->guard->refuseActing($this->provider, 'paymentProvider.authorize') ?? $this->guard->call(
-            $this->provider,
+        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
+        return $this->guard->refuseActing($this->provider, 'paymentProvider.authorize') ?? $this->acting(
             'paymentProvider.authorize',
             static fn (): PaymentCharge|Refusal => $inner->authorize($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && ($answer->outcome === PaymentOutcome::Failed || ! $answer->captured) && self::answers($answer, $request->reference, $request),
-            keepLateAnswer: true,
+            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && ($answer->outcome === PaymentOutcome::Failed || ! $answer->captured)
+                && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
         );
     }
 
@@ -266,17 +281,15 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it authorizes without capturing.
      */
-    #[\Override]
-    public function capture(PaymentCaptureRequest $request): PaymentCharge|Refusal
+    public function capture(PaymentCaptureRequest $request): PaymentCharge|PaymentOutcomeUnknown|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
 
-        return $this->guard->refuseActing($this->provider, 'paymentProvider.capture') ?? $this->guard->call(
-            $this->provider,
+        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
+        return $this->guard->refuseActing($this->provider, 'paymentProvider.capture') ?? $this->acting(
             'paymentProvider.capture',
             static fn (): PaymentCharge|Refusal => $inner->capture($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentCharge && $answer->captured && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
-            keepLateAnswer: true,
         );
     }
 
@@ -288,17 +301,15 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it authorizes without capturing.
      */
-    #[\Override]
-    public function release(string $reference, string $providerReference): true|Refusal
+    public function release(string $reference, string $providerReference): true|PaymentOutcomeUnknown|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
 
-        return $this->guard->refuseActing($this->provider, 'paymentProvider.release') ?? $this->guard->call(
-            $this->provider,
+        /** @var true|PaymentOutcomeUnknown|Refusal */
+        return $this->guard->refuseActing($this->provider, 'paymentProvider.release') ?? $this->acting(
             'paymentProvider.release',
             static fn (): true|Refusal => $inner->release($reference, $providerReference),
             static fn (mixed $answer): bool => $answer === true,
-            keepLateAnswer: true,
         );
     }
 
@@ -309,13 +320,12 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it receives handed-over methods.
      */
-    #[\Override]
     public function readHandedOverMethod(#[\SensitiveParameter] string $token): PaymentSavedMethod|Refusal|null
     {
         $inner = $this->demand(PaymentProviderAbility::ReceivesHandedOverMethods, PaymentMethodReceiver::class);
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentSavedMethod|Refusal|null */
+        return $this->asked(
             'paymentProvider.readHandedOverMethod',
             static fn (): PaymentSavedMethod|Refusal|null => $inner->readHandedOverMethod($token),
             static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentSavedMethod && $answer->token === $token),
@@ -329,13 +339,12 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it reports settlements.
      */
-    #[\Override]
     public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::ReportsSettlements, PaymentSettlementReporter::class);
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentSettlementPage|Refusal */
+        return $this->asked(
             'paymentProvider.readSettlements',
             static fn (): PaymentSettlementPage|Refusal => $inner->readSettlements($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentSettlementPage && count($answer->settlements) <= $request->page->limit,
@@ -349,13 +358,12 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it reports outside payments.
      */
-    #[\Override]
     public function readOutsidePayments(PaymentPeriodRequest $request): PaymentOutsidePage|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::ReportsOutsidePayments, PaymentOutsideReporter::class);
 
-        return $this->guard->call(
-            $this->provider,
+        /** @var PaymentOutsidePage|Refusal */
+        return $this->asked(
             'paymentProvider.readOutsidePayments',
             static fn (): PaymentOutsidePage|Refusal => $inner->readOutsidePayments($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentOutsidePage && count($answer->payments) <= $request->page->limit,
@@ -369,30 +377,149 @@ final readonly class GuardedPaymentProvider implements PaymentAuthorizer, Paymen
      *
      * @throws \LogicException When the provider does not declare that it ends subscriptions.
      */
-    #[\Override]
-    public function endSubscription(string $subscriptionKey): true|Refusal
+    public function endSubscription(string $subscriptionKey): true|PaymentOutcomeUnknown|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::EndsSubscriptions, PaymentSubscriptionEnder::class);
 
-        return $this->guard->refuseActing($this->provider, 'paymentProvider.endSubscription') ?? $this->guard->call(
-            $this->provider,
+        /** @var true|PaymentOutcomeUnknown|Refusal */
+        return $this->guard->refuseActing($this->provider, 'paymentProvider.endSubscription') ?? $this->acting(
             'paymentProvider.endSubscription',
             static fn (): true|Refusal => $inner->endSubscription($subscriptionKey),
             static fn (mixed $answer): bool => $answer === true,
-            keepLateAnswer: true,
         );
     }
 
     /**
-     * Whether a charge answers the request it was asked for: the same reference and the same amount.
+     * Whether a charge answers the request it was asked for and took the money: the same reference and
+     * the same amount, captured.
      *
      * @param  ?PaymentCharge  $charge  The charge answered.
      * @param  string  $reference  The system's own id it was asked under.
      * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $request  What was asked.
      */
-    private static function answers(?PaymentCharge $charge, string $reference, PaymentChargeRequest|PaymentCheckoutCompletion $request): bool
+    private static function takes(?PaymentCharge $charge, string $reference, PaymentChargeRequest|PaymentCheckoutCompletion $request): bool
     {
-        return $charge !== null && $charge->reference === $reference && PaymentFields::same($charge->amount, $request->amount);
+        return $charge !== null && $charge->captured && $charge->reference === $reference && PaymentFields::same($charge->amount, $request->amount);
+    }
+
+    /**
+     * Whether a checkout's beginning may be shown as it is: of the kind the manifest presents, within the
+     * hosts it declares, sending a payer away only to a host it names, and carrying none of its secrets.
+     *
+     * @param  PaymentCheckoutStart  $start  The beginning.
+     */
+    private function presentable(PaymentCheckoutStart $start): bool
+    {
+        $presentation = $start->presentation;
+        $manifest = $this->provider->manifest;
+        if ($presentation->kind !== $manifest->presents || ! $presentation->hosts->within($manifest->checkoutHosts)) {
+            return false;
+        }
+        if ($presentation->kind === PaymentPresentationKind::Redirect) {
+            $host = parse_url((string) $presentation->address, PHP_URL_HOST);
+            if (! is_string($host) || ! PaymentCheckoutHosts::allows(strtolower($host), $manifest->redirectHosts)) {
+                return false;
+            }
+        }
+        $shown = [...$presentation->scripts, (string) $presentation->address];
+        foreach ($presentation->settings as $key => $value) {
+            $shown[] = $key;
+            $shown[] = is_string($value) ? $value : '';
+        }
+        foreach ($this->secrets as $secret) {
+            foreach ($shown as $text) {
+                if (str_contains($text, $secret)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Put a call that acts to the provider, keeping its late answer: what it answered, a refusal made
+     * before it was asked or that it gave itself, or, when it was asked and nothing usable came back,
+     * {@see PaymentOutcomeUnknown}.
+     *
+     * @param  string  $action  What it is asked to do, as `paymentProvider.<call>`.
+     * @param  \Closure(): mixed  $call  The call.
+     * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows.
+     */
+    private function acting(string $action, \Closure $call, \Closure $allowed): mixed
+    {
+        $asked = false;
+        $own = null;
+        $answer = $this->guard->call($this->provider, $action, $this->held($call, $asked, $own), $allowed, keepLateAnswer: true);
+
+        return $asked && $answer instanceof Refusal && $answer !== $own ? new PaymentOutcomeUnknown($action) : $answer;
+    }
+
+    /**
+     * Put a call that does not act to the provider: what it answered, or a refusal, the core's
+     * `unavailable` for a fault.
+     *
+     * @param  string  $action  What it is asked to do, as `paymentProvider.<call>`.
+     * @param  \Closure(): mixed  $call  The call.
+     * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows.
+     */
+    private function asked(string $action, \Closure $call, \Closure $allowed): mixed
+    {
+        $asked = false;
+        $own = null;
+
+        return $this->guard->call($this->provider, $action, $this->held($call, $asked, $own), $allowed);
+    }
+
+    /**
+     * The call as the guard makes it: it notes that the provider was asked and what it answered, holds
+     * a refusal it gives to short plain words, and puts fixed words in place of the message of a contract
+     * exception it throws when that message is not such words.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     * @param  bool  $asked  Set once the provider is asked.
+     * @param  object|bool|null  $own  Set to what the provider answered: a value, true, or none.
+     * @return \Closure(): mixed
+     */
+    private function held(\Closure $call, bool &$asked, mixed &$own): \Closure
+    {
+        return static function () use ($call, &$asked, &$own): mixed {
+            $asked = true;
+            try {
+                $answer = $call();
+            } catch (ProviderFailure|ProviderTimedOut|ProviderNonsense $thrown) {
+                if (PaymentFields::isWords($thrown->getMessage())) {
+                    throw $thrown;
+                }
+                throw match (true) {
+                    $thrown instanceof ProviderFailure => new ProviderFailure(self::WORDS_HELD_BACK),
+                    $thrown instanceof ProviderTimedOut => new ProviderTimedOut(self::WORDS_HELD_BACK),
+                    default => new ProviderNonsense(self::WORDS_HELD_BACK),
+                };
+            }
+            if ($answer instanceof Refusal && ! self::isPlainRefusal($answer)) {
+                throw new ProviderNonsense('It refused in words that are not short plain text, or that hold what could be a card\'s number.');
+            }
+            $own = $answer;
+
+            return $answer;
+        };
+    }
+
+    /**
+     * Whether every text of a provider's own refusal is short plain words.
+     *
+     * @param  Refusal  $refusal  The refusal.
+     */
+    private static function isPlainRefusal(Refusal $refusal): bool
+    {
+        foreach ([$refusal->message, $refusal->devMessage, ...array_keys($refusal->fields), ...array_values($refusal->fields)] as $text) {
+            if (! PaymentFields::isWords((string) $text)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

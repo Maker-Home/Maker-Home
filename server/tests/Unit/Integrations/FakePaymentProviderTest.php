@@ -6,9 +6,11 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentProvider;
-use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PaymentRefund;
+use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\ProviderSettings;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -21,7 +23,6 @@ use Tests\Support\Integrations\FakePaymentProvider;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 use Tests\Support\Integrations\MemoryProviderStore;
 use Tests\Support\Integrations\ProviderScript;
-use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
@@ -35,14 +36,30 @@ class FakePaymentProviderTest extends PaymentProviderConformance
 
     protected FakePaymentCompany $company;
 
-    protected RecordingPaymentReports $reports;
-
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->company = $this->company();
-        $this->reports = new RecordingPaymentReports;
+    }
+
+    public function test_a_pending_refund_asked_again_after_it_settled_answers_it_as_it_now_stands(): void
+    {
+        $provider = $this->provider();
+        $request = $this->checkout($this->reference('settles'), 1800);
+        $charged = $provider->completeCheckout($this->completion($provider, $request, PaymentOutcome::Succeeded, null, $this->refundsEnd(PaymentOutcome::Pending, null)));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $charged);
+        $this->assertNotNull($charged->charge?->providerReference);
+        $refund = new PaymentRefundRequest($this->reference('refund-settles'), $this->reference('key-settles'), $request->reference, $charged->charge->providerReference, $request->amount, $request->amount);
+        $pending = $provider->refund($refund);
+
+        $this->company->settleRefund($refund->reference, new \DateTimeImmutable('@1800000060'));
+        $settled = $provider->refund($refund);
+
+        $this->assertInstanceOf(PaymentRefund::class, $pending);
+        $this->assertInstanceOf(PaymentRefund::class, $settled);
+        $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$pending->outcome, $settled->outcome]);
+        $this->assertSame(1, $this->timesGivenBack($refund->reference));
     }
 
     /**
@@ -63,7 +80,6 @@ class FakePaymentProviderTest extends PaymentProviderConformance
             new ProviderContext('FakePayments', new ProviderSettings([FakePaymentProvider::SECRET_SETTING => self::SECRET]), new MemoryProviderStore),
             $this->company,
             new ProviderScript,
-            $this->reports,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
     }
@@ -89,7 +105,8 @@ class FakePaymentProviderTest extends PaymentProviderConformance
     }
 
     /**
-     * The fake's test field, which names the outcome.
+     * The fake's entry: the checkout it was given for, by the id the beginning answered, and the test
+     * field that names the outcome.
      *
      * @param  PaymentCheckoutStart  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How it is to end.
@@ -99,7 +116,20 @@ class FakePaymentProviderTest extends PaymentProviderConformance
     #[\Override]
     protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        return ['testOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
+        return ['checkout' => $start->providerReference, 'testOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
+    }
+
+    /**
+     * The fake's field for how a refund of the charge ends.
+     *
+     * @param  PaymentOutcome  $outcome  How the refund is to end.
+     * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
+     * @return array<string, mixed>
+     */
+    #[\Override]
+    protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    {
+        return ['refundOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
     }
 
     /**
@@ -127,6 +157,37 @@ class FakePaymentProviderTest extends PaymentProviderConformance
     }
 
     /**
+     * What its company took of a hold under a reference.
+     *
+     * @param  string  $reference  The reference.
+     */
+    #[\Override]
+    protected function timesCaptured(string $reference): int
+    {
+        return $this->company->captured[$reference] ?? 0;
+    }
+
+    /**
+     * What its company gave back under a refund's reference.
+     *
+     * @param  string  $reference  The refund's reference.
+     */
+    #[\Override]
+    protected function timesGivenBack(string $reference): int
+    {
+        return $this->company->givenBack[$reference] ?? 0;
+    }
+
+    /**
+     * A subscription its company runs, where it ends them.
+     */
+    #[\Override]
+    protected function runningSubscription(): ?string
+    {
+        return $this->company->has(PaymentProviderAbility::EndsSubscriptions) ? $this->company->subscriptions[0] : null;
+    }
+
+    /**
      * A call reporting a charge, signed as the company signs one.
      *
      * @param  PaymentCharge  $charge  The charge.
@@ -139,16 +200,5 @@ class FakePaymentProviderTest extends PaymentProviderConformance
         $body = FakePaymentProvider::chargeCallBody($callId, $charge);
 
         return new IncomingCall($body, 'application/json', FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $at->getTimestamp()), $at);
-    }
-
-    /**
-     * What it handed to the recording reports.
-     *
-     * @return list<PaymentReport>
-     */
-    #[\Override]
-    protected function reportsHanded(): array
-    {
-        return $this->reports->reports;
     }
 }

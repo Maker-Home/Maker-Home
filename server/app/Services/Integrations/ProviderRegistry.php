@@ -16,7 +16,6 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PaymentProviderAbility;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
 use App\Services\RateLimits\AfterTransactions;
@@ -231,9 +230,9 @@ final readonly class ProviderRegistry
      * @param  ProviderWork  $work  What it is wanted for: a checkout and a newly saved method are new
      *                              work, a charge on a saved method ongoing, a refund or a read of a
      *                              charge the past.
-     * @return GuardedPaymentProvider|Refusal As {@see MessageTransport()}, and a refusal with code
-     *                                        `interfaceVersionMismatch` for one that does not implement
-     *                                        an ability it declares.
+     * @return GuardedPaymentProvider|Refusal As {@see MessageTransport()}: one that does not implement
+     *                                        an ability it declares does not fit, and is refused with
+     *                                        code `interfaceVersionMismatch`.
      */
     public function paymentProvider(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): GuardedPaymentProvider|Refusal
     {
@@ -241,14 +240,8 @@ final readonly class ProviderRegistry
         if (! $made instanceof PaymentProvider) {
             return $this->refusalOf($made);
         }
-        foreach ($provider->manifest->abilities as $ability) {
-            $interface = $ability instanceof PaymentProviderAbility ? $ability->interface() : null;
-            if ($interface !== null && ! $made instanceof $interface) {
-                return new Refusal(RefusalCode::InterfaceVersionMismatch, 'That provider does not do all it says it does.', "The provider declares {$ability->value} and does not implement its calls.");
-            }
-        }
 
-        return new GuardedPaymentProvider($this->guard, $provider, $made);
+        return new GuardedPaymentProvider($this->guard, $provider, $made, $this->log, $this->secretsOf($provider));
     }
 
     /**
@@ -331,6 +324,27 @@ final readonly class ProviderRegistry
             fn (): mixed => $this->container->make($provider->manifest->class, ['context' => $context]),
             static fn (mixed $made): bool => $made instanceof Provider,
         );
+    }
+
+    /**
+     * The values of a provider's secret settings that are set, which nothing it hands a payer's browser
+     * may carry (SEC-4).
+     *
+     * @param  InstalledProvider  $provider  The provider.
+     * @return list<string>
+     */
+    private function secretsOf(InstalledProvider $provider): array
+    {
+        $settings = $this->settings->settingsOf($provider);
+        $secrets = [];
+        foreach ($provider->manifest->settings as $setting) {
+            $value = $setting->secret ? $settings->text($setting->key) : null;
+            if ($value !== null && $value !== '') {
+                $secrets[] = $value;
+            }
+        }
+
+        return $secrets;
     }
 
     /**

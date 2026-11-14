@@ -217,7 +217,7 @@ TEXT;
         'readIn' => 'Sales and payments read in from outside, reconciliation and the plain file for the books (PAY-14, PAY-15, PAY-61 to PAY-63).',
         'blasts' => 'Blasts to mailing lists, by email, text or a shared place (MSG-4, MSG-7).',
         'channels' => 'Automatic channels at a chat transport, which follow a set of people (SLK-3, SLK-4).',
-        'handOvers' => 'A hand-over, in which a person fills in their own forms on a volunteer\'s screen (ADM-10, SEC-33).',
+        'handOvers' => 'A hand-over, in which a person fills in their own forms on an admin\'s screen (ADM-10, SEC-33).',
         'shadowBilling' => 'What this system would charge while the import source bills, and how it compares (MIG-15).',
         'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
     ];

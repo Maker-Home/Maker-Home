@@ -5,16 +5,36 @@ declare(strict_types=1);
 namespace Tests\Support\Seams;
 
 use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\Refusal;
 
 /**
  * Single-purpose links for a test: each issue answers a new secret of its own and is kept, so a test reads
- * which link went with which record.
+ * which link went with which record; or every issue is refused with a code the contract names.
  */
 final class FakeSinglePurposeLinks implements SinglePurposeLinks
 {
     /** @var array<string, array{kind: SinglePurposeLinkKind, recordId: string}> Each link issued, by its secret. */
     public array $issued = [];
+
+    /** The code every issue is refused with; null to issue. */
+    private ?RefusalCode $refusing = null;
+
+    /**
+     * Refuse every issue from now on.
+     *
+     * @param  RefusalCode  $code  `unavailable` or `notFound`.
+     *
+     * @throws \InvalidArgumentException For a code the contract does not name.
+     */
+    public function refuseWith(RefusalCode $code): void
+    {
+        if (! in_array($code, [RefusalCode::Unavailable, RefusalCode::NotFound], true)) {
+            throw new \InvalidArgumentException("A link is never refused with {$code->value}.");
+        }
+        $this->refusing = $code;
+    }
 
     /**
      * Issue a link.
@@ -23,8 +43,11 @@ final class FakeSinglePurposeLinks implements SinglePurposeLinks
      * @param  string  $recordId  The record it is for.
      */
     #[\Override]
-    public function issue(SinglePurposeLinkKind $kind, string $recordId): string
+    public function issue(SinglePurposeLinkKind $kind, string $recordId): string|Refusal
     {
+        if ($this->refusing !== null) {
+            return new Refusal($this->refusing, 'The link cannot be made now.', 'The fake single-purpose links refuse.');
+        }
         $secret = 'sampleLinkSecret'.(count($this->issued) + 1).bin2hex(random_bytes(8));
         $this->issued[$secret] = ['kind' => $kind, 'recordId' => $recordId];
 

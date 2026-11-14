@@ -53,7 +53,7 @@ final readonly class PaymentCheckoutHosts
     public static function isHost(string $host): bool
     {
         return strlen($host) <= 253
-            && preg_match('/^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/', $host) === 1;
+            && preg_match('/^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?\z/', $host) === 1;
     }
 
     /**

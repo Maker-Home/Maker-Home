@@ -7,14 +7,17 @@ namespace Tests\Unit\Seams;
 use App\Contracts\Donations\DonationOffers;
 use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\TermPlans;
+use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Recovery\RecoveryCause;
 use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Models\Memberships\Membership;
 use App\Providers\SeamsServiceProvider;
@@ -24,38 +27,42 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Seams\DueItemSources;
 use App\Support\Seams\NoGraceExtensions;
-use App\Support\Seams\OpenCheckoutGuard;
+use App\Support\Seams\PausedCheckoutGuard;
 use App\Support\Seams\RefusingDonationOffers;
 use App\Support\Seams\RefusingPriceQuotes;
 use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SinglePurposeLinkKinds;
+use Tests\Support\Seams\FakeCheckoutGuard;
 use Tests\Support\Seams\FakePriceQuotes;
 use Tests\TestCase;
 
 /**
- * The seams later parts fulfil are each bound to a default, so the application is whole without them; a
- * part that binds its own with `singleton()` gets it whichever service provider runs first; and each
- * default answers as its contract says it does until then.
+ * The seams later parts fulfil are each bound, so the application is whole without them; a part that binds
+ * its own with `singleton()` gets it whichever service provider runs first; and each default, made here
+ * and not read from the application, answers as its contract says it does. A default that guards refuses:
+ * checkout is paused until the checkout guard is bound.
+ *
+ * Nothing here asserts which class the application binds, so a part that fulfils a seam edits none of it.
  */
 final class SeamDefaultsTest extends TestCase
 {
-    /** Each seam and the default it is bound to. */
-    private const array DEFAULTS = [
-        CheckoutGuard::class => OpenCheckoutGuard::class,
-        SinglePurposeLinks::class => RefusingSinglePurposeLinks::class,
-        PriceQuotes::class => RefusingPriceQuotes::class,
-        RecoveryCases::class => RefusingRecoveryCases::class,
-        GraceExtensions::class => NoGraceExtensions::class,
-        TermPlans::class => PlanOnRecordTermPlans::class,
-        DonationOffers::class => RefusingDonationOffers::class,
+    /** Each seam's contract. */
+    private const array SEAMS = [
+        CheckoutGuard::class,
+        SinglePurposeLinks::class,
+        PriceQuotes::class,
+        RecoveryCases::class,
+        GraceExtensions::class,
+        TermPlans::class,
+        DonationOffers::class,
     ];
 
-    public function test_the_application_boots_with_every_seam_at_its_default_and_each_once(): void
+    public function test_the_application_boots_with_every_seam_bound_once_to_an_implementation_of_its_contract(): void
     {
-        foreach (self::DEFAULTS as $seam => $default) {
-            $this->assertInstanceOf($default, $this->app->make($seam), $seam);
+        foreach (self::SEAMS as $seam) {
+            $this->assertInstanceOf($seam, $this->app->make($seam), $seam);
             $this->assertSame($this->app->make($seam), $this->app->make($seam), $seam);
         }
         foreach ([DueItemSources::class, RenewalHolds::class, SinglePurposeLinkKinds::class] as $registry) {
@@ -66,57 +73,92 @@ final class SeamDefaultsTest extends TestCase
     public function test_a_part_that_binds_its_own_gets_it_whether_its_service_provider_runs_before_or_after(): void
     {
         $this->app->singleton(PriceQuotes::class, FakePriceQuotes::class);
-        $this->assertInstanceOf(FakePriceQuotes::class, $this->app->make(PriceQuotes::class), 'After the default.');
+        (new SeamsServiceProvider($this->app))->register();
+        $this->assertInstanceOf(FakePriceQuotes::class, $this->app->make(PriceQuotes::class), 'Bound before the defaults.');
 
         $this->app->forgetInstance(PriceQuotes::class);
         $this->app->offsetUnset(PriceQuotes::class);
-        $this->app->singleton(PriceQuotes::class, FakePriceQuotes::class);
         (new SeamsServiceProvider($this->app))->register();
-        $this->assertInstanceOf(FakePriceQuotes::class, $this->app->make(PriceQuotes::class), 'Before the default.');
+        $this->assertInstanceOf(RefusingPriceQuotes::class, $this->app->make(PriceQuotes::class), 'The default, with nothing bound.');
+        $this->app->singleton(PriceQuotes::class, FakePriceQuotes::class);
+        $this->assertInstanceOf(FakePriceQuotes::class, $this->app->make(PriceQuotes::class), 'Bound after the defaults.');
     }
 
-    public function test_until_their_parts_land_checkout_is_open_and_links_prices_cases_and_donations_are_refused(): void
+    public function test_the_default_checkout_guard_pauses_every_checkout_and_notes_nothing(): void
     {
-        $guard = $this->app->make(CheckoutGuard::class);
-        $this->assertTrue($guard->mayStart('203.0.113.9', null));
-        $guard->noteOutcome('203.0.113.9', false);
-        $this->assertTrue($guard->mayStart('203.0.113.9', null), 'It notes nothing, so a failure changes nothing.');
+        $guard = new PausedCheckoutGuard;
+        $public = new CheckoutAttempt('203.0.113.9', 'payer@example.org', null, 'sampleEvent');
+        $signedIn = new CheckoutAttempt('203.0.113.9', payerPersonId: 'samplePayer');
 
-        $this->assertRefused(RefusalCode::Unavailable, $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, 'sampleCase'));
+        $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($public, null));
+        $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($signedIn, null), 'Nothing is open until the guard is bound, a payer of their own invoice included.');
+        $guard->noteOutcome($public, 'sampleFingerprint', true);
+        $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($public, 'sampleAnswer'), 'It notes nothing, and no answer opens it.');
+    }
+
+    public function test_the_fake_checkout_guard_starts_open_and_keeps_who_tried_and_how_it_ended(): void
+    {
+        $guard = new FakeCheckoutGuard;
+        $public = new CheckoutAttempt('203.0.113.9', 'payer@example.org', 'sampleLink', 'sampleEvent');
+        $signedIn = new CheckoutAttempt('203.0.113.9', payerPersonId: 'samplePayer');
+
+        $this->assertTrue($guard->mayStart($public, null));
+        $guard->noteOutcome($public, 'sampleFingerprint', false);
+        $guard->askForChallenge('sampleAnswer');
+        $this->assertRefused(RefusalCode::ChallengeNeeded, $guard->mayStart($public, null));
+        $this->assertTrue($guard->mayStart($public, 'sampleAnswer'));
+        $guard->pause();
+        $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($public, 'sampleAnswer'));
+        $this->assertTrue($guard->mayStart($signedIn, null), 'A signed-in payer paying their own invoice is not paused.');
+
+        $this->assertCount(5, $guard->attempts);
+        $this->assertSame([['attempt' => $public, 'methodFingerprint' => 'sampleFingerprint', 'paid' => false]], $guard->outcomes);
+    }
+
+    public function test_a_checkout_attempt_is_counted_by_an_address(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new CheckoutAttempt(' ');
+    }
+
+    public function test_until_their_parts_land_links_prices_cases_and_donations_are_refused_and_no_grace_was_moved(): void
+    {
+        $this->assertRefused(RefusalCode::Unavailable, (new RefusingSinglePurposeLinks)->issue(SinglePurposeLinkKind::PayOverdue, 'sampleCase'));
         $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
-        $this->assertRefused(RefusalCode::PriceUnavailable, $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$item], now()->toDateString())));
-        $cases = $this->seam(RecoveryCases::class);
-        $this->assertRefused(RefusalCode::Unavailable, $cases->open(new RecoveryOpening(InvoiceLineKind::Fee, 'sampleFee', 'samplePayer', ['sampleLine'])));
+        $this->assertRefused(RefusalCode::PriceUnavailable, (new RefusingPriceQuotes)->quote(new PriceRequest([$item], now()->toDateString())));
+        $cases = self::recoveryDefault();
+        $this->assertRefused(RefusalCode::Unavailable, $cases->open(new RecoveryOpening(InvoiceLineKind::Fee, 'sampleFee', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod)));
         $this->assertNull($cases->openCaseOf(InvoiceLineKind::Fee, 'sampleFee'));
-        $this->assertRefused(RefusalCode::Unavailable, $this->app->make(DonationOffers::class)->offer(new Money(500, 'USD'), null));
-        $this->assertNull($this->seam(GraceExtensions::class)->graceEndsOn(new Membership));
+        $this->assertRefused(RefusalCode::Unavailable, (new RefusingDonationOffers)->offer(new Money(500, 'USD'), null));
+        $this->assertSame([], (new NoGraceExtensions)->graceEndsOn([new Membership], now()->toDateTimeImmutable()));
+    }
+
+    public function test_every_default_carries_the_mark_of_one(): void
+    {
+        foreach ([PausedCheckoutGuard::class, RefusingSinglePurposeLinks::class, RefusingPriceQuotes::class, RefusingRecoveryCases::class, NoGraceExtensions::class, PlanOnRecordTermPlans::class, RefusingDonationOffers::class] as $default) {
+            $this->assertContains(SeamDefault::class, class_implements($default), $default);
+        }
+        $this->assertNotContains(SeamDefault::class, class_implements(FakeCheckoutGuard::class), 'A class a part binds is no default.');
     }
 
     /**
-     * A seam as its contract types it, whatever is bound.
-     *
-     * @template TSeam of object
-     *
-     * @param  class-string<TSeam>  $seam  The contract.
-     * @return TSeam
+     * The default of the cases of failed payments, as its contract types it.
      */
-    private function seam(string $seam): object
+    private static function recoveryDefault(): RecoveryCases
     {
-        $bound = $this->app->make($seam);
-        $this->assertInstanceOf($seam, $bound);
-
-        return $bound;
+        return new RefusingRecoveryCases;
     }
 
     /**
      * Assert that an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  string|DueItem|Refusal|array<mixed>  $answer  What the seam answered.
+     * @param  string|true|DueItem|Refusal|array<mixed>  $answer  What the seam answered.
+     * @param  string  $message  What the assertion is for.
      */
-    private function assertRefused(RefusalCode $code, string|DueItem|Refusal|array $answer): void
+    private function assertRefused(RefusalCode $code, string|true|DueItem|Refusal|array $answer, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $answer, $message);
+        $this->assertSame($code, $answer->code, $message);
     }
 }

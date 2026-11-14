@@ -114,7 +114,8 @@ final readonly class BillingDay
     }
 
     /**
-     * The year, month and day of a day.
+     * The year, month and day of a day. The day is the whole text: nothing before it and nothing after
+     * it, not even a line feed.
      *
      * @param  string  $day  The day, `Y-m-d`.
      * @return array{0: int, 1: int, 2: int}
@@ -123,7 +124,7 @@ final readonly class BillingDay
      */
     public static function parts(string $day): array
     {
-        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $day, $match) !== 1 || ! checkdate((int) $match[2], (int) $match[3], (int) $match[1])) {
+        if (preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $day, $match) !== 1 || ! checkdate((int) $match[2], (int) $match[3], (int) $match[1])) {
             throw new \LogicException("{$day} is not a day written Y-m-d.");
         }
 

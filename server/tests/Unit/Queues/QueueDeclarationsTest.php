@@ -14,7 +14,8 @@ use Tests\TestCase;
 /**
  * The queues the parts declare (docs/design.md QUE-1, QUE-3, D155): each part that owns a queue's fact
  * declares it once from its own service provider, the declarations are given in the catalogue's order,
- * and a queue's reader is made only when its items are asked for.
+ * and a queue's reader is made only when its items are asked for. The first phase's five queues are each
+ * declared by name; a later part asserts its own queue in its own test, and nothing here names one.
  */
 final class QueueDeclarationsTest extends TestCase
 {
@@ -32,18 +33,33 @@ final class QueueDeclarationsTest extends TestCase
         }
     }
 
-    public function test_a_queue_the_catalogue_holds_and_no_part_declares_yet_is_listed_in_its_place_once_one_does(): void
+    public function test_each_queue_of_the_first_phase_is_declared_with_its_name(): void
     {
         $declarations = $this->app->make(QueueDeclarations::class);
-        $undeclared = array_values(array_filter(QueueKey::cases(), static fn (QueueKey $key): bool => $declarations->find($key) === null));
-        $later = end($undeclared);
-        $this->assertInstanceOf(QueueKey::class, $later, 'The catalogue holds queues whose parts come later.');
-        $before = array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all());
 
-        $declarations->declare(self::declaration($later));
+        foreach ([
+            'Guardian missing' => QueueKey::GuardianMissing,
+            'Unreachable' => QueueKey::Unreachable,
+            'Gone quiet' => QueueKey::GoneQuiet,
+            'System faults' => QueueKey::SystemFaults,
+            'Security events' => QueueKey::SecurityEvents,
+        ] as $name => $key) {
+            $this->assertSame($name, $declarations->find($key)?->name, $key->value);
+        }
+    }
 
-        $after = array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all());
-        $this->assertSame(array_values(array_filter(QueueKey::cases(), static fn (QueueKey $key): bool => in_array($key, [...$before, $later], true))), $after);
+    public function test_a_queue_declared_after_others_is_listed_in_its_place_in_the_catalogue(): void
+    {
+        $declarations = new QueueDeclarations;
+        $declarations->declare(self::declaration(QueueKey::GuardianMissing));
+        $declarations->declare(self::declaration(QueueKey::PaymentsWithNoMember));
+        $declarations->declare(self::declaration(QueueKey::SystemFaults));
+
+        $this->assertSame([QueueKey::GuardianMissing, QueueKey::SystemFaults, QueueKey::PaymentsWithNoMember], array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all()));
+
+        $declarations->declare(self::declaration(QueueKey::Leaving));
+
+        $this->assertSame([QueueKey::GuardianMissing, QueueKey::SystemFaults, QueueKey::Leaving, QueueKey::PaymentsWithNoMember], array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all()));
     }
 
     public function test_declarations_are_given_in_the_catalogue_s_order_whatever_order_they_came_in(): void

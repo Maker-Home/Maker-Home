@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Support\Seams;
 
+use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
  * A checkout guard a test sets: open until told to ask for a challenge or to pause, and keeping every
- * outcome it is told of.
+ * attempt and outcome it is told of. A test that needs checkout open binds this, since the default is
+ * paused.
  */
 final class FakeCheckoutGuard implements CheckoutGuard
 {
@@ -20,7 +22,10 @@ final class FakeCheckoutGuard implements CheckoutGuard
     /** The challenge answer it accepts once it asks for one. */
     private ?string $acceptedAnswer = null;
 
-    /** @var list<array{source: string, paid: bool}> Each outcome noted, in order. */
+    /** @var list<CheckoutAttempt> Each attempt it was asked about, in order. */
+    public array $attempts = [];
+
+    /** @var list<array{attempt: CheckoutAttempt, methodFingerprint: ?string, paid: bool}> Each outcome noted, in order. */
     public array $outcomes = [];
 
     /**
@@ -35,7 +40,7 @@ final class FakeCheckoutGuard implements CheckoutGuard
     }
 
     /**
-     * Pause every checkout.
+     * Pause every checkout but a signed-in payer's own, as the guard does (SEC-12).
      */
     public function pause(): void
     {
@@ -46,13 +51,17 @@ final class FakeCheckoutGuard implements CheckoutGuard
     /**
      * Start as set.
      *
-     * @param  string  $source  What the attempt is counted against.
+     * @param  CheckoutAttempt  $attempt  Who starts it.
      * @param  ?string  $challengeAnswer  The answer to the challenge.
      */
     #[\Override]
-    public function mayStart(string $source, ?string $challengeAnswer): true|Refusal
+    public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal
     {
+        $this->attempts[] = $attempt;
         if ($this->refusing === null) {
+            return true;
+        }
+        if ($this->refusing === RefusalCode::CheckoutPaused && $attempt->payerPersonId !== null) {
             return true;
         }
         if ($this->refusing === RefusalCode::ChallengeNeeded && $challengeAnswer !== null && $challengeAnswer === $this->acceptedAnswer) {
@@ -65,12 +74,13 @@ final class FakeCheckoutGuard implements CheckoutGuard
     /**
      * Keep the outcome.
      *
-     * @param  string  $source  What the attempt was counted against.
+     * @param  CheckoutAttempt  $attempt  Who started it.
+     * @param  ?string  $methodFingerprint  The method's fingerprint.
      * @param  bool  $paid  Whether it was paid.
      */
     #[\Override]
-    public function noteOutcome(string $source, bool $paid): void
+    public function noteOutcome(CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
     {
-        $this->outcomes[] = ['source' => $source, 'paid' => $paid];
+        $this->outcomes[] = ['attempt' => $attempt, 'methodFingerprint' => $methodFingerprint, 'paid' => $paid];
     }
 }

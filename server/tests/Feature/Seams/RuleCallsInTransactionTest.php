@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Seams;
+
+use App\Contracts\Pricing\PriceRequest;
+use App\Contracts\Pricing\PriceRule;
+use App\Contracts\Pricing\PriceVerdict;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Pricing\PriceDenialReason;
+use App\Support\Ledger\DueItem;
+use App\Support\Memberships\Money;
+use App\Support\Seams\RuleCalls;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * A rule whose read fails inside the caller's transaction (docs/design.md INT-10): PostgreSQL aborts the
+ * transaction at the failed statement, so the rule is asked under a savepoint and that savepoint is rolled
+ * back before the denial is answered, and the caller's next statement and its commit still work.
+ */
+final class RuleCallsInTransactionTest extends TestCase
+{
+    public function test_a_rule_whose_query_fails_leaves_the_callers_transaction_usable(): void
+    {
+        $calls = $this->app->make(RuleCalls::class);
+        $database = $this->app->make(ConnectionInterface::class);
+        $rule = new readonly class($database) implements PriceRule
+        {
+            /**
+             * @param  ConnectionInterface  $database  What it reads.
+             */
+            public function __construct(private ConnectionInterface $database) {}
+
+            /**
+             * Its name.
+             */
+            #[\Override]
+            public function name(): string
+            {
+                return 'sampleBrokenReadRule';
+            }
+
+            /**
+             * A read of a table that is not there.
+             *
+             * @param  DueItem  $item  The line.
+             * @param  PriceRequest  $request  The request.
+             */
+            #[\Override]
+            public function adjust(DueItem $item, PriceRequest $request): PriceVerdict
+            {
+                $this->database->select('select * from sample_table_nobody_made');
+
+                return PriceVerdict::priced();
+            }
+        };
+        $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
+
+        $after = DB::transaction(static function () use ($calls, $rule, $item, $database): array {
+            $verdict = $calls->price($rule, $item, new PriceRequest([$item], now()->toDateString()));
+            $level = $database->transactionLevel();
+            $read = $database->selectOne('select 41 + 1 as answer');
+
+            return [$verdict, $level, $read->answer ?? null];
+        });
+
+        $this->assertSame(PriceDenialReason::RuleFailed, $after[0]->reason);
+        $this->assertSame(1, $after[1], 'The savepoint is gone and the caller is back at its own level.');
+        $this->assertSame(42, $after[2], 'The caller reads after the denial, inside the same transaction.');
+        $this->assertSame(0, $database->transactionLevel(), 'The caller committed.');
+    }
+}

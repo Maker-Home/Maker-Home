@@ -306,8 +306,13 @@ enum RefusalCode: string
 
     // The hand-overs part.
 
-    /** The hand-over has ended: the volunteer took the screen back, or it ran out (SEC-33). */
+    /** The hand-over has ended: the admin took the screen back, or it ran out (SEC-33). */
     case HandOverEnded = 'handOverEnded';
+
+    // The billing part.
+
+    /** Both records pay for a membership that has not ended, each on its own billing day. End the one made by mistake, then merge (PAY-33, MEM-14). */
+    case BillingDayConflict = 'billingDayConflict';
 
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
@@ -411,6 +416,8 @@ enum RefusalCode: string
             self::LimitNotAllowed => RefusalKind::Rule,
             // The hand-overs part.
             self::HandOverEnded => RefusalKind::Conflict,
+            // The billing part.
+            self::BillingDayConflict => RefusalKind::Conflict,
         };
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\PaymentProvider;
-use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Integrations\PaymentPresentationKind;
 use App\Enums\Integrations\PaymentProviderAbility;
 use App\Support\Integrations\ManifestRefused;
@@ -19,11 +18,14 @@ use Tests\Support\Integrations\TestProviderFolders;
 /**
  * A payment provider's manifest says how its checkout is shown (docs/design.md section 8.2, PAY-2,
  * SEC-18): what it presents, its own script for fields, and the hosts a checkout page must allow by
- * directive. Each is read whole and refused when it is not of its shape, and no other capability names
- * any of them.
+ * directive, or, for one that sends the payer away, the hosts it sends them to. Each is read whole and
+ * refused when it is not of its shape, and no other capability names any of them.
  */
 final class PaymentManifestTest extends TestCase
 {
+    /** What a provider that sends the payer away changes of the well-formed manifest. */
+    private const array REDIRECT = ['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null, 'redirectHosts' => ['pay.example', '*.checkout.pay.example']];
+
     public function test_a_payment_provider_s_checkout_fields_are_read_whole(): void
     {
         $manifest = ProviderManifest::read($this->json([]), 'Pay');
@@ -37,11 +39,11 @@ final class PaymentManifestTest extends TestCase
         $this->assertSame([PaymentProviderAbility::ChargesSavedMethod, PaymentProviderAbility::RefundsInPart], $manifest->abilities);
     }
 
-    public function test_a_provider_that_sends_the_payer_away_names_no_script_and_no_host(): void
+    public function test_a_provider_that_sends_the_payer_away_names_no_script_and_no_page_host_and_names_where_it_sends_them(): void
     {
-        $manifest = ProviderManifest::read($this->json(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null]), 'Pay');
+        $manifest = ProviderManifest::read($this->json(self::REDIRECT), 'Pay');
 
-        $this->assertSame([PaymentPresentationKind::Redirect, null, []], [$manifest->presents, $manifest->checkoutScript, $manifest->checkoutHosts->scriptHosts]);
+        $this->assertSame([PaymentPresentationKind::Redirect, null, [], ['pay.example', '*.checkout.pay.example']], [$manifest->presents, $manifest->checkoutScript, $manifest->checkoutHosts->scriptHosts, $manifest->redirectHosts]);
     }
 
     public function test_another_capability_names_none_of_them(): void
@@ -71,8 +73,12 @@ final class PaymentManifestTest extends TestCase
             'a host with a port' => [['connectHosts' => ['api.pay.example:8443']], 'not a host\'s name'],
             'a wildcard past the first label' => [['frameHosts' => ['frames.*.pay.example']], 'not a host\'s name'],
             'hosts as text' => [['imageHosts' => 'img.pay.example'], 'list of host names'],
-            'a redirect with a script' => [['presents' => 'redirect', 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null], 'no checkout script and no host'],
-            'a redirect with hosts' => [['presents' => 'redirect', 'checkoutScript' => null], 'no checkout script and no host'],
+            'a script with a line feed after it' => [['checkoutScript' => "checkout.js\n"], 'names its own checkout script'],
+            'a redirect with a script' => [[...self::REDIRECT, 'checkoutScript' => 'checkout.js'], 'no checkout script and no host'],
+            'a redirect with hosts' => [[...self::REDIRECT, 'scriptHosts' => ['js.pay.example']], 'no checkout script and no host'],
+            'a redirect that names no host it sends to' => [[...self::REDIRECT, 'redirectHosts' => null], 'names the hosts it sends them to'],
+            'a redirect host that is an address' => [[...self::REDIRECT, 'redirectHosts' => ['https://pay.example']], 'redirect host that is not a host\'s name'],
+            'fields that name a redirect host' => [['redirectHosts' => ['pay.example']], 'names no redirect host'],
         ];
     }
 
@@ -102,7 +108,7 @@ final class PaymentManifestTest extends TestCase
             'contractVersion' => PaymentProvider::VERSION,
             'class' => FakePaymentProvider::class,
             'abilities' => ['chargesSavedMethod', 'refundsInPart'],
-            'services' => [ClockInterface::class, PaymentReports::class],
+            'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',
             'scriptHosts' => ['js.pay.example'],

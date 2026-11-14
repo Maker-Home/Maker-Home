@@ -9,21 +9,37 @@ use App\Support\Billing\BillingDay;
 use App\Support\Billing\ProratedChange;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
+use App\Support\CarbonClock;
 use App\Support\Memberships\Money;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Proration by the day (docs/design.md PAY-38, PAY-42, PAY-43): a change of plan on the first, a middle
- * and the last day of a term and on the next billing day, between monthly and yearly, with prices of one
- * minor unit, rounded once in the member's favor; the part of a term up to the next billing day; and the
- * part of a term not used. The sample term is a monthly one of 30 days from the 10th of April of a
- * common year after this one.
+ * and the last day of a term and on the next billing day, between monthly and yearly on the next billing
+ * day alone, with prices of one minor unit, rounded once in the member's favor; the part of a term up to
+ * the next billing day; and the part of a term not used. The sample term is a monthly one of 30 days from
+ * the 10th of April of the first year after the clock's whose year and the next hold no leap day, read
+ * from the clock once for each test.
  */
 final class ProrationTest extends TestCase
 {
     /** The currency of every amount here. */
     private const string CURRENCY = 'USD';
+
+    /** A year after the clock's that holds no leap day, nor does the year after it. */
+    private int $commonYear;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $year = (int) (new CarbonClock)->now()->format('Y') + 1;
+        while (checkdate(2, 29, $year) || checkdate(2, 29, $year + 1)) {
+            $year++;
+        }
+        $this->commonYear = $year;
+    }
 
     /**
      * A change of plan within the sample term: the day of the change as days after the term's first,
@@ -81,18 +97,12 @@ final class ProrationTest extends TestCase
         $this->assertSame([null, null], [$nothing->credit->firstDay, $nothing->credit->lastDay], 'Proration to nothing names no days.');
     }
 
-    public function test_monthly_to_yearly_at_once_prices_the_new_plan_by_its_own_year(): void
+    public function test_monthly_to_yearly_part_way_through_a_term_is_refused(): void
     {
-        $change = Proration::change($this->term(), $this->day('C-04-20'), $this->money(3000), $this->money(30000), PlanTerm::Yearly);
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('takes effect on the next billing day');
 
-        $this->assertSame(20, $change->credit->days);
-        $this->assertSame(2000, $change->credit->amount->amount);
-        $this->assertSame(365, $change->charge->termDays, 'The year from the same billing day holds no leap day.');
-        $this->assertSame(30000, $change->charge->termPrice->amount);
-        // 30000 * 20 / 365 is 1643.84 and 2000 less that is 356.16 owed to the member, rounded in their favor to 357.
-        $this->assertSame(-357, $change->difference->amount);
-        $this->assertSame(1643, $change->charge->amount->amount);
-        $this->assertTwoLinesAddUp($change);
+        Proration::change($this->term(), $this->day('C-04-20'), $this->money(3000), $this->money(30000), PlanTerm::Yearly);
     }
 
     public function test_monthly_to_yearly_on_the_next_billing_day_prorates_to_nothing(): void
@@ -100,20 +110,52 @@ final class ProrationTest extends TestCase
         $change = Proration::change($this->term(), $this->term()->nextBillingDay(), $this->money(3000), $this->money(30000), PlanTerm::Yearly);
 
         $this->assertSame([0, 0, 0], [$change->credit->amount->amount, $change->charge->amount->amount, $change->difference->amount]);
+        $this->assertSame([30000, 365], [$change->charge->termPrice->amount, $change->charge->termDays], 'The new line names the year it was worked from.');
+        $this->assertSame([null, null], [$change->charge->firstDay, $change->charge->lastDay]);
     }
 
-    public function test_yearly_to_monthly_at_once_prices_the_new_plan_by_its_own_month(): void
+    public function test_yearly_to_monthly_part_way_through_the_year_is_refused_and_the_unused_days_are_given_back_by_unused(): void
     {
-        $billingDay = new BillingDay($this->day('C-04-10'));
-        $year = new Term($billingDay, PlanTerm::Yearly, $this->day('C-04-10'));
+        // The worked case of the review: yearly 36000 from the first of February, changed to monthly 3000 on
+        // the first of August. Priced at once by a month from February it charged 19714 and the member paid
+        // 1566 for six months that cost 18000 against 18148 unused.
+        $year = new Term(new BillingDay($this->day('C-02-01')), PlanTerm::Yearly, $this->day('C-02-01'));
 
-        $change = Proration::change($year, Term::addDays($year->firstDay, 335), $this->money(36500), $this->money(3000), PlanTerm::Monthly);
+        try {
+            Proration::change($year, $this->day('C-08-01'), $this->money(36000), $this->money(3000), PlanTerm::Monthly);
+            $this->fail('A change of term length was priced part way through the year.');
+        } catch (\LogicException $refused) {
+            $this->assertStringContainsString('takes effect on the next billing day', $refused->getMessage());
+        }
 
-        $this->assertSame(30, $change->credit->days);
-        $this->assertSame(3000, $change->credit->amount->amount, '36500 for 365 days is 100 a day.');
-        $this->assertSame(30, $change->charge->termDays);
-        $this->assertSame(3000, $change->charge->amount->amount);
-        $this->assertSame(0, $change->difference->amount);
+        $unused = Proration::unused($year, $this->day('C-08-01'), $this->money(36000));
+        $this->assertSame([365, 184, 18148], [$year->days, $unused->days, $unused->amount->amount], '36000 * 184 / 365 is 18147.95, given back as 18148.');
+        $onTheBillingDay = Proration::change($year, $year->nextBillingDay(), $this->money(36000), $this->money(3000), PlanTerm::Monthly);
+        $this->assertSame([0, 0, 0], [$onTheBillingDay->credit->amount->amount, $onTheBillingDay->charge->amount->amount, $onTheBillingDay->difference->amount]);
+        $this->assertSame(28, $onTheBillingDay->charge->termDays, 'The month it starts on the next billing day is a February.');
+    }
+
+    public function test_a_change_of_term_length_on_the_first_or_the_last_day_of_a_term_is_refused(): void
+    {
+        $term = $this->term();
+        foreach ([$term->firstDay, $term->lastDay] as $day) {
+            try {
+                Proration::change($term, $day, $this->money(3000), $this->money(30000), PlanTerm::Yearly);
+                $this->fail("A change of term length was priced on {$day}.");
+            } catch (\LogicException $refused) {
+                $this->assertStringContainsString('takes effect on the next billing day', $refused->getMessage());
+            }
+        }
+    }
+
+    public function test_the_charge_line_of_a_change_carries_the_credits_rounding(): void
+    {
+        $change = Proration::change($this->term(), $this->day('C-05-03'), $this->money(1000), $this->money(2000), PlanTerm::Monthly);
+
+        // 2000 * 7 / 30 is 466.67, which alone would round down to 466; the line is the credit, 234, plus
+        // the difference rounded once, 233, so it reads 467: the next unit up, as its header says.
+        $this->assertSame([234, 467, 233], [$change->credit->amount->amount, $change->charge->amount->amount, $change->difference->amount]);
+        $this->assertSame(intdiv(2000 * 7, 30) + 1, $change->charge->amount->amount);
     }
 
     public function test_the_part_of_a_term_up_to_the_next_billing_day_is_rounded_down(): void
@@ -164,6 +206,18 @@ final class ProrationTest extends TestCase
         Proration::partTerm($this->term(), $this->day('C-04-20'), $this->money(-1));
     }
 
+    public function test_a_change_to_a_new_price_below_nothing_is_refused_before_any_arithmetic(): void
+    {
+        foreach ([[3000, -3000], [-3000, 3000], [0, -1]] as [$old, $new]) {
+            try {
+                Proration::change($this->term(), $this->day('C-04-20'), $this->money($old), $this->money($new), PlanTerm::Monthly);
+                $this->fail("A change from {$old} to {$new} was priced.");
+            } catch (\LogicException $refused) {
+                $this->assertSame('A price is never below nothing.', $refused->getMessage());
+            }
+        }
+    }
+
     public function test_an_amount_too_large_to_count_is_refused_rather_than_turned_into_a_float(): void
     {
         $this->expectException(\LogicException::class);
@@ -209,17 +263,12 @@ final class ProrationTest extends TestCase
     }
 
     /**
-     * A day of the first common year after this one, written `C-04-10`.
+     * A day of the sample year, written `C-04-10`.
      *
      * @param  string  $day  The day, with its year written as a letter.
      */
     private function day(string $day): string
     {
-        $year = (int) (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y') + 1;
-        while (checkdate(2, 29, $year) || checkdate(2, 29, $year + 1)) {
-            $year++;
-        }
-
-        return str_replace('C-', sprintf('%04d-', $year), $day);
+        return str_replace('C-', sprintf('%04d-', $this->commonYear), $day);
     }
 }

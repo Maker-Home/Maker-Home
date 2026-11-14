@@ -39,6 +39,44 @@ final class PricedLineTest extends TestCase
         $this->assertSame(-1200, (new PricedLine(new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'))))->total()->amount);
     }
 
+    public function test_a_taxed_credit_line_gives_its_tax_back_with_it(): void
+    {
+        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'));
+        $line = new PricedLine($credit, [], [new LineTax('Sample tax', 60000, new Money(-72, 'USD'))]);
+
+        $this->assertSame(-1200, $line->beforeTax()->amount);
+        $this->assertSame(-72, $line->tax()->amount);
+        $this->assertSame(-1272, $line->total()->amount);
+    }
+
+    public function test_a_tax_of_the_other_sign_from_its_price_is_refused(): void
+    {
+        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'));
+
+        $this->expectException(\InvalidArgumentException::class);
+        new PricedLine($credit, [], [new LineTax('Sample tax', 60000, new Money(72, 'USD'))]);
+    }
+
+    public function test_a_tax_on_a_line_priced_at_nothing_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new PricedLine(self::item(500), [new PriceAdjustment(new Money(-500, 'USD'), 'A sample code', 'sampleCodes')], [new LineTax('Sample tax', 60000, new Money(1, 'USD'))]);
+    }
+
+    public function test_a_discount_capped_at_the_price_stands_and_one_past_it_is_refused(): void
+    {
+        $this->assertSame(0, (new PricedLine(self::item(500), [new PriceAdjustment(new Money(-500, 'USD'), 'A sample code', 'sampleCodes')]))->total()->amount);
+
+        $this->expectException(\InvalidArgumentException::class);
+        new PricedLine(self::item(500), [new PriceAdjustment(new Money(-600, 'USD'), 'A sample code', 'sampleCodes')]);
+    }
+
+    public function test_a_tax_rate_below_nothing_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new LineTax('Sample tax', -1, new Money(0, 'USD'));
+    }
+
     public function test_an_amount_in_another_currency_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

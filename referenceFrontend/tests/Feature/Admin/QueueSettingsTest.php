@@ -16,25 +16,35 @@ final class QueueSettingsTest extends AdminTestCase
 {
     private const string QUEUE = '/api/v1/queues/securityEvents';
 
+    /** A queue of the catalogue that the scripted server declares no part for, so it answers not found. */
+    private const string UNDECLARED = 'leaving';
+
     private const string HELPERS = 'RoleHelpersHelpers0001';
 
     private const string BOARD = 'RoleBoardBoardBoard001';
 
     private const string PROVIDER = 'ProviderChatChatChat01';
 
-    public function test_a_manager_is_offered_every_queues_settings_from_the_menu(): void
+    public function test_a_manager_is_offered_every_queues_settings_from_the_menu_and_no_queue_the_server_does_not_declare(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);
         foreach (self::queueKeys() as $key) {
-            $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
+            if ($key === self::UNDECLARED) {
+                $this->api->answer('GET', '/api/v1/queues/'.$key, 404, self::refusal('notFound', 'There is no such queue.'));
+            } else {
+                $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
+            }
         }
 
         $page = $this->get('/admin/queues')->assertOk();
 
         $page->assertSee('<span class="nav-link-title">Queues</span>', false);
         foreach (self::queueKeys() as $key) {
-            $page->assertSee('href="http://localhost/admin/queues/'.$key.'/settings"', false);
+            if ($key !== self::UNDECLARED) {
+                $page->assertSee('href="http://localhost/admin/queues/'.$key.'/settings"', false);
+            }
         }
+        $page->assertDontSee('/admin/queues/'.self::UNDECLARED.'/settings', false)->assertDontSee('There is no such queue.');
         self::assertNothingInline($page);
     }
 

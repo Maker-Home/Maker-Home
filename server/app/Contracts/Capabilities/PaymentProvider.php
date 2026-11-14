@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
+use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentProviderAbility;
 use App\Support\Refusal;
 
@@ -29,8 +30,15 @@ use App\Support\Refusal;
  * what those calls report is handed to the core's {@see PaymentReports} and {@see SubscriptionReports},
  * which the provider takes by its constructor where its manifest names them.
  *
+ * A refusal says the provider did nothing: it answers `unavailable` only when nothing was sent to the
+ * payment company, or the company did nothing, and never when it cannot tell. A call it cannot tell the
+ * outcome of (the company did not answer, or answered what it cannot read) throws, or runs past its time:
+ * the core then holds the outcome as unknown and asks again with the same key, or reads the charge by its
+ * reference, and never takes it as not done.
+ *
  * The core is handed a provider only through its guarded wrapper, which keeps a late answer of a call
- * that acted, and asks a provider that is history only nothing but to refund and to read a charge.
+ * that acted, answers an outcome that is not known as {@see PaymentOutcomeUnknown}, and asks a provider
+ * that is history only nothing but to refund and to read a charge.
  */
 interface PaymentProvider extends Provider
 {
@@ -50,36 +58,43 @@ interface PaymentProvider extends Provider
 
     /**
      * Complete a checkout with what the payer's entry gave: make its charge, save its method, or both. A
-     * repeat with the same key answers what the first did and charges once.
+     * repeat with the same key answers what the first did and charges once. It completes only the
+     * checkout it began under the completion's reference and its own id, for the amount and the saving it
+     * was begun with; a charge it makes is taken, never only held.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
      * @return PaymentCheckoutOutcome|Refusal A refusal with code `malformed` for an entry it cannot read,
-     *                                        such as one already used for another checkout;
-     *                                        `unavailable` when the provider cannot be asked now. A
-     *                                        decline is an outcome, never a refusal.
+     *                                        for a checkout it never began or began otherwise, and for
+     *                                        an entry of another checkout, which completes nothing;
+     *                                        `unavailable` when nothing was done. A decline is an
+     *                                        outcome, never a refusal.
      */
     public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal;
 
     /**
-     * Charge a saved method with the payer away. A repeat with the same key answers what the first did
-     * and charges once.
+     * Charge a saved method with the payer away, taking the money. A repeat with the same key answers
+     * what the first did and charges once. A method it no longer holds (removed, never saved there, or
+     * gone at the company) is a failed charge with {@see PaymentFailureReason::NeverWorks}, kept under
+     * the reference like any other.
      *
      * @param  PaymentChargeRequest  $request  The charge.
      * @return PaymentCharge|Refusal A refusal with code `malformed` from a provider that does not declare
      *                               {@see PaymentProviderAbility::ChargesSavedMethod}; `unavailable` when
-     *                               it cannot be asked now. A decline is a failed charge, never a refusal.
+     *                               nothing was done. A decline is a failed charge, never a refusal.
      */
     public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal;
 
     /**
-     * Give back all or part of a charge, to where it came from. A repeat with the same key answers what
-     * the first did and gives back once.
+     * Give back all or part of a charge it took, to where it came from. A repeat under the same
+     * reference answers the refund as it now stands, pending, succeeded or failed, and gives back once.
+     * A refund of more than is left of the charge, after what was given back of it before, is a failed
+     * refund with {@see PaymentFailureReason::NeverWorks}, and gives nothing back.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      * @return PaymentRefund|Refusal A refusal with code `malformed` for a part refund from a provider that
      *                               does not declare {@see PaymentProviderAbility::RefundsInPart};
-     *                               `notFound` for a charge it does not have; `unavailable` when it
-     *                               cannot be asked now.
+     *                               `notFound` for a charge it did not take, a hold not captured
+     *                               included; `unavailable` when nothing was done.
      */
     public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal;
 
@@ -88,7 +103,7 @@ interface PaymentProvider extends Provider
      * answers the same.
      *
      * @param  string  $token  The saved method's token.
-     * @return true|Refusal A refusal with code `unavailable` when it cannot be asked now.
+     * @return true|Refusal A refusal with code `unavailable` when nothing was done.
      */
     public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal;
 

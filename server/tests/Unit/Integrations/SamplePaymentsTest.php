@@ -6,11 +6,9 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentProvider;
-use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\ProviderSettings;
 use App\Enums\Catalogue\RefusalCode;
@@ -20,7 +18,6 @@ use App\Enums\Integrations\PaymentPresentationKind;
 use App\Enums\Integrations\PaymentProviderAbility;
 use App\Support\Integrations\MemoryProviderCache;
 use App\Support\Integrations\ProviderManifest;
-use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Tests\Support\Integrations\Conformance\PaymentProviderConformance;
 use Tests\Support\Integrations\DevelopmentProviders\SamplePayments\SamplePayments;
@@ -64,7 +61,7 @@ final class SamplePaymentsTest extends PaymentProviderConformance
         $request = $this->checkout($this->reference('waits'), 900);
         $start = $provider->beginCheckout($request);
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A wait', ['testOutcome' => 'pending']));
+        $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A wait', ['checkout' => $start->providerReference, 'testOutcome' => 'pending'], $start->providerReference));
 
         $this->clock->advance(59);
         $waiting = $provider->readCharge($request->reference);
@@ -82,26 +79,14 @@ final class SamplePaymentsTest extends PaymentProviderConformance
         $provider = $this->provider();
         $request = $this->checkout($this->reference('card'), 900);
 
-        $answer = $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A card', ['testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242']));
+        $start = $provider->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+
+        $answer = $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->providerReference));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Malformed, $answer->code);
         $this->assertSame(0, $this->timesTaken($request->reference));
-    }
-
-    public function test_a_removed_method_is_charged_no_more(): void
-    {
-        $provider = $this->provider();
-        $request = $this->checkout($this->reference('removed'), 0, true);
-        $saved = $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, 'A save', ['testOutcome' => 'succeeded']));
-        $this->assertNotInstanceOf(Refusal::class, $saved);
-        $this->assertNotNull($saved->savedMethod);
-
-        $provider->removeMethod($saved->savedMethod->token);
-        $charge = $provider->chargeSavedMethod(new PaymentChargeRequest($this->reference('after'), 'key-after', $saved->savedMethod->token, new Money(100, self::CURRENCY), 'After'));
-
-        $this->assertInstanceOf(Refusal::class, $charge);
-        $this->assertSame(RefusalCode::NotFound, $charge->code);
     }
 
     /**
@@ -144,7 +129,20 @@ final class SamplePaymentsTest extends PaymentProviderConformance
     #[\Override]
     protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        return ['testOutcome' => $reason->value ?? $outcome->value];
+        return ['checkout' => $start->providerReference, 'testOutcome' => $reason->value ?? $outcome->value];
+    }
+
+    /**
+     * What its refund field gives for how a refund of the charge ends.
+     *
+     * @param  PaymentOutcome  $outcome  How the refund is to end.
+     * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
+     * @return array<string, mixed>
+     */
+    #[\Override]
+    protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    {
+        return ['refundOutcome' => $reason->value ?? $outcome->value];
     }
 
     /**
@@ -172,6 +170,37 @@ final class SamplePaymentsTest extends PaymentProviderConformance
     }
 
     /**
+     * It holds nothing without taking it.
+     *
+     * @param  string  $reference  The reference.
+     */
+    #[\Override]
+    protected function timesCaptured(string $reference): int
+    {
+        return 0;
+    }
+
+    /**
+     * What it gave back under a refund's reference, as it counts.
+     *
+     * @param  string  $reference  The refund's reference.
+     */
+    #[\Override]
+    protected function timesGivenBack(string $reference): int
+    {
+        return (new SamplePayments($this->context, $this->clock))->timesGivenBack($reference);
+    }
+
+    /**
+     * It runs no subscription.
+     */
+    #[\Override]
+    protected function runningSubscription(): ?string
+    {
+        return null;
+    }
+
+    /**
      * It receives no calls.
      *
      * @param  PaymentCharge  $charge  The charge.
@@ -182,16 +211,5 @@ final class SamplePaymentsTest extends PaymentProviderConformance
     protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
         return null;
-    }
-
-    /**
-     * It hands no reports.
-     *
-     * @return list<PaymentReport>
-     */
-    #[\Override]
-    protected function reportsHanded(): array
-    {
-        return [];
     }
 }

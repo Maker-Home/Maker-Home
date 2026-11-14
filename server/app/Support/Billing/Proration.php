@@ -9,17 +9,20 @@ use App\Support\Memberships\Money;
 
 /**
  * Proration, the one piece of arithmetic that turns part of a term into money (docs/design.md PAY-38,
- * PAY-42, PAY-43, D47): a change of plan part way through a term, between monthly and yearly among them;
- * a service taken or a membership resumed part way through, charged for the days up to the next billing
- * day (PAY-33); and a service ended part way through, the days not used.
+ * PAY-42, PAY-43, PAY-44, D47): a change of plan part way through a term, and a change between monthly
+ * and yearly on the next billing day; a service taken or a membership resumed part way through, charged
+ * for the days up to the next billing day (PAY-33); and a service ended part way through, the days not
+ * used.
  *
  * By the day: a price for a term times the share of the term's days in question. Amounts are whole
  * minor units of one currency, worked out exactly and rounded once, at the end, in the member's favor:
  * an amount the member pays down, an amount the member is given back up. A change of plan is two lines,
  * the old plan's credit and the new plan's charge, and the difference between them is what is rounded:
  * the credit is rounded up and the charge is the credit plus that difference, so the two lines add up to
- * the once-rounded difference exactly. A day from which nothing is left of the term, the next billing
- * day, prorates to nothing; the first day of the term prorates to the whole price.
+ * the once-rounded difference exactly, and the charge line may read one minor unit above its own share.
+ * A change of term length is made on the next billing day alone (PAY-44). A day from which nothing is
+ * left of the term, the next billing day, prorates to nothing; the first day of the term prorates to the
+ * whole price.
  *
  * Pure: it reads no clock and keeps nothing. Every count is an integer and never a float, and a product
  * too large for one is refused rather than rounded.
@@ -28,33 +31,43 @@ final readonly class Proration
 {
     /**
      * A change of plan from a day of a term (PAY-38): the old plan's price for the term times the share
-     * of its days from the change on, credited; the new plan's cost for the same days, worked out the
-     * same way, charged. The new plan's share is of a term of its own length begun on the same billing
-     * day, so a change between monthly and yearly prices each side by its own term. A change on the next
-     * billing day, as a change of term length is (PAY-44), prorates to nothing.
+     * of its days from the change on, credited; the new plan's price for a term of the same length times
+     * the same share, charged. A change of term length, monthly to yearly or back, takes effect on the
+     * next billing day and never part way through a term (PAY-44), so it prorates to nothing; a caller
+     * that ends a term early gives back its days with {@see unused()}.
+     *
+     * The charge line is the credit plus the difference, which is what is rounded, so it carries the
+     * credit's rounding: it may read one minor unit above the new price times the days over the term's
+     * days, and the two lines still add up to the once-rounded difference exactly.
      *
      * @param  Term  $term  The term the member has paid for, on the old plan.
-     * @param  string  $changeDay  The first day on the new plan, `Y-m-d`: a day of the term, or the next billing day.
+     * @param  string  $changeDay  The first day on the new plan, `Y-m-d`: a day of the term, or the next
+     *                             billing day; the next billing day alone for a change of term length.
      * @param  Money  $oldPrice  The old plan's price for a whole term.
      * @param  Money  $newPrice  The new plan's price for a whole term of its own length.
      * @param  PlanTerm  $newLength  The new plan's term length.
      *
-     * @throws \LogicException When the day is outside the term, the currencies differ, a price is below
-     *                         nothing, or a product is too large to count.
+     * @throws \LogicException When the day is outside the term, the term length changes on a day that is
+     *                         not the next billing day, the currencies differ, a price is below nothing,
+     *                         or a product is too large to count.
      */
     public static function change(Term $term, string $changeDay, Money $oldPrice, Money $newPrice, PlanTerm $newLength): ProratedChange
     {
         self::sameCurrency($oldPrice, $newPrice);
+        self::notBelowNothing($oldPrice);
+        self::notBelowNothing($newPrice);
         $days = $term->daysLeftFrom($changeDay);
-        $newTerm = $newLength === $term->length ? $term : new Term($term->billingDay, $newLength, $term->firstDay);
+        if ($newLength !== $term->length && $changeDay !== $term->nextBillingDay()) {
+            throw new \LogicException("A change of term length takes effect on the next billing day, {$term->nextBillingDay()}, and not on {$changeDay} (PAY-44).");
+        }
         $credit = self::line($term, $changeDay, $days, $oldPrice, true);
-        // The exact difference is days * (new / newDays - old / oldDays), over one common denominator.
-        $numerator = self::multiply($days, self::multiply($newPrice->amount, $term->days) - self::multiply($oldPrice->amount, $newTerm->days));
-        $difference = self::divide($numerator, self::multiply($term->days, $newTerm->days), false);
+        // Both prices are for a term of the same days, so the exact difference is days * (new - old) / term days.
+        $difference = self::divide(self::multiply($days, $newPrice->amount - $oldPrice->amount), $term->days, false);
+        $newTermDays = $newLength === $term->length ? $term->days : (new Term($term->billingDay, $newLength, $term->nextBillingDay()))->days;
         $charge = new ProratedLine(
             new Money($credit->amount->amount + $difference, $newPrice->currency),
             $newPrice,
-            $newTerm->days,
+            $newTermDays,
             $days,
             $credit->firstDay,
             $credit->lastDay,
@@ -109,9 +122,7 @@ final readonly class Proration
      */
     private static function line(Term $term, string $fromDay, int $days, Money $price, bool $up): ProratedLine
     {
-        if ($price->amount < 0) {
-            throw new \LogicException('A price is never below nothing.');
-        }
+        self::notBelowNothing($price);
 
         return new ProratedLine(
             new Money(self::divide(self::multiply($price->amount, $days), $term->days, $up), $price->currency),
@@ -121,6 +132,20 @@ final readonly class Proration
             $days === 0 ? null : $fromDay,
             $days === 0 ? null : $term->lastDay,
         );
+    }
+
+    /**
+     * Refuse a price below nothing.
+     *
+     * @param  Money  $price  The price.
+     *
+     * @throws \LogicException When it is below nothing.
+     */
+    private static function notBelowNothing(Money $price): void
+    {
+        if ($price->amount < 0) {
+            throw new \LogicException('A price is never below nothing.');
+        }
     }
 
     /**

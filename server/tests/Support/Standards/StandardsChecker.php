@@ -6,6 +6,7 @@ namespace Tests\Support\Standards;
 
 use PhpParser\Error;
 use PhpParser\Node;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
@@ -55,12 +56,17 @@ use PhpParser\ParserFactory;
  *   `probe_word`) is found as well; each is tried with a plural ending (`-s`, `-es`) taken off too.
  *   The hashes are plain SHA-256, so the list does not spell the words out but a reader who guesses a
  *   word can confirm it: it keeps them out of sight, not secret.
- * - `productName`: no product's name in a file under either app's `app/` (P3, INT-4): the names held as
- *   hashes in {@see PRODUCT_HASHES}, found as the organization's words are. The core names a capability
- *   and never a product, so a product's name is in its provider's folder, its settings and the documents.
- *   The list holds the payment companies' names and those of the chat, email and import products, but
- *   for two that are ordinary words the code uses as words: the register's company and the email
- *   product's company.
+ * - `productName`: no product's name in a file under either app's `app/`, `routes/`, `resources/views/`
+ *   or `public/assets/`, or the server's `database/fixtures/` (P3, INT-4): the names held as hashes in {@see PRODUCT_HASHES},
+ *   found as the organization's words are. The core names a capability and never a product, so a
+ *   product's name is in its provider's folder, its settings, the tests and the documents. The list
+ *   holds the payment companies' names and those of the chat, email and import products. A name that
+ *   is also an ordinary word, which the code uses as a word in its prose, is held in
+ *   {@see PRODUCT_WORD_HASHES} and found only where code could branch on it: a string literal that is
+ *   exactly it, a name of PHP's (a class, a namespace's segment, a function, a variable, a property) that
+ *   is exactly it, and in a script or a view a quoted text that is exactly it. So the register's
+ *   company's name is found as a value and not as the shape it also names. The email product's company
+ *   is left out, since a library the code uses carries its name.
  * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
  * - `databaseDriver`: nothing under the server's `app/` or `providers/` but the audit path's own services
  *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
@@ -88,8 +94,24 @@ final class StandardsChecker
         '6f237f0c9b6fb74ddec8466117375fe9d57a7b3565f6ce46c44889afb3dfdb66',
     ];
 
-    /** The folders, from the repository's root, where no product's name may appear. */
-    private const array PRODUCT_FREE = ['server/app/', 'referenceFrontend/app/'];
+    /**
+     * The SHA-256 of each product's name that is also an ordinary word, found only as a whole value or a
+     * whole name in the folders of {@see PRODUCT_FREE}.
+     */
+    public const array PRODUCT_WORD_HASHES = [
+        '4ba3e8e3765f2970eb37fae535353dd623d40a0507848c3c1dd240a5a7eb995e',
+    ];
+
+    /**
+     * The folders, from the repository's root, where no product's name may appear: each app's code, its
+     * routes, its views, its scripts and the server's fixtures. A provider's folder, the configuration of
+     * the sandboxes and the tests are left out, since each names its products, and so are the migrations,
+     * since one that ran is never edited and its header may say which provider's call it was for.
+     */
+    private const array PRODUCT_FREE = [
+        'server/app/', 'server/routes/', 'server/resources/views/', 'server/database/fixtures/', 'server/public/assets/',
+        'referenceFrontend/app/', 'referenceFrontend/routes/', 'referenceFrontend/resources/views/', 'referenceFrontend/public/assets/',
+    ];
 
     /** The two Laravel apps, whose folders are classified alike. */
     private const array APPS = ['server/', 'referenceFrontend/'];
@@ -109,11 +131,14 @@ final class StandardsChecker
      *                                    own, unless a test gives others.
      * @param  list<string>  $productHashes  The SHA-256 of each product's name that must not appear under an
      *                                       app's `app/`: {@see PRODUCT_HASHES}, unless a test gives others.
+     * @param  list<string>  $productWordHashes  The SHA-256 of each product's name that is also a word:
+     *                                           {@see PRODUCT_WORD_HASHES}, unless a test gives others.
      */
     public function __construct(
         private readonly string $root,
         private readonly array $wordHashes = self::WORD_HASHES,
         private readonly array $productHashes = self::PRODUCT_HASHES,
+        private readonly array $productWordHashes = self::PRODUCT_WORD_HASHES,
     ) {}
 
     /**
@@ -175,6 +200,9 @@ final class StandardsChecker
                 $findings[] = new Finding($relative, '-', 'strictTypes', 'the file does not declare strict_types=1');
             }
             array_push($findings, ...$visitor->findings());
+            if (self::isProductFree($relative)) {
+                array_push($findings, ...$this->productWordsInCode($statements, $relative));
+            }
             $traits = [...$traits, ...$visitor->traits()];
             array_push($traitUsers, ...$visitor->traitUsers());
         }
@@ -275,9 +303,17 @@ final class StandardsChecker
     {
         $findings = [];
         $lineNumber = 0;
-        $productFree = array_filter(self::PRODUCT_FREE, static fn (string $folder): bool => str_starts_with($relative, $folder)) !== [];
+        $productFree = self::isProductFree($relative);
+        $quotedValues = $productFree && (! str_ends_with($relative, '.php') || str_ends_with($relative, '.blade.php'));
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
+            if ($quotedValues && preg_match_all('/(["\'`])([^"\'`\r\n]{1,64})\1/', $line, $quoted) > 0) {
+                foreach ($quoted[2] as $value) {
+                    if ($this->isProductWord($value)) {
+                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'productName', 'a product\'s name as a value, which only its provider\'s folder holds');
+                    }
+                }
+            }
             $words = self::words($line);
             foreach ($words as $index => $word) {
                 $candidates = isset($words[$index + 1]) ? [$word, $word.$words[$index + 1]] : [$word];
@@ -293,6 +329,55 @@ final class StandardsChecker
             }
             if (str_starts_with($relative, 'referenceFrontend/') && preg_match('#(\.\./)+server\b|/makerhome/server\b#', $line) === 1) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'frontendReachesServer', 'a path into server/');
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Whether a path is in a folder where no product's name may appear.
+     *
+     * @param  string  $relative  The path from the repository's root.
+     */
+    private static function isProductFree(string $relative): bool
+    {
+        return array_filter(self::PRODUCT_FREE, static fn (string $folder): bool => str_starts_with($relative, $folder)) !== [];
+    }
+
+    /**
+     * Whether a whole value or a whole name is a product's name that is also a word, whatever its case.
+     *
+     * @param  string  $value  The value or the name.
+     */
+    private function isProductWord(string $value): bool
+    {
+        return in_array(hash('sha256', strtolower(trim($value))), $this->productWordHashes, true);
+    }
+
+    /**
+     * Each string literal and each name in a file's code that is exactly a product's name that is also a
+     * word: what the code could branch on.
+     *
+     * @param  array<Node>  $statements  The parsed file.
+     * @param  string  $relative  Its path from the repository's root.
+     * @return list<Finding>
+     */
+    private function productWordsInCode(array $statements, string $relative): array
+    {
+        $findings = [];
+        foreach ((new NodeFinder)->find($statements, static fn (Node $node): bool => $node instanceof Node\Scalar\String_ || $node instanceof Node\Identifier || $node instanceof Node\Name || ($node instanceof Node\Expr\Variable && is_string($node->name))) as $node) {
+            $values = match (true) {
+                $node instanceof Node\Scalar\String_ => [$node->value],
+                $node instanceof Node\Identifier => [$node->name],
+                $node instanceof Node\Name => $node->getParts(),
+                $node instanceof Node\Expr\Variable && is_string($node->name) => [$node->name],
+                default => [],
+            };
+            foreach ($values as $value) {
+                if ($this->isProductWord($value)) {
+                    $findings[] = new Finding($relative, 'line '.$node->getStartLine(), 'productName', 'a product\'s name as a value or a name, which only its provider\'s folder holds');
+                }
             }
         }
 

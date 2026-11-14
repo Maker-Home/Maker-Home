@@ -13,6 +13,7 @@ use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Integrations\InstalledProvider;
@@ -73,6 +74,7 @@ final readonly class IncomingWebhookWorker
      * @param  ClockInterface  $clock  Times the walk.
      * @param  LoggerInterface  $log  The log.
      * @param  RefusedCredentialLimit  $refusedCredentials  Counts a call refused unproven against its address.
+     * @param  PaymentReportHandOver  $reports  Gives the core what a payment provider's processed call reports.
      */
     public function __construct(
         private ProviderRegistry $registry,
@@ -83,6 +85,7 @@ final readonly class IncomingWebhookWorker
         private ClockInterface $clock,
         private LoggerInterface $log,
         private RefusedCredentialLimit $refusedCredentials,
+        private PaymentReportHandOver $reports,
     ) {}
 
     /**
@@ -189,7 +192,7 @@ final readonly class IncomingWebhookWorker
                     continue;
                 }
             }
-            $outcome = $receiver instanceof Refusal ? $receiver : $this->process($receiver, $row);
+            $outcome = $receiver instanceof Refusal ? $receiver : $this->process($provider, $receiver, $row);
             if ($outcome instanceof Refusal) {
                 $this->rows->markFailed($row, $outcome->message);
                 $this->log->warning('Incoming call failed and holds its record', ['provider' => $provider->name(), 'incomingWebhookId' => $row->publicId->value]);
@@ -262,15 +265,18 @@ final readonly class IncomingWebhookWorker
     }
 
     /**
-     * Process a proven call in a transaction of its own, its row marked processed in the same one.
+     * Process a proven call in a transaction of its own, its row marked processed in the same one, after
+     * what the call reports is given to the core with the provider's name, outside the provider's guarded
+     * call.
      *
+     * @param  InstalledProvider  $provider  The provider whose call it is.
      * @param  WebhookReceiver  $receiver  The provider's receiver.
      * @param  IncomingWebhookRow  $row  The call.
      * @return ProcessedCall|Refusal The refusal it failed with; nothing it did is kept then.
      *
      * @throws \Throwable What the database threw.
      */
-    private function process(WebhookReceiver $receiver, IncomingWebhookRow $row): ProcessedCall|Refusal
+    private function process(InstalledProvider $provider, WebhookReceiver $receiver, IncomingWebhookRow $row): ProcessedCall|Refusal
     {
         if ($row->body === null) {
             return new Refusal(RefusalCode::Unexpected, 'The call\'s body was not kept.', 'A proven call keeps its body.');
@@ -278,10 +284,11 @@ final readonly class IncomingWebhookWorker
         $this->database->beginTransaction();
         try {
             $outcome = $receiver->process($row->call());
-            if ($outcome instanceof Refusal) {
+            $handed = $outcome instanceof Refusal ? $outcome : $this->reports->hand($provider, $outcome);
+            if ($handed instanceof Refusal) {
                 $this->database->rollBack();
 
-                return $outcome;
+                return $handed;
             }
             $this->rows->markProcessed($row);
             $this->database->commit();

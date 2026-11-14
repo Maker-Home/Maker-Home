@@ -19,7 +19,7 @@ interface PaymentSubscriptionEnder
      *
      * @param  string  $subscriptionKey  The provider's own id for the subscription.
      * @return true|Refusal A refusal with code `notFound` for a subscription it does not have;
-     *                      `unavailable` when it cannot be asked now.
+     *                      `unavailable` when nothing was done.
      */
     public function endSubscription(string $subscriptionKey): true|Refusal;
 }

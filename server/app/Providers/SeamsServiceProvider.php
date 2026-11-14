@@ -10,11 +10,12 @@ use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Services\Seams\PlanOnRecordTermPlans;
 use App\Support\Seams\DueItemSources;
 use App\Support\Seams\NoGraceExtensions;
-use App\Support\Seams\OpenCheckoutGuard;
+use App\Support\Seams\PausedCheckoutGuard;
 use App\Support\Seams\RefusingDonationOffers;
 use App\Support\Seams\RefusingPriceQuotes;
 use App\Support\Seams\RefusingRecoveryCases;
@@ -33,6 +34,9 @@ use Illuminate\Support\ServiceProvider;
  * `singletonIf()` leaves a class bound before it alone. Nothing is bound in `boot()`, and no part that
  * only asks a seam binds it. The registries are singletons, so each part's entry, added in its own
  * `boot()`, is there for every caller.
+ *
+ * Every default carries the mark {@see SeamDefault}, and a default that guards refuses: so `mh seams
+ * waiting` names a seam whose part never bound its own, and nothing is let through meanwhile.
  */
 final class SeamsServiceProvider extends ServiceProvider
 {
@@ -42,7 +46,7 @@ final class SeamsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singletonIf(CheckoutGuard::class, OpenCheckoutGuard::class);
+        $this->app->singletonIf(CheckoutGuard::class, PausedCheckoutGuard::class);
         $this->app->singletonIf(SinglePurposeLinks::class, RefusingSinglePurposeLinks::class);
         $this->app->singletonIf(PriceQuotes::class, RefusingPriceQuotes::class);
         $this->app->singletonIf(RecoveryCases::class, RefusingRecoveryCases::class);

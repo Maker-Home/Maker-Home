@@ -54,6 +54,8 @@ final readonly class Term
      */
     public static function holding(BillingDay $billingDay, PlanTerm $length, string $startedOn, string $day): self
     {
+        BillingDay::parts($startedOn);
+        BillingDay::parts($day);
         if ($day < $startedOn) {
             throw new \LogicException("{$day} is before the term counted from {$startedOn}.");
         }
@@ -85,9 +87,13 @@ final readonly class Term
      * Whether the term covers a day.
      *
      * @param  string  $day  The day, `Y-m-d`.
+     *
+     * @throws \LogicException When the day is not `Y-m-d`.
      */
     public function covers(string $day): bool
     {
+        BillingDay::parts($day);
+
         return $day >= $this->firstDay && $day <= $this->lastDay;
     }
 
@@ -97,10 +103,11 @@ final readonly class Term
      *
      * @param  string  $day  The day, `Y-m-d`: a day of the term, or the next billing day.
      *
-     * @throws \LogicException When the day is before the term or after the next billing day.
+     * @throws \LogicException When the day is not `Y-m-d`, or is before the term or after the next billing day.
      */
     public function daysLeftFrom(string $day): int
     {
+        BillingDay::parts($day);
         if ($day < $this->firstDay || $day > $this->nextBillingDay()) {
             throw new \LogicException("{$day} is not a day of the term from {$this->firstDay} to {$this->lastDay}, nor the day after it.");
         }

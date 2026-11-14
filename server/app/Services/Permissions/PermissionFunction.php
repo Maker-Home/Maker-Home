@@ -19,6 +19,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -320,7 +321,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
     }
 
     /**
-     * The relationships between the caller's person and a record.
+     * The relationships between the caller's person and a record. A membership that covers a household is
+     * the household's account, so the caller's relationships to it are theirs to the household's present
+     * payer, and not to the holder it was made with: after a change of payer only the new payer holds it
+     * as their own, and the other adults reach it as adults of the household (PRM-15, MEM-2, R207).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The caller's person.
@@ -334,6 +338,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
             $found = $this->relationships->between($personId, $record);
         } elseif ($record instanceof Household) {
             $found = $this->relationshipsToHousehold($personId, $record, self::reachesOthers($caller));
+        } elseif ($record instanceof Membership && $record->household_id !== null) {
+            $household = Household::query()->whereKey($record->household_id)->first();
+            $found = $household === null ? [] : $this->relationships->between($personId, $this->households->payer($household));
         } elseif ($record instanceof RecordOfPerson) {
             $subject = Person::query()->whereKey($record->personKey())->first();
             $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
@@ -346,9 +353,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
     }
 
     /**
-     * The relationships between the caller's person and a household: payer and another adult of it, as
-     * the caller holds them to its other people, and `own` where the caller is one of its people, which
-     * the people part answers as a household relationship to the others or as being its payer. A
+     * The relationships between the caller's person and a household: another adult of it, as the caller
+     * holds that to its other people; payer where the caller is its payer, whoever else is on it, so a
+     * payer alone in it still adds the first person; and `own` where the caller is one of its people,
+     * which the people part answers as a household relationship to the others or as being its payer. A
      * guardian's reach to one of its people reaches nothing of it. A credential that reaches nobody
      * else reaches it as its payer's own account alone.
      *
@@ -375,7 +383,11 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
                 $onAccount = $onAccount || $relationship === Relationship::HouseholdUnder18;
             }
         }
-        if ($isMember && (($reachesOthers && ($found !== [] || $onAccount)) || $this->households->payer($household)->public_id === $personId->value)) {
+        $isPayer = $this->households->payer($household)->public_id === $personId->value;
+        if ($isPayer && ! in_array(Relationship::Payer, $found, true)) {
+            $found[] = Relationship::Payer;
+        }
+        if ($isMember && (($reachesOthers && ($found !== [] || $onAccount)) || $isPayer)) {
             $found[] = Relationship::Own;
         }
 

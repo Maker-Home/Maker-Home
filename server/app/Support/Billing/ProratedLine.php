@@ -11,6 +11,12 @@ use App\Support\Memberships\Money;
  * the days that term has, and the days of it the amount is for. So anyone can check the sum: the amount
  * is the price times the days over the term's days, rounded to a whole minor unit in the member's favor.
  * An amount for no days is nothing, and names no days.
+ *
+ * The charge line of a change of plan is the one exception, and the invoice's words say so: it is the
+ * credit line plus the difference between the two plans, which is what is rounded once, so it carries
+ * the credit's rounding and may be the next minor unit above its own share ({@see Proration::change()}).
+ * 1000 to 2000 with 7 of 30 days left credits 234 and charges 467, where 2000 times 7 over 30 is 466.67:
+ * the 233 between them is the difference, rounded once.
  */
 final readonly class ProratedLine
 {

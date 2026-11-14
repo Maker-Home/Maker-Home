@@ -95,5 +95,6 @@ final class RefusalCodes
         'alreadySent' => 409,
         'limitNotAllowed' => 422,
         'handOverEnded' => 409,
+        'billingDayConflict' => 409,
     ];
 }

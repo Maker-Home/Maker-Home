@@ -36,6 +36,16 @@ final class RateLimitSettings
     /** The refused credentials one address may send a minute until the setting is changed. */
     public const int DEFAULT_BAD_CREDENTIAL_PER_MINUTE = 10;
 
+    /**
+     * How many messages a minute may be sent to one address a member typed, whatever the class of the call
+     * that sends them (SEC-14): a target of its own, so a signed-in member's or an admin's allowance for
+     * one target never loosens the brake on mail to an address that may be anyone's.
+     */
+    public const string TYPED_ADDRESS_PER_TARGET = 'rateLimitTypedAddressPerTargetPerMinute';
+
+    /** The messages to one typed address a minute until the setting is changed: the public figure. */
+    public const int DEFAULT_TYPED_ADDRESS_PER_TARGET = 5;
+
     /** How many days a security event is kept after it was last counted. */
     public const string SECURITY_EVENT_KEEP_DAYS = 'securityEventKeepDays';
 
@@ -130,6 +140,7 @@ final class RateLimitSettings
             new SettingDeclaration(self::SECURITY_EVENT_KEEP_DAYS, SettingType::Integer, self::DEFAULT_SECURITY_EVENT_KEEP_DAYS),
             new SettingDeclaration(self::BAD_CREDENTIAL_PER_MINUTE, SettingType::Integer, self::DEFAULT_BAD_CREDENTIAL_PER_MINUTE),
             new SettingDeclaration(self::SECURITY_ALERT_HOURS, SettingType::Integer, self::DEFAULT_SECURITY_ALERT_HOURS),
+            new SettingDeclaration(self::TYPED_ADDRESS_PER_TARGET, SettingType::Integer, self::DEFAULT_TYPED_ADDRESS_PER_TARGET),
         ];
         foreach (SecurityEventKind::cases() as $kind) {
             $declarations[] = new SettingDeclaration(self::alertAt($kind), SettingType::Integer, self::defaultAlertAt($kind));
@@ -165,7 +176,8 @@ final class RateLimitSettings
     }
 
     /**
-     * The calls aimed at one target a minute until the setting is changed.
+     * The calls aimed at one target a minute until the setting is changed: for a signed-in member's calls
+     * about one target and for an admin's, these are starting values, each a setting an admin may change.
      *
      * @param  RateLimitClass  $class  A class counted by target.
      */

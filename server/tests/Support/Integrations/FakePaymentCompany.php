@@ -24,7 +24,8 @@ use App\Enums\Integrations\PaymentProviderAbility;
  *
  * A word chooses an outcome: `succeeded`, `pending`, or a reason of {@see PaymentFailureReason}. A payer's
  * entry gives it as `testOutcome`, and a saved method's token carries the word it was saved with, so a
- * charge to it later ends the same way.
+ * charge to it later ends the same way; `refundOutcome` in the entry chooses how a refund of its charge,
+ * or of a later charge to its method, ends.
  */
 final class FakePaymentCompany
 {
@@ -43,23 +44,38 @@ final class FakePaymentCompany
     /** How its provider shows a checkout. */
     public PaymentPresentationKind $presents = PaymentPresentationKind::Fields;
 
-    /** @var array<string, PaymentCharge> Every charge it holds, by the system's own reference. */
+    /** @var array<string, PaymentCharge> Every charge and hold it has, by the system's own reference. */
     public array $charges = [];
 
     /** @var array<string, int> How many times it took money, or held it, under each reference. */
     public array $taken = [];
 
-    /** @var array<string, PaymentRefund> Every refund it made, by the system's own reference. */
+    /** @var array<string, int> How many times it took money it held, under each reference. */
+    public array $captured = [];
+
+    /** @var array<string, PaymentRefund> Every refund it was asked for, by the system's own reference, as it now stands. */
     public array $refunds = [];
 
-    /** @var array<string, int> How many times it gave money back under each reference. */
+    /** @var array<string, string> The charge each refund gives back from, by the refund's reference. */
+    public array $refundOf = [];
+
+    /** @var array<string, int> How many times it gave money back, or began to, under each refund's reference. */
     public array $givenBack = [];
+
+    /** @var array<string, string> How a refund of each charge ends, by the charge's reference: a word as {@see outcomeOf()} reads it. */
+    public array $refundsEnd = [];
 
     /** @var array<string, PaymentSavedMethod> Every method it holds, by its token. */
     public array $methods = [];
 
+    /** @var array<string, string> How a refund of a charge to each method ends, by the method's token. */
+    public array $methodRefundsEnd = [];
+
     /** @var array<string, PaymentCheckoutRequest> Every checkout begun, by its reference. */
     public array $checkouts = [];
+
+    /** @var list<string> The subscriptions it runs, by its own id. */
+    public array $subscriptions = ['fake-sub-running'];
 
     /** @var list<string> The subscriptions it was told to end, each once. */
     public array $endedSubscriptions = [];
@@ -75,6 +91,15 @@ final class FakePaymentCompany
 
     /** @var list<PaymentOutsidePayment> The payments taken at it outside this system. */
     public array $outside = [];
+
+    /**
+     * @var array<string, string> What a call of its provider answers wrongly, by the call's name, for a
+     *                            test of the guard: `amount` (another amount), `held` (a checkout's
+     *                            charge held and not taken), `method` (a method saved that nobody asked
+     *                            to save), `refusal` (a refusal whose words hold a card's number) or
+     *                            `throwsWords` (a contract exception whose message holds one).
+     */
+    public array $answersWrong = [];
 
     /**
      * @param  ?list<PaymentProviderAbility>  $declared  The abilities its provider has; null for all.
@@ -119,6 +144,37 @@ final class FakePaymentCompany
     public static function wordFor(PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): string
     {
         return $reason->value ?? $outcome->value;
+    }
+
+    /**
+     * Settle a refund that is pending, as the company does later by itself.
+     *
+     * @param  string  $reference  The refund's reference.
+     * @param  \DateTimeImmutable  $at  When.
+     */
+    public function settleRefund(string $reference, \DateTimeImmutable $at): void
+    {
+        $pending = $this->refunds[$reference] ?? null;
+        if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
+            $this->refunds[$reference] = new PaymentRefund($reference, $pending->providerReference ?? 'fake-re-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+        }
+    }
+
+    /**
+     * What is left of a charge to give back: what it took, less every refund of it that did not fail.
+     *
+     * @param  string  $chargeReference  The charge's reference.
+     */
+    public function leftOf(string $chargeReference): int
+    {
+        $left = ($this->charges[$chargeReference] ?? null)?->amount->amount ?? 0;
+        foreach ($this->refundOf as $refund => $charge) {
+            if ($charge === $chargeReference && isset($this->refunds[$refund]) && $this->refunds[$refund]->outcome !== PaymentOutcome::Failed) {
+                $left -= $this->refunds[$refund]->amount->amount;
+            }
+        }
+
+        return $left;
     }
 
     /**

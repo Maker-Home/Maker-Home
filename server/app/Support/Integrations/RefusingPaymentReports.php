@@ -19,10 +19,11 @@ final readonly class RefusingPaymentReports implements PaymentReports
     /**
      * Take none.
      *
+     * @param  InstalledProvider  $provider  The provider whose call carried it.
      * @param  PaymentReport  $report  The report.
      */
     #[\Override]
-    public function record(PaymentReport $report): Refusal
+    public function record(InstalledProvider $provider, PaymentReport $report): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, 'Payment reports cannot be taken yet.', 'Nothing takes payment reports in this server yet.');
     }

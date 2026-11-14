@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Donations added to a purchase for a test: a donation line for any amount above nothing in the one
- * currency the test gives.
+ * currency the test gives, and a refusal for any other, as the contract says.
  */
 final readonly class FakeDonationOffers implements DonationOffers
 {
@@ -31,6 +31,9 @@ final readonly class FakeDonationOffers implements DonationOffers
     #[\Override]
     public function offer(Money $amount, ?string $payerPersonId): DueItem|Refusal
     {
+        if ($amount->amount <= 0) {
+            return new Refusal(RefusalCode::Malformed, 'A donation is an amount above nothing.', 'The amount of a donation is above nothing.');
+        }
         if ($amount->currency !== $this->currency) {
             return new Refusal(RefusalCode::CurrencyRefused, 'Donations are taken in one currency.', 'The fake takes only its own currency.');
         }

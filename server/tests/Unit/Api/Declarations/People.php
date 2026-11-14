@@ -76,7 +76,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => false,
-            'refusals' => ['dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'signInOnRecord', 'unknownReference'],
+            'refusals' => ['billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'signInOnRecord', 'unknownReference'],
         ],
         'mergePeopleWithSignIn' => [
             'permission' => 'members.person.mergeWithSignIn',
@@ -85,7 +85,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => false,
-            'refusals' => ['dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'unknownReference'],
+            'refusals' => ['billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'unknownReference'],
         ],
         'readHousehold' => [
             'permission' => 'members.membership.view',

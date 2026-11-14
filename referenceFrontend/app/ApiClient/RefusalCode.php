@@ -94,4 +94,5 @@ enum RefusalCode: string
     case AlreadySent = 'alreadySent';
     case LimitNotAllowed = 'limitNotAllowed';
     case HandOverEnded = 'handOverEnded';
+    case BillingDayConflict = 'billingDayConflict';
 }

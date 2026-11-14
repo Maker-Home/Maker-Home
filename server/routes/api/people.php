@@ -67,11 +67,11 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
 Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMerge),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict),
 ]);
 Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMergeWithSignIn, FreshProof::Each),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict),
 ]);
 Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonSuspend, FreshProof::Each),

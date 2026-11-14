@@ -60,7 +60,7 @@ final readonly class PaymentCheckoutRequest
             throw new \InvalidArgumentException('The return address, the cancel address and the state are given together.');
         }
         if ($returnAddress !== null && (! PaymentFields::isAddress($returnAddress) || ! PaymentFields::isAddress((string) $cancelAddress)
-            || preg_match('/^[A-Za-z0-9_-]{'.self::STATE_MIN_LENGTH.','.self::STATE_MAX_LENGTH.'}$/', (string) $state) !== 1)) {
+            || preg_match('/^[A-Za-z0-9_-]{'.self::STATE_MIN_LENGTH.','.self::STATE_MAX_LENGTH.'}\z/', (string) $state) !== 1)) {
             throw new \InvalidArgumentException('The addresses are absolute HTTPS addresses, and the state is '.self::STATE_MIN_LENGTH.' to '.self::STATE_MAX_LENGTH.' letters, digits, dashes and underscores.');
         }
     }

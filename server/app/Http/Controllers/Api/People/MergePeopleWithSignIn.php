@@ -42,8 +42,9 @@ final readonly class MergePeopleWithSignIn
      *                        cannot be found or a sign-in kept that is neither's, `sameRecord`,
      *                        `ownRecord` when the caller is one of the two, `roleHolder` when either
      *                        holds a role and the caller is not a system admin, `householdConflict` when
-     *                        the two are in different households, or `dateOfBirthConflict` when their
-     *                        dates of birth differ.
+     *                        the two are in different households, `dateOfBirthConflict` when their
+     *                        dates of birth differ, or `billingDayConflict` when each pays for a running
+     *                        membership on its own billing day.
      */
     public function __invoke(MergePeopleWithSignInRequest $request, PersonRecord $personId): Person|Refusal
     {

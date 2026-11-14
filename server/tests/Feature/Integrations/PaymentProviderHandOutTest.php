@@ -4,21 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentMethodPage;
+use App\Contracts\Capabilities\PaymentOutcomeUnknown;
+use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentPageRequest;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentProvider;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
@@ -28,6 +35,7 @@ use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
 use App\Enums\Integrations\SubscriptionReportKind;
 use App\Services\Integrations\GuardedPaymentProvider;
+use App\Services\Integrations\ProviderLog;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Integrations\RefusingPaymentReports;
@@ -36,25 +44,32 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Tests\Support\Integrations\DevelopmentProviders\SamplePayments\SamplePayments;
 use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\FakePaymentProvider;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 use Tests\Support\Integrations\RecordingPaymentReports;
+use Tests\Support\MemoryLogger;
 
 /**
- * A payment provider as the registry hands it out (docs/design.md INT-11, INT-15, section 8.2): only
- * inside its guarded wrapper, which keeps the late answer of a call that acted and drops the late answer
- * of one that did not; asks a provider that is history only only to refund and to read, and one that is
- * closing to save nothing new; refuses before the provider is asked what its manifest does not declare,
- * a redirect with no way back and an entry that holds a card number; and holds every answer to what was
- * asked. The application boots with both report seams at their refusing defaults, and a report a
- * provider's call brings in through the door twice is taken once.
+ * A payment provider as the registry hands it out (docs/design.md INT-11, INT-15, PAY-16, section 8.2):
+ * only inside its guarded wrapper, which keeps the late answer of every call that acts and drops the
+ * late answer of one that does not; answers a fault after the provider was asked as an outcome not known,
+ * apart from every refusal made before asking; asks a provider that is history only only to refund and
+ * to read, and one that is closing to save nothing new; refuses before the provider is asked what its
+ * manifest does not declare, a redirect with no way back and an entry that holds a card number; holds
+ * every answer to what was asked, and a provider's own words to plain text. The application boots with
+ * both report seams at their refusing defaults, no provider is handed either, and a report a provider's
+ * call brings in through the door twice is taken once, with the provider's name.
  */
 final class PaymentProviderHandOutTest extends IntegrationsTestCase
 {
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'payment-call-secret';
+
+    /** What a fake that sends the payer away changes of its manifest. */
+    private const array REDIRECT = ['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null, 'redirectHosts' => [FakePaymentCompany::PAGE_HOST]];
 
     private FakePaymentCompany $company;
 
@@ -66,49 +81,84 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $this->app->instance(FakePaymentCompany::class, $this->company);
     }
 
-    public function test_the_application_boots_with_both_report_seams_at_their_refusing_defaults(): void
+    public function test_the_application_boots_with_both_report_seams_at_their_refusing_defaults_and_hands_them_to_no_provider(): void
     {
         $payments = $this->app->make(PaymentReports::class);
         $subscriptions = $this->app->make(SubscriptionReports::class);
+        $provider = $this->enable($this->placePayments());
         $at = new \DateTimeImmutable('@1800000000');
 
         $this->assertInstanceOf(RefusingPaymentReports::class, $payments);
         $this->assertInstanceOf(RefusingSubscriptionReports::class, $subscriptions);
-        $refusedPayment = $payments->record(new PaymentReport(PaymentReportKind::Dispute, 'dispute-1', $at, null, 'charge-1'));
-        $refusedSubscription = $subscriptions->record(new SubscriptionReport(SubscriptionReportKind::Ended, 'subscription-1', $at));
+        $refusedPayment = $payments->record($provider, new PaymentReport(PaymentReportKind::MethodRemoved, 'tok-removed', $at));
+        $refusedSubscription = $subscriptions->record($provider, new SubscriptionReport(SubscriptionReportKind::Ended, 'subscription-1', $at));
         $this->assertInstanceOf(Refusal::class, $refusedPayment);
         $this->assertInstanceOf(Refusal::class, $refusedSubscription);
         $this->assertSame([RefusalCode::Unavailable, RefusalCode::Unavailable], [$refusedPayment->code, $refusedSubscription->code]);
-        $this->assertInstanceOf(GuardedPaymentProvider::class, $this->handed($this->enable($this->placePayments())), 'A provider that names the payment reports is made with the default.');
+        $taker = $this->provider($this->placePayments(['services' => [ClockInterface::class, PaymentReports::class]]));
+        $this->assertStringContainsString('not a service a provider may be given', (string) $taker->unfit, 'A provider answers its reports, and is never handed the core\'s taker of them.');
+        $handed = $this->app->make(ProviderRegistry::class)->paymentProvider($taker);
+        $this->assertInstanceOf(Refusal::class, $handed);
     }
 
     public function test_a_payment_provider_is_handed_only_inside_its_guard_and_charges_once(): void
     {
         $provider = $this->enable($this->placePayments());
         $payments = $this->handed($provider);
+        $completion = $this->completion($payments, 'handed', 2500, true);
 
-        $outcome = $payments->completeCheckout($this->completion('handed', 2500, true));
-        $repeat = $payments->completeCheckout($this->completion('handed', 2500, true));
+        $outcome = $payments->completeCheckout($completion);
+        $repeat = $payments->completeCheckout($completion);
 
         $this->assertContains($provider->name(), array_map(static fn (InstalledProvider $one): string => $one->name(), $this->app->make(ProviderRegistry::class)->ofCapability(Capability::PaymentProvider)));
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $repeat);
         $this->assertSame(PaymentOutcome::Succeeded, $outcome->charge?->outcome);
-        $this->assertSame(['handed' => 1], $this->company->taken);
+        $this->assertSame([$completion->reference => 1], $this->company->taken);
     }
 
-    public function test_a_charge_answered_after_the_guards_limit_is_recorded_as_answered_with_its_fault(): void
+    public function test_every_call_that_acts_answered_after_the_guards_limit_is_kept_with_its_fault(): void
     {
         $provider = $this->enable($this->placePayments());
         $payments = $this->handed($provider);
         $token = $this->savedToken($payments);
-        $this->script->misbehave($provider->name(), 'chargeSavedMethod', 'slow');
+        $charged = $this->chargedBy($payments, $token);
+        $hold = $payments->authorize($this->chargeRequest('held', $token));
+        $this->assertInstanceOf(PaymentCharge::class, $hold);
+        $this->assertNotNull($hold->providerReference);
+        $toRelease = $payments->authorize($this->chargeRequest('released', $token));
+        $this->assertInstanceOf(PaymentCharge::class, $toRelease);
+        $this->assertNotNull($toRelease->providerReference);
+        $completion = $this->completion($payments, 'late-complete', 1200);
+        $calls = [
+            'chargeSavedMethod' => fn (): mixed => $payments->chargeSavedMethod($this->chargeRequest('late-charge', $token)),
+            'completeCheckout' => static fn (): mixed => $payments->completeCheckout($completion),
+            'refund' => fn (): mixed => $payments->refund($this->refundRequest($charged, 'late-refund', 1800)),
+            'removeMethod' => static fn (): mixed => $payments->removeMethod($token),
+            'authorize' => fn (): mixed => $payments->authorize($this->chargeRequest('late-hold', $token)),
+            'capture' => fn (): mixed => $payments->capture(new PaymentCaptureRequest($hold->reference, $this->reference('key-late-capture'), (string) $hold->providerReference, $hold->amount, $hold->amount)),
+            'release' => static fn (): mixed => $payments->release($toRelease->reference, (string) $toRelease->providerReference),
+            'endSubscription' => fn (): mixed => $payments->endSubscription($this->company->subscriptions[0]),
+        ];
+        $before = DB::table('provider_faults')->where('provider_id', $provider->recordId)->count();
 
-        $charge = $payments->chargeSavedMethod(new PaymentChargeRequest('late-charge', 'key-late-charge', $token, new Money(1800, 'USD'), 'Dues'));
+        $answers = [];
+        foreach ($calls as $action => $call) {
+            $this->script->misbehave($provider->name(), $action, 'slow');
+            $answers[$action] = $call();
+            $this->script->misbehave($provider->name(), $action, 'answers');
+        }
 
-        $this->assertInstanceOf(PaymentCharge::class, $charge, 'The company took the money, so the answer is kept and the charge is never made again.');
-        $this->assertSame([PaymentOutcome::Succeeded, 'fake-ch-late-charge'], [$charge->outcome, $charge->providerReference]);
-        $this->assertSame(['timedOut'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('kind')->all());
+        foreach ($answers as $action => $answer) {
+            $this->assertNotInstanceOf(Refusal::class, $answer, "The company acted on {$action}, so its late answer is kept.");
+            $this->assertNotInstanceOf(PaymentOutcomeUnknown::class, $answer, "A late answer of {$action} that the contract allows is an answer.");
+        }
+        $this->assertInstanceOf(PaymentCharge::class, $answers['chargeSavedMethod']);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $answers['completeCheckout']);
+        $this->assertInstanceOf(PaymentRefund::class, $answers['refund']);
+        $this->assertSame([true, true, true], [$answers['removeMethod'], $answers['release'], $answers['endSubscription']]);
+        $kinds = DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('kind')->all();
+        $this->assertSame(array_fill(0, count($calls), 'timedOut'), array_slice($kinds, $before), 'Each late call that acts is one fault of its time.');
     }
 
     public function test_a_checkout_begun_after_the_guards_limit_is_not_used_and_its_time_is_a_fault(): void
@@ -116,11 +166,70 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $provider = $this->enable($this->placePayments());
         $this->script->misbehave($provider->name(), 'beginCheckout', 'slow');
 
-        $start = $this->handed($provider)->beginCheckout($this->checkout('late-begin', 900));
+        $start = $this->handed($provider)->beginCheckout($this->checkout($this->reference('late-begin'), 900));
 
         $this->assertInstanceOf(Refusal::class, $start, 'Beginning moves nothing, so a late beginning is begun again.');
         $this->assertSame(RefusalCode::Unavailable, $start->code);
         $this->assertSame(['timedOut'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('kind')->all());
+    }
+
+    public function test_a_fault_after_the_provider_was_asked_is_an_outcome_unknown_and_never_a_refusal(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $payments = $this->handed($provider);
+        $token = $this->savedToken($payments);
+        $completion = $this->completion($payments, 'thrown-complete', 1200);
+        $this->script->misbehave($name, 'completeCheckout', 'throw');
+        $this->script->misbehave($name, 'refund', 'nonsenseValue');
+        $this->script->misbehave($name, 'readCharge', 'throw');
+        $this->script->misbehave($name, 'beginCheckout', 'throw');
+
+        $thrown = $payments->completeCheckout($completion);
+        $nonsense = $payments->refund(new PaymentRefundRequest($this->reference('nonsense-refund'), $this->reference('key-nonsense-refund'), $completion->reference, 'fake-ch-none', new Money(1200, 'USD'), new Money(1200, 'USD')));
+        $read = $payments->readCharge($completion->reference);
+        $begun = $payments->beginCheckout($this->checkout($this->reference('thrown-begin'), 900));
+        $faults = DB::table('provider_faults')->where('provider_id', $provider->recordId)->count();
+        $past = $this->handed($this->enable($name, ProviderState::HistoryOnly), ProviderWork::Past);
+        $refusedFirst = $past->chargeSavedMethod($this->chargeRequest('before-asking', $token));
+
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $thrown, 'The provider was asked and threw: money may have moved.');
+        $this->assertSame('paymentProvider.completeCheckout', $thrown->action);
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $nonsense);
+        foreach ([$read, $begun] as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused, 'A call that moves nothing answers a fault as the core\'s unavailable.');
+            $this->assertSame(RefusalCode::Unavailable, $refused->code);
+        }
+        $this->assertInstanceOf(Refusal::class, $refusedFirst, 'A call refused before the provider is asked is a refusal.');
+        $this->assertSame(RefusalCode::Unavailable, $refusedFirst->code);
+        $this->assertSame(4, $faults);
+        $this->assertSame(4, DB::table('provider_faults')->where('provider_id', $provider->recordId)->count(), 'A refusal before asking records no fault.');
+    }
+
+    public function test_a_provider_s_own_words_reach_no_record_unless_they_are_plain_and_its_own_refusal_passes_as_itself(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $payments = $this->handed($provider);
+        $token = $this->savedToken($payments);
+
+        $this->company->answersWrong['chargeSavedMethod'] = 'refusal';
+        $refused = $payments->chargeSavedMethod($this->chargeRequest('worded-refusal', $token));
+        $this->company->answersWrong['chargeSavedMethod'] = 'throwsWords';
+        $thrown = $payments->chargeSavedMethod($this->chargeRequest('worded-throw', $token));
+        unset($this->company->answersWrong['chargeSavedMethod']);
+        $own = $payments->refund(new PaymentRefundRequest($this->reference('refund-of-none'), $this->reference('key-refund-of-none'), $this->reference('no-such-charge'), 'fake-ch-none', new Money(100, 'USD'), new Money(100, 'USD')));
+
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $refused, 'A refusal in words that hold a card number is nonsense.');
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $thrown);
+        $summaries = DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('summary')->all();
+        $this->assertCount(2, $summaries);
+        foreach ($summaries as $summary) {
+            $this->assertStringNotContainsString('4111', (string) $summary, 'A payment company\'s own words never reach the fault record unheld.');
+        }
+        $this->assertSame(DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('kind')->all(), ['nonsense', 'threw']);
+        $this->assertInstanceOf(Refusal::class, $own, 'A provider\'s own plain refusal passes through as itself.');
+        $this->assertSame(RefusalCode::NotFound, $own->code);
     }
 
     public function test_a_history_only_provider_refunds_and_reads_and_is_refused_every_other_call_that_acts(): void
@@ -128,29 +237,44 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $name = $this->placePayments();
         $payments = $this->handed($this->enable($name));
         $token = $this->savedToken($payments);
-        $outcome = $payments->completeCheckout($this->completion('before-history', 3000));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
-        $charge = $outcome->charge;
-        $this->assertNotNull($charge?->providerReference);
+        $charge = $this->chargedBy($payments, $token);
+        $hold = $payments->authorize($this->chargeRequest('held-before-history', $token));
+        $this->assertInstanceOf(PaymentCharge::class, $hold);
         $past = $this->handed($this->enable($name, ProviderState::HistoryOnly), ProviderWork::Past);
+        $period = new PaymentPeriodRequest(new \DateTimeImmutable('@1700000000'), new \DateTimeImmutable('@1900000000'));
+        $faults = DB::table('provider_faults')->count();
 
-        $refund = $past->refund(new PaymentRefundRequest('refund-history', 'key-refund-history', 'before-history', $charge->providerReference, new Money(3000, 'USD'), new Money(3000, 'USD')));
-        $read = $past->readCharge('before-history');
-        $charged = $past->chargeSavedMethod(new PaymentChargeRequest('after-history', 'key-after-history', $token, new Money(100, 'USD'), 'Dues'));
-        $begun = $past->beginCheckout($this->checkout('begun-history', 100));
-        $removed = $past->removeMethod($token);
+        $refund = $past->refund($this->refundRequest($charge, 'refund-history', 1800));
+        $reads = [$past->readCharge($charge->reference), $past->listSavedMethods(new PaymentPageRequest), $past->readSettlements($period), $past->readOutsidePayments($period), $past->readHandedOverMethod('tok-handed-over')];
+        $refused = [
+            $past->chargeSavedMethod($this->chargeRequest('after-history', $token)),
+            $past->beginCheckout($this->checkout($this->reference('begun-history'), 100)),
+            $past->completeCheckout(new PaymentCheckoutCompletion($this->reference('completed-history'), $this->reference('key-completed-history'), new Money(100, 'USD'), false, 'Dues', ['testOutcome' => 'succeeded'])),
+            $past->removeMethod($token),
+            $past->authorize($this->chargeRequest('held-history', $token)),
+            $past->capture(new PaymentCaptureRequest($hold->reference, $this->reference('key-capture-history'), (string) $hold->providerReference, $hold->amount, $hold->amount)),
+            $past->release($hold->reference, (string) $hold->providerReference),
+            $past->endSubscription($this->company->subscriptions[0]),
+        ];
 
         $this->assertInstanceOf(Refusal::class, $this->app->make(ProviderRegistry::class)->paymentProvider($this->provider($name), ProviderWork::Ongoing));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertSame(PaymentOutcome::Succeeded, $refund->outcome);
-        $this->assertInstanceOf(PaymentCharge::class, $read);
-        foreach ([$charged, $begun, $removed] as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertStringContainsString('history only', $refused->message);
+        $this->assertInstanceOf(PaymentCharge::class, $reads[0]);
+        $this->assertInstanceOf(PaymentMethodPage::class, $reads[1]);
+        $this->assertInstanceOf(PaymentSettlementPage::class, $reads[2]);
+        $this->assertInstanceOf(PaymentOutsidePage::class, $reads[3]);
+        $this->assertNull($reads[4]);
+        foreach ($refused as $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::Unavailable, $answer->code);
         }
+        $this->assertSame($faults, DB::table('provider_faults')->count(), 'Each was refused before the provider was asked.');
         $this->assertArrayNotHasKey('after-history', $this->company->taken);
-        $this->assertArrayNotHasKey('begun-history', $this->company->checkouts);
+        $this->assertSame([], array_filter(array_keys($this->company->checkouts), static fn (string $reference): bool => str_starts_with($reference, 'begun-history')));
         $this->assertArrayHasKey($token, $this->company->methods);
+        $this->assertSame([false, false], [$this->company->charges[$hold->reference]->captured, $this->company->charges[$hold->reference]->released]);
+        $this->assertSame([], $this->company->endedSubscriptions);
     }
 
     public function test_a_closing_provider_saves_no_new_method_and_goes_on_charging_what_it_has(): void
@@ -159,16 +283,17 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $token = $this->savedToken($this->handed($this->enable($name)));
         $this->enable($name, ProviderState::Closing);
         $ongoing = $this->handed($this->provider($name), ProviderWork::Ongoing);
+        $saving = new PaymentCheckoutCompletion($this->reference('closing-save'), $this->reference('key-closing-save'), new Money(1000, 'USD'), true, 'Dues', ['testOutcome' => 'succeeded']);
 
         $new = $this->app->make(ProviderRegistry::class)->paymentProvider($this->provider($name));
-        $saving = $ongoing->completeCheckout($this->completion('closing-save', 1000, true));
-        $charged = $ongoing->chargeSavedMethod(new PaymentChargeRequest('closing-charge', 'key-closing-charge', $token, new Money(1000, 'USD'), 'Dues'));
+        $saved = $ongoing->completeCheckout($saving);
+        $charged = $ongoing->chargeSavedMethod($this->chargeRequest('closing-charge', $token));
 
         $this->assertInstanceOf(Refusal::class, $new);
-        $this->assertInstanceOf(Refusal::class, $saving);
-        $this->assertStringContainsString('saves no new method', $saving->message);
+        $this->assertInstanceOf(Refusal::class, $saved);
+        $this->assertSame(RefusalCode::Unavailable, $saved->code);
         $this->assertInstanceOf(PaymentCharge::class, $charged);
-        $this->assertArrayNotHasKey('closing-save', $this->company->taken);
+        $this->assertArrayNotHasKey($saving->reference, $this->company->taken);
     }
 
     public function test_an_answer_that_is_not_what_was_asked_is_nonsense_recorded_as_a_fault(): void
@@ -176,37 +301,52 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $provider = $this->enable($this->placePayments());
         $payments = $this->handed($provider);
         $token = $this->savedToken($payments);
+        $charge = $this->chargedBy($payments, $token);
+        $completions = ['amount' => $this->completion($payments, 'other-amount', 900), 'method' => $this->completion($payments, 'unasked-method', 900), 'held' => $this->completion($payments, 'held-not-taken', 900)];
         foreach (['beginCheckout', 'chargeSavedMethod', 'readCharge'] as $action) {
             $this->script->misbehave($provider->name(), $action, 'nonsense');
         }
 
-        $begun = $payments->beginCheckout($this->checkout('beyond-hosts', 900));
-        $charged = $payments->chargeSavedMethod(new PaymentChargeRequest('asked-for', 'key-asked-for', $token, new Money(900, 'USD'), 'Dues'));
-        $read = $payments->readCharge('asked-for');
+        $begun = $payments->beginCheckout($this->checkout($this->reference('beyond-hosts'), 900));
+        $charged = $payments->chargeSavedMethod($this->chargeRequest('asked-for', $token));
+        $read = $payments->readCharge($charge->reference);
+        $this->script->misbehave($provider->name(), 'chargeSavedMethod', 'answers');
+        $wrong = [];
+        $this->company->answersWrong = ['chargeSavedMethod' => 'amount', 'refund' => 'amount'];
+        $wrong[] = $payments->chargeSavedMethod($this->chargeRequest('another-amount', $token));
+        $wrong[] = $payments->refund($this->refundRequest($charge, 'another-amount', 1800));
+        foreach ($completions as $how => $completion) {
+            $this->company->answersWrong = ['completeCheckout' => $how];
+            $wrong[] = $payments->completeCheckout($completion);
+        }
 
-        foreach ([$begun, $charged, $read] as $answer) {
+        foreach ([$begun, $read] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
         }
-        $this->assertSame(['nonsense', 'nonsense', 'nonsense'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('kind')->all(), 'Hosts its manifest does not name, and another charge, are not answers.');
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $charged);
+        foreach ($wrong as $answer) {
+            $this->assertInstanceOf(PaymentOutcomeUnknown::class, $answer, 'Another amount, a method nobody asked to save, and a checkout\'s charge only held, are not answers.');
+        }
+        $this->assertSame(array_fill(0, 8, 'nonsense'), DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('kind')->all(), 'Hosts its manifest does not name, another charge, and another amount are not answers.');
     }
 
     public function test_what_its_manifest_does_not_declare_is_refused_before_the_provider_is_asked(): void
     {
         $payments = $this->handed($this->enable($this->placePayments(['abilities' => []])));
-        $outcome = $payments->completeCheckout($this->completion('undeclared', 3000, true));
+        $outcome = $payments->completeCheckout($this->completion($payments, 'undeclared', 3000, true));
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
         $this->assertNotNull($outcome->savedMethod);
         $this->assertNotNull($outcome->charge?->providerReference);
 
-        $charged = $payments->chargeSavedMethod(new PaymentChargeRequest('undeclared-charge', 'key-undeclared-charge', $outcome->savedMethod->token, new Money(100, 'USD'), 'Dues'));
-        $part = $payments->refund(new PaymentRefundRequest('undeclared-part', 'key-undeclared-part', 'undeclared', $outcome->charge->providerReference, new Money(100, 'USD'), new Money(3000, 'USD')));
+        $charged = $payments->chargeSavedMethod($this->chargeRequest('undeclared-charge', $outcome->savedMethod->token));
+        $part = $payments->refund($this->refundRequest($outcome->charge, 'undeclared-part', 100));
 
         foreach ([$charged, $part] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::Malformed, $refused->code);
         }
-        $this->assertSame(['undeclared' => 1], $this->company->taken);
+        $this->assertSame([$outcome->charge->reference => 1], $this->company->taken);
         $this->assertSame([], $this->company->refunds);
         $this->expectException(\LogicException::class);
         $payments->listSavedMethods(new PaymentPageRequest);
@@ -214,40 +354,99 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
 
     public function test_a_redirect_with_no_way_back_and_an_entry_that_holds_a_card_number_are_refused_before_the_provider_is_asked(): void
     {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->app->forgetInstance(ProviderLog::class);
+        $this->app->forgetInstance(ProviderRegistry::class);
         $this->company->presents = PaymentPresentationKind::Redirect;
-        $redirect = $this->handed($this->enable($this->placePayments(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null])));
+        $redirect = $this->handed($this->enable($this->placePayments(self::REDIRECT)));
         $fields = $this->handed($this->enable($this->placePayments()));
+        $reference = $this->reference('card-entry');
 
-        $noWayBack = $redirect->beginCheckout(new PaymentCheckoutRequest('no-way-back', 'key-no-way-back', new Money(900, 'USD'), false, 'Dues'));
-        $sentAway = $redirect->beginCheckout($this->checkout('sent-away', 900));
-        $card = $fields->completeCheckout(new PaymentCheckoutCompletion('card-entry', 'key-card-entry', new Money(900, 'USD'), false, 'Dues', ['testOutcome' => 'succeeded', 'number' => '4111-1111-1111-1111']));
+        $noWayBack = $redirect->beginCheckout(new PaymentCheckoutRequest($this->reference('no-way-back'), $this->reference('key-no-way-back'), new Money(900, 'USD'), false, 'Dues'));
+        $sentAway = $redirect->beginCheckout($this->checkout($this->reference('sent-away'), 900));
+        $card = $fields->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(900, 'USD'), false, 'Dues', ['testOutcome' => 'succeeded', 'number' => '4111-1111-1111-1111']));
 
         $this->assertInstanceOf(Refusal::class, $noWayBack);
         $this->assertSame(RefusalCode::Malformed, $noWayBack->code);
         $this->assertInstanceOf(PaymentCheckoutStart::class, $sentAway);
-        $this->assertSame('https', parse_url((string) $sentAway->presentation->address, PHP_URL_SCHEME));
+        $this->assertSame(['https', FakePaymentCompany::PAGE_HOST], [parse_url((string) $sentAway->presentation->address, PHP_URL_SCHEME), parse_url((string) $sentAway->presentation->address, PHP_URL_HOST)]);
         $this->assertInstanceOf(Refusal::class, $card);
         $this->assertSame(RefusalCode::Malformed, $card->code);
-        $this->assertSame(['sent-away'], array_keys($this->company->checkouts));
+        $this->assertCount(1, $this->company->checkouts);
         $this->assertSame([], $this->company->taken);
+        $warning = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && str_contains((string) $entry['message'], 'card number')));
+        $this->assertCount(1, $warning, 'An entry that holds a card number is said at warning, so it can be counted.');
+        $this->assertSame($reference, $warning[0]['context']['reference'] ?? null);
+        $this->assertStringNotContainsString('4111', (string) json_encode($log->entries()), 'The entry itself is never written.');
     }
 
-    public function test_a_provider_that_declares_an_ability_whose_calls_it_lacks_is_handed_to_nothing(): void
+    public function test_a_redirect_to_a_host_its_manifest_does_not_name_and_a_presentation_that_carries_a_secret_are_nonsense(): void
+    {
+        $this->company->presents = PaymentPresentationKind::Redirect;
+        $elsewhere = $this->enable($this->placePayments([...self::REDIRECT, 'redirectHosts' => ['other.example']]));
+        $this->company->presents = PaymentPresentationKind::Fields;
+        $leaking = $this->placePayments();
+        $leaks = $this->enable($leaking, ProviderState::InUse, [FakePaymentProvider::SECRET_SETTING => FakePaymentCompany::FIELDS_HOST]);
+        $this->company->presents = PaymentPresentationKind::Redirect;
+        $sentElsewhere = $this->handed($elsewhere)->beginCheckout($this->checkout($this->reference('sent-elsewhere'), 900));
+        $this->company->presents = PaymentPresentationKind::Fields;
+
+        $leaked = $this->handed($leaks)->beginCheckout($this->checkout($this->reference('leaked'), 900));
+
+        foreach ([$sentElsewhere, $leaked] as $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        }
+        $this->assertSame(['nonsense'], DB::table('provider_faults')->where('provider_id', $elsewhere->recordId)->pluck('kind')->all());
+        $this->assertSame(['nonsense'], DB::table('provider_faults')->where('provider_id', $leaks->recordId)->pluck('kind')->all(), 'A presentation that carries the value of a secret setting is never shown.');
+    }
+
+    public function test_each_call_of_an_ability_goes_through_the_wrapper_where_it_is_declared(): void
+    {
+        $payments = $this->handed($this->enable($this->placePayments()));
+        $token = $this->savedToken($payments);
+        $request = $this->chargeRequest('held-through', $token);
+
+        $held = $payments->authorize($request);
+        $heldAgain = $payments->authorize($request);
+        $this->assertInstanceOf(PaymentCharge::class, $held);
+        $capture = new PaymentCaptureRequest($request->reference, $this->reference('key-capture-through'), (string) $held->providerReference, new Money(1500, 'USD'), $held->amount);
+        $taken = $payments->capture($capture);
+        $takenAgain = $payments->capture($capture);
+        $released = $payments->release($request->reference, (string) $held->providerReference);
+        $ended = $payments->endSubscription($this->company->subscriptions[0]);
+
+        $this->assertInstanceOf(PaymentCharge::class, $heldAgain);
+        $this->assertSame([false, false], [$held->captured, $heldAgain->captured]);
+        $this->assertInstanceOf(PaymentCharge::class, $taken);
+        $this->assertInstanceOf(PaymentCharge::class, $takenAgain);
+        $this->assertSame([true, 1500], [$taken->captured, $taken->amount->amount]);
+        $this->assertSame([1, 1], [$this->company->taken[$request->reference], $this->company->captured[$request->reference]]);
+        $this->assertInstanceOf(Refusal::class, $released, 'A hold that was taken is never let go.');
+        $this->assertSame(RefusalCode::Malformed, $released->code);
+        $this->assertTrue($ended);
+    }
+
+    public function test_a_provider_that_declares_an_ability_whose_calls_it_lacks_is_listed_as_not_fitting_and_handed_to_nothing(): void
     {
         $name = $this->placePayments(['class' => SamplePayments::class, 'abilities' => ['chargesSavedMethod', 'adoptsSavedMethods'], 'services' => [ClockInterface::class], 'webhook' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => []]);
 
-        $handed = $this->app->make(ProviderRegistry::class)->paymentProvider($this->enable($name));
+        $installed = $this->provider($name);
+        $handed = $this->app->make(ProviderRegistry::class)->paymentProvider($installed);
 
+        $this->assertStringContainsString('adoptsSavedMethods', (string) $installed->unfit, 'What does not fit is decided in one place, and the provider is listed with the reason.');
+        $this->assertInstanceOf(Refusal::class, $installed->fits());
         $this->assertInstanceOf(Refusal::class, $handed);
         $this->assertSame(RefusalCode::InterfaceVersionMismatch, $handed->code);
     }
 
-    public function test_a_report_brought_in_twice_through_the_door_is_taken_once(): void
+    public function test_a_report_brought_in_twice_through_the_door_is_taken_once_with_the_provider_s_name(): void
     {
         $reports = new RecordingPaymentReports;
         $this->app->instance(PaymentReports::class, $reports);
         $provider = $this->enable($this->placePayments());
-        $charge = new PaymentCharge('reported-charge', 'fake-ch-reported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $charge = new PaymentCharge('reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentProvider::chargeCallBody('event-reported', $charge);
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
 
@@ -256,7 +455,22 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $this->workCalls($provider->id);
 
         $this->assertCount(1, $reports->reports, 'The second arrival carries the same id of its sender, and is neither stored nor worked again.');
-        $this->assertSame(['reported-charge', 'fake-ch-reported', PaymentOutcome::Succeeded], [$reports->reports[0]->reference, $reports->reports[0]->providerReference, $reports->reports[0]->outcome]);
+        $this->assertSame([$provider->name()], $reports->providers, 'The worker names the provider whose proven call carried the report.');
+        $this->assertSame(['reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, 1800000000], [$reports->reports[0]->reference, $reports->reports[0]->providerReference, $reports->reports[0]->outcome, $reports->reports[0]->at->getTimestamp()]);
+    }
+
+    public function test_a_report_the_core_cannot_take_leaves_its_call_failed_and_holding_its_record(): void
+    {
+        $provider = $this->enable($this->placePayments());
+        $charge = new PaymentCharge('unreported-charge', 'fake-ch-unreported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $body = FakePaymentProvider::chargeCallBody('event-unreported', $charge);
+        $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
+
+        $this->sendCall($provider->id, $body, $headers)->assertStatus(204);
+        $this->workCalls($provider->id);
+
+        $this->assertSame([IncomingWebhookState::Failed->value], DB::table('incoming_webhooks')->where('provider_id', $provider->recordId)->pluck('state')->all());
+        $this->assertSame([], DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('kind')->all(), 'The core\'s refusal is not the provider\'s fault.');
     }
 
     /**
@@ -272,7 +486,7 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
             'contractVersion' => PaymentProvider::VERSION,
             'class' => FakePaymentProvider::class,
             'abilities' => array_map(static fn (PaymentProviderAbility $ability): string => $ability->value, PaymentProviderAbility::cases()),
-            'services' => [ClockInterface::class, PaymentReports::class],
+            'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',
             'scriptHosts' => [FakePaymentCompany::FIELDS_HOST],
@@ -316,7 +530,7 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
      */
     private function savedToken(GuardedPaymentProvider $payments): string
     {
-        $saved = $payments->completeCheckout($this->completion('save-'.bin2hex(random_bytes(4)), 0, true));
+        $saved = $payments->completeCheckout($this->completion($payments, 'save', 0, true));
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNotNull($saved->savedMethod);
 
@@ -324,25 +538,83 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
     }
 
     /**
-     * A checkout to begin, with its way back.
+     * A charge taken from a saved method.
      *
-     * @param  string  $reference  Its reference.
-     * @param  int  $amount  What it charges.
+     * @param  GuardedPaymentProvider  $payments  The provider.
+     * @param  string  $token  The method's token.
      */
-    private function checkout(string $reference, int $amount): PaymentCheckoutRequest
+    private function chargedBy(GuardedPaymentProvider $payments, string $token): PaymentCharge
     {
-        return new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), false, 'Dues', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12)));
+        $charge = $payments->chargeSavedMethod($this->chargeRequest('charged', $token));
+        $this->assertInstanceOf(PaymentCharge::class, $charge);
+        $this->assertNotNull($charge->providerReference);
+
+        return $charge;
     }
 
     /**
-     * A completion whose entry succeeds.
+     * A reference of the test's own, of the shape of the system's own ids.
+     *
+     * @param  string  $stem  What it is for.
+     */
+    private function reference(string $stem): string
+    {
+        return $stem.'-'.bin2hex(random_bytes(8));
+    }
+
+    /**
+     * A charge of 18.00 to a saved method, under a reference of its own.
+     *
+     * @param  string  $stem  What it is for.
+     * @param  string  $token  The method's token.
+     */
+    private function chargeRequest(string $stem, string $token): PaymentChargeRequest
+    {
+        $reference = $this->reference($stem);
+
+        return new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(1800, 'USD'), 'Dues');
+    }
+
+    /**
+     * A refund of a charge, under a reference of its own.
+     *
+     * @param  PaymentCharge  $charge  The charge.
+     * @param  string  $stem  What it is for.
+     * @param  int  $amount  What it gives back.
+     */
+    private function refundRequest(PaymentCharge $charge, string $stem, int $amount): PaymentRefundRequest
+    {
+        $reference = $this->reference($stem);
+
+        return new PaymentRefundRequest($reference, 'key-'.$reference, $charge->reference, (string) $charge->providerReference, new Money($amount, 'USD'), $charge->amount);
+    }
+
+    /**
+     * A checkout to begin, with its way back.
      *
      * @param  string  $reference  Its reference.
      * @param  int  $amount  What it charges.
      * @param  bool  $saveMethod  Whether it saves the method.
      */
-    private function completion(string $reference, int $amount, bool $saveMethod = false): PaymentCheckoutCompletion
+    private function checkout(string $reference, int $amount, bool $saveMethod = false): PaymentCheckoutRequest
     {
-        return new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money($amount, 'USD'), $saveMethod, 'Dues', ['testOutcome' => 'succeeded']);
+        return new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $saveMethod, 'Dues', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12)));
+    }
+
+    /**
+     * Begin a checkout through the wrapper and make the completion its entry gives, which succeeds.
+     *
+     * @param  GuardedPaymentProvider  $payments  The provider.
+     * @param  string  $stem  What it is for.
+     * @param  int  $amount  What it charges.
+     * @param  bool  $saveMethod  Whether it saves the method.
+     */
+    private function completion(GuardedPaymentProvider $payments, string $stem, int $amount, bool $saveMethod = false): PaymentCheckoutCompletion
+    {
+        $request = $this->checkout($this->reference($stem), $amount, $saveMethod);
+        $start = $payments->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+
+        return new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, $saveMethod, 'Dues', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded'], $start->providerReference);
     }
 }

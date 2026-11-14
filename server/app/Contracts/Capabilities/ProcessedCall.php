@@ -5,12 +5,40 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What a receiver did with a call (docs/design.md INT-9).
+ * What a receiver did with a call (docs/design.md INT-9), and, for a payment provider, what the call
+ * reports (INT-16, section 8.2): the reports are answered here and never handed to the core by the
+ * provider itself. The worker that processed the call gives them to the core's {@see PaymentReports} and
+ * {@see SubscriptionReports} after the provider's guarded call has returned, in the same transaction and
+ * with the provider's name, so a report is always of the provider whose call was proven, and the core's
+ * own work on it is neither timed nor faulted as the provider's.
  */
 final readonly class ProcessedCall
 {
+    /** The most reports one call carries. */
+    public const int MAX_REPORTS = 50;
+
     /**
      * @param  string  $summary  What it did, in words that carry no secret and nothing personal, for the log.
+     * @param  list<PaymentReport|SubscriptionReport>  $reports  What the call reports, in the order the core is to take them; none for a call of any other capability.
+     *
+     * @throws ProviderNonsense When a report is not one of those, or there are too many.
      */
-    public function __construct(public string $summary) {}
+    public function __construct(
+        public string $summary,
+        public array $reports = [],
+    ) {
+        if (count($reports) > self::MAX_REPORTS || ! self::areReports($reports)) {
+            throw new ProviderNonsense('A processed call answers at most '.self::MAX_REPORTS.' reports, each a payment\'s or a subscription\'s.');
+        }
+    }
+
+    /**
+     * Whether what a provider gave is a list of reports and nothing else, whatever its types claim.
+     *
+     * @param  array<array-key, mixed>  $reports  What it gave.
+     */
+    private static function areReports(array $reports): bool
+    {
+        return array_is_list($reports) && array_filter($reports, static fn (mixed $report): bool => ! $report instanceof PaymentReport && ! $report instanceof SubscriptionReport) === [];
+    }
 }

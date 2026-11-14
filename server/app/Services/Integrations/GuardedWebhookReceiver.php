@@ -81,6 +81,6 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     #[\Override]
     public function process(IncomingCall $call): ProcessedCall|Refusal
     {
-        return $this->guard->call($this->provider, 'webhookReceiver.process', fn (): ProcessedCall|Refusal => $this->inner->process($call), static fn (mixed $answer): bool => $answer instanceof ProcessedCall);
+        return $this->guard->call($this->provider, 'webhookReceiver.process', fn (): ProcessedCall|Refusal => $this->inner->process($call), fn (mixed $answer): bool => $answer instanceof ProcessedCall && PaymentReportHandOver::fits($this->provider, $answer));
     }
 }

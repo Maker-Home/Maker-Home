@@ -33,7 +33,7 @@ enum QueueKey: string
 
     // The membership changes part.
 
-    /** A member who asked to leave, or whose membership ends soon with nothing to renew it (MEM-9, MEM-19). */
+    /** A membership that ended or lapsed with something still held, such as a unit of a service (MEM-19). */
     case Leaving = 'leaving';
 
     // The billing switch part.
@@ -53,7 +53,10 @@ enum QueueKey: string
 
     // The legacy subscriptions part.
 
-    /** A payment that arrived for no member on record (PAY-54). */
+    /**
+     * A payment a provider reported that matched nobody or arrived after the member moved to another method,
+     * or a credit waiting for a decision (PAY-54, PAY-55, PAY-59, R163).
+     */
     case PaymentsWithNoMember = 'paymentsWithNoMember';
 
     /**

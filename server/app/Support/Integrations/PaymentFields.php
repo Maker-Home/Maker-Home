@@ -13,6 +13,9 @@ use App\Support\Memberships\Money;
  */
 final class PaymentFields
 {
+    /** The fewest characters the system's own reference, or a key, has. */
+    public const int REFERENCE_MIN_LENGTH = 16;
+
     /** The most characters a reference, the system's or the provider's, has. */
     public const int REFERENCE_MAX_LENGTH = 200;
 
@@ -23,14 +26,18 @@ final class PaymentFields
     public const int ADDRESS_MAX_LENGTH = 2048;
 
     /**
-     * Whether a text is the system's own id for something, as the provider keeps it as its reference:
-     * 1 to {@see REFERENCE_MAX_LENGTH} letters, digits, dots, dashes, underscores and colons.
+     * Whether a text is the system's own id for something, as the provider keeps it as its reference, or
+     * the key a call is made under: {@see REFERENCE_MIN_LENGTH} to {@see REFERENCE_MAX_LENGTH} letters,
+     * digits, dots, dashes, underscores and colons, and never digits alone. It is made from a row's random
+     * public id, which is twenty-two characters, so a row's key, a counter, is refused where the request
+     * is built and never reaches the payment company (SEC-10).
      *
      * @param  string  $value  The text.
      */
     public static function isReference(string $value): bool
     {
-        return preg_match('/^[A-Za-z0-9._:\-]{1,'.self::REFERENCE_MAX_LENGTH.'}$/', $value) === 1;
+        return preg_match('/^[A-Za-z0-9._:\-]{'.self::REFERENCE_MIN_LENGTH.','.self::REFERENCE_MAX_LENGTH.'}\z/', $value) === 1
+            && preg_match('/^\d+\z/', $value) !== 1;
     }
 
     /**
@@ -58,6 +65,27 @@ final class PaymentFields
     }
 
     /**
+     * Whether a provider's answer is a list of one kind of value and nothing else: what it gives is held
+     * at the boundary, whatever its types claim (INT-11).
+     *
+     * @param  array<array-key, mixed>  $values  What it gave.
+     * @param  class-string  $class  The kind of value each must be.
+     */
+    public static function isListOf(array $values, string $class): bool
+    {
+        if (! array_is_list($values)) {
+            return false;
+        }
+        foreach ($values as $value) {
+            if (! $value instanceof $class) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Whether an amount is one the contract carries: a count of minor units not below zero, of a
      * currency named by three capital letters.
      *
@@ -81,7 +109,8 @@ final class PaymentFields
 
     /**
      * Whether a text is an address a payer's browser is sent to: an absolute HTTPS address with a host,
-     * at most {@see ADDRESS_MAX_LENGTH} characters, and no credentials in it.
+     * at most {@see ADDRESS_MAX_LENGTH} characters, with no credentials, no space and no backslash in it,
+     * since PHP and a browser read a backslash in a host differently.
      *
      * @param  string  $value  The text.
      */
@@ -91,6 +120,6 @@ final class PaymentFields
 
         return strlen($value) <= self::ADDRESS_MAX_LENGTH && is_array($parts) && ($parts['scheme'] ?? null) === 'https'
             && is_string($parts['host'] ?? null) && $parts['host'] !== '' && ! isset($parts['user']) && ! isset($parts['pass'])
-            && preg_match('/[\x00-\x20\x7F]/', $value) === 0;
+            && preg_match('/[\x00-\x20\x7F\\\\]/', $value) === 0;
     }
 }

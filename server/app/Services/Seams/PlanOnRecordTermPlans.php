@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Seams;
 
 use App\Contracts\Memberships\TermPlans;
+use App\Contracts\Seams\SeamDefault;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 
@@ -13,7 +14,7 @@ use App\Models\Memberships\Plan;
  * billed at the plan on record, since no change of plan can wait for a day yet. It is a service and not a
  * value of the seams' support, because it reads the plan's record.
  */
-final readonly class PlanOnRecordTermPlans implements TermPlans
+final readonly class PlanOnRecordTermPlans implements SeamDefault, TermPlans
 {
     /**
      * The plan on record.

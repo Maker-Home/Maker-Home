@@ -22,8 +22,9 @@ interface DonationOffers
      *
      * @param  Money  $amount  The amount given, above nothing.
      * @param  ?string  $payerPersonId  The public id of the person giving; null for one not yet on record.
-     * @return DueItem|Refusal Refused with `unavailable` where donations are not taken, and with
-     *                         `currencyRefused` for an amount in another currency.
+     * @return DueItem|Refusal Refused with `unavailable` where donations are not taken, with `malformed`
+     *                         for an amount that is not above nothing, and with `currencyRefused` for an
+     *                         amount in another currency.
      */
     public function offer(Money $amount, ?string $payerPersonId): DueItem|Refusal;
 }

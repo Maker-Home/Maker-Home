@@ -146,7 +146,7 @@ enum WorkingTable: string
             // The read-in part.
             self::ReadInMarks => 'How far each read of a payment company\'s reports has come, so the next read goes on from there (SEC-45).',
             // The blasts part.
-            self::BlastRecipients => 'A blast\'s recipients as worked out when it was sent, and whether each was handed over (MSG-4).',
+            self::BlastRecipients => 'A blast\'s recipients as worked out for a send, so each is worked out once; what was handed over is on each message\'s record (MSG-4, MSG-8).',
             // The channels part.
             self::ChannelSyncMarks => 'When each automatic channel was last checked against its set of people (SLK-4).',
             // The shadow billing part.

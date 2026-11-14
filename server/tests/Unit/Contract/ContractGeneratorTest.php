@@ -99,6 +99,13 @@ final class ContractGeneratorTest extends TestCase
         $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->personOnly()))));
+        $this->assertCount(21, $personOnly);
+        $this->assertTrue(Permission::SystemAddressBlock->personOnly());
+        $this->assertTrue(Permission::MoneyPaymentRefund->personOnly(), 'A refund is on PRM-14\'s own list.');
+        $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'A key alone never charges a payer\'s saved method.');
+        $this->assertTrue(Permission::MembersDirectorySearch->personOnly());
+        $this->assertTrue(Permission::MembersSecondFactorReset->personOnly());
+        $this->assertFalse(Permission::MembersPersonView->personOnly());
     }
 
     public function test_the_body_is_the_form_requests_rules_translated_one_by_one(): void

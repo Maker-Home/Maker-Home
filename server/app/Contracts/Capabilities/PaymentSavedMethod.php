@@ -12,9 +12,10 @@ use App\Support\Integrations\PaymentFields;
  * A saved payment method as a payment provider gives it (docs/design.md PAY-1, PAY-3): the provider's
  * token, which charges it later, and the hints a person recognises it by. It is never a card number, a
  * security code or a bank account number: the token is the provider's, and the one number kept is the
- * last four digits. The core keeps the token encrypted.
+ * last four digits. The core keeps the token encrypted, and no dump, log or JSON of the value shows it:
+ * the logger writes an object as its JSON, so both say `(hidden)` in its place.
  */
-final readonly class PaymentSavedMethod
+final readonly class PaymentSavedMethod implements \JsonSerializable
 {
     /** The most characters a token has. */
     public const int TOKEN_MAX_LENGTH = 500;
@@ -46,7 +47,7 @@ final readonly class PaymentSavedMethod
         if ($brand !== null && (! PaymentFields::isWords($brand) || mb_strlen($brand) > self::BRAND_MAX_LENGTH || preg_match('/\d{5,}/', $brand) === 1)) {
             throw new ProviderNonsense('A saved method\'s brand is a short name.');
         }
-        if ($lastFour !== null && preg_match('/^\d{4}$/', $lastFour) !== 1) {
+        if ($lastFour !== null && preg_match('/^\d{4}\z/', $lastFour) !== 1) {
             throw new ProviderNonsense('A saved method\'s hint is its last four digits and nothing more.');
         }
         if (($expiryMonth === null) !== ($expiryYear === null)
@@ -62,6 +63,17 @@ final readonly class PaymentSavedMethod
      * @return array<string, string|int|null>
      */
     public function __debugInfo(): array
+    {
+        return $this->jsonSerialize();
+    }
+
+    /**
+     * The same method with its token hidden, as JSON and as the logger writes it.
+     *
+     * @return array<string, string|int|null>
+     */
+    #[\Override]
+    public function jsonSerialize(): array
     {
         return ['token' => '(hidden)', 'kind' => $this->kind->value, 'brand' => $this->brand, 'lastFour' => $this->lastFour, 'expiryMonth' => $this->expiryMonth, 'expiryYear' => $this->expiryYear];
     }

@@ -6,11 +6,10 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
-use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\ProviderContext;
-use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Enums\Integrations\PaymentProviderAbility;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Integrations\FoundProvider;
 use App\Support\Integrations\ManifestRefused;
@@ -25,8 +24,8 @@ use Psr\Log\LoggerInterface;
  *
  * A folder whose manifest cannot be read is not listed, and the log says why at warning. One whose
  * manifest reads but does not fit (a capability with no contract here, another version of its contract or
- * of the webhook receiver's, a class that is missing or does not implement them, or a constructor that
- * takes more than its manifest declares) is listed with the reason, so the registry can refuse it with a
+ * of the webhook receiver's, a class that is missing or does not implement them or the calls of an
+ * ability it declares, or a constructor that takes more than its manifest declares) is listed with the reason, so the registry can refuse it with a
  * clear message. A name found under two roots is listed once, from the first root.
  *
  * A provider is made by the container, which would give it whatever its constructor names. So each of
@@ -50,8 +49,6 @@ final class ProviderFolders
         ApplicationFolders::class,
         DeliveryReports::class,
         Mailers::class,
-        PaymentReports::class,
-        SubscriptionReports::class,
     ];
 
     /**
@@ -172,6 +169,12 @@ final class ProviderFolders
             }
             if (! is_subclass_of($manifest->class, WebhookReceiver::class)) {
                 return 'It says it receives calls, and its class does not implement the webhook receiver contract.';
+            }
+        }
+        foreach ($manifest->abilities as $ability) {
+            $interface = $ability instanceof PaymentProviderAbility ? $ability->interface() : null;
+            if ($interface !== null && ! is_subclass_of($manifest->class, $interface)) {
+                return "It declares {$ability->value}, and its class does not implement that ability's calls.";
             }
         }
         foreach ($manifest->services as $service) {

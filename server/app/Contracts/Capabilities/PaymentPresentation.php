@@ -12,7 +12,9 @@ use App\Support\Integrations\PaymentFields;
  * How a checkout shows a payment provider's way to pay (docs/design.md section 8.2, PAY-2, SEC-18): one
  * of two kinds. `fields`: the outside scripts the page loads, the hosts it must allow under each
  * directive, and a settings object for the provider's own small script, which mounts the fields and
- * hands back what the payer's entry gave; the settings hold no secret, since the page reads them. A
+ * hands back what the payer's entry gave; the settings are a few named values of text, whole numbers or
+ * yes or no, and hold no secret, since the page reads them: the guarded provider treats as nonsense a
+ * presentation that carries the value of any setting its manifest marks secret. A
  * `redirect`: the address the payer is sent to, which brings them back to the checkout's return or
  * cancel address. Either way no card reaches the system (PAY-1).
  */
@@ -21,11 +23,17 @@ final readonly class PaymentPresentation
     /** The most outside scripts a page loads for one checkout. */
     public const int MAX_SCRIPTS = 5;
 
+    /** The most settings a checkout gives the provider's own script. */
+    public const int MAX_SETTINGS = 30;
+
+    /** The most characters a setting's text value has. */
+    public const int SETTING_MAX_LENGTH = 2048;
+
     /**
      * @param  PaymentPresentationKind  $kind  Which kind it is.
      * @param  list<string>  $scripts  The outside scripts the page loads, each an HTTPS address on one of the script hosts; fields only.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow; none for a redirect.
-     * @param  array<string, string|int|float|bool|null>  $settings  What the provider's own script is given; fields only.
+     * @param  array<string, string|int|bool|null>  $settings  What the provider's own script is given; fields only.
      * @param  ?string  $address  Where the payer is sent; a redirect only.
      *
      * @throws ProviderNonsense When it does not hold what its kind needs, or holds what it must not.
@@ -53,9 +61,34 @@ final readonly class PaymentPresentation
                 throw new ProviderNonsense('Each outside script is an HTTPS address on one of the script hosts it names.');
             }
         }
+        if (count($settings) > self::MAX_SETTINGS) {
+            throw new ProviderNonsense('A checkout gives its script at most '.self::MAX_SETTINGS.' settings.');
+        }
+        if (! self::arePlainSettings($settings)) {
+            throw new ProviderNonsense('A checkout\'s settings are named in letters and digits, and each is short text, a whole number, yes or no, or nothing.');
+        }
         if (PaymentCardDigits::anyHoldsCardNumber($settings)) {
             throw new ProviderNonsense('The settings of a checkout hold no card number.');
         }
+    }
+
+    /**
+     * Whether what a provider gave as settings is named in letters and digits and holds only short
+     * text, whole numbers, yes or no and nothing, whatever its types claim.
+     *
+     * @param  array<array-key, mixed>  $settings  What it gave.
+     */
+    private static function arePlainSettings(array $settings): bool
+    {
+        foreach ($settings as $key => $value) {
+            if (! is_string($key) || preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}\z/', $key) !== 1
+                || ! (is_string($value) || is_int($value) || is_bool($value) || $value === null)
+                || (is_string($value) && strlen($value) > self::SETTING_MAX_LENGTH)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -63,7 +96,7 @@ final readonly class PaymentPresentation
      *
      * @param  list<string>  $scripts  The outside scripts the page loads.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow.
-     * @param  array<string, string|int|float|bool|null>  $settings  What the provider's own script is given: no secret.
+     * @param  array<string, string|int|bool|null>  $settings  What the provider's own script is given: no secret.
      *
      * @throws ProviderNonsense As the constructor.
      */

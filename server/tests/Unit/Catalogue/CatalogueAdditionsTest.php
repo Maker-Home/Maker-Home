@@ -95,6 +95,29 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships());
     }
 
+    public function test_charging_a_saved_method_is_held_by_the_roles_at_money_work_and_never_by_the_front_desk(): void
+    {
+        $holders = [];
+        foreach (StartingRoles::all() as $role) {
+            if (in_array(Permission::MoneyInvoicePay, $role->gives(), true)) {
+                $holders[] = $role->name;
+            }
+        }
+
+        $this->assertSame(['Membership', 'Treasurer', 'Events'], $holders);
+        $this->assertNotContains('Front desk', $holders, 'The front desk changes a membership and orders no charge on a member\'s method.');
+        $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'An integration key is never given it.');
+    }
+
+    public function test_running_a_report_and_the_accounting_export_read_personal_data_and_a_refund_is_for_a_person_at_manage(): void
+    {
+        $this->assertTrue(Permission::ReportsReportRun->readsPersonalData());
+        $this->assertTrue(Permission::MoneyAccountingExport->readsPersonalData());
+        $this->assertSame(Level::Manage, Permission::MoneyPaymentRefund->level());
+        $this->assertTrue(Permission::MoneyPaymentRefund->personOnly());
+        $this->assertSame(Level::Work, Permission::MoneyHeldPaymentAssign->level(), 'Giving a held payment to its member stays at work; refunding it is asked under the refund.');
+    }
+
     public function test_the_two_new_marks_reach_the_contracts_catalogue_and_good_standing_is_for_a_person_only(): void
     {
         $catalogue = $this->app->make(CatalogueBlock::class);
@@ -151,10 +174,12 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame('Treasurer', QueueKey::Disputes->startingRole());
     }
 
-    public function test_every_working_table_added_is_written_through_the_store(): void
+    public function test_every_working_table_but_the_frameworks_own_is_written_through_the_store(): void
     {
-        foreach ([WorkingTable::NotificationStepSends, WorkingTable::UnmatchedPaymentReports, WorkingTable::JoiningDrafts] as $table) {
-            $this->assertSame(WorkingTableWriter::Store, $table->writer(), $table->value);
+        $framework = ['migrations', 'jobs', 'failed_jobs', 'cache', 'cache_locks', 'sessions', 'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes'];
+        foreach (WorkingTable::cases() as $table) {
+            $writer = in_array($table->value, $framework, true) ? WorkingTableWriter::Framework : WorkingTableWriter::Store;
+            $this->assertSame($writer, $table->writer(), $table->value);
         }
     }
 
@@ -183,5 +208,26 @@ final class CatalogueAdditionsTest extends TestCase
         }
         $this->assertSame(20, $settings->integer(RateLimitSettings::perTarget(RateLimitClass::SignedInMember)));
         $this->assertSame(60, $settings->integer(RateLimitSettings::perTarget(RateLimitClass::Admin)));
+    }
+
+    public function test_mail_to_an_address_a_member_typed_is_counted_by_its_own_number_and_not_the_classs(): void
+    {
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $caller = new Caller(CredentialKind::Token, PublicId::fromBits(str_repeat(chr(7), 16)), PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
+
+        foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
+            $request = Request::create('/api/v1/anything');
+            (new AddressFacts('203.0.113.9'))->keepOn($request);
+            $caller->keepOn($request);
+            (new RateLimitTarget('typedAddress:someone@example.org', RateLimitSettings::TYPED_ADDRESS_PER_TARGET))->keepOn($request);
+
+            $counts = $this->app->make(SourceLimiter::class)->countsFor($class, $request);
+
+            $this->assertSame([CountedBy::Target, 'typedAddress:someone@example.org', 5], $counts[1] ?? null, $class->value);
+        }
     }
 }

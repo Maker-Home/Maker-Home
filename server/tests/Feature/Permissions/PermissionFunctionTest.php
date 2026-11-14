@@ -21,6 +21,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\MembershipFixture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -162,6 +163,37 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $household));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $payer));
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $payer->publicId()));
+    }
+
+    public function test_a_payer_alone_in_a_household_manages_it_and_another_adult_of_a_fuller_one_does_not(): void
+    {
+        $payer = $this->person();
+        $household = $this->asSomeone(function () use ($payer): Household {
+            $household = $this->app->make(Households::class)->create($payer);
+            $this->assertInstanceOf(Household::class, $household);
+
+            return $household;
+        });
+        ['household' => $fuller, 'adult' => $adult, 'payer' => $fullerPayer] = $this->asSomeone(fn (): array => $this->fixture->household());
+
+        $this->assertTrue($this->answers->forRecord($this->callerOf($payer), Permission::MembersHouseholdManage, $household), 'The first person of a family plan is added by its payer.');
+        $this->assertTrue($this->answers->forRecord($this->callerOf($fullerPayer), Permission::MembersHouseholdManage, $fuller));
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($adult), Permission::MembersHouseholdManage, $fuller));
+    }
+
+    public function test_a_household_s_membership_is_changed_by_its_present_payer_and_only_read_by_its_other_adults(): void
+    {
+        ['membership' => $membership, 'household' => $household, 'payer' => $first, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->app->make(MembershipFixture::class)->family());
+
+        $this->assertTrue($this->answers->forRecord($this->callerOf($first), Permission::MembersMembershipChange, $membership));
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($adult), Permission::MembersMembershipChange, $membership));
+        $this->assertTrue($this->answers->forRecord($this->callerOf($adult), Permission::MembersMembershipView, $membership));
+
+        $this->asSomeone(fn (): bool => $this->app->make(Households::class)->changePayer($household, $adult) === true ?: throw new \LogicException('The payer did not change.'));
+
+        $this->assertTrue($this->answers->forRecord($this->callerOf($adult), Permission::MembersMembershipChange, $membership), 'The new payer changes the plan.');
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($first), Permission::MembersMembershipChange, $membership), 'The payer it was made with no longer does.');
+        $this->assertTrue($this->answers->forRecord($this->callerOf($first), Permission::MembersMembershipView, $membership), 'And reads it as another adult of the household.');
     }
 
     public function test_a_young_person_on_a_household_sees_who_is_on_it_and_the_rest_of_the_account_from_18(): void

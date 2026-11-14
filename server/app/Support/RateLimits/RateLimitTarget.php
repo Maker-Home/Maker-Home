@@ -22,10 +22,15 @@ final readonly class RateLimitTarget
     /**
      * @param  string  $subject  A few words naming the target, the same for every call at it, such as
      *                           `signInAddress:someone@example.org`.
+     * @param  ?string  $setting  The setting that holds how many calls at this target a minute are let
+     *                            through, where the target is not counted by its class's number: an
+     *                            address a member typed is counted by its own, so the class's allowance
+     *                            never loosens the brake on mail to a stranger's address (SEC-14). Null for
+     *                            the class's own.
      *
      * @throws \InvalidArgumentException When it is empty.
      */
-    public function __construct(public string $subject)
+    public function __construct(public string $subject, public ?string $setting = null)
     {
         if ($subject === '') {
             throw new \InvalidArgumentException('A target names what it is.');

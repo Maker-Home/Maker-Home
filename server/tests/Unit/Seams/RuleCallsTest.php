@@ -9,7 +9,9 @@ use App\Contracts\Pricing\PriceRule;
 use App\Contracts\Pricing\PriceVerdict;
 use App\Contracts\Pricing\TaxRule;
 use App\Contracts\Pricing\TaxVerdict;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
 use App\Support\Ledger\PriceAdjustment;
@@ -21,7 +23,8 @@ use Tests\TestCase;
 
 /**
  * A price rule or a tax rule is asked only through the one caller (docs/design.md INT-10, D103): its
- * answer passes through, and a rule that throws has denied the price, so it is never skipped.
+ * answer passes through, and a rule that throws has denied the price with a reason of its own, so it is
+ * never skipped; its fault is logged at error, by its class and never its message (LOG-3).
  */
 final class RuleCallsTest extends TestCase
 {
@@ -53,29 +56,46 @@ final class RuleCallsTest extends TestCase
 
     public function test_a_rule_that_denies_is_a_denial(): void
     {
-        $verdict = $this->app->make(RuleCalls::class)->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::denied('Sample denial.')), $this->item(), $this->request());
+        $verdict = $this->app->make(RuleCalls::class)->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::denied(PriceDenialReason::CodeRefused, 'Sample denial.')), $this->item(), $this->request());
 
         $this->assertTrue($verdict->isDenied());
+        $this->assertSame(PriceDenialReason::CodeRefused, $verdict->reason);
         $this->assertSame('Sample denial.', $verdict->denial);
+        $this->assertSame([], $this->log->entries(), 'A denial is an answer, not a fault.');
+    }
+
+    public function test_a_rule_cannot_deny_as_if_it_had_failed_and_each_reason_has_its_refusal(): void
+    {
+        $this->assertSame(RefusalCode::PriceUnavailable, PriceDenialReason::RuleFailed->refusalCode());
+        $this->assertSame(RefusalCode::PriceUnavailable, PriceDenialReason::NotPriced->refusalCode());
+        $this->assertSame(RefusalCode::CodeRefused, PriceDenialReason::CodeRefused->refusalCode());
+        $this->assertSame(RefusalCode::CurrencyRefused, PriceDenialReason::CurrencyRefused->refusalCode());
+
+        $this->expectException(\InvalidArgumentException::class);
+        TaxVerdict::denied(PriceDenialReason::RuleFailed, 'A rule saying it failed.');
     }
 
     public function test_a_price_rule_or_a_tax_rule_that_throws_has_denied_the_price_and_its_fault_is_logged(): void
     {
         $calls = $this->app->make(RuleCalls::class);
-        $throws = static fn (): never => throw new \RuntimeException('The sample rule broke on a secret value.');
+        $throws = static fn (): never => throw new \RuntimeException('select * from codes where code = \'sampleSecretCode\'');
 
         $priced = $calls->price(self::priceRule($throws), $this->item(), $this->request());
         $taxed = $calls->tax(self::taxRule($throws), $this->item(), new Money(500, 'USD'), $this->request());
 
         $this->assertTrue($priced->isDenied());
+        $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
         $this->assertSame([], $priced->adjustments);
         $this->assertTrue($taxed->isDenied());
+        $this->assertSame(PriceDenialReason::RuleFailed, $taxed->reason);
         $this->assertSame([], $taxed->taxes);
-        $this->assertStringNotContainsString('secret', (string) $priced->denial, 'What a rule threw stays in the log.');
-        $warnings = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning'));
-        $this->assertCount(2, $warnings);
-        $this->assertSame('samplePriceRule', $warnings[0]['context']['rule'] ?? null);
-        $this->assertSame(\RuntimeException::class, $warnings[0]['context']['fault'] ?? null);
+        $this->assertStringNotContainsString('sampleSecretCode', (string) $priced->denial, 'What a rule threw is not in the verdict.');
+        $entries = $this->log->entries();
+        $this->assertSame(['error', 'error'], array_column($entries, 'level'), 'A rule that throws stops charges, so somebody is told.');
+        $this->assertSame('samplePriceRule', $entries[0]['context']['rule'] ?? null);
+        $this->assertSame('sampleTaxRule', $entries[1]['context']['rule'] ?? null);
+        $this->assertSame(\RuntimeException::class, $entries[0]['context']['fault'] ?? null);
+        $this->assertStringNotContainsString('sampleSecretCode', (string) json_encode($entries), 'What a rule threw is never written to the log.');
     }
 
     /**

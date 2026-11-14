@@ -11,9 +11,9 @@ use App\Support\Memberships\Money;
  * What the core asks a payment provider to charge to a saved method, with the payer away (docs/design.md
  * section 8.2, PAY-16): an amount, under the system's own id for the charge, which the provider keeps as
  * its reference, and an idempotency key made from the row the charge serves. A repeat of the same
- * request charges once.
+ * request charges once. No dump, log or JSON of it shows the method's token.
  */
-final readonly class PaymentChargeRequest
+final readonly class PaymentChargeRequest implements \JsonSerializable
 {
     /**
      * @param  string  $reference  The system's own id for the charge.
@@ -46,6 +46,17 @@ final readonly class PaymentChargeRequest
      */
     public function __debugInfo(): array
     {
-        return ['reference' => $this->reference, 'idempotencyKey' => $this->idempotencyKey, 'methodToken' => '(hidden)', 'amount' => $this->amount->amount, 'currency' => $this->amount->currency];
+        return $this->jsonSerialize();
+    }
+
+    /**
+     * The request with its token hidden, as JSON and as the logger writes it.
+     *
+     * @return array<string, string|int>
+     */
+    #[\Override]
+    public function jsonSerialize(): array
+    {
+        return ['reference' => $this->reference, 'idempotencyKey' => $this->idempotencyKey, 'methodToken' => '(hidden)', 'amount' => $this->amount->amount, 'currency' => $this->amount->currency, 'description' => $this->description];
     }
 }

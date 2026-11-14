@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Seams;
 
+use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignIn\SinglePurposeLinkKind;
@@ -13,7 +14,7 @@ use App\Support\Refusal;
  * Single-purpose links until the sign-in part binds its own (docs/design.md SEC-32): none is issued, so a
  * message that would carry one is not sent with a link that could not be exchanged.
  */
-final readonly class RefusingSinglePurposeLinks implements SinglePurposeLinks
+final readonly class RefusingSinglePurposeLinks implements SeamDefault, SinglePurposeLinks
 {
     /**
      * Issue none.

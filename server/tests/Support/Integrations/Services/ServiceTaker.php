@@ -8,9 +8,7 @@ use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\MessageTransport;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Backups\ApplicationFolders;
@@ -34,8 +32,6 @@ final readonly class ServiceTaker implements MessageTransport
      * @param  ApplicationFolders  $folders  The application's folders.
      * @param  DeliveryReports  $reports  The taker of delivery reports.
      * @param  Mailers  $mailers  Builds a mailer.
-     * @param  PaymentReports  $paymentReports  The taker of payment reports.
-     * @param  SubscriptionReports  $subscriptionReports  The taker of reports of subscriptions a provider runs.
      * @param  ServicesGiven  $given  Where the test reads them; a class of the test's own, given by the container.
      */
     public function __construct(
@@ -46,8 +42,6 @@ final readonly class ServiceTaker implements MessageTransport
         ApplicationFolders $folders,
         DeliveryReports $reports,
         Mailers $mailers,
-        PaymentReports $paymentReports,
-        SubscriptionReports $subscriptionReports,
         ServicesGiven $given,
     ) {
         $given->services = [
@@ -58,8 +52,6 @@ final readonly class ServiceTaker implements MessageTransport
             ApplicationFolders::class => $folders,
             DeliveryReports::class => $reports,
             Mailers::class => $mailers,
-            PaymentReports::class => $paymentReports,
-            SubscriptionReports::class => $subscriptionReports,
         ];
     }
 

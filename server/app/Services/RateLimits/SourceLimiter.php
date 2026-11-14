@@ -191,7 +191,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
         $counts = [[$countedBy, $subject, $this->settings->integer(RateLimitSettings::perSource($class))]];
         $target = RateLimitTarget::of($request);
         if ($target !== null && in_array(CountedBy::Target, $class->countedBy(), true)) {
-            $counts[] = [CountedBy::Target, $target->subject, $this->settings->integer(RateLimitSettings::perTarget($class))];
+            $counts[] = [CountedBy::Target, $target->subject, $this->settings->integer($target->setting ?? RateLimitSettings::perTarget($class))];
         }
 
         return $counts;

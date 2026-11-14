@@ -252,7 +252,7 @@ enum Permission: string
 
     // The hand-overs part.
 
-    /** Start a hand-over, in which a person fills in their own forms on a volunteer's screen (ADM-10, SEC-33). */
+    /** Start a hand-over, in which a person fills in their own forms on an admin's screen (ADM-10, SEC-33). */
     case MembersHandOverStart = 'members.handOver.start';
 
     /** Fill in one's own forms in a hand-over (ADM-10, SEC-33). */
@@ -404,7 +404,10 @@ enum Permission: string
     /** Read the payments that arrived for no member on record (PAY-54). */
     case MoneyHeldPaymentView = 'money.heldPayment.view';
 
-    /** Give a payment that arrived for no member to the member it was for (PAY-54). */
+    /**
+     * Give a payment that arrived for no member to the member it was for (PAY-54). Refunding such a
+     * payment instead is asked under `money.payment.refund`, for a person only (PRM-14).
+     */
     case MoneyHeldPaymentAssign = 'money.heldPayment.assign';
 
     // The read-in part.
@@ -965,14 +968,17 @@ enum Permission: string
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
             self::MoneyHeldPaymentView => true,
-            // The read-in part.
-            self::MoneyOutsideSaleView => true,
+            // The read-in part: the accounting export's file names payers.
+            self::MoneyOutsideSaleView,
+            self::MoneyAccountingExport => true,
             // The billing switch part.
             self::MoneySwitchView => true,
             // The mailing lists part.
             self::MessagesListViewMembers => true,
             // The channels part.
             self::MessagesChannelView => true,
+            // The reports part: running a report reads the people it is about.
+            self::ReportsReportRun => true,
             default => false,
         };
     }
@@ -1100,12 +1106,14 @@ enum Permission: string
             self::MembersServiceUnitManage,
             self::MoneyServiceManage => false,
             // The ledger part.
-            self::MoneyCreditPayOut => true,
+            // Charging an invoice to a saved method: a payer pays their own and an admin charges one (D197),
+            // and a key alone never charges a payer's method.
+            self::MoneyCreditPayOut,
+            self::MoneyInvoicePay => true,
             self::MoneyInvoiceList,
             self::MoneyInvoiceView,
             self::MoneyInvoiceRaise,
             self::MoneyInvoiceAdjust,
-            self::MoneyInvoicePay,
             self::MoneyPaymentList,
             self::MoneyPaymentView,
             self::MoneyPaymentRecordOutside => false,

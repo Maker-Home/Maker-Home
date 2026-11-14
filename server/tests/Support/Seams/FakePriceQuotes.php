@@ -6,30 +6,84 @@ namespace Tests\Support\Seams;
 
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Ledger\LineTax;
+use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
+use App\Support\Refusal;
 
 /**
- * A price quote for a test: every thing to bill at its list price, with no adjustment and no tax. Each
- * request it was asked is kept.
+ * A price quote for a test: every thing to bill at its list price with no adjustment and no tax, unless
+ * the test gives a thing adjustments or taxes, or has every quote refused with a code its contract
+ * names. Each request it was asked is kept.
  */
 final class FakePriceQuotes implements PriceQuotes
 {
     /** @var list<PriceRequest> Each request, in order. */
     public array $requests = [];
 
+    /** The code every quote is refused with; null to price. */
+    private ?RefusalCode $refusing = null;
+
+    /** @var array<string, list<PriceAdjustment>> The adjustments of a thing's line, by the thing's public id. */
+    private array $adjustments = [];
+
+    /** @var array<string, list<LineTax>> The taxes on a thing's line, by the thing's public id. */
+    private array $taxes = [];
+
     /**
-     * Price each item at face value.
+     * Refuse every quote from now on, as the price quote does.
+     *
+     * @param  RefusalCode  $code  `priceUnavailable`, `codeRefused` or `currencyRefused`.
+     *
+     * @throws \InvalidArgumentException For a code the contract does not name.
+     */
+    public function refuseWith(RefusalCode $code): void
+    {
+        if (! in_array($code, [RefusalCode::PriceUnavailable, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused], true)) {
+            throw new \InvalidArgumentException("A price quote is never refused with {$code->value}.");
+        }
+        $this->refusing = $code;
+    }
+
+    /**
+     * Price a thing's line with these adjustments.
+     *
+     * @param  string  $forId  The public id of the thing.
+     * @param  list<PriceAdjustment>  $adjustments  Its adjustments, in order.
+     */
+    public function adjust(string $forId, array $adjustments): void
+    {
+        $this->adjustments[$forId] = $adjustments;
+    }
+
+    /**
+     * Put these taxes on a thing's line.
+     *
+     * @param  string  $forId  The public id of the thing.
+     * @param  list<LineTax>  $taxes  Its taxes.
+     */
+    public function tax(string $forId, array $taxes): void
+    {
+        $this->taxes[$forId] = $taxes;
+    }
+
+    /**
+     * Price each item as set.
      *
      * @param  PriceRequest  $request  What to price.
-     * @return list<PricedLine>
+     * @return list<PricedLine>|Refusal
      */
     #[\Override]
-    public function quote(PriceRequest $request): array
+    public function quote(PriceRequest $request): array|Refusal
     {
         $this->requests[] = $request;
+        if ($this->refusing !== null) {
+            return new Refusal($this->refusing, 'The price cannot be given.', 'The fake price quote refuses.');
+        }
         $lines = [];
         foreach ($request->items as $item) {
-            $lines[] = new PricedLine($item);
+            $lines[] = new PricedLine($item, $this->adjustments[$item->forId] ?? [], $this->taxes[$item->forId] ?? []);
         }
 
         return $lines;
