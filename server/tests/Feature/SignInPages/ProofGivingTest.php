@@ -6,23 +6,15 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\Catalogue\FreshProof as FreshProofAsked;
-use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\EnvironmentName;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Enums\SignIn\SignInFactor;
-use App\Http\Middleware\CheckFreshProof;
-use App\Http\Middleware\CheckPermission;
-use App\Http\Middleware\CheckScope;
-use App\Http\Middleware\RateLimit;
 use App\Models\SignIn\FreshProof;
 use App\Services\SignIn\SignInSessionService;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\ProofGiving;
-use App\Support\Api\OperationDeclarations;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
@@ -34,9 +26,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Tests\Feature\SecondFactorPages\FlowsTestCase;
-use Tests\Support\SignInPages\Operations\ChangeOwnPassword;
 
 /**
  * Giving a fresh proof, the one flow of the server's proof pages and of a first-party frontend's
@@ -161,10 +151,9 @@ final class ProofGivingTest extends FlowsTestCase
 
     public function test_a_proof_for_changing_the_own_password_also_asks_the_password_in_use_beside_the_second_factor(): void
     {
-        $this->registerChangeOwnPassword();
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
-        $proof = $this->askedWithNoAddress($session, 'changeOwnPassword');
+        $proof = $this->askedWithNoAddress($session, 'changeOwnPassword', ['personId' => $made['person']->public_id]);
         $wrongCode = $this->wrongCode($made['secret']);
 
         $none = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorKind::AuthenticatorCode, $wrongCode, null));
@@ -184,10 +173,9 @@ final class ProofGivingTest extends FlowsTestCase
 
     public function test_the_password_in_use_is_asked_only_for_the_changes_that_ask_it_and_of_a_person_who_has_one(): void
     {
-        $this->registerChangeOwnPassword();
         $signedIn = $this->browserSignedIn();
         $other = $this->askedWithNoAddress($signedIn['session']);
-        $change = $this->askedWithNoAddress($signedIn['session'], 'changeOwnPassword');
+        $change = $this->askedWithNoAddress($signedIn['session'], 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]);
         $this->assertFalse($this->giving()->asksPasswordInUse($other));
         $this->assertTrue($this->giving()->asksPasswordInUse($change));
 
@@ -257,22 +245,6 @@ final class ProofGivingTest extends FlowsTestCase
     private function giving(): ProofGiving
     {
         return $this->app->make(ProofGiving::class);
-    }
-
-    /**
-     * Register a stand-in for the operation that changes a person's own password, asking a proof each
-     * time, so a proof can be asked for it.
-     */
-    private function registerChangeOwnPassword(): void
-    {
-        Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
-            Route::post('/sampleOwnPasswords', ChangeOwnPassword::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
-                RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProofAsked::Each),
-                CheckScope::using(TokenScope::Everything),
-            ]);
-        });
     }
 
     /**

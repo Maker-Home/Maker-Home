@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\ApiClient\ApiTransport;
-use GuzzleHttp\Psr7\Response as PsrResponse;
+use App\Services\Api\BrowserHandle;
 use Illuminate\Http\Client\Response;
 
 /**
@@ -14,14 +14,21 @@ use Illuminate\Http\Client\Response;
  * last, so a page that asks twice in one request, or the menu that asks on every page, needs one answer.
  * A call nobody scripted fails the test. Every answer scripted is one the contract gives
  * ({@see ContractAnswers}), or the test fails as it scripts it, but for the two that say they are not.
+ *
+ * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
+ * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
+ * would, each time it is given, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
  */
 final class RoutedApiTransport implements ApiTransport
 {
-    /** @var array<string, list<array{0: int, 1: string}>> The answers still to give, by method and path. */
+    /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method and path. */
     private array $answers = [];
 
-    /** @var array<string, array{0: int, 1: string}> The answers given to a route nothing is scripted for, by method and path. */
+    /** @var array<string, array{0: int, 1: string, 2: array<string, string>}> The answers given to a route nothing is scripted for, by method and path. */
     private array $fallbacks = [];
+
+    /** The holder of the browser's handle a test named; null for the application's. */
+    private ?BrowserHandle $handle = null;
 
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];
@@ -37,6 +44,37 @@ final class RoutedApiTransport implements ApiTransport
     public function answer(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, false);
+
+        return $this;
+    }
+
+    /**
+     * Script an answer for a route with these headers, as the server answers them: the browser's handle
+     * (`MH-Browser-Session`) among them reaches the holder of the handle when the call is marked
+     * first-party. The status and the body are held to the contract.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The answer's status.
+     * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
+     * @param  array<string, string>  $headers  The answer's headers beyond its content type.
+     */
+    public function answerWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
+    {
+        $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, false, $headers);
+
+        return $this;
+    }
+
+    /**
+     * Keep the handles answers give in this holder, and send the one it holds, in place of the
+     * application's: for a test that builds its own holder.
+     *
+     * @param  BrowserHandle  $handle  The holder.
+     */
+    public function keepingHandlesIn(BrowserHandle $handle): self
+    {
+        $this->handle = $handle;
 
         return $this;
     }
@@ -69,7 +107,7 @@ final class RoutedApiTransport implements ApiTransport
      */
     public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
     {
-        $this->answers[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)];
+        $this->answers[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), []];
 
         return $this;
     }
@@ -98,20 +136,24 @@ final class RoutedApiTransport implements ApiTransport
      * @param  int  $status  The status.
      * @param  array<array-key, mixed>|null  $body  The JSON body; null for none.
      * @param  bool  $listsMayGrow  Whether a value outside its list of allowed values is let through.
-     * @return array{0: int, 1: string}
+     * @param  array<string, string>  $headers  The headers beyond its content type.
+     * @return array{0: int, 1: string, 2: array<string, string>}
      *
      * @throws \LogicException When the contract does not give it.
      */
-    private static function given(string $method, string $path, int $status, ?array $body, bool $listsMayGrow): array
+    private static function given(string $method, string $path, int $status, ?array $body, bool $listsMayGrow, array $headers = []): array
     {
         $json = $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         ContractAnswers::assertGiven($method, $path, $status, $json, $listsMayGrow);
 
-        return [$status, $json];
+        return [$status, $json, $headers];
     }
 
     /**
      * Record the call and give its route's next answer.
+     *
+     * On a call marked first-party it is recorded with the handle it sent, and the handle its answer
+     * gives is kept ({@see ScriptedHeaders}).
      *
      * @param  string  $method  The HTTP method.
      * @param  string  $path  The path.
@@ -124,7 +166,7 @@ final class RoutedApiTransport implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
-        $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => $headers];
+        $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => ScriptedHeaders::sent($headers, $this->handle)];
         $route = $method.' '.$path;
         $queued = $this->answers[$route] ?? (isset($this->fallbacks[$route]) ? [$this->fallbacks[$route]] : []);
         if ($queued === []) {
@@ -133,9 +175,9 @@ final class RoutedApiTransport implements ApiTransport
         if (count($queued) > 1 && isset($this->answers[$route])) {
             array_shift($this->answers[$route]);
         }
-        [$status, $answer] = $queued[0];
+        [$status, $answer, $answerHeaders] = $queued[0];
 
-        return new Response(new PsrResponse($status, ['Content-Type' => 'application/json'], $answer));
+        return ScriptedHeaders::answer($headers, $this->handle, $status, $answer, $answerHeaders);
     }
 
     /**

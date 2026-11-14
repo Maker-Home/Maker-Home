@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\FrontendSignInLinks;
+
+use App\Enums\Catalogue\Permission;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\SignInPages\SignInPagesNotices;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The operation requestSignInLink (docs/design.md SEC-16, SEC-20, R271): a link is asked for an address
+ * typed and answered 202 with no body, not to be stored; the link a worker sends lands on the frontend
+ * that asked, at its page for links on its own origin; an address that is not one, a kind that is not
+ * one and a field the operation does not declare are refused before anything is pushed; and a key
+ * without the mark asks for nothing.
+ */
+final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
+{
+    public function test_a_sign_in_link_is_asked_answered_as_declared_and_lands_on_the_frontend(): void
+    {
+        $person = $this->people->withSignIn();
+        $address = $this->addressOf($person);
+
+        $response = $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn']);
+
+        $response->assertStatus(202);
+        $this->assertSame('', $response->getContent());
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->handleOf($response);
+        $this->assertSame(1, $this->waitingJobs());
+        $this->workQueue();
+        $sent = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);
+        $this->assertCount(1, $sent);
+        $this->assertStringStartsWith($this->frontend->origin.'/signIn/link?secret=', (string) ($sent[0]->secrets['link'] ?? ''));
+    }
+
+    public function test_a_reset_link_is_asked_by_its_kind_and_lands_on_the_frontend(): void
+    {
+        $person = $this->people->withSignIn();
+        $address = $this->addressOf($person);
+
+        $this->pass('linkRequests', ['address' => $address, 'kind' => 'passwordReset'])->assertStatus(202);
+        $this->workQueue();
+
+        $this->assertSame([], $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address));
+        $sent = $this->notifier->to(SignInPagesNotices::RESET_LINK, $address);
+        $this->assertCount(1, $sent);
+        $this->assertStringStartsWith($this->frontend->origin.'/signIn/link?secret=', (string) ($sent[0]->secrets['link'] ?? ''));
+    }
+
+    public function test_an_address_that_is_not_one_a_kind_that_is_not_one_and_an_undeclared_field_are_refused_and_nothing_is_pushed(): void
+    {
+        $address = $this->addressOf($this->people->withSignIn());
+
+        $this->pass('linkRequests', ['address' => 'not an address', 'kind' => 'signIn'])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['address']]]);
+        $this->pass('linkRequests', ['address' => $address, 'kind' => 'setUp'])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->pass('linkRequests', ['address' => $address])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn', 'landsAt' => 'https://elsewhere.example.org/signIn/link'])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['landsAt']]]);
+
+        $this->assertSame(0, $this->waitingJobs());
+    }
+
+    public function test_a_frontends_key_without_the_mark_asks_for_nothing(): void
+    {
+        $unmarked = $this->app->make(IntegrationKeyService::class)->make('Unmarked', [Permission::SystemCallerAddressState], null, null, $this->people->person()->publicId());
+        $address = $this->addressOf($this->people->withSignIn());
+        $sessions = DB::table('sessions')->count();
+
+        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn'], more: [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()])
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
+
+        $this->assertSame(0, $this->waitingJobs());
+        $this->assertSame($sessions, DB::table('sessions')->count());
+    }
+}

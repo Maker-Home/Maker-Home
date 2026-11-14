@@ -45,7 +45,7 @@ final class IntegrationKeys
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['endDateNeeded', 'exportPermissionNeeded', 'permissionNotHeld', 'personOnlyPermission'],
+            'refusals' => ['endDateNeeded', 'exportPermissionNeeded', 'permissionNotHeld', 'personOnlyPermission', 'unknownReference'],
             'answerStatus' => 201,
         ],
         'readIntegrationKey' => [

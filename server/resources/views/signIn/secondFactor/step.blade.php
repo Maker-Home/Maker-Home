@@ -2,7 +2,8 @@
     The step after the first factor (docs/design.md SEC-2, SEC-59, SEC-61, D117): the person gives their
     second factor in one of the ways they have set up. A passkey's challenge is in its form's
     data-options attribute, for the pages' one script, which puts the browser's answer in the form and
-    sends it; with scripts off, the form says that a passkey needs them and the other ways do not. Under
+    sends it; with scripts off, the form says that a passkey needs them and the other ways do not. A
+    person whose passkeys were all made at another address, where they alone work, is told so. Under
     the forms the person who has lost their factor is told what they can do, and in a sign-in can drop it
     and start again.
 --}}
@@ -29,6 +30,9 @@
                 <p><button type="submit">Use your passkey or security key</button></p>
             </form>
         </section>
+    @endif
+    @if ($elsewhere)
+        <p data-testid="passkeyElsewhere">Your passkey or security key was made on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you made it.</p>
     @endif
     @if (in_array('authenticatorCode', $ways, true))
         <section aria-labelledby="with-code">

@@ -8,6 +8,7 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\SignIns;
@@ -37,7 +38,8 @@ use League\OAuth2\Server\Exception\OAuthServerException;
  * library would accept a plain one, and every client here uses S256 (R56). The code is asked for the
  * scopes the authorization address accepts, and no other. Nothing is written for a
  * refusal. The answer says too whether the person is to be led to set up a second factor first, by the
- * same question the sign-in pages ask after a sign-in ({@see SecondFactorStep::forSetUp()}).
+ * same question the sign-in pages ask after a sign-in ({@see SecondFactorStep::forSetUp()}), and as they do
+ * not for the sample admin's development sign-in.
  *
  * The browser's sign-in session is the one the sign-in guard holds for the browser session of the
  * request: the session a browser's handle names, on a first-party call, as on the pages.
@@ -120,7 +122,19 @@ final readonly class FrontendCodes
             return $code;
         }
 
-        return new IssuedSignInCode($code, $this->secondFactor->forSetUp($session->person) !== null);
+        return new IssuedSignInCode($code, $this->setUpDue($session));
+    }
+
+    /**
+     * Whether the person is to be led to set up a second factor first, as the sign-in pages lead them
+     * after a sign-in: a role holder with none, but for the sample admin's development sign-in on a
+     * developer's machine, which the pages send straight on (OPS-37).
+     *
+     * @param  SignInSession  $session  The live sign-in session.
+     */
+    private function setUpDue(SignInSession $session): bool
+    {
+        return $session->provenAt(SignInFactor::DevelopmentSignIn) === null && $this->secondFactor->forSetUp($session->person) !== null;
     }
 
     /**

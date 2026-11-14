@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\ApiClient\ApiTransport;
-use GuzzleHttp\Psr7\Response as PsrResponse;
+use App\Services\Api\BrowserHandle;
 use Illuminate\Http\Client\Response;
 
 /**
@@ -14,17 +14,24 @@ use Illuminate\Http\Client\Response;
  * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see answer()} is
  * given once, in the order scripted; one scripted with {@see always()} is given to every call that has no
  * answer waiting. A call nothing is scripted for fails the test, naming it.
+ *
+ * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
+ * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
+ * would, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
  */
 final class ScriptedApi implements ApiTransport
 {
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];
 
-    /** @var array<string, list<array{0: int, 1: string}>> The answers to give once, by method and path. */
+    /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers to give once, by method and path. */
     private array $once = [];
 
-    /** @var array<string, array{0: int, 1: string}> The answers to give every time, by method and path. */
+    /** @var array<string, array{0: int, 1: string, 2: array<string, string>}> The answers to give every time, by method and path. */
     private array $always = [];
+
+    /** The holder of the browser's handle a test named; null for the application's. */
+    private ?BrowserHandle $handle = null;
 
     /**
      * Give one call this answer, once.
@@ -39,6 +46,39 @@ final class ScriptedApi implements ApiTransport
     public function answer(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body);
+
+        return $this;
+    }
+
+    /**
+     * Give one call this answer, once, with these headers, as the server answers them: the browser's
+     * handle (`MH-Browser-Session`) among them reaches the holder of the handle when the call is marked
+     * first-party. The status and the body are held to the contract.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The answer's status.
+     * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
+     * @param  array<string, string>  $headers  The answer's headers beyond its content type.
+     *
+     * @throws \LogicException When the contract does not give it.
+     */
+    public function answerWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
+    {
+        $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body, $headers);
+
+        return $this;
+    }
+
+    /**
+     * Keep the handles answers give in this holder, and send the one it holds, in place of the
+     * application's: for a test that builds its own holder.
+     *
+     * @param  BrowserHandle  $handle  The holder.
+     */
+    public function keepingHandlesIn(BrowserHandle $handle): self
+    {
+        $this->handle = $handle;
 
         return $this;
     }
@@ -59,7 +99,7 @@ final class ScriptedApi implements ApiTransport
     {
         $json = self::encode($body);
         ContractAnswers::assertGiven($method, $path, $status, $json, listsMayGrow: true);
-        $this->once[$method.' '.$path][] = [$status, $json];
+        $this->once[$method.' '.$path][] = [$status, $json, []];
 
         return $this;
     }
@@ -75,7 +115,7 @@ final class ScriptedApi implements ApiTransport
      */
     public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
     {
-        $this->once[$method.' '.$path][] = [$status, self::encode($body)];
+        $this->once[$method.' '.$path][] = [$status, self::encode($body), []];
 
         return $this;
     }
@@ -100,6 +140,9 @@ final class ScriptedApi implements ApiTransport
     /**
      * Record the call and give its answer.
      *
+     * On a call marked first-party it is recorded with the handle it sent, and the handle its answer
+     * gives is kept ({@see ScriptedHeaders}).
+     *
      * @param  string  $method  The HTTP method.
      * @param  string  $path  The path.
      * @param  array<string, string>  $query  The query's fields.
@@ -111,13 +154,13 @@ final class ScriptedApi implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
-        $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => $headers];
+        $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => ScriptedHeaders::sent($headers, $this->handle)];
         $key = $method.' '.$path;
         $waiting = $this->once[$key] ?? [];
         $answer = $waiting !== [] ? array_shift($waiting) : ($this->always[$key] ?? throw new \LogicException('Nothing is scripted for '.$key.'.'));
         $this->once[$key] = $waiting;
 
-        return new Response(new PsrResponse($answer[0], ['Content-Type' => 'application/json'], $answer[1]));
+        return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2]);
     }
 
     /**
@@ -139,16 +182,17 @@ final class ScriptedApi implements ApiTransport
      * @param  string  $path  The path.
      * @param  int  $status  The status.
      * @param  array<array-key, mixed>|null  $body  The JSON body; null for none.
-     * @return array{0: int, 1: string}
+     * @param  array<string, string>  $headers  The headers beyond its content type.
+     * @return array{0: int, 1: string, 2: array<string, string>}
      *
      * @throws \LogicException When the contract does not give it.
      */
-    private static function given(string $method, string $path, int $status, ?array $body): array
+    private static function given(string $method, string $path, int $status, ?array $body, array $headers = []): array
     {
         $json = self::encode($body);
         ContractAnswers::assertGiven($method, $path, $status, $json);
 
-        return [$status, $json];
+        return [$status, $json, $headers];
     }
 
     /**

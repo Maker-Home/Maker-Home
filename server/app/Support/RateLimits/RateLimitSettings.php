@@ -92,7 +92,8 @@ final class RateLimitSettings
      * The count at which a kind reaches the queue until its setting is changed: a key calling from a new
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
-     * honest use; the rest when a window holds more than a mistake would make.
+     * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
+     * the rest when a window holds more than a mistake would make.
      *
      * @param  SecurityEventKind  $kind  The kind.
      */
@@ -104,6 +105,7 @@ final class RateLimitSettings
             SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword, SecurityEventKind::WrongPasswordForAddress => 20,
             SecurityEventKind::AddressBlocked => 100,
             SecurityEventKind::KeyPasswordChecksOverLimit, SecurityEventKind::KeyLinkRequestsOverLimit, SecurityEventKind::KeyBrowsersOverLimit => 1,
+            SecurityEventKind::MarkedKeyOutlivesMaker => 1,
         };
     }
 
@@ -124,9 +126,9 @@ final class RateLimitSettings
 
     /**
      * The check of a kind's setting for the count at which it reaches the queue: exactly 1 for a key's
-     * kinds, each counted once for what it marks, so any other number would end that alert; from 1 to
-     * {@see MOST_ALERT_AT} for the rest, which no window of a working limit fails to reach when it is
-     * being abused.
+     * kinds and for a first-party frontend's key that outlived its maker, each counted once for what it
+     * marks, so any other number would end that alert; from 1 to {@see MOST_ALERT_AT} for the rest, which
+     * no window of a working limit fails to reach when it is being abused.
      *
      * @param  SecurityEventKind  $kind  The kind.
      * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
@@ -135,6 +137,9 @@ final class RateLimitSettings
     {
         if (in_array($kind, [SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume], true)) {
             return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A key\'s new address and its unusual volume are each counted once, so each alerts at 1 and at nothing else.';
+        }
+        if ($kind === SecurityEventKind::MarkedKeyOutlivesMaker) {
+            return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A first-party frontend\'s key that outlived its maker is counted once, so it alerts at 1 and at nothing else.';
         }
 
         return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= 1 && $value <= self::MOST_ALERT_AT

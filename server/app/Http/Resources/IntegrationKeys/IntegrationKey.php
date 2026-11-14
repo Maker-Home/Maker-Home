@@ -18,7 +18,8 @@ use App\Support\PublicId;
  * which is shown once, when it is made or replaced. Whether it is accepted, what it is for, what it holds, whether it
  * has outlived its maker, whether it reads personal data and its recent unusual uses are worked out when
  * asked, by the server, so a screen shows them and decides none of them. Its maker is named whole or not
- * at all (R129).
+ * at all (R129). A first-party frontend's key is shown as one, with the client it serves (API-17,
+ * API-13), so a key that passes on sign-ins and has outlived its maker is seen for what it is.
  */
 final readonly class IntegrationKey
 {
@@ -40,6 +41,8 @@ final readonly class IntegrationKey
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
+     * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
+     * @param  ?PublicId  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
      */
     public function __construct(
         public PublicId $id,
@@ -59,6 +62,8 @@ final readonly class IntegrationKey
         public bool $outlivesMaker,
         public bool $readsPersonalData,
         public array $unusualUses,
+        public bool $firstParty,
+        public ?PublicId $clientId,
     ) {}
 
     /**
@@ -69,6 +74,8 @@ final readonly class IntegrationKey
      * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
      * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
      * @param  list<KeyUnusualUse>  $unusualUses  Its recent unusual uses, the newest first.
+     *
+     * @throws \LogicException When the client the key names has an id of a shape no client is given.
      */
     public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses): self
     {
@@ -90,6 +97,25 @@ final readonly class IntegrationKey
             $standing->outlivesMaker,
             array_filter($key->givenPermissions(), static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [],
             $unusualUses,
+            IntegrationKeyKind::marked($key->givenPermissions()),
+            $key->client_id === null ? null : self::clientIdOf($key->client_id),
         );
+    }
+
+    /**
+     * A client's public id as the key records it.
+     *
+     * @param  string  $clientId  The id.
+     *
+     * @throws \LogicException When it is not of the shape a public id has.
+     */
+    private static function clientIdOf(string $clientId): PublicId
+    {
+        $id = PublicId::fromText($clientId);
+        if (! $id instanceof PublicId) {
+            throw new \LogicException('A key names a client by the public id it is registered under.');
+        }
+
+        return $id;
     }
 }

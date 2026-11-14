@@ -254,7 +254,7 @@ final readonly class ProofGiving
         if ($step !== null) {
             return ProofOutcome::onTo(self::secondFactorNeeded(), $step);
         }
-        $this->messages->sendFreshProof($person, $proof);
+        $this->messages->sendFreshProof($person, $proof, $this->linkLanding($request));
 
         return ProofOutcome::waiting($proof, SignInPagesAddresses::FRESH_PROOF.$proof->public_id);
     }
@@ -487,6 +487,19 @@ final readonly class ProofGiving
     private function isFirstParty(Request $request): bool
     {
         return $request->attributes->has(self::FIRST_PARTY_ORIGIN);
+    }
+
+    /**
+     * Where a proof's link sent on this call lands: on the first-party frontend whose call it is, at its
+     * path for a proof's link; null for the server's pages.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function linkLanding(Request $request): ?string
+    {
+        $origin = $request->attributes->get(self::FIRST_PARTY_ORIGIN);
+
+        return is_string($origin) ? SignInPagesAddresses::frontendLanding($origin, SignInPagesAddresses::FRONTEND_PROOF_LINK) : null;
     }
 
     /**

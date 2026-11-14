@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\SecondFactor;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -36,6 +37,8 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
  * when the passkey is stored and never changed. A check offers and accepts only the passkeys of the
  * address it is made at; whether a person has a second factor counts every passkey, wherever it belongs.
  *
+ * It belongs to one person, so the permission function reaches it through that person (PRM-15).
+ *
  * @property int $id
  * @property string $public_id
  * @property int $person_id
@@ -49,7 +52,7 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
  */
 #[Table('passkeys')]
 #[Fillable(['person_id', 'name', 'credential_id', 'credential', 'origin', 'last_used_at'])]
-final class Passkey extends LibraryPasskey implements AuditedRecord
+final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;
@@ -114,5 +117,14 @@ final class Passkey extends LibraryPasskey implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The row key of the person whose passkey it is.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
     }
 }

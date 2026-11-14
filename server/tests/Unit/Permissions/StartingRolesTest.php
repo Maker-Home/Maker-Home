@@ -58,6 +58,7 @@ final class StartingRolesTest extends TestCase
         $this->assertSame(['System admin'], $holders[Permission::MembersPersonMergeWithSignIn->value] ?? []);
         $this->assertSame(['System admin', 'Membership', 'Front desk'], $holders[Permission::MembersSignInAddressChangeForAnother->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::SystemCallerAddressState->value] ?? [], 'So a system admin can make a frontend\'s key (PRM-12).');
+        $this->assertSame(['System admin'], $holders[Permission::SystemSignInPass->value] ?? [], 'So a system admin can make a first-party frontend\'s key (PRM-12, API-13).');
     }
 
     public function test_only_the_treasurer_s_role_creates_and_changes_a_plan(): void

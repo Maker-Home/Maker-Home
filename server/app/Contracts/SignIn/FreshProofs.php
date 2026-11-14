@@ -26,7 +26,9 @@ interface FreshProofs
      *
      * A proof asked with no return address, and so with no state, is one a first-party frontend asks for
      * its own dialog: it is given only through the operations such a frontend calls, and the server's
-     * proof pages answer it as a link that does not work.
+     * proof pages answer it as a link that does not work. Asked again on the same session for the same
+     * operation and records while one such proof still waits, it answers that proof, with its id and its
+     * time, and makes no other.
      *
      * @param  CurrentAccessToken  $token  The token the call is made with.
      * @param  string  $operationId  The operation the proof is for.

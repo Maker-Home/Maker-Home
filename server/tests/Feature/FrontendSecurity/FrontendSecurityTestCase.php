@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\FrontendSecurity;
+
+use App\Contracts\ActorContext;
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\SignIn\FreshProofs;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\People\Person;
+use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\ProofGiving;
+use App\Support\Api\AddressFacts;
+use App\Support\SignIn\CurrentAccessToken;
+use App\Support\SignInPages\ProofOutcome;
+use App\Support\SignInPages\SignInPagesQueue;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\FirstParty\FirstPartyTestCase;
+use Tests\Support\FakeActorContext;
+use Tests\Support\SignInPages\RecordingNotifier;
+
+/**
+ * The base of the frontendSecurity tag's tests: a person signed in through a first-party frontend of the
+ * test's own, so each call carries the frontend's marked key, the address it states, its own address, the
+ * browser's handle and the person's token, as the frontend's security pages will send them. A fresh proof
+ * is asked as that frontend asks it, with no address to come back to, and given either by the sign-in
+ * part's own record of it or through the proof flow the frontend's dialog calls.
+ */
+abstract class FrontendSecurityTestCase extends FirstPartyTestCase
+{
+    /** The password the test's people sign in with. */
+    protected const string PASSWORD = 'correct horse battery staple';
+
+    protected RecordingNotifier $notifier;
+
+    protected SignInPagesQueue $queue;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->notifier = new RecordingNotifier;
+        $this->app->instance(Notifier::class, $this->notifier);
+        $this->queue = new SignInPagesQueue('frontendSecurity'.Str::random(12));
+        $this->app->instance(SignInPagesQueue::class, $this->queue);
+    }
+
+    /**
+     * Work the sign-in pages' queue of this test until it is empty, as a worker would.
+     *
+     * @return int How many jobs were taken.
+     */
+    protected function workQueue(): int
+    {
+        $taken = 0;
+        while (DB::table('jobs')->where('queue', $this->queue->name)->exists()) {
+            [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue->name, '--once' => true, '--sleep' => 0, '--tries' => 1]);
+            $this->assertSame(0, $exitCode, $output);
+            $taken++;
+            $this->assertLessThan(50, $taken, 'The queue drains.');
+        }
+        // The worker ends the actor it acted as; the test goes on acting as it did before.
+        $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
+
+        return $taken;
+    }
+
+    /**
+     * How many jobs wait on this test's queue.
+     */
+    protected function waitingJobs(): int
+    {
+        return DB::table('jobs')->where('queue', $this->queue->name)->count();
+    }
+
+    /**
+     * A person signed in through the test's frontend: the browser's handle signed in to the session their
+     * token names.
+     *
+     * @param  ?Person  $person  Who signs in; a new person with a sign-in and a password when null.
+     * @param  bool  $secondFactor  Whether they sign in with an authenticator app, which the fixture sets up
+     *                              for them; with their password alone when false.
+     * @return array{person: Person, session: SignInSession, handle: string, headers: array<string, string>}
+     */
+    protected function throughFrontend(?Person $person = null, bool $secondFactor = true): array
+    {
+        if ($person === null) {
+            $person = $this->people->withSignIn();
+            $this->givePassword($person, self::PASSWORD);
+        }
+        $signedIn = $this->callers->signedIn($person, secondFactor: $secondFactor);
+        $handle = $this->frontends->signedInHandle($this->frontend, $signedIn['session']);
+
+        return [
+            'person' => $person,
+            'session' => $signedIn['session'],
+            'handle' => $handle,
+            'headers' => $this->frontend->headers($handle, $signedIn['headers']),
+        ];
+    }
+
+    /**
+     * The headers of the same browser under another handle, such as the new one a proof by password gives.
+     *
+     * @param  array{headers: array<string, string>}  $browser  The browser as signed in.
+     * @param  string  $handle  The handle to state.
+     * @return array<string, string>
+     */
+    protected function underHandle(array $browser, string $handle): array
+    {
+        return [...$browser['headers'], 'MH-Browser-Session' => $handle];
+    }
+
+    /**
+     * Set a person's password, as the sign-in part sets one.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $password  The password.
+     */
+    protected function givePassword(Person $person, string $password): void
+    {
+        DB::transaction(function () use ($person, $password): void {
+            $this->app->make(Passwords::class)->set($person, $password);
+        });
+    }
+
+    /**
+     * Ask a fresh proof for one of the tag's operations on a person's record, as the frontend's dialog asks
+     * it: with no address to come back to and no state.
+     *
+     * @param  SignInSession  $session  The session the browser is signed in to, which the token names.
+     * @param  string  $operationId  The operation.
+     * @param  Person  $person  The person the path names.
+     */
+    protected function askProof(SignInSession $session, string $operationId, Person $person): FreshProof
+    {
+        $now = CarbonImmutable::now();
+        $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
+        $proof = $this->app->make(FreshProofs::class)->request($token, $operationId, ['personId' => $person->public_id]);
+        $this->assertInstanceOf(FreshProof::class, $proof);
+
+        return $proof;
+    }
+
+    /**
+     * Ask a fresh proof and record it given with a second factor, as the sign-in part records one.
+     *
+     * @param  SignInSession  $session  The session the browser is signed in to.
+     * @param  string  $operationId  The operation.
+     * @param  Person  $person  The person the path names.
+     */
+    protected function proven(SignInSession $session, string $operationId, Person $person): FreshProof
+    {
+        $proofs = $this->app->make(FreshProofs::class);
+        $proof = $this->askProof($session, $operationId, $person);
+        $this->assertInstanceOf(FreshProof::class, $proofs->give($proof, $session, SignInFactor::AuthenticatorCode));
+
+        return $proof;
+    }
+
+    /**
+     * Give a proof by password through the proof flow, as the frontend's dialog gives it on a call through
+     * the frontend, in the browser the handle names: the new handle the browser has afterwards.
+     *
+     * @param  string  $handle  The browser's handle.
+     * @param  FreshProof  $proof  The proof.
+     * @param  string  $password  The password typed, which is the password in use.
+     * @return array{0: ProofOutcome, 1: string}
+     */
+    protected function giveByPassword(string $handle, FreshProof $proof, string $password): array
+    {
+        Once::flush();
+        $this->app->make('session')->forgetDrivers();
+        $this->app->forgetInstance('session.store');
+        $this->app->make('auth')->forgetGuards();
+        $this->app->forgetInstance('auth.driver');
+        $store = $this->app->make('session.store');
+        $store->setId($handle);
+        $store->start();
+        $request = Request::create('/api/v1/frontendProofs/'.$proof->public_id.'/answers', 'POST', server: ['REMOTE_ADDR' => '203.0.113.40']);
+        $request->setLaravelSession($store);
+        $request->attributes->set(ProofGiving::FIRST_PARTY_ORIGIN, $this->frontend->origin);
+        (new AddressFacts('203.0.113.40'))->keepOn($request);
+        $this->app->instance('request', $request);
+        $outcome = $this->app->make(ProofGiving::class)->byPassword($request, $proof->public_id, $password);
+        $store->save();
+
+        return [$outcome, $store->getId()];
+    }
+
+    /**
+     * The tag's path for one of a person's records.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $tail  The rest of the path.
+     */
+    protected function pathOf(Person $person, string $tail): string
+    {
+        return '/api/v1/people/'.$person->public_id.'/'.$tail;
+    }
+
+    /**
+     * Assert an answer is not found, in the one envelope.
+     *
+     * @param  TestResponse<Response>  $response  The answer.
+     */
+    protected function assertNotFound(TestResponse $response): void
+    {
+        $response->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+}

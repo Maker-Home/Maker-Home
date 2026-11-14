@@ -13,7 +13,6 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\TrustedCallerAddress;
-use App\Services\SignIn\ClientService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\Permissions\AreaLevels;
@@ -94,7 +93,12 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
     public function test_a_marked_key_whose_client_is_removed_is_answered_permission_missing(): void
     {
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers())->assertStatus(200);
-        $this->app->make(ClientService::class)->remove($this->frontend->client);
+        // Removing a client revokes its keys too; the client alone is revoked here, as between the two.
+        $client = $this->frontend->client;
+        DB::transaction(static function () use ($client): void {
+            $client->revoked = true;
+            $client->save();
+        });
 
         $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers());
 

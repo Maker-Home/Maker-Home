@@ -1,0 +1,49 @@
+<?php
+
+/*
+ * The operations of the frontendPasskeys tag (docs/design.md SEC-2, SEC-59, API-13, R274): a person's own
+ * passkeys and security keys, begun, registered and removed through a first-party frontend, each of the
+ * address it was made at. Loaded under /api/v1 behind the first-party step, as every route file named
+ * frontend… is: each takes the person's token beside the frontend's marked key and the browser's handle.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\FrontendPasskeys\BeginPasskeySetUp;
+use App\Http\Controllers\Api\FrontendPasskeys\RegisterPasskey;
+use App\Http\Controllers\Api\FrontendPasskeys\RemovePasskey;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\KeepsOwnTransactions;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersSignInOwn),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(201),
+]);
+// The set-up waiting in the browser, begun with a fresh proof, is the gate; the options' one use is
+// claimed before the passkey is stored, so the operation keeps its own transactions.
+Route::post('/people/{personId}/passkeys', [RegisterPasskey::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersSignInOwn),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    KeepsOwnTransactions::class,
+    AnswerStatus::using(201),
+]);
+Route::delete('/people/{personId}/passkeys/{passkeyId}', [RemovePasskey::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersSignInOwn),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+]);

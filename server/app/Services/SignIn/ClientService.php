@@ -7,6 +7,7 @@ namespace App\Services\SignIn;
 use App\Contracts\NamedLock;
 use App\Contracts\RandomSource;
 use App\Models\SignIn\Client;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -25,7 +26,10 @@ use Illuminate\Database\Eloquent\Model;
  * A client is confidential: its secret is made from the system's random source, shown once, and kept
  * as its fingerprint, which the token address compares ({@see FingerprintClientRepository}). Its
  * return addresses are kept exactly as given, and Passport compares them exactly. A removed client is revoked and kept, so the
- * tokens that name it keep a client to name, and Passport refuses it everywhere from then on.
+ * tokens that name it keep a client to name, and Passport refuses it everywhere from then on. Removing
+ * it also revokes, in the same transaction, every live first-party frontend's key that names it as the
+ * client it serves, each on the keys' own audit path (API-17); the first-party step reads the client at
+ * every call as well, so nothing passes in between.
  *
  * A development environment or a browser stage registers its frontend with an id and a secret it already
  * names ({@see registerKnown()}); that is refused in production, where an id and a secret come only from
@@ -49,6 +53,7 @@ final readonly class ClientService
      * @param  CursorPager  $pager  Pages the list.
      * @param  NamedLock  $locks  The lock on the personal tokens' client.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one registration production refuses.
+     * @param  IntegrationKeyService  $keys  Revokes the keys of a client removed.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -56,6 +61,7 @@ final readonly class ClientService
         private CursorPager $pager,
         private NamedLock $locks,
         private RuntimeEnvironment $environment,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -172,15 +178,19 @@ final readonly class ClientService
 
     /**
      * Remove a client: from now on it can send nobody to the sign-in pages, exchange no code and renew
-     * no token, and no token issued to it is accepted.
+     * no token, and no token issued to it is accepted; and every live key that names it as the client it
+     * serves is revoked with it, in the same transaction. The caller has its actor set.
      *
      * @param  Client  $client  The client.
      */
     public function remove(Client $client): void
     {
-        $this->database->transaction(static function () use ($client): void {
+        $this->database->transaction(function () use ($client): void {
             $client->revoked = true;
             $client->save();
+            foreach ($this->keys->liveKeysServing($client->public_id) as $key) {
+                $this->keys->revoke($key);
+            }
         });
     }
 

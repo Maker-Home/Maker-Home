@@ -64,17 +64,17 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
     }
 
     /**
-     * A proof asked as a first-party frontend asks it, with no address to come back to and no state,
-     * for an operation that takes no path parameter.
+     * A proof asked as a first-party frontend asks it, with no address to come back to and no state.
      *
      * @param  SignInSession  $session  The browser's sign-in session, which the frontend's token names.
      * @param  string  $operationId  The operation.
+     * @param  array<string, string>  $pathParameters  The operation's path parameters, by name; none by default.
      */
-    protected function askedWithNoAddress(SignInSession $session, string $operationId = 'registerClient'): FreshProof
+    protected function askedWithNoAddress(SignInSession $session, string $operationId = 'registerClient', array $pathParameters = []): FreshProof
     {
         $now = CarbonImmutable::now();
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
-        $proof = $this->app->make(FreshProofs::class)->request($token, $operationId, []);
+        $proof = $this->app->make(FreshProofs::class)->request($token, $operationId, $pathParameters);
         $this->assertInstanceOf(FreshProof::class, $proof);
 
         return $proof;

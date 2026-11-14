@@ -1,0 +1,59 @@
+<?php
+
+/*
+ * The operations of the frontendSignInLinks tag (docs/design.md API-13, SEC-16, SEC-20, SEC-32, R96,
+ * R141): a first-party frontend asks for a sign-in or reset link for an address typed, opens a link that
+ * landed on it, presses a sign-in link and sets a new password from a reset link, each for the browser
+ * whose handle it states. Loaded under /api/v1 in the api group and, the file's name beginning
+ * `frontend`, behind the first-party step. Each takes the key alone.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Controllers\Api\FrontendSignInLinks\OpenSignInLink;
+use App\Http\Controllers\Api\FrontendSignInLinks\PressSignInLink;
+use App\Http\Controllers\Api\FrontendSignInLinks\RequestSignInLink;
+use App\Http\Controllers\Api\FrontendSignInLinks\SetPasswordFromLink;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepsOwnTransactions;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+    AnswerStatus::using(202),
+]);
+Route::post('/frontendSignIns/openedLinks', [OpenSignInLink::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
+]);
+Route::post('/frontendSignIns/linkPresses', [PressSignInLink::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
+    KeepsOwnTransactions::class,
+]);
+Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
+    KeepsOwnTransactions::class,
+]);

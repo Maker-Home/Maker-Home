@@ -7,6 +7,7 @@ namespace Tests\Feature\SignIn;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EnvironmentName;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
@@ -17,6 +18,7 @@ use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Database\Fixtures\FrontendFixture;
+use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Config\Repository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +32,10 @@ use Tests\Support\Dev\DevelopmentFiles;
  * a return address the client lacks, the development frontend returns to the address the site is reached by
  * as well as to its name and never to a loopback address, the development values are the ones the
  * development frontend is given, and
- * production refuses a client or a key whose id, secret or text was not made by the random source.
+ * production refuses a client or a key whose id, secret or text was not made by the random source. The
+ * key passes on sign-ins for its client alone, the development one made by the sample admin so it has not
+ * outlived its maker; loading the samples revokes the development key from before the mark, once, and
+ * says that the development key passes on sign-ins.
  */
 final class FrontendFixtureTest extends SignInTestCase
 {
@@ -51,6 +56,56 @@ final class FrontendFixtureTest extends SignInTestCase
             'Authorization' => 'Bearer '.$tokens['access_token'],
             KeyOnlyCallerIdentifier::KEY_HEADER => $key,
         ])->assertStatus(200)->assertJsonPath('clientId', $clientId);
+    }
+
+    public function test_a_frontend_registered_with_the_values_it_was_given_passes_on_sign_ins_for_its_client_alone(): void
+    {
+        $given = FrontendCredentials::fresh();
+
+        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return');
+
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $made['integrationKey']->givenPermissions());
+        $this->assertSame([IntegrationKeyKind::Frontend, $given->clientId], [$made['integrationKey']->kind(), $made['integrationKey']->client_id]);
+    }
+
+    public function test_the_development_frontends_key_is_made_by_the_sample_admin_and_has_not_outlived_its_maker(): void
+    {
+        $made = $this->app->make(FrontendFixture::class)->development();
+
+        $key = $made['integrationKey'];
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
+        $this->assertSame(FrontendFixture::DEVELOPMENT_CLIENT_ID, $key->client_id);
+        $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
+        $this->assertFalse($this->app->make(IntegrationKeyService::class)->standingOf($key)->outlivesMaker);
+        $this->assertSame($key->public_id, $this->app->make(IntegrationKeyService::class)->liveKeyOf(FrontendFixture::DEVELOPMENT_KEY)?->public_id);
+    }
+
+    public function test_the_development_key_from_before_the_mark_is_revoked_once_when_the_samples_are_loaded(): void
+    {
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $fixture = $this->app->make(FrontendFixture::class);
+        DB::beginTransaction();
+        try {
+            $earlier = $keys->makeKnown(KeyText::parse(FrontendFixture::EARLIER_DEVELOPMENT_KEY) ?? throw new \LogicException('The earlier key has the shape of a key.'), 'Reference frontend', [Permission::SystemCallerAddressState], $this->people->person()->publicId())->key;
+
+            $first = $fixture->development();
+            $second = $fixture->development();
+
+            $this->assertSame($earlier->public_id, $first['revoked']?->public_id);
+            $this->assertNull($keys->liveKeyOf(FrontendFixture::EARLIER_DEVELOPMENT_KEY), 'The earlier key no longer works.');
+            $this->assertNull($second['revoked'], 'Nothing is revoked the second time.');
+            $this->assertNotNull($keys->liveKeyOf(FrontendFixture::DEVELOPMENT_KEY));
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    public function test_loading_the_samples_says_the_development_key_passes_on_sign_ins(): void
+    {
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame(1, substr_count($output, 'The development frontend\'s key passes on sign-ins: whoever reaches this server can sign people in through the operations of a first-party frontend with it, since its text is in the repository.'));
     }
 
     public function test_registering_the_same_frontend_again_leaves_its_client_and_its_key_as_they_are(): void

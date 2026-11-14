@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\FrontendSignIn;
+
+use App\Http\Requests\FrontendSignIn\SignInWithPasswordRequest;
+use App\Http\Resources\FrontendSignIn\FrontendSignIn;
+use App\Services\SignInPages\SignInFlows;
+use App\Support\Api\RefusalResponse;
+use App\Support\Refusal;
+
+/**
+ * Sign a browser in with the address and the password a person typed on a first-party frontend
+ * (docs/design.md API-13, SEC-2, SEC-16, SEC-20, SEC-63, R97, R99): the browser the stated handle names is
+ * signed in, or a second factor is asked next, exactly as the server's sign-in page does it.
+ *
+ * The flow the page runs decides everything, and this operation answers its state. A wrong guess is
+ * counted for the address and the browser's source before it is checked, outside any transaction, so it
+ * stays counted when the call is refused; past the free guesses a further one waits, and past the day's
+ * ceiling for the address only a browser that signed in with it before is checked. A refusal never says
+ * which part was wrong, and is the same for an address on file and one that is not, for a person
+ * suspended or merged away, and for a person with no password. A browser not known to the address typed
+ * is also held to the frontend key's own number of password checks a minute.
+ *
+ * Signed in, the answer is `signedIn` and the browser's handle is new: the frontend asks for its one-time
+ * code next ({@see IssueSignInCode}). With a second factor to give, it is `secondFactorNeeded`, and nothing
+ * is signed in until the step is answered. No token is answered here. On a developer's machine the sample
+ * admin signs in with its short name and the sample password, as on the page.
+ */
+final readonly class SignInWithPassword
+{
+    /**
+     * @param  SignInFlows  $flows  The sign-in flows the server's pages run.
+     */
+    public function __construct(private SignInFlows $flows) {}
+
+    /**
+     * Check the password and go on.
+     *
+     * @param  SignInWithPasswordRequest  $request  The address and the password typed, on the browser's session.
+     * @return FrontendSignIn|Refusal|RefusalResponse A refusal with code `signInRefused` for an address and a
+     *                                                password that do not go together; `passwordTooShort` for a right password shorter than the
+     *                                                account now asks, which a reset link replaces; `overLimit` while a wait after wrong passwords
+     *                                                runs, with `Retry-After`, past the day's ceiling for the address, or past the key's number of
+     *                                                password checks. Each is the same for an address on file and one that is not.
+     */
+    public function __invoke(SignInWithPasswordRequest $request): FrontendSignIn|Refusal|RefusalResponse
+    {
+        $outcome = $this->flows->byPassword($request, $request->address(), $request->password());
+
+        return $outcome instanceof Refusal || $outcome instanceof RefusalResponse ? $outcome : FrontendSignIn::of($outcome);
+    }
+}

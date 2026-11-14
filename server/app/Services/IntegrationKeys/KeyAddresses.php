@@ -74,10 +74,11 @@ final readonly class KeyAddresses
      *
      * @param  IntegrationKey  $key  The live key that called.
      * @param  string  $calledFrom  The address it called from, as the API layer read the connection.
+     * @return bool Whether the address is new for the key, and its event was raised.
      *
      * @throws QueryException When a write fails for any reason but a pending migration.
      */
-    public function count(IntegrationKey $key, string $calledFrom): void
+    public function count(IntegrationKey $key, string $calledFrom): bool
     {
         $address = IpAddress::parse($calledFrom)?->countedAs() ?? $calledFrom;
         $now = CarbonImmutable::instance($this->clock->now())->utc();
@@ -112,7 +113,7 @@ final readonly class KeyAddresses
             });
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
-                return;
+                return false;
             }
 
             throw $exception;
@@ -120,6 +121,8 @@ final readonly class KeyAddresses
         if ($isNew) {
             $this->log->warning('An integration key called from a new address', ['integrationKeyId' => $key->public_id, 'address' => $address]);
         }
+
+        return $isNew;
     }
 
     /**

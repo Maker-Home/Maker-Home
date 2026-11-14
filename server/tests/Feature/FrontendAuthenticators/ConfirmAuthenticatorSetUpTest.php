@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\FrontendAuthenticators;
+
+use App\Enums\Catalogue\HookName;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\SecondFactor\Authenticator;
+use App\Support\SecondFactor\SecondFactorSettings;
+
+/**
+ * beginAuthenticatorSetUp and confirmAuthenticatorSetUp (docs/design.md SEC-2, SEC-59, R97, D170): a
+ * person begins setting up an app with a fresh proof, the secret waits in their browser's session for
+ * that sign-in session, and the app's first code stores it, proves the second factor in the session and
+ * answers the new recovery codes once. A wrong code is counted before it is checked and the count stands
+ * when the call is refused. A set-up that does not wait under the id named is not found, its code never
+ * checked or counted.
+ */
+final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
+{
+    public function test_a_set_up_begun_and_confirmed_stores_the_app_proves_it_and_answers_the_codes_once(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+
+        $begun->assertStatus(200);
+        $secret = (string) $begun->json('secret');
+        $this->assertMatchesRegularExpression('/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/', $secret);
+        $this->assertStringStartsWith('<svg ', (string) $begun->json('qrCode'));
+        $this->assertSame([], $this->factors->authenticatorsOf($person), 'Nothing is stored until the first code.');
+
+        $confirmed = $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => ' Phone ', 'code' => $this->codeFor($secret)]);
+
+        $confirmed->assertStatus(201)->assertJsonPath('authenticator.name', 'Phone');
+        $this->assertSame([$confirmed->json('authenticator.id')], array_map(static fn (Authenticator $app): string => $app->public_id, $this->factors->authenticatorsOf($person)));
+        $codes = (array) $confirmed->json('recoveryCodes');
+        $this->assertCount(10, $codes);
+        $this->assertSame(10, $this->factors->unusedRecoveryCodes($person));
+        $this->assertTrue($this->factors->useRecoveryCode($person, (string) $codes[0]), 'The codes answered are the person\'s.');
+        $this->assertNotNull($this->stored($as['session'])->provenAt(SignInFactor::AuthenticatorCode), 'The first code proves the second factor in the session.');
+        $this->assertStringNotContainsString(str_replace(' ', '', $secret), $this->sessionHeld($as['handle']), 'The secret leaves the browser\'s session.');
+
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor($secret)])
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertCount(1, $this->factors->authenticatorsOf($person), 'The set-up is confirmed once.');
+    }
+
+    public function test_beginning_asks_a_fresh_proof_each_time_and_keeps_nothing_without_one(): void
+    {
+        $as = $this->signedIn();
+        $this->proofs->given = false;
+
+        $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+
+        $this->as('POST', $this->of($as['person'], 'authenticators'), $as, ['setUpId' => str_repeat('a', 32), 'name' => 'Phone', 'code' => '123456'])
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_wrong_code_is_malformed_leaves_the_set_up_waiting_and_its_count_stands(): void
+    {
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $wrong = $this->codeFor((string) $begun->json('secret')) === '000000' ? '111111' : '000000';
+
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $wrong])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['code']]]);
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $wrong])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $held = $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))]);
+
+        $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame([], $this->factors->authenticatorsOf($person), 'The wrong codes were counted though each call was refused: the right one waits.');
+    }
+
+    public function test_a_set_up_that_does_not_wait_under_the_id_named_is_not_found_and_its_code_is_not_counted(): void
+    {
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $first = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $second = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+
+        foreach ([1, 2] as $press) {
+            $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $first->json('setUpId'), 'name' => 'Phone', 'code' => '000000'])
+                ->assertStatus(404)->assertJsonPath('error.code', 'notFound')->assertJsonPath('error.message', 'A newer set-up, begun in another tab or window, replaced that one. Go on with this one.');
+        }
+
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $second->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $second->json('secret'))])
+            ->assertStatus(201);
+    }
+
+    public function test_a_set_up_begun_without_a_second_factor_is_not_found_once_the_person_has_one(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $elsewhere = $this->factors->newAuthenticator($person)->secret;
+        $this->factors->setUpAuthenticator($person, 'Tablet', $elsewhere, $this->codes->getCurrentOtp($elsewhere));
+
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))])
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+
+        $this->assertSame(['Tablet'], array_map(static fn (Authenticator $app): string => $app->name, $this->factors->authenticatorsOf($person)));
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))])
+            ->assertStatus(404);
+    }
+
+    public function test_another_persons_id_is_not_found_and_their_set_up_is_left_waiting(): void
+    {
+        $theirs = $this->signedIn(secondFactor: false);
+        $mine = $this->signedIn(secondFactor: false);
+        $begun = $this->as('POST', $this->of($theirs['person'], 'authenticatorSetUps'), $theirs);
+        $body = ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))];
+
+        $this->as('POST', $this->of($theirs['person'], 'authenticatorSetUps'), $mine)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->as('POST', $this->of($theirs['person'], 'authenticators'), $mine, $body)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->as('POST', '/people/'.$this->ids->next()->value.'/authenticators', $mine, $body)->assertStatus(404);
+
+        $this->assertSame([], $this->factors->authenticatorsOf($theirs['person']));
+        $this->assertSame([], $this->factors->authenticatorsOf($mine['person']));
+        $this->as('POST', $this->of($theirs['person'], 'authenticators'), $theirs, $body)->assertStatus(201);
+    }
+
+    public function test_a_field_neither_declares_is_refused(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $begun = $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as, ['name' => 'Phone']);
+        $begun->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $begun = $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as);
+
+        $this->as('POST', $this->of($as['person'], 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret')), 'secret' => 'AAAA'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
+
+        $this->assertSame([], $this->factors->authenticatorsOf($as['person']));
+    }
+
+    public function test_the_set_up_is_announced_and_each_answer_is_not_to_be_stored(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $begun = $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as);
+        $confirmed = $this->as('POST', $this->of($as['person'], 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))]);
+
+        foreach ([$begun, $confirmed] as $answer) {
+            $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        }
+        $this->assertContains(['personId' => $as['person']->public_id, 'factor' => 'authenticatorCode'], $this->announced(HookName::SecondFactorSetUp));
+    }
+}

@@ -2,7 +2,8 @@
     A person's second factors (docs/design.md SEC-2, SEC-21, SEC-59): what is set up, a way to set up
     another, to remove one and to make new recovery codes. A person with no second factor proves each
     change with the password in use, or with an emailed link pressed in this browser; one with a second
-    factor gives it first, on the step's page.
+    factor gives it first, on the step's page. While a first-party frontend signs people in, a passkey
+    made here works only here, and the page says so beside its button.
 --}}
 @extends('signIn.layout')
 
@@ -71,6 +72,9 @@
             @endif
             <p><button type="submit">Set up an authenticator app</button></p>
         </form>
+        @if ($passkeyHereOnly)
+            <p data-testid="passkey-here-only">A passkey or security key registered on these pages works only on these pages. To use one where you sign in on the site, sign in there and add it on the site's own security pages.</p>
+        @endif
         <form method="post" action="/signIn/security/secondFactor/passkey">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             @if (! $setUp && ! $linkProven)

@@ -14,12 +14,14 @@ final readonly class MakeIntegrationKeyRequest
      *
      * @param  list<string>  $permissions
      * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the key ends by itself, where it should: a moment later than now.
+     * @param  string|Omitted  $clientId  The id of the registered client a first-party frontend's key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference. Set when the key is made and never changed.
      */
     public function __construct(
         public string $name,
         public array $permissions,
         public \DateTimeImmutable|null|Omitted $endsAt = Omitted::Field,
         public int|null|Omitted $expectedEverySeconds = Omitted::Field,
+        public string|Omitted $clientId = Omitted::Field,
     ) {}
 
     /**
@@ -36,6 +38,7 @@ final readonly class MakeIntegrationKeyRequest
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             endsAt: array_key_exists('endsAt', $data) ? (($data['endsAt']) === null ? null : Decode::asMoment($data['endsAt'])) : Omitted::Field,
             expectedEverySeconds: array_key_exists('expectedEverySeconds', $data) ? (($data['expectedEverySeconds']) === null ? null : Decode::asInt($data['expectedEverySeconds'])) : Omitted::Field,
+            clientId: array_key_exists('clientId', $data) ? (Decode::asString($data['clientId'])) : Omitted::Field,
         );
     }
 
@@ -54,6 +57,9 @@ final readonly class MakeIntegrationKeyRequest
         }
         if ($this->expectedEverySeconds !== Omitted::Field) {
             $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
+        }
+        if ($this->clientId !== Omitted::Field) {
+            $fields['clientId'] = $this->clientId;
         }
 
         return $fields;

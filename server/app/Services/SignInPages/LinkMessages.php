@@ -35,9 +35,10 @@ use Psr\Log\LoggerInterface;
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
  * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link.
  *
- * A sign-in or reset link asked through a first-party frontend lands on that frontend, at the address
- * it is given ({@see SignInPagesAddresses::landedAt()}); one asked on the server's pages, given none,
- * lands on those pages (SEC-20, R271).
+ * A sign-in, reset or proof link asked through a first-party frontend lands on that frontend, at the
+ * address it is given ({@see SignInPagesAddresses::landedAt()}): a proof's at the frontend's path for a
+ * proof's link, so it is never answered by the page that signs a browser in. One asked on the server's
+ * pages, given none, lands on those pages (SEC-20, R271).
  */
 final readonly class LinkMessages
 {
@@ -85,10 +86,18 @@ final readonly class LinkMessages
      *
      * @param  Person  $person  The person whose session asked for the proof.
      * @param  FreshProof  $proof  The proof.
+     * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
+     *                            {@see SignInPagesAddresses::frontendLanding()} gives it for
+     *                            {@see SignInPagesAddresses::FRONTEND_PROOF_LINK}; null for the server's pages.
+     *
+     * @throws \InvalidArgumentException For a landing on another path than a proof's.
      */
-    public function sendFreshProof(Person $person, FreshProof $proof): void
+    public function sendFreshProof(Person $person, FreshProof $proof, ?string $landsAt = null): void
     {
-        $this->send($person, LinkKind::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof);
+        if ($landsAt !== null && ! str_ends_with($landsAt, SignInPagesAddresses::FRONTEND_PROOF_LINK)) {
+            throw new \InvalidArgumentException('A proof\'s link lands at the frontend\'s path for a proof\'s link.');
+        }
+        $this->send($person, LinkKind::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof, $landsAt);
     }
 
     /**

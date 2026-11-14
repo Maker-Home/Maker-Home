@@ -31,6 +31,8 @@ final readonly class IntegrationKey
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
+     * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
+     * @param  string|null  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
      */
     public function __construct(
         public string $id,
@@ -50,6 +52,8 @@ final readonly class IntegrationKey
         public bool $outlivesMaker,
         public bool $readsPersonalData,
         public array $unusualUses,
+        public bool $firstParty,
+        public ?string $clientId,
     ) {}
 
     /**
@@ -79,6 +83,8 @@ final readonly class IntegrationKey
             outlivesMaker: Decode::asBool(Decode::field($data, 'outlivesMaker')),
             readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
             unusualUses: array_map(static fn (mixed $item): KeyUnusualUse => KeyUnusualUse::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unusualUses'))),
+            firstParty: Decode::asBool(Decode::field($data, 'firstParty')),
+            clientId: (Decode::field($data, 'clientId')) === null ? null : Decode::asString(Decode::field($data, 'clientId')),
         );
     }
 
@@ -107,6 +113,8 @@ final readonly class IntegrationKey
         $fields['outlivesMaker'] = $this->outlivesMaker;
         $fields['readsPersonalData'] = $this->readsPersonalData;
         $fields['unusualUses'] = array_map(static fn (KeyUnusualUse $item): array => $item->toArray(), $this->unusualUses);
+        $fields['firstParty'] = $this->firstParty;
+        $fields['clientId'] = $this->clientId;
 
         return $fields;
     }

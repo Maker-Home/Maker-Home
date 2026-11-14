@@ -77,6 +77,9 @@ final readonly class SecondFactorService implements SecondFactorStates
     /** How many recovery codes come with a factor. */
     public const int RECOVERY_CODE_COUNT = 10;
 
+    /** What a person with no second factor who asks for new recovery codes is told. */
+    public const string NO_FACTOR_FOR_CODES = 'Recovery codes come with a second factor. Set one up first.';
+
     /** The characters a recovery code is made of: no two that look alike. */
     private const string RECOVERY_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 
@@ -338,7 +341,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      *
      * @throws \LogicException When a transaction is open, since the options' use is claimed before it.
      */
-    public function registerPasskey(Person $person, string $name, string $ceremony, string $answer, ?SignInSession $provenIn = null, ?bool $hadSecondFactor = null): FactorSetUp|Refusal
+    public function registerPasskey(Person $person, string $name, string $ceremony, #[\SensitiveParameter] string $answer, ?SignInSession $provenIn = null, ?bool $hadSecondFactor = null): FactorSetUp|Refusal
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
@@ -422,6 +425,31 @@ final readonly class SecondFactorService implements SecondFactorStates
             $this->lock($person->id);
             if (! $this->isSetUp($person)) {
                 throw new \LogicException('Recovery codes are given only to a person with a second factor.');
+            }
+
+            return $this->replaceRecoveryCodes($person);
+        });
+    }
+
+    /**
+     * Give the person a new set of recovery codes, in place of the set they had, where they have a second
+     * factor: the answer to a person asking for new codes for themselves, which may come with none.
+     *
+     * @param  Person  $person  The person.
+     * @return list<string>|Refusal The codes, as they are shown, this once; a refusal with code
+     *                              `noSecondFactor` for a person with no second factor, read under their
+     *                              lock, for whom a recovery code recovers nothing.
+     */
+    public function ownRecoveryCodes(Person $person): array|Refusal
+    {
+        return $this->database->transaction(function () use ($person): array|Refusal {
+            $this->lock($person->id);
+            if (! $this->isSetUp($person)) {
+                return new Refusal(
+                    RefusalCode::NoSecondFactor,
+                    self::NO_FACTOR_FOR_CODES,
+                    'Recovery codes are given only to a person with an authenticator app, passkey or security key (SEC-2).',
+                );
             }
 
             return $this->replaceRecoveryCodes($person);
@@ -790,7 +818,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      *
      * @param  string  $answer  The JSON.
      */
-    public static function credentialOf(string $answer): ?PublicKeyCredential
+    public static function credentialOf(#[\SensitiveParameter] string $answer): ?PublicKeyCredential
     {
         try {
             return WebAuthn::fromJson($answer, PublicKeyCredential::class);

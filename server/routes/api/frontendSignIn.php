@@ -1,0 +1,46 @@
+<?php
+
+/*
+ * The operations of the frontendSignIn tag (docs/design.md API-13, API-14, SEC-21): a browser signed in
+ * with a password on a first-party frontend's own pages, the one-time code a signed-in browser is given,
+ * and signing it out. Loaded under /api/v1 in the api group and, its name beginning `frontend`, behind the
+ * first-party step. Each takes the frontend's key alone.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Controllers\Api\FrontendSignIn\IssueSignInCode;
+use App\Http\Controllers\Api\FrontendSignIn\SignInWithPassword;
+use App\Http\Controllers\Api\FrontendSignIn\SignOutFrontendBrowser;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepsOwnTransactions;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::SignInRefused, RefusalCode::PasswordTooShort),
+    KeepsOwnTransactions::class,
+]);
+Route::post('/frontendSignIns/codes', [IssueSignInCode::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::SignInNeeded, RefusalCode::ReturnAddressRefused),
+]);
+Route::post('/frontendSignIns/signOuts', [SignOutFrontendBrowser::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+]);

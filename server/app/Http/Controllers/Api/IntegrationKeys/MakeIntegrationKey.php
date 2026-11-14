@@ -19,8 +19,11 @@ use App\Support\Refusal;
  *
  * What the maker may give it ({@see KeyGrantRules}): never a permission for a person only, never one the
  * maker does not hold, and a key that reads personal data only from a holder of the permission
- * to export it, with an end. A frontend's key is made here, given `system.callerAddress.state` alone.
- * Making a key is for a person only, so the permission function refuses it to a key alone.
+ * to export it, with an end. A frontend's key is made here, given `system.callerAddress.state` alone or
+ * with the mark of a first-party frontend, `system.signIn.pass` (API-13); a key with the mark names the
+ * registered client it serves in `clientId`, which no other key names, and giving the mark to a
+ * frontend is making it a new key and revoking the old, since a key's permissions and its client never
+ * change. Making a key is for a person only, so the permission function refuses it to a key alone.
  */
 final readonly class MakeIntegrationKey
 {
@@ -38,9 +41,10 @@ final readonly class MakeIntegrationKey
     /**
      * Make it.
      *
-     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end and expectation.
+     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation and client.
      * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `personOnlyPermission`,
-     *                                    `permissionNotHeld`, `exportPermissionNeeded` or `endDateNeeded`.
+     *                                    `permissionNotHeld`, `exportPermissionNeeded`, `endDateNeeded` or
+     *                                    `unknownReference` (a client that is not registered).
      *
      * @throws \LogicException When the permission function let a caller with no person through, which a
      *                         permission for a person only never does.
@@ -57,7 +61,12 @@ final readonly class MakeIntegrationKey
         if ($kind instanceof Refusal) {
             return $kind;
         }
-        $made = $this->keys->make($request->name(), $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId);
+        $clientId = $request->clientId();
+        $client = $this->rules->clientFor($permissions, $clientId);
+        if ($client instanceof Refusal) {
+            return $client;
+        }
+        $made = $this->keys->make($request->name(), $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId, $clientId);
 
         return MadeIntegrationKey::of($made, $this->answers->one($made->key, $maker));
     }

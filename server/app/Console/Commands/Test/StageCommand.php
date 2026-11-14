@@ -240,8 +240,9 @@ final class StageCommand extends Command
             $sessionStoreKey,
             $credentials,
         );
+        // The frontend's own address is known once its port is, and is the origin of its return address.
         $frontendPort = $this->serve('the frontend', fn (int $port): array => FrontendEnvironment::command(
-            $environment, self::LISTEN_ON.':'.$port, $frontend,
+            [...$environment, 'MH_FRONTEND_ADDRESSES='.$this->address(self::FRONTEND_HOST, $port)], self::LISTEN_ON.':'.$port, $frontend,
         ), $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_ANSWERS_AT);
         if (is_string($frontendPort)) {
             return $frontendPort;

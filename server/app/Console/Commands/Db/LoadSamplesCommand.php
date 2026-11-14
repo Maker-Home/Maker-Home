@@ -27,8 +27,11 @@ use Illuminate\Contracts\Container\Container;
  * The samples are the development frontend's registered client and its integration key, with the values
  * `compose.override.yml` gives the frontend's container ({@see FrontendFixture::development()}), so a
  * person can sign in through the development frontend, and the sample admin ({@see SampleAdminFixture}),
- * who signs in on a developer's machine as `admin` with the password `admin`. Loading them again leaves
- * what is there as it is. They are written as the system's doing at a developer's request, under the
+ * who signs in on a developer's machine as `admin` with the password `admin`. The key passes on sign-ins
+ * (API-13), which the command says in one line each time, since its text is known to everyone; where the
+ * development key from before that still worked it is revoked, and the command says so and that the
+ * frontend's container must be made again to read the new one. Loading them again leaves what is there
+ * as it is. They are written as the system's doing at a developer's request, under the
  * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
  * the same: that the site is reached from other machines and the sample admin's password is known to
@@ -62,6 +65,10 @@ final class LoadSamplesCommand extends DatabaseCommand
 
         $this->info('Loaded the sample data.');
         $this->line("The development frontend is registered as the client {$frontend['client']->public_id}, returning to ".implode(' and ', $frontend['client']->redirect_uris).', with its integration key.');
+        $this->line('The development frontend\'s key passes on sign-ins: whoever reaches this server can sign people in through the operations of a first-party frontend with it, since its text is in the repository.');
+        if ($frontend['revoked'] !== null) {
+            $this->warn("Revoked the development frontend's earlier key {$frontend['revoked']->short_code}, which could not pass on sign-ins: make the frontend's container again (docker compose up -d mh-frontend) so it is given the new one.");
+        }
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
         $notice = $site->notice();
         if ($notice !== null) {

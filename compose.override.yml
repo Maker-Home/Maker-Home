@@ -108,13 +108,13 @@ services:
         # connector), its own addresses (the origins of the client's return addresses), and where its log goes. The key, the client id and the secret are the development
         # frontend's, which the server's sample data registers (mh db load-samples, which mh db install
         # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return,
-        # and the same at https://<address>:8191 when MH_DEV_ADDRESS is set; a test holds them to the values
-        # the server's fixture registers.
+        # and the same at https://<address>:8191 when MH_DEV_ADDRESS is set; the key passes on sign-ins for
+        # that client alone (API-13); a test holds them to the values the server's fixture registers.
         environment:
             MH_ENVIRONMENT: local
             MH_API_URL: http://mh-web
             MH_SIGN_IN_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
-            MH_FRONTEND_KEY: mhk_developFront_keyForTheDevelopmentFrontendOnly
+            MH_FRONTEND_KEY: mhk_devFrontMark_theMarkedKeyForTheDevelopmentOne
             MH_CLIENT_ID: developmentFrontClient
             MH_CLIENT_SECRET: developmentFrontendClientSecretForDevelopmentOnly
             MH_SESSION_STORE_KEY: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"

@@ -10,6 +10,7 @@ use App\Enums\SignInPages\SecurityChange;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
 use App\Models\SignIn\SignInSession;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignIns;
@@ -39,6 +40,11 @@ use Psr\Clock\ClockInterface;
  * proof. Each change is told to the person through the security notices, by the hook the second factor
  * part announces. A person who holds a role and has no second factor is told that their role's powers
  * start once one is set up; removing the last one leaves those powers off until another is.
+ *
+ * While a first-party frontend's marked key works, people sign in on that frontend's own pages, where a
+ * passkey made here does not work: a passkey belongs to the address it was made at (R274). The page then
+ * says so beside the passkey's button, and says to make one on the frontend's security pages after signing
+ * in there. The button stays, since another client may still send people to these pages.
  */
 final readonly class FactorsPage extends SignInPageController
 {
@@ -53,6 +59,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  SecondFactorStep  $step  The step before a change, for a person who has a second factor.
      * @param  SecurityProofs  $proofs  Whether the browser has proven for the change, by password or emailed link.
      * @param  ClockInterface  $clock  The time now.
+     * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      */
     public function __construct(
         Factory $views,
@@ -62,6 +69,7 @@ final readonly class FactorsPage extends SignInPageController
         private SecondFactorStep $step,
         private SecurityProofs $proofs,
         private ClockInterface $clock,
+        private IntegrationKeyService $keys,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -87,6 +95,7 @@ final readonly class FactorsPage extends SignInPageController
             'setUp' => $setUp,
             'forRole' => $this->step->forSetUp($person) !== null,
             'linkProven' => $this->proofs->linkWaits($request, $session, SecurityChange::SecondFactor),
+            'passkeyHereOnly' => $this->keys->anyMarkedKeyLive(),
         ]);
     }
 

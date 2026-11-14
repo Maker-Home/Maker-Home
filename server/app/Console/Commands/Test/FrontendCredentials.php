@@ -13,6 +13,9 @@ use App\Support\PublicId;
  * gives out. The stage hands them to the frontend in its environment ({@see FrontendEnvironment}) and
  * registers them on the stage's server through the fixture address once it knows the frontend's port
  * ({@see StageCommand}), so a person can sign in through the stage's frontend and its calls are accepted.
+ * The server makes the key a first-party frontend's, serving that client alone, so the stage's frontend
+ * may sign people in on its own pages (API-13); the stage gives the frontend its own address, the origin
+ * of its return address, as the one it states.
  */
 final readonly class FrontendCredentials
 {

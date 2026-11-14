@@ -33,7 +33,9 @@ use Illuminate\Routing\Redirector;
  * back to the page saying what was not right, in the same words whichever way it was given, so nothing
  * is told about the person beyond the ways the page offered. A passkey's challenge is made each time the
  * page is drawn, kept in the browser's server-side session for its one answer, and handed to the pages'
- * one script in an attribute of its form. What a step offers is one {@see StepOffer}, made in one place
+ * one script in an attribute of its form. A person whose passkeys were all made at a first-party
+ * frontend's address, where they alone work, is told so beside the recovery code the page offers them,
+ * so nobody is let through on one factor or left with no way they understand. What a step offers is one {@see StepOffer}, made in one place
  * for a page and for an operation; the rules of the sign-in's step and of a link's are in their flow
  * ({@see StepFlows}), and a page only draws an offer or goes where an outcome says.
  */
@@ -135,6 +137,7 @@ abstract readonly class StepPageController extends SignInPageController
             'intro' => $intro,
             'base' => $base,
             'ways' => $offer->wayValues(),
+            'elsewhere' => $offer->elsewhere,
             'passkeyOptions' => $offer->passkeyOptionsJson(),
             'passkeyScript' => SecondFactorPagesAddresses::passkeyScript(),
             'action' => $action,

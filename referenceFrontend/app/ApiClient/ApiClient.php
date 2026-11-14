@@ -380,6 +380,581 @@ final readonly class ApiClient
     }
 
     /**
+     * Give a signed-in browser its one-time code.
+     *
+     * `POST /api/v1/frontendSignIns/codes`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  IssueSignInCodeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function issueSignInCode(IssueSignInCodeRequest $body): SignInCode|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/codes', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignInCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Sign a browser in with the address and the password a person typed on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/passwords`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  SignInWithPasswordRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function signInWithPassword(#[\SensitiveParameter] SignInWithPasswordRequest $body): FrontendSignIn|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/passwords', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FrontendSignIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Sign the browser a first-party frontend calls for out.
+     *
+     * `POST /api/v1/frontendSignIns/signOuts`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function signOutFrontendBrowser(): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/signOuts', [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Press the sign-in link the browser opened on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/linkPresses`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function pressSignInLink(): FrontendSignIn|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/linkPresses', [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FrontendSignIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Ask for a sign-in link or a link that sets a new password, for an address a person typed on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/linkRequests`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  RequestSignInLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestSignInLink(RequestSignInLinkRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/linkRequests', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Set a new password from the reset link the browser opened on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/newPasswords`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  SetPasswordFromLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPasswordFromLink(#[\SensitiveParameter] SetPasswordFromLinkRequest $body): FrontendSignIn|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/newPasswords', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FrontendSignIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Open a sign-in link or a reset link that landed on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/openedLinks`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  OpenSignInLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function openSignInLink(#[\SensitiveParameter] OpenSignInLinkRequest $body): OpenedSignInLink|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/openedLinks', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return OpenedSignInLink::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Answer the step after the first factor, for the browser whose handle the call states.
+     *
+     * `POST /api/v1/frontendSignIns/secondFactorAnswers`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  AnswerSecondFactorStepRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function answerSecondFactorStep(#[\SensitiveParameter] AnswerSecondFactorStepRequest $body): FrontendSignIn|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/secondFactorAnswers', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FrontendSignIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Begin the step after the first factor, for the browser whose handle the call states.
+     *
+     * `POST /api/v1/frontendSignIns/secondFactorSteps`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  BeginSecondFactorStepRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginSecondFactorStep(BeginSecondFactorStepRequest $body): SecondFactorStep|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/secondFactorSteps', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SecondFactorStep::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Begin a fresh proof in a first-party frontend's dialog.
+     *
+     * `POST /api/v1/frontendProofs`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  BeginFreshProofRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginFreshProof(BeginFreshProofRequest $body): BegunFreshProof|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendProofs', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BegunFreshProof::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Give a fresh proof by pressing the emailed link this browser opened.
+     *
+     * `POST /api/v1/frontendProofs/linkPresses`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function giveFreshProofByLink(): GivenFreshProof|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendProofs/linkPresses', [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return GivenFreshProof::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Open a fresh proof's emailed link, as the frontend's landing page passes its secret on.
+     *
+     * `POST /api/v1/frontendProofs/openedLinks`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  OpenFreshProofLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function openFreshProofLink(#[\SensitiveParameter] OpenFreshProofLinkRequest $body): OpenedFreshProofLink|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendProofs/openedLinks', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return OpenedFreshProofLink::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Give a fresh proof in a first-party frontend's dialog.
+     *
+     * `POST /api/v1/frontendProofs/{freshProofId}/answers`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $freshProofId  The fresh proof's id.
+     * @param  GiveFreshProofRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function giveFreshProof(string $freshProofId, #[\SensitiveParameter] GiveFreshProofRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/frontendProofs/{freshProofId}/answers', ['{freshProofId}' => rawurlencode((string) $freshProofId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Send a new emailed link that gives a fresh proof, for a person who has no second factor.
+     *
+     * `POST /api/v1/frontendProofs/{freshProofId}/links`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $freshProofId  The fresh proof's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendFreshProofLink(string $freshProofId): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/frontendProofs/{freshProofId}/links', ['{freshProofId}' => rawurlencode((string) $freshProofId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Give the second factor again on a first-party frontend.
+     *
+     * `POST /api/v1/frontendProofs/secondFactorAgainAnswers`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  GiveSecondFactorAgainRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function giveSecondFactorAgain(#[\SensitiveParameter] GiveSecondFactorAgainRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendProofs/secondFactorAgainAnswers', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Begin giving the second factor again on a first-party frontend.
+     *
+     * `POST /api/v1/frontendProofs/secondFactorAgainSteps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginSecondFactorAgain(): SecondFactorAgain|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SecondFactorAgain::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Ask to change one's own sign-in address, as the server's own security page asks it.
+     *
+     * `POST /api/v1/people/{personId}/ownSignInAddressChanges`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RequestOwnSignInAddressChangeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestOwnSignInAddressChange(string $personId, RequestOwnSignInAddressChangeRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/ownSignInAddressChanges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Change one's own password, as the server's own security page changes it.
+     *
+     * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  ChangeOwnPasswordRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeOwnPassword(string $personId, #[\SensitiveParameter] ChangeOwnPasswordRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/password', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Read how the person signs in.
+     *
+     * `GET /api/v1/people/{personId}/signInSecurity`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSignInSecurity(string $personId): SignInSecurity|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/signInSecurity', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignInSecurity::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Begin setting up an authenticator app on a first-party frontend.
+     *
+     * `POST /api/v1/people/{personId}/authenticatorSetUps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginAuthenticatorSetUp(string $personId): AuthenticatorSetUp|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/authenticatorSetUps', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AuthenticatorSetUp::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Confirm a new authenticator app with the first code it made, on a first-party frontend.
+     *
+     * `POST /api/v1/people/{personId}/authenticators`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  ConfirmAuthenticatorSetUpRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function confirmAuthenticatorSetUp(string $personId, #[\SensitiveParameter] ConfirmAuthenticatorSetUpRequest $body): ConfirmedAuthenticator|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/authenticators', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ConfirmedAuthenticator::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove one of a person's own authenticator apps on a first-party frontend.
+     *
+     * `DELETE /api/v1/people/{personId}/authenticators/{authenticatorId}`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $authenticatorId  The authenticator's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeAuthenticator(string $personId, string $authenticatorId): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/authenticators/{authenticatorId}', ['{personId}' => rawurlencode((string) $personId), '{authenticatorId}' => rawurlencode((string) $authenticatorId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Make a person's own new recovery codes on a first-party frontend.
+     *
+     * `POST /api/v1/people/{personId}/recoveryCodeSets`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function makeRecoveryCodes(string $personId): RecoveryCodeSet|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/recoveryCodeSets', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCodeSet::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a person's own second factors on a first-party frontend.
+     *
+     * `GET /api/v1/people/{personId}/secondFactors`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSecondFactors(string $personId): OwnSecondFactors|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/secondFactors', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return OwnSecondFactors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Begin setting up a passkey or security key through a first-party frontend.
+     *
+     * `POST /api/v1/people/{personId}/passkeySetUps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginPasskeySetUp(string $personId): PasskeySetUp|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/passkeySetUps', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PasskeySetUp::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Register the passkey or security key the browser made for the set-up waiting in it.
+     *
+     * `POST /api/v1/people/{personId}/passkeys`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RegisterPasskeyRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function registerPasskey(string $personId, #[\SensitiveParameter] RegisterPasskeyRequest $body): RegisteredPasskey|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/passkeys', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegisteredPasskey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove one of the person's passkeys or security keys through a first-party frontend.
+     *
+     * `DELETE /api/v1/people/{personId}/passkeys/{passkeyId}`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $passkeyId  The passkey's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removePasskey(string $personId, string $passkeyId): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/passkeys/{passkeyId}', ['{personId}' => rawurlencode((string) $personId), '{passkeyId}' => rawurlencode((string) $passkeyId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Read one household.
      *
      * `GET /api/v1/households/{householdId}`, permission members.membership.view.

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
@@ -19,7 +21,11 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * The reference frontend as the server knows it, for a development environment and for the browser stage
  * (docs/design.md API-14, API-17): its registered client, with the id and the secret the frontend's own
  * environment names, and its integration key, with the text that environment names. Without both, a
- * person cannot sign in through the frontend, and the frontend's calls to the API are refused.
+ * person cannot sign in through the frontend, and the frontend's calls to the API are refused. The key
+ * is a first-party frontend's (API-13, API-17): it holds the mark, `system.signIn.pass`, beside stating
+ * the caller's address, and names that client as the one it serves, so the frontend may sign people in
+ * on its own pages with no step by hand. Whoever reaches the development server may call those
+ * operations with it, since its text is in the repository.
  *
  * The client is registered with the two addresses a frontend sends a browser back to on the server's
  * pages: its sign-in's return and, on the same host, its fresh proof's return (SEC-59,
@@ -37,6 +43,13 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * read from the server's own configuration), so a developer can use either. A loopback address is never
  * registered: the server's rule for a return address refuses it.
  *
+ * The development key is made by the sample admin ({@see SampleAdminFixture}), a system admin whose
+ * starting role holds the mark, so it has not outlived its maker and is not reported as one that has. A
+ * browser stage's key is made by a sample person of its own, so a stage holds no system admin it did not
+ * ask for; it is reported once, in the stage's own log, as having outlived its maker. The development key
+ * made before keys could carry the mark is revoked when the samples are loaded, since its text is known
+ * to everyone and it could never pass on a sign-in; the frontend's container is given the new text.
+ *
  * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
  * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
  */
@@ -48,8 +61,11 @@ final readonly class FrontendFixture
     /** Its client secret: a development value, and no secret. */
     public const string DEVELOPMENT_CLIENT_SECRET = 'developmentFrontendClientSecretForDevelopmentOnly';
 
-    /** Its integration key: a development value, and no secret. */
-    public const string DEVELOPMENT_KEY = 'mhk_developFront_keyForTheDevelopmentFrontendOnly';
+    /** Its integration key, which passes on sign-ins: a development value, and no secret. */
+    public const string DEVELOPMENT_KEY = 'mhk_devFrontMark_theMarkedKeyForTheDevelopmentOne';
+
+    /** The development frontend's key from before keys carried the mark, revoked where it still works. */
+    public const string EARLIER_DEVELOPMENT_KEY = 'mhk_developFront_keyForTheDevelopmentFrontendOnly';
 
     /** The address the development frontend's sign-in comes back to, through the development web server. */
     public const string DEVELOPMENT_RETURN_ADDRESS = 'https://frontend.localhost:8191/signIn/return';
@@ -63,30 +79,41 @@ final readonly class FrontendFixture
     /**
      * @param  ClientService  $clients  Registers the client.
      * @param  IntegrationKeyService  $keys  Makes the key.
-     * @param  PersonFixture  $people  Makes the person the key is recorded as made by.
+     * @param  PersonFixture  $people  Makes the person a stage's key is recorded as made by.
      * @param  DevelopmentSite  $site  The address the development site is reached by.
+     * @param  SampleAdminFixture  $sampleAdmin  The development key's maker.
      */
     public function __construct(
         private ClientService $clients,
         private IntegrationKeyService $keys,
         private PersonFixture $people,
         private DevelopmentSite $site,
+        private SampleAdminFixture $sampleAdmin,
     ) {}
 
     /**
      * The development frontend, with the values its container is given, returning to its name on this
-     * machine and to the address the development site is reached by, where a sign-in can return to one.
+     * machine and to the address the development site is reached by, where a sign-in can return to one,
+     * its key made by the sample admin; and the earlier development key revoked where it still works,
+     * answered as `revoked`, which is null where nothing was revoked.
      *
-     * @return array{client: Client, integrationKey: IntegrationKey}
+     * @return array{client: Client, integrationKey: IntegrationKey, revoked: ?IntegrationKey}
      */
     public function development(): array
     {
         $address = $this->site->signInAddress();
-
-        return $this->registered(
+        $made = $this->registered(
             self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS,
             $address === null ? [] : [DevelopmentSite::frontendReturnAddress($address)],
+            $this->sampleAdmin->sampleAdmin(),
         );
+        $earlier = $this->keys->liveKeyOf(self::EARLIER_DEVELOPMENT_KEY);
+        if ($earlier === null || IntegrationKeyKind::marked($earlier->givenPermissions())) {
+            return [...$made, 'revoked' => null];
+        }
+        $this->keys->revoke($earlier);
+
+        return [...$made, 'revoked' => $earlier];
     }
 
     /**
@@ -100,12 +127,13 @@ final readonly class FrontendFixture
      *                                 back to {@see self::FRESH_PROOF_RETURN_PATH} on the same host.
      * @param  list<string>  $otherReturnAddresses  Other addresses its sign-in comes back to, each with its
      *                                              own host's fresh proof return.
+     * @param  ?Person  $maker  Who a new key is recorded as made by; null for a sample person of its own.
      * @return array{client: Client, integrationKey: IntegrationKey}
      *
      * @throws \InvalidArgumentException When the id or the key's text is not of the shape the system gives,
      *                                   or the return address is not an absolute address.
      */
-    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress, array $otherReturnAddresses = []): array
+    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress, array $otherReturnAddresses = [], ?Person $maker = null): array
     {
         $id = PublicId::fromText($clientId);
         $text = KeyText::parse($frontendKey);
@@ -120,8 +148,8 @@ final readonly class FrontendFixture
         }
         $key = $this->keys->liveKeyOf($frontendKey);
         if ($key === null) {
-            $maker = $this->people->person(40, 'Sample Frontend Keeper');
-            $key = $this->keys->makeKnown($text, self::NAME, [Permission::SystemCallerAddressState], $maker->publicId())->key;
+            $maker ??= $this->people->person(40, 'Sample Frontend Keeper');
+            $key = $this->keys->makeKnown($text, self::NAME, [Permission::SystemCallerAddressState, Permission::SystemSignInPass], $maker->publicId(), $client->public_id)->key;
         }
 
         return ['client' => $client, 'integrationKey' => $key];

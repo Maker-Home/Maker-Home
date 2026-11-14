@@ -78,7 +78,7 @@ final class WrittenInstallTest extends TestCase
         $this->assertMatchesRegularExpression("#Route::get\\('".preg_quote(FrontendReturnAddresses::FRESH_PROOF_PATH, '#')."', [^\n]*->name\\('freshProof\\.return'\\)#", $routes);
         $this->assertStringContainsString('https://<the frontend\'s host name>'.FrontendReturnAddresses::FRESH_PROOF_PATH, $readme, 'The install says the fresh proof\'s address is registered too.');
         foreach (self::mhCommands() as $line) {
-            if (str_starts_with($line, 'client add')) {
+            if (str_starts_with($line, 'client add ')) {
                 $this->assertStringContainsString('--frontend-key', $line, 'A frontend is registered with its key and its fresh proof\'s address.');
             }
         }

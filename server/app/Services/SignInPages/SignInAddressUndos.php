@@ -85,6 +85,30 @@ final readonly class SignInAddressUndos
      */
     public function ownChangeRefusal(Person $person): ?Refusal
     {
+        $held = $this->heldOwnChange($person);
+
+        return $held === null ? null : $this->pending($held['why'], $held['until']);
+    }
+
+    /**
+     * Until when a person's own change of sign-in address is refused, by the same reckoning as
+     * {@see ownChangeRefusal()}; null when they may change it now.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function ownChangeHeldUntil(Person $person): ?CarbonImmutable
+    {
+        return $this->heldOwnChange($person)['until'] ?? null;
+    }
+
+    /**
+     * Why and until when a person's own change of sign-in address waits; null when it does not.
+     *
+     * @param  Person  $person  The person.
+     * @return ?array{why: string, until: CarbonImmutable}
+     */
+    private function heldOwnChange(Person $person): ?array
+    {
         $latest = SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->first();
         if ($latest === null || $latest->sign_in_address_check_id !== null) {
             return null;
@@ -94,7 +118,7 @@ final readonly class SignInAddressUndos
         if ($latest->undoes_sign_in_address_change_id !== null) {
             $until = $latest->created_at->utc()->addSeconds($undoTime);
 
-            return $until->greaterThan($now) ? $this->pending('Your sign-in address was put back recently, from the address it had replaced.', $until) : null;
+            return $until->greaterThan($now) ? ['why' => 'Your sign-in address was put back recently, from the address it had replaced.', 'until' => $until] : null;
         }
         if ($latest->previous_address === null || ! $latest->ends_other_sessions) {
             return null;
@@ -110,7 +134,7 @@ final readonly class SignInAddressUndos
             return null;
         }
 
-        return $this->pending('Your sign-in address was changed recently, and the change can still be undone from the address it replaced.', $until);
+        return ['why' => 'Your sign-in address was changed recently, and the change can still be undone from the address it replaced.', 'until' => $until];
     }
 
     /**

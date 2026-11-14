@@ -59,15 +59,23 @@ use Illuminate\Database\ConnectionInterface;
  * proof is refused for an address the client did not register. Without the option nothing but the
  * client is made.
  *
+ * With `--own-sign-in-pages` beside `--frontend-key`, the key is a first-party frontend's (API-13): it
+ * also holds `system.signIn.pass`, so the frontend may sign people in on its own pages and pass on what
+ * they type, and it names the client registered in the same step as the one it serves. The person named
+ * must hold the mark by their roles, as the starting system admin role does. A client on file is given
+ * such a key by `mh client add-key` ({@see AddKeyCommand}).
+ *
  *     mh client add --for=<person id> --name="Members' app" --return-address=https://app.example.org/signedIn
  *     mh client add --for=<person id>        Asks for the name and the return addresses
  *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/signIn/return --frontend-key
+ *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/signIn/return --frontend-key --own-sign-in-pages
  */
 #[Signature('mh:client:add
     {--name= : The client\'s name, as people will see it}
     {--return-address=* : An exact address it may send people back to; give it once for each}
     {--for= : The id of the system admin the client is registered for}
-    {--frontend-key : Also make the frontend\'s integration key for this client and print it once, and register its fresh proof\'s return address beside each one given}')]
+    {--frontend-key : Also make the frontend\'s integration key for this client and print it once, and register its fresh proof\'s return address beside each one given}
+    {--own-sign-in-pages : With --frontend-key, let that key pass on what people type to sign in on the frontend\'s own pages, for this client alone}')]
 #[Description('Register a client and print its id and its secret once, and with --frontend-key the frontend\'s key as well')]
 final class AddCommand extends Command
 {
@@ -87,7 +95,7 @@ final class AddCommand extends Command
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /** What revoking a frontend's key does, said before it is done and again after. */
-    private const string REVOKED_STOPS = 'Every call made with a revoked key is refused from that moment, so a frontend still using one serves nothing until it is given the new key.';
+    public const string REVOKED_STOPS = 'Every call made with a revoked key is refused from that moment, so a frontend still using one serves nothing until it is given the new key.';
 
     /**
      * Register the client and print its id and secret, and make and print the frontend's key when asked.
@@ -118,7 +126,12 @@ final class AddCommand extends Command
             return $this->refuse('--for names a person who is suspended.');
         }
         $withKey = $this->option('frontend-key') === true;
-        $allowed = $withKey ? $rules->kindForNamedMaker($person, [Permission::SystemCallerAddressState], null) : null;
+        $ownPages = $this->option('own-sign-in-pages') === true;
+        if ($ownPages && ! $withKey) {
+            return $this->refuse('--own-sign-in-pages is about the frontend\'s key: give it with --frontend-key.');
+        }
+        $permissions = $ownPages ? [Permission::SystemCallerAddressState, Permission::SystemSignInPass] : [Permission::SystemCallerAddressState];
+        $allowed = $withKey ? $rules->kindForNamedMaker($person, $permissions, null) : null;
         if ($allowed instanceof Refusal) {
             return $this->refuse('--for names nobody who may make a frontend\'s key: '.$allowed->message);
         }
@@ -155,7 +168,7 @@ final class AddCommand extends Command
         }
 
         /** @var ?array{0: RegisteredClientSecret, 1: ?MadeKey, 2: list<IntegrationKey>} $made */
-        $made = $actors->actingAs($commandLine->forPerson($forId), fn (): ?array => $database->transaction(function () use ($withKey, $locks, $name, $clients, $keys, $seen, $revoking, $addresses, $forId): ?array {
+        $made = $actors->actingAs($commandLine->forPerson($forId), fn (): ?array => $database->transaction(function () use ($withKey, $ownPages, $permissions, $locks, $name, $clients, $keys, $seen, $revoking, $addresses, $forId): ?array {
             $revoked = [];
             if ($withKey) {
                 if (! $locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS) || $this->namedAs($name, $clients, $keys) !== $seen) {
@@ -167,9 +180,11 @@ final class AddCommand extends Command
                 }
             }
 
+            $registered = $clients->register($name, $addresses);
+
             return [
-                $clients->register($name, $addresses),
-                $withKey ? $keys->make($name, [Permission::SystemCallerAddressState], null, null, $forId) : null,
+                $registered,
+                $withKey ? $keys->make($name, $permissions, null, null, $forId, $ownPages ? $registered->client->public_id : null) : null,
                 $revoked,
             ];
         }));
@@ -188,6 +203,9 @@ final class AddCommand extends Command
         $this->line('Client secret: '.$registered->secret);
         if ($frontendKey !== null) {
             $this->line('Frontend key: '.$frontendKey->text->text());
+            if ($ownPages) {
+                $this->line('The key passes on sign-ins: the frontend that holds it signs people in on its own pages, for this client alone.');
+            }
             $this->line('The secret and the key are shown this once and kept only as hashes: keep them where the frontend runs.');
 
             return self::SUCCESS;

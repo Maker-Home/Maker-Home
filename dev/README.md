@@ -44,6 +44,8 @@ then make the containers again (`docker compose up -d`) and load the samples aga
 
 The development frontend signs people in as a registered client with its own integration key. The values are the ones `compose.override.yml` gives the `mh-frontend` container, and the sample data registers them on the server.
 
+The development key passes on sign-ins: it is a first-party frontend's key, for the development client alone, so the frontend can sign people in on its own pages with no step by hand. Its text is in the repository, so anyone who can reach the server can call those operations with it, and try passwords through it: with `MH_DEV_ADDRESS` set, that is every machine on the network. `mh db load-samples` says so each time it runs. A development database made before the key could pass on sign-ins still holds the earlier development key: loading the samples revokes it, says so, and makes the new one, and `docker compose up -d mh-frontend` gives the frontend's container the new text from `compose.override.yml`.
+
 ```
 docker compose up -d
 ./mh db install --load-samples        A new, empty database: every migration, the token signing pair and the samples

@@ -58,4 +58,12 @@ enum SecurityEventKind: string
      * through it that names no browser is refused until the minute is over.
      */
     case KeyBrowsersOverLimit = 'keyBrowsersOverLimit';
+
+    /**
+     * A first-party frontend's key, which passes on what people type to sign in, still working after its
+     * maker is gone, suspended or no longer holds every permission it was given (SEC-28, API-17): it goes
+     * on working, so that nobody is locked out, and is counted once, naming the key, for a current system
+     * admin to make a new key and revoke this one.
+     */
+    case MarkedKeyOutlivesMaker = 'markedKeyOutlivesMaker';
 }

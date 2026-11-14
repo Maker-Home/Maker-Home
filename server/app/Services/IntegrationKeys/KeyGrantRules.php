@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\People\Person;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\SignIn\ClientService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -20,11 +21,17 @@ use Closure;
  * What a maker may give a new key (docs/design.md PRM-12, PRM-14, API-17, D127): the rules of making a
  * key, answered in one place before anything is written.
  *
- * In this order: the permissions fit a kind (the frontend's one permission is held alone); none is for
- * a person only, which no key may hold whoever makes it; the maker holds each one for every record, by a
- * live role, as the permission function answers, so a key is never given more than its maker holds; and
- * a key that reads personal data, which a key alone does of everyone, is made only by a holder of the
- * permission to export personal data, and carries an end.
+ * In this order: the permissions fit a kind (the frontend's permission, stating the caller's address,
+ * is held alone or with the mark of a first-party frontend, `system.signIn.pass`, and the mark beside
+ * nothing else); none is for a person only, which no key may hold whoever makes it; the maker holds each
+ * one for every record, by a live role, as the permission function answers, so a key is never given more
+ * than its maker holds, the mark included; and a key that reads personal data, which a key alone does of
+ * everyone, is made only by a holder of the permission to export personal data, and carries an end.
+ *
+ * A key that holds the mark names the one registered client it serves, and no other key names one
+ * (API-17, API-13): {@see clientFor()} is that rule, asked by whoever makes a key for a client on file,
+ * after the rules of what the maker may give. A client is named by the public id it is registered under,
+ * and one that is not registered, or was removed, is no client a key can serve.
  *
  * A key is made from the command line for a person named there ({@see kindForNamedMaker()}), who has no
  * caller and so no live powers to ask about: the same rules are answered from the roles the person holds
@@ -36,11 +43,13 @@ final readonly class KeyGrantRules
      * @param  PermissionAnswer  $permissions  What the maker holds for every record.
      * @param  RoleHoldings  $holdings  What a person named on the command line holds by their roles.
      * @param  Suspensions  $suspensions  Whether that person is suspended.
+     * @param  ClientService  $clients  Whether a client a marked key names is registered.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
+        private ClientService $clients,
     ) {}
 
     /**
@@ -49,8 +58,8 @@ final readonly class KeyGrantRules
      * @param  Caller  $maker  The person making it.
      * @param  list<Permission>  $given  What the key would be given, each once.
      * @param  ?\DateTimeImmutable  $endsAt  When it would stop working.
-     * @return IntegrationKeyKind|Refusal A refusal with code `malformed` (the frontend's permission beside
-     *                                    another), `personOnlyPermission`, `permissionNotHeld`,
+     * @return IntegrationKeyKind|Refusal A refusal with code `malformed` (permissions that fit no kind),
+     *                                    `personOnlyPermission`, `permissionNotHeld`,
      *                                    `exportPermissionNeeded` or `endDateNeeded`.
      */
     public function kindOf(Caller $maker, array $given, ?\DateTimeImmutable $endsAt): IntegrationKeyKind|Refusal
@@ -93,6 +102,44 @@ final readonly class KeyGrantRules
     }
 
     /**
+     * Whether a key given these permissions may name this client: a key that holds the mark of a
+     * first-party frontend names a registered client that has not been removed, and any other key names
+     * none (API-17, API-13).
+     *
+     * @param  list<Permission>  $given  What the key would be given, each once, fitting a kind.
+     * @param  ?string  $clientId  The public id of the client named; null for none.
+     * @return true|Refusal A refusal with code `malformed` naming `clientId` for the mark with no client or
+     *                      a client with no mark, or `unknownReference` for a client that is not
+     *                      registered or was removed.
+     */
+    public function clientFor(array $given, ?string $clientId): true|Refusal
+    {
+        $marked = IntegrationKeyKind::marked($given);
+        if ($marked && $clientId === null) {
+            return StandardRefusals::malformed(
+                ['clientId' => 'A key that passes on sign-ins names the client it serves.'],
+                'A key given system.signIn.pass names the one registered client it serves, in clientId (API-17).',
+            );
+        }
+        if (! $marked && $clientId !== null) {
+            return StandardRefusals::malformed(
+                ['clientId' => 'Only a key that passes on sign-ins names a client.'],
+                'clientId is sent only beside system.signIn.pass, the mark of a first-party frontend (API-17).',
+            );
+        }
+        if ($clientId !== null && $this->clients->find($clientId) === null) {
+            return new Refusal(
+                RefusalCode::UnknownReference,
+                'There is no registered client with that id.',
+                'clientId names no client that is registered and not removed.',
+                ['clientId' => 'No such client.'],
+            );
+        }
+
+        return true;
+    }
+
+    /**
      * The rules, in their order, with what the maker holds for every record asked of a function.
      *
      * @param  Closure(Permission): bool  $holds  Whether the maker holds a permission for every record.
@@ -104,8 +151,8 @@ final readonly class KeyGrantRules
         $kind = IntegrationKeyKind::of($given);
         if ($kind === null) {
             return StandardRefusals::malformed(
-                ['permissions' => 'A frontend\'s key holds stating the caller\'s address and nothing else.'],
-                'system.callerAddress.state is the one permission of a frontend\'s key, and is never given beside another (API-17).',
+                ['permissions' => 'A frontend\'s key holds stating the caller\'s address, alone or with passing on sign-ins, and nothing else.'],
+                'system.callerAddress.state is held alone or with system.signIn.pass, and system.signIn.pass only beside it (API-17, API-13).',
             );
         }
         foreach ($given as $permission) {

@@ -82,8 +82,8 @@ final readonly class TypeSchemas
         $returned = $invoke->getReturnType();
         $names = [];
         if ($returned instanceof \ReflectionNamedType) {
-            if ($returned->allowsNull() && $returned->getName() === Refusal::class) {
-                // null|Refusal: no body, or a refusal.
+            if ($returned->allowsNull() && in_array($returned->getName(), [Refusal::class, RefusalResponse::class], true)) {
+                // null|Refusal or null|RefusalResponse: no body, or a refusal.
                 return ['schema' => null];
             }
             if ($returned->allowsNull() && $returned->getName() !== 'null') {

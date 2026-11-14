@@ -109,6 +109,8 @@ final readonly class BrowserSessions
             }
             $request->setLaravelSession($session);
             $response = $next($request);
+            // A step that started the session afresh, as signing out does, emptied it: it is still this key's.
+            $session->put(FirstPartyCall::OPENED_THROUGH, $integrationKeyId->value);
             $session->save();
             $response->headers->set(FirstPartyCall::HANDLE_HEADER, $session->getId());
 

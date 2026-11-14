@@ -7,6 +7,7 @@ namespace App\Support\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
+use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Support\Permissions\PersonHoldings;
 
 /**
@@ -17,10 +18,13 @@ use App\Support\Permissions\PersonHoldings;
  * each call read the answer {@see of()} gives.
  *
  * A key that can no longer be used, revoked or past its end, holds nothing and has outlived nobody. A
- * working key of fixed shape, the frontend's, holds its shape; a working general key holds what it was
- * given that its maker's roles still give, and nothing while its maker is gone or suspended. A working key
- * of either kind has outlived its maker where the maker is gone, suspended, or no longer holds by their
- * roles every permission the key was given.
+ * working key of fixed shape, the frontend's, holds its shape, the mark of a first-party frontend
+ * included where it was given it, so that nobody is locked out of signing in when the admin who made it
+ * leaves; a working general key holds what it was given that its maker's roles still give, and nothing
+ * while its maker is gone or suspended. A working key of either kind has outlived its maker where the
+ * maker is gone, suspended, or no longer holds by their roles every permission the key was given, the
+ * mark among them: a first-party frontend's key that has is reported when it next calls
+ * ({@see StoredKeyVerifier}).
  */
 final readonly class KeyStanding
 {

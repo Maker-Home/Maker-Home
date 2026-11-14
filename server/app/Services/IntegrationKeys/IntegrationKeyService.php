@@ -490,6 +490,37 @@ final readonly class IntegrationKeyService
     }
 
     /**
+     * The live keys that name a registered client as the one they serve, in the order they were made:
+     * the first-party frontend's keys of that client.
+     *
+     * @param  string  $clientId  The client's public id.
+     * @return list<IntegrationKey>
+     */
+    public function liveKeysServing(string $clientId): array
+    {
+        $now = $this->now();
+        $keys = IntegrationKey::query()->whereNull('revoked_at')->where('client_id', $clientId)->orderBy('id')->get()->all();
+
+        return array_values(array_filter($keys, static fn (IntegrationKey $key): bool => $key->isLiveAt($now)));
+    }
+
+    /**
+     * Whether any live frontend's key holds the mark of a first-party frontend and names the client it
+     * serves (API-13, API-17): whether people sign in on a frontend's own pages, where a passkey made on
+     * the server's pages does not work.
+     */
+    public function anyMarkedKeyLive(): bool
+    {
+        foreach ($this->liveFrontendKeys() as $key) {
+            if ($key->client_id !== null && IntegrationKeyKind::marked($key->givenPermissions())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The keys that are expected to call and are not revoked, in the order they were made.
      *
      * @return list<IntegrationKey>

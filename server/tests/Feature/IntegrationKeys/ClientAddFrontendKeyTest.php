@@ -37,7 +37,9 @@ use Tests\Support\MemoryLogger;
  * terminal and asked about on one, where the live frontend's keys of that name are revoked in the same
  * step when the person says so, saying that a frontend still using a revoked key then stops; a key of
  * the name made after the check and before the lock stops the run with nothing made. Without the
- * option only the client is made, with only the addresses given.
+ * option only the client is made, with only the addresses given. With `--own-sign-in-pages` beside it the
+ * key also holds the mark of a first-party frontend and names the client made in the same step, for a
+ * person whose roles give the mark; the option alone, or for a person whose roles do not, makes nothing.
  */
 final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 {
@@ -84,6 +86,39 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $signedIn = $this->callers->admin($admin);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: [...$signedIn['headers'], ...$this->withKey($text), 'MH-Caller-Address' => '198.51.100.31'])->assertStatus(200);
         $this->assertSame($key->public_id, $this->app->make(Context::class)->get(LogContextKey::VouchingIntegrationKeyId->value));
+    }
+
+    public function test_with_own_sign_in_pages_the_key_passes_on_sign_ins_for_the_client_made_with_it(): void
+    {
+        $admin = $this->app->make(PersonFixture::class)->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($admin);
+
+        [$exit, $output] = $this->runCommand('mh:client:add', [...$this->commandOptions($admin->public_id), '--frontend-key' => true, '--own-sign-in-pages' => true]);
+
+        $this->assertSame(0, $exit, $output);
+        $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($this->printed('Frontend key', $output));
+        $this->assertInstanceOf(IntegrationKey::class, $key);
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
+        $this->assertSame($this->printed('Client id', $output), $key->client_id);
+        $this->assertStringContainsString('The key passes on sign-ins: the frontend that holds it signs people in on its own pages, for this client alone.', $output);
+        $this->assertFalse($this->app->make(IntegrationKeyService::class)->standingOf($key)->outlivesMaker, 'Its maker holds the mark by the starting role.');
+    }
+
+    public function test_own_sign_in_pages_alone_or_for_a_person_whose_roles_do_not_give_the_mark_makes_nothing(): void
+    {
+        $admin = $this->app->make(PersonFixture::class)->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $unmarked = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $before = $this->counts();
+
+        [$alone, $aloneOutput] = $this->runCommand('mh:client:add', [...$this->commandOptions($admin->public_id), '--own-sign-in-pages' => true]);
+        [$notHeld, $notHeldOutput] = $this->runCommand('mh:client:add', [...$this->commandOptions($unmarked['personId']), '--frontend-key' => true, '--own-sign-in-pages' => true]);
+        [$plain, $plainOutput] = $this->runCommand('mh:client:add', [...$this->commandOptions($unmarked['personId']), '--frontend-key' => true]);
+
+        $this->assertSame([1, 1, 0], [$alone, $notHeld, $plain], $aloneOutput.$notHeldOutput.$plainOutput);
+        $this->assertStringContainsString('--own-sign-in-pages is about the frontend\'s key: give it with --frontend-key.', $aloneOutput);
+        $this->assertStringContainsString('--for names nobody who may make a frontend\'s key: A key cannot be given a permission you do not hold. Nothing was done.', $notHeldOutput);
+        $this->assertSame([$before[0] + 1, $before[1] + 1], $this->counts(), 'Only the run without the mark made a client and a key.');
     }
 
     public function test_a_frontend_is_registered_with_its_fresh_proofs_return_address_beside_its_sign_ins(): void

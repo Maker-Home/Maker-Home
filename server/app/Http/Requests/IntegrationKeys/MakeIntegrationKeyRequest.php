@@ -15,15 +15,20 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of making an integration key (docs/design.md API-22, PRM-12, INT-14): its name, the
- * permissions it is given from the catalogue, when it stops working, if it should, and how often it is
- * expected to call, if it is. Beyond the rules, an end is still to come. Whether the maker may give
- * those permissions is the operation's to answer.
+ * The input of making an integration key (docs/design.md API-22, API-17, PRM-12, INT-14): its name, the
+ * permissions it is given from the catalogue, when it stops working, if it should, how often it is
+ * expected to call, if it is, and the client it serves, for a first-party frontend's key. Beyond the
+ * rules, an end is still to come. Whether the maker may give those permissions, and whether the key may
+ * name that client, is the operation's to answer.
  */
 #[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes('The id of the registered client a first-party frontend\'s key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference. Set when the key is made and never changed.', field: 'clientId')]
 #[Example(['name' => 'Frontend key', 'permissions' => ['system.callerAddress.state']])]
 final class MakeIntegrationKeyRequest extends ApiRequest
 {
+    /** The shape of a client's public id. */
+    private const string CLIENT_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+
     /**
      * The fields.
      *
@@ -38,6 +43,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
             'permissions.*' => [Rule::enum(Permission::class)],
             'endsAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
             'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
+            'clientId' => ['sometimes', 'string', self::CLIENT_ID_PATTERN],
         ];
     }
 
@@ -95,5 +101,15 @@ final class MakeIntegrationKeyRequest extends ApiRequest
         $seconds = $this->validated('expectedEverySeconds');
 
         return is_int($seconds) ? $seconds : null;
+    }
+
+    /**
+     * The public id of the client the key serves; null where none was sent.
+     */
+    public function clientId(): ?string
+    {
+        $clientId = $this->validated('clientId');
+
+        return is_string($clientId) ? $clientId : null;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\FirstParty;
 
+use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Models\SignIn\SignInSession;
 use App\Services\FirstParty\BrowserSessions;
@@ -20,9 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * First-party frontends for tests (docs/design.md API-13, API-17, API-16), made through the parts' own
  * services: a client registered with one return address on a host of its own, and a frontend's key that
- * holds the mark and names that client, made as the key service makes any key. No starting role holds
- * the mark, so no person can give it through the rules a maker answers to; the key is made here past
- * those rules, as a test's own frontend.
+ * holds the mark and names that client, made as the key service makes any key, past the rules a maker
+ * answers to, as a test's own frontend. Its maker is a system admin, whose starting role holds the mark,
+ * so the key has not outlived its maker.
  *
  * A signed-in handle is a browser's session opened through the key by the first-party step's own session
  * start ({@see BrowserSessions}) and signed in there by the sign-in part's own step
@@ -45,6 +46,7 @@ final readonly class MarkedFrontends
         $origin = 'https://frontend-'.$tail.'.example.org';
         $client = $this->app->make(ClientService::class)->register('Frontend '.$tail, [$origin.'/signIn/return'])->client;
         $maker = $this->app->make(PersonFixture::class)->person(40);
+        $this->app->make(SystemAdmins::class)->make($maker);
         $made = $this->app->make(IntegrationKeyService::class)->make(
             'Frontend '.$tail,
             [Permission::SystemCallerAddressState, Permission::SystemSignInPass],

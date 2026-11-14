@@ -193,7 +193,11 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
                 ['returnAddress' => 'This is not an address the client registered.'],
             );
         }
-        $recordIds = array_map(static fn (string $name): string => $pathParameters[$name], $names);
+        $recordIds = array_values(array_map(static fn (string $name): string => $pathParameters[$name], $names));
+        $waiting = $returnAddress === null ? $this->waitingInDialog($token->session, $operationId, $recordIds) : null;
+        if ($waiting !== null) {
+            return $waiting;
+        }
 
         return $this->database->transaction(function () use ($token, $operationId, $recordIds, $returnAddress, $state): FreshProof {
             $proof = new FreshProof([
@@ -306,6 +310,29 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
         $session = SignInSession::query()->whereKey($proof->sign_in_session_id)->first();
 
         return $session !== null && $this->sessions->isLive($session);
+    }
+
+    /**
+     * The newest proof a first-party frontend asked with no return address that still waits on the
+     * session, for the same operation and records: what asking again answers, so a dialog drawn again
+     * keeps its proof (S-21). Null where none waits.
+     *
+     * @param  SignInSession  $session  The token's sign-in session.
+     * @param  string  $operationId  The operation.
+     * @param  list<string>  $recordIds  The ids its path names, in order.
+     */
+    private function waitingInDialog(SignInSession $session, string $operationId, array $recordIds): ?FreshProof
+    {
+        $candidates = FreshProof::query()->where('sign_in_session_id', $session->id)->where('operation', $operationId)
+            ->whereNull('return_address')->whereNull('given_at')->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT))
+            ->orderByDesc('id')->get();
+        foreach ($candidates as $proof) {
+            if ($proof->record_ids === $recordIds && $this->isWaitingFor($proof, $session)) {
+                return $proof;
+            }
+        }
+
+        return null;
     }
 
     /**

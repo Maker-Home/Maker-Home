@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `frontendPasskeys` declares, written by hand: the table the route walk
+ * holds every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose. Every row is first-party, and a
+ * row says whether it keeps its own transactions.
+ */
+final class FrontendPasskeys
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    public const array OPERATIONS = [
+        'beginPasskeySetUp' => [
+            'permission' => 'members.signIn.own',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+            'answerStatus' => 201,
+            'firstParty' => true,
+            'ownTransactions' => false,
+        ],
+        'registerPasskey' => [
+            'permission' => 'members.signIn.own',
+            'rateLimitClass' => 'signIn',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+            'answerStatus' => 201,
+            'firstParty' => true,
+            'ownTransactions' => true,
+        ],
+        'removePasskey' => [
+            'permission' => 'members.signIn.own',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+            'firstParty' => true,
+            'ownTransactions' => false,
+        ],
+    ];
+}
