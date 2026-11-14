@@ -12,7 +12,7 @@ final readonly class PublishAgreementVersionRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $text  The exact text of the new version, which takes effect at once and is never changed.
+     * @param  string  $text  The exact text of the new version, which takes effect at once and is never changed. It holds more than white space.
      */
     public function __construct(
         public string $text,

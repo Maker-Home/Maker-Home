@@ -16,6 +16,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialKind;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\LogContextKey;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginRegistry;
@@ -48,7 +49,11 @@ use Psr\Log\LoggerInterface;
  * acted on by nobody; code that acts on a derived state checks its own starting point (MIG-23). A dry run
  * places everything inside one transaction that it then rolls back, so it writes nothing but the run's
  * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
- * the reading. A refresh of one person is the same run, kept to the records of that person and their
+ * the reading. A whole run of a source that reads only what changed since a moment reads the payments
+ * changed since shortly before the newest whole run that wrote what it read began, where that run left no
+ * payment to be placed; everything else, and every payment otherwise, is read whole. The pages of a kind
+ * are read to their end however many there are: a source that gives a cursor it gave before in the same
+ * read is endless, and the run fails. A refresh of one person is the same run, kept to the records of that person and their
  * memberships, every record of the source linked to them included, and of the memberships of the person
  * who pays for their household, whose records its membership's dates come from (R87); it asks the source
  * for those people alone, by their ids.
@@ -64,8 +69,11 @@ final readonly class ImportEngine
     /** How many records it asks for at a time. */
     public const int PAGE = 100;
 
-    /** The most pages it reads of one kind before it calls a source endless. */
-    public const int MAXIMUM_PAGES = 10000;
+    /**
+     * How long before the newest whole run began a run reads the payments changed since, so a payment the
+     * source changed while that run read, or that the source dates by a clock of its own, is read again.
+     */
+    public const string CHANGED_SINCE_MARGIN = '-1 day';
 
     /** How long a worker waits for the run lock, held for a moment by a start that checks for stale runs. */
     public const float RUN_LOCK_WAIT_SECONDS = 5.0;
@@ -181,16 +189,16 @@ final readonly class ImportEngine
         $comparison = [];
         $failure = null;
         try {
-            [$only, $people, $memberships, $invoices, $payments] = $this->read($run, $plugin, $plugin->recordId, $source);
+            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole] = $this->read($run, $plugin, $plugin->recordId, $source);
             if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
-                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $tally);
+                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $tally);
                 } finally {
                     $this->database->rollBack();
                 }
             } else {
-                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $tally);
+                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $tally);
             }
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
@@ -208,13 +216,14 @@ final readonly class ImportEngine
     /**
      * Read every record of the kinds the mirror holds that the source reads, kept to one person for a
      * refresh: the source's ids of the one person's records, or null for a whole run; the people; the
-     * memberships; the invoices and the payments, each null where the source reads none.
+     * memberships; the invoices and the payments, each null where the source reads none; and whether every
+     * payment was read, not only those changed since a moment.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  InstalledPlugin  $plugin  Its source, as installed.
      * @param  int  $pluginId  Its source's plugin record.
      * @param  ImportSourceInterface  $source  Its source, guarded.
-     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>}
+     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      */
@@ -245,9 +254,11 @@ final readonly class ImportEngine
         $payers = $only === null ? null : array_fill_keys($only, true);
         $ofPayers = static fn (ImportedRecord $record): bool => $payers === null || isset($payers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
         $invoices = $plugin->can(ImportKind::Invoices->ability()) ? array_values(array_filter($this->every($source, ImportKind::Invoices, $only), $ofPayers)) : null;
-        $payments = $plugin->can(ImportKind::Payments->ability()) ? array_values(array_filter($this->every($source, ImportKind::Payments, $only), $ofPayers)) : null;
+        $since = $only === null && $plugin->can(ImportSourceAbility::ReadsChangesSince) ? $this->runs->paymentsPlacedSince($pluginId) : null;
+        $since = $since?->modify(self::CHANGED_SINCE_MARGIN);
+        $payments = $plugin->can(ImportKind::Payments->ability()) ? array_values(array_filter($this->every($source, ImportKind::Payments, $only, $since), $ofPayers)) : null;
 
-        return [$only, $people, $memberships, $invoices, $payments];
+        return [$only, $people, $memberships, $invoices, $payments, $since === null];
     }
 
     /**
@@ -305,10 +316,11 @@ final readonly class ImportEngine
      * @param  list<ImportedRecord>  $memberships  The memberships read.
      * @param  ?list<ImportedRecord>  $invoices  The invoices read; null where the source reads none.
      * @param  ?list<ImportedRecord>  $payments  The payments read; null where the source reads none.
+     * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison.
      */
-    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ImportTally $tally): array
     {
         if ($plugin->can(ImportKind::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($plugin->name());
@@ -321,29 +333,32 @@ final readonly class ImportEngine
             $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);
         }
 
-        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally);
+        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $only === null, $paymentsWhole, $run->dryRun);
 
-        return [...$this->comparison->rows($pluginId, $tally, $only === null), ...$this->money->comparisonRows($pluginId, $money, $only === null)];
+        return [...$this->comparison->rows($pluginId, $tally, $only === null), ...$this->money->comparisonRows($money, $only === null)];
     }
 
     /**
-     * Read every record of a kind, a page at a time, keeping the first record of each source id, since a
-     * source paged by position can give one record twice when its records change during the read.
+     * Read every record of a kind, a page at a time, to the end however many pages there are, keeping the
+     * first record of each source id, since a source paged by position can give one record twice when its
+     * records change during the read. A cursor the source gave before in the same read goes nowhere new,
+     * so the read is endless and fails.
      *
      * @param  ImportSourceInterface  $source  The source, guarded.
      * @param  ImportKind  $kind  The kind.
      * @param  ?list<string>  $onlyPeople  The source's ids of the only people a refresh wants; null for every record.
+     * @param  ?\DateTimeImmutable  $changedSince  Only the records changed since then; null for every record.
      * @return list<ImportedRecord>
      *
-     * @throws SourceRefused When the source refuses a read, or gives pages without end.
+     * @throws SourceRefused When the source refuses a read, or gives a cursor it gave before.
      */
-    private function every(ImportSourceInterface $source, ImportKind $kind, ?array $onlyPeople = null): array
+    private function every(ImportSourceInterface $source, ImportKind $kind, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null): array
     {
         $records = [];
         $cursor = null;
-        $pages = 0;
+        $given = [];
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor, null, self::PAGE, $onlyPeople));
+            $page = $source->read(new ImportRequest($kind, $cursor, $changedSince, self::PAGE, $onlyPeople));
             if ($page instanceof Refusal) {
                 throw new SourceRefused($page);
             }
@@ -353,11 +368,14 @@ final readonly class ImportEngine
                 }
             }
             $cursor = $page->nextCursor;
-            $pages++;
-        } while ($cursor !== null && $pages < self::MAXIMUM_PAGES);
-        if ($cursor !== null) {
-            throw new SourceRefused(new Refusal(RefusalCode::Unavailable, "The source gave more than {$pages} pages of {$kind->value}.", 'The source\'s pages did not come to an end.'));
-        }
+            if ($cursor !== null) {
+                $print = hash('sha256', $cursor);
+                if (isset($given[$print])) {
+                    throw new SourceRefused(new Refusal(RefusalCode::Unavailable, "The source gave the same page of {$kind->value} twice, so its pages would not come to an end.", 'The source\'s pages did not come to an end.'));
+                }
+                $given[$print] = true;
+            }
+        } while ($cursor !== null);
 
         return array_values($records);
     }

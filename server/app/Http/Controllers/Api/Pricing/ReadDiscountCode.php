@@ -13,8 +13,9 @@ use App\Services\Pricing\DiscountRedemptions;
 
 /**
  * Read a discount code (docs/design.md PAY-17): what it takes off, its limits, how many times it is used,
- * and its claims that stand, the newest first, each with the order that holds it and whether it counts as
- * a use, so a use an order holds for good can be seen and freed.
+ * and its newest claims that stand, the newest first, each with the order that holds it and whether it
+ * counts as a use, so a use an order holds for good can be seen and freed. Every claim of the code, an old
+ * one past the newest included, is listed by listDiscountCodeClaims.
  */
 final readonly class ReadDiscountCode
 {

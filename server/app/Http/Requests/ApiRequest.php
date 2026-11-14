@@ -26,7 +26,10 @@ use Illuminate\Validation\ValidationException;
  * A check that no rule can make, one that compares two fields or reads the clock, is made in `after()`
  * and nowhere else, so that the contract says it: the hook returns each check keyed by the field it can
  * fail, and the generator stops at a field so checked that `Describes` does not say is checked beyond its
- * rules (R260). The other hooks a form request has for checking its input are closed here.
+ * rules (R260). The other hooks a form request has for checking its input are closed here: what is
+ * prepared, read and checked, the validation made and the refusal of undeclared fields, which no
+ * request can turn off. A request that makes its own validation in a `validator()` method, which Laravel
+ * would call in place of the rules, stops the generator.
  */
 abstract class ApiRequest extends FormRequest
 {
@@ -57,6 +60,65 @@ abstract class ApiRequest extends FormRequest
      */
     #[\Override]
     final protected function passedValidation(): void {}
+
+    /**
+     * Nothing: the input is checked as it was sent, never changed first.
+     */
+    #[\Override]
+    final protected function prepareForValidation(): void {}
+
+    /**
+     * Yes, always: a field the rules do not declare is refused, and no request turns that off, by the
+     * attribute Laravel offers or otherwise.
+     */
+    #[\Override]
+    final protected function shouldFailOnUnknownFields(): bool
+    {
+        return true;
+    }
+
+    /**
+     * The input checked: the query and the body, as Laravel reads them.
+     *
+     * @return array<array-key, mixed>
+     */
+    #[\Override]
+    final public function validationData(): array
+    {
+        return parent::validationData();
+    }
+
+    /**
+     * The rules checked: the request's `rules()`, which the contract is written from.
+     *
+     * @return array<array-key, mixed>
+     */
+    #[\Override]
+    final protected function validationRules(): array
+    {
+        return parent::validationRules();
+    }
+
+    /**
+     * The validation, made as Laravel makes it from the rules, with `after()` and the refusal of
+     * undeclared fields and blanks.
+     */
+    #[\Override]
+    final protected function getValidatorInstance(): Validator
+    {
+        return parent::getValidatorInstance();
+    }
+
+    /**
+     * Check the input, as Laravel checks a form request once it is made.
+     *
+     * @throws ValidationException When the input is refused.
+     */
+    #[\Override]
+    final public function validateResolved(): void
+    {
+        parent::validateResolved();
+    }
 
     /**
      * Refuse the input, for the exception mapping to answer as malformed.

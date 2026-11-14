@@ -9,6 +9,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -43,9 +44,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['payer_person_id', 'amount', 'currency', 'reason', 'from_payment_id', 'from_line_id', 'given_back_of_line_id', 'awaiting_decision', 'brought_by_import'])]
 final class Credit extends Model implements AuditedRecord, RecordOfPerson
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

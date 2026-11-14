@@ -174,7 +174,7 @@ final class Ledger
             'namesPerson' => true,
             'pathPersonClasses' => ['money', 'name'],
             'idempotencyKey' => true,
-            'refusals' => ['currencyRefused', 'nothingOwed'],
+            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'nothingOwed'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

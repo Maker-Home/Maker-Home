@@ -36,6 +36,7 @@ use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationReferenceHolder;
 use App\Services\Notifications\QueuedJobTries;
+use App\Services\Notifications\WordingVersionColumn;
 use App\Services\Queues\Facts\Unreachable;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
@@ -98,6 +99,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(PeopleChatAccounts::class, ChatAccountPoints::class);
         $this->app->singleton(DeliveryReports::class, DeliveryReportService::class);
         $this->app->singleton(QueuedJobTries::class);
+        $this->app->singleton(WordingVersionColumn::class);
     }
 
     /**

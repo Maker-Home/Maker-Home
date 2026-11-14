@@ -23,8 +23,9 @@ use App\Support\Pricing\Millionths;
  * A code applies to a charged line of its kind, or of any kind where it names none, and never to a kind
  * of {@see self::NEVER_DISCOUNTED}: a donation, or a line that gives money back. A share comes off each
  * such line, rounded half up. An amount comes off once in all, shared across those lines in proportion to
- * their prices by their positions in the request ({@see AmountShares}), so neither the order of the lines
- * nor one item standing at two positions changes what comes off, and no line passes below nothing. A
+ * their prices by their positions in the request ({@see AmountShares}), an odd minor unit between lines of
+ * equal price going by each line's kind, what it is for and its own class, so neither the order of the
+ * lines nor one item standing at two positions changes what comes off, and no line passes below nothing. A
  * code that cannot be used, or that applies to no line of the request, denies every line with
  * `codeRefused`: the payer is told the code does not work, and never charged without the discount they
  * asked for. Which limit failed is never said.
@@ -135,6 +136,10 @@ final readonly class DiscountCodeRule implements PriceRule
             return null;
         }
 
-        return AmountShares::of($amount->amount, array_map(static fn (DueItem $each): int => $each->amount->amount, $applies))[$position];
+        return AmountShares::of(
+            $amount->amount,
+            array_map(static fn (DueItem $each): int => $each->amount->amount, $applies),
+            array_map(static fn (DueItem $each): string => $each->kind->value."\n".$each->forId."\n".($each->taxClassKey ?? ''), $applies),
+        )[$position];
     }
 }

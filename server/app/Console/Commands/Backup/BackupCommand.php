@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Backup;
 
 use App\Support\Backups\BackupRunRecord;
+use App\Support\Backups\EncryptedBackupReader;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Console\Command;
@@ -40,6 +41,20 @@ abstract class BackupCommand extends Command
         }
 
         return $read;
+    }
+
+    /**
+     * Which code made a backup, from its sealed header, and what that asks of a restore: the code checked
+     * out at that version, or the migrations that code had not yet brought applied, before the stored
+     * files are put back or any other service starts.
+     *
+     * @param  EncryptedBackupReader  $reader  The backup, opened.
+     */
+    public static function codeVersion(EncryptedBackupReader $reader): string
+    {
+        return $reader->codeVersion === null
+            ? 'The backup does not say which version of the code made it: run ./mh db status and apply what is pending before anything else starts.'
+            : "It was made by the code at commit {$reader->codeVersion}: check that version out, or run ./mh db status and apply what is pending, before anything else starts.";
     }
 
     /**

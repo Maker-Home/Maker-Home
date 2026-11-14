@@ -40,7 +40,7 @@ final class MembersPermissions
         'members.signInAddress.changeForAnother' => ['level' => 'apart', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.secondFactor.reset' => ['level' => 'apart', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.agreement.view' => ['level' => 'view', 'relationships' => ['own', 'guardian'], 'personOnly' => false, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
-        'members.agreement.sign' => ['level' => 'none', 'relationships' => ['own', 'guardian', 'scopeSubject'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'members.agreement.sign' => ['level' => 'none', 'relationships' => ['own', 'guardian', 'scopeSubject'], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.agreement.manage' => ['level' => 'manage', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.membership.change' => ['level' => 'work', 'relationships' => ['own', 'payer'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.household.manage' => ['level' => 'work', 'relationships' => ['payer'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],

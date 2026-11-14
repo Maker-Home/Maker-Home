@@ -10,7 +10,8 @@ use App\Enums\Integrations\BackupKind;
  * Writes one encrypted backup file as its bytes arrive (docs/design.md OPS-3, OPS-30), in the form
  * {@see EncryptedBackupFile} describes: what it is given is encrypted a part at a time and written, and
  * nothing unencrypted reaches the disk. The SHA-256 of the file is taken as it is written. What the
- * backup holds and when it was made are written in the sealed header.
+ * backup holds, when it was made and the version of the code that made it are written in the sealed
+ * header.
  */
 final class EncryptedBackupWriter
 {
@@ -42,10 +43,11 @@ final class EncryptedBackupWriter
      * @param  BackupKey  $key  The backup key, always the current one.
      * @param  BackupKind  $kind  What the backup holds.
      * @param  \DateTimeImmutable  $madeAt  When it was made.
+     * @param  ?string  $codeVersion  The commit of the code that makes it; null when not known.
      *
      * @throws BackupFailure When the file cannot be made.
      */
-    public function __construct(private readonly string $path, BackupKey $key, BackupKind $kind, \DateTimeImmutable $madeAt)
+    public function __construct(private readonly string $path, BackupKey $key, BackupKind $kind, \DateTimeImmutable $madeAt, ?string $codeVersion = null)
     {
         try {
             $this->file = new \SplFileObject($path, 'xb');
@@ -54,7 +56,7 @@ final class EncryptedBackupWriter
         }
         $this->digest = hash_init('sha256');
         [$this->state, $streamHeader] = sodium_crypto_secretstream_xchacha20poly1305_init_push($key->streamKey());
-        $this->header = EncryptedBackupFile::headerStart($key->version, $kind, $madeAt).$streamHeader;
+        $this->header = EncryptedBackupFile::headerStart($key->version, $kind, $madeAt, $codeVersion).$streamHeader;
         $this->put($this->header);
     }
 

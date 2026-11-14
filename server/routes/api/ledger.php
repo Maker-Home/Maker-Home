@@ -79,7 +79,7 @@ Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::clas
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,

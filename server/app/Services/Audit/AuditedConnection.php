@@ -123,6 +123,17 @@ final class AuditedConnection extends PostgresConnection
     }
 
     /**
+     * The entries the open transaction holds, oldest first: a read, for a test of what a write that is
+     * then rolled back would have put on the trail, such as a migration's.
+     *
+     * @return list<PendingEntry>
+     */
+    public function heldAuditEntries(): array
+    {
+        return array_column($this->pendingEntries, 'entry');
+    }
+
+    /**
      * Run some work with reconnecting switched off: a statement that finds the session lost fails, where
      * Laravel would otherwise open a new session and send it again. For work that holds something that
      * lives in the session, such as a session lock.

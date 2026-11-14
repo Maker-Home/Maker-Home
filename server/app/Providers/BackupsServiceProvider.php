@@ -25,6 +25,7 @@ use App\Services\Integrations\PluginDependents;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Backups\BackupKeyRules;
 use App\Support\Backups\BackupSettings;
+use App\Support\Backups\CheckoutVersion;
 use App\Support\Backups\PostgresTools;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Scheduling\SchedulableJobs;
@@ -79,6 +80,7 @@ final class BackupsServiceProvider extends ServiceProvider
             return new PostgresTools(is_array($folders) ? array_values(array_filter($folders, 'is_string')) : []);
         });
         $this->app->singleton(ApplicationFolders::class, static fn (): ApplicationFolders => new ApplicationFolders([dirname(base_path()), storage_path()]));
+        $this->app->singleton(CheckoutVersion::class, static fn (): CheckoutVersion => new CheckoutVersion(dirname(base_path())));
         $this->app->singleton(BackupRuns::class);
         $this->app->singleton(BackupWork::class);
         $this->app->singleton(BackupLibrary::class);

@@ -258,9 +258,9 @@ final readonly class PluginRegistry
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PluginWork  $work  What it is wanted for: a new file is new work, opening or removing a
      *                            file it keeps is a question about the past.
-     * @return StorageInterface|Refusal As {@see messageTransport()}.
+     * @return GuardedStoragePlugin|Refusal As {@see messageTransport()}.
      */
-    public function storagePlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): StorageInterface|Refusal
+    public function storagePlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedStoragePlugin|Refusal
     {
         $made = $this->make($plugin, Capability::StorageInterface, $work);
 

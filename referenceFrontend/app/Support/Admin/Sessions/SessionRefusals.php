@@ -25,6 +25,7 @@ final class SessionRefusals
             'The frontend could not read the token in use, so it does not know whose sessions to show.',
             [],
             null,
+            null,
         ));
     }
 }

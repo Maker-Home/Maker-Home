@@ -13,7 +13,7 @@ final readonly class ChangeGivenRoleRequest
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, a moment later than now; null for no end.
-     * @param  GivenRoleLimitInput|null|Omitted  $limit  The one record the holding is limited to from now on: the permissions of the role that may be limited to its kind are given on that record alone. Null takes the limit away; left out, the limit the holding has is kept.
+     * @param  GivenRoleLimitInput|null|Omitted  $limit  The one record the holding is limited to from now on: the permissions of the role that may be limited to its kind are given on that record alone, and nothing else of the role. Null takes the limit away; left out, the limit the holding has is kept.
      */
     public function __construct(
         public ?\DateTimeImmutable $endsAt,

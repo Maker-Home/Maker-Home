@@ -76,6 +76,7 @@ abstract class IntegrationScreenTestCase extends TestCase
                 'permission' => $permission->value,
                 'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']],
                 'limitedTo' => [],
+                'heldInGoodStanding' => false,
             ], $permissions),
             'nextCursor' => null,
         ]);

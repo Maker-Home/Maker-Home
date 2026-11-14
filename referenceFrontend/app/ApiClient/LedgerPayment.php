@@ -21,10 +21,10 @@ final readonly class LedgerPayment
      * @param  Money  $amount  How much.
      * @param  string  $receivedOn  The day it was received, in the organization's time zone.
      * @param  string|null  $note  The note an admin wrote; null for none.
-     * @param  list<LedgerPaidLine>  $paidLines  Each line it paid, in the order it paid them: the receipt.
+     * @param  list<LedgerPaidLine>  $paidLines  Each line it paid, in the order it paid them, less what a void of the line gave back of it as credit: the receipt.
      * @param  list<LedgerRefund>  $refunds  Each refund of it, the oldest first.
      * @param  Money  $refunded  What its refunds gave back.
-     * @param  Money  $leftAsCredit  What it paid beyond what was owed, kept as credit to the payer.
+     * @param  Money  $leftAsCredit  What of it is kept as credit to the payer: what it paid beyond what was owed, and what voids of the lines it paid gave back of it.
      * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  string|null  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.

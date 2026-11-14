@@ -53,7 +53,7 @@ final class ChargeOrderRacesTest extends PaymentsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         for ($n = 0; $n < $processes; $n++) {
-            $process = proc_open([PHP_BINARY, '-r', ConcurrentChargeOrder::command($invoiceId, $this->folders->root, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', ConcurrentChargeOrder::command($invoiceId, self::CURRENCY, $this->folders->root, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

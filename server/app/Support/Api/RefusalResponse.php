@@ -30,6 +30,7 @@ final class RefusalResponse extends JsonResponse
                     'devMessage' => $refusal->devMessage,
                     'fields' => (object) $refusal->fields,
                     ...($refusal->permission === null ? [] : ['permission' => $refusal->permission->value]),
+                    ...($refusal->audience === null ? [] : ['audience' => ['set' => $refusal->audience->key->value, 'recordId' => $refusal->audience->recordId]]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
             self::statusOf($refusal->kind()),

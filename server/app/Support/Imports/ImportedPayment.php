@@ -11,9 +11,11 @@ use App\Support\Integrations\PaymentFields;
 /**
  * A payment as a source gives it (docs/design.md MIG-2, PAY-1, PAY-5), read from a record by
  * {@see ImportFields}: who paid, how much, when and how, the payment company's own id for it and the
- * card's last four digits where the source has them, and the source's ids of the invoices it pays, in
- * order. Of a card nothing else is ever taken: a record that holds what could be a card's number, or
- * anything but four digits where the last digits belong, is refused whole and nothing of it is kept.
+ * card's last four digits where the source has them, whether it is a donation's, and the source's ids of
+ * the invoices it pays, in order, each with the amount the source allocated to it where it gives one. Of
+ * a card nothing else is ever taken: a record that holds what could be a card's number in any of its
+ * fields, or anything but four digits where the last digits belong, is refused whole and nothing of it is
+ * kept.
  */
 final readonly class ImportedPayment
 {
@@ -30,7 +32,10 @@ final readonly class ImportedPayment
      * @param  ?string  $companyReference  The payment company's own id for it; null where the source has none.
      * @param  ?string  $cardLastDigits  The card's last four digits; null where the source has none.
      * @param  ?string  $note  A note, as the source keeps it.
-     * @param  list<string>  $invoiceReferences  The source's ids of the invoices it pays, in order.
+     * @param  list<array{0: string, 1: ?int}>  $allocations  The source's ids of the invoices it pays, in
+     *                                                        order, each once, with the amount in minor units
+     *                                                        the source allocated to it; null where it gives none.
+     * @param  bool  $donation  Whether the source says it is a donation's payment.
      */
     public function __construct(
         public string $outsideId,
@@ -42,8 +47,33 @@ final readonly class ImportedPayment
         public ?string $companyReference,
         public ?string $cardLastDigits,
         public ?string $note,
-        public array $invoiceReferences,
+        public array $allocations,
+        public bool $donation = false,
     ) {}
+
+    /**
+     * The source's ids of the invoices it pays, in order.
+     *
+     * @return list<string>
+     */
+    public function invoiceReferences(): array
+    {
+        return array_map(static fn (array $allocation): string => $allocation[0], $this->allocations);
+    }
+
+    /**
+     * What a record of payments says it comes to, in minor units, read before anything else of it, since
+     * an amount is no part of a card: for the comparison's totals of the source even where the record is
+     * refused. Null where it carries no amount above nothing.
+     *
+     * @param  ImportedRecord  $record  The record.
+     */
+    public static function amountOf(ImportedRecord $record): ?int
+    {
+        $amount = ImportFields::amount($record->fields, ImportFields::AMOUNT);
+
+        return is_int($amount) && $amount > 0 ? $amount : null;
+    }
 
     /**
      * Read a record of payments.
@@ -55,7 +85,7 @@ final readonly class ImportedPayment
     public static function from(ImportedRecord $record, string $currency): self|ImportRowProblem
     {
         $fields = $record->fields;
-        if (ImportRowProblem::holdsCardNumber($record, [ImportFields::COMPANY_REFERENCE])) {
+        if (ImportRowProblem::holdsCardNumber($record)) {
             return ImportRowProblem::cardDetails();
         }
         $digits = ImportFields::text($fields, ImportFields::CARD_LAST_DIGITS);
@@ -88,15 +118,25 @@ final readonly class ImportedPayment
         if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {
             return new ImportRowProblem('Its currency is not a currency\'s code.');
         }
-        $invoices = [];
+        $allocations = [];
         for ($index = 0; $index < ImportFields::MOST_ITEMS; $index++) {
             $reference = ImportFields::text($fields, ImportFields::paysField($index));
             if ($reference === null) {
                 break;
             }
-            $invoices[] = $reference;
+            $part = ImportFields::amount($fields, ImportFields::paysAmountField($index));
+            if ($part === false || (is_int($part) && $part <= 0)) {
+                return new ImportRowProblem('What it allocates to one of its invoices is not an amount above nothing.');
+            }
+            if (isset($allocations[$reference])) {
+                $before = $allocations[$reference][1];
+                $allocations[$reference][1] = $before === null || $part === null ? null : $before + $part;
+
+                continue;
+            }
+            $allocations[$reference] = [$reference, $part];
         }
 
-        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values(array_unique($invoices)));
+        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_KIND) === ImportFields::DONATION);
     }
 }

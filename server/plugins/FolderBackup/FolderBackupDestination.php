@@ -33,7 +33,8 @@ use Psr\Clock\ClockInterface;
  * folder is listed without reading every backup through. A backup is copied in under a hidden name,
  * forced to the disk, checked against its SHA-256 and only then given its own name, so a copy cut short
  * never stands as a backup; its description is written the same way, and a backup whose description
- * cannot be written is removed again rather than left unlisted. The hidden copies a store that was killed
+ * cannot be written is removed again rather than left unlisted. The folder itself is then forced to the
+ * disk, so both names stand after a power cut once the store has answered. The hidden copies a store that was killed
  * left behind are removed by the next store. It holds no schedule and keeps what it is given until the
  * core removes it.
  */
@@ -130,6 +131,13 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
             @unlink($target);
 
             return $this->unavailable("The backup's description could not be written in {$folder}, so the backup was removed again.");
+        }
+        // The two names stand after a power cut only once the folder that holds them is forced to the disk too.
+        if (! self::forceToDisk($folder)) {
+            @unlink($target);
+            @unlink($folder.'/'.$stored->name.self::META_SUFFIX);
+
+            return $this->unavailable("The folder {$folder} could not be forced to the disk, so the backup was removed again.");
         }
 
         return $stored;
@@ -285,9 +293,10 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     }
 
     /**
-     * Force a file's bytes to the disk, so that after a power cut a file under its own name is whole.
+     * Force a file's bytes, or a folder's names, to the disk, so that after a power cut a file under its
+     * own name is whole and the name stands.
      *
-     * @param  string  $path  The file.
+     * @param  string  $path  The file or the folder.
      * @return bool Whether the disk took them.
      */
     private static function forceToDisk(string $path): bool

@@ -250,8 +250,12 @@ final readonly class PaymentMethods
      * Record methods another payment company handed over to this plugin (PAY-48): each pair names a
      * saved method by its old token and gives its new token here. Each method found is recorded as
      * waiting, and the read that proves the new token is at the payment company is pushed, which makes it the
-     * saved one in place of the old. A pair whose old token names no saved method at another payment company is
-     * not recorded, and a pair already waiting is not recorded twice.
+     * saved one in place of the old. A pair is not recorded, and its place is answered as unmatched, where its
+     * old token names no saved method at another payment company, where its old or its new token is given in
+     * more than one pair of the call, or where its new token is kept at the receiving plugin already. A pair
+     * already waiting with the same new token is not recorded twice; one waiting with another new token is
+     * ended as corrected, and the pair given now waits in its place, so the answer never counts a pair that
+     * is not recorded.
      *
      * @param  InstalledPlugin  $receiving  The plugin the methods were handed to.
      * @param  list<array{oldToken: string, newToken: string}>  $pairs  The old token and the new, by place.
@@ -271,18 +275,31 @@ final readonly class PaymentMethods
 
         return $this->database->transaction(function () use ($receiving, $pairs): HandOverOrdered {
             $byToken = $this->liveElsewhereByToken($receiving);
+            $keptHere = $this->keptByToken($receiving);
+            $oldGiven = array_count_values(array_map(static fn (array $pair): string => $pair['oldToken'], $pairs));
+            $newGiven = array_count_values(array_map(static fn (array $pair): string => $pair['newToken'], $pairs));
             $ordered = 0;
             $unmatched = [];
             foreach ($pairs as $place => $pair) {
                 $old = $byToken[$pair['oldToken']] ?? null;
-                if ($old === null || ! PaymentSavedMethod::isToken($pair['newToken'])) {
+                if ($old === null || ! PaymentSavedMethod::isToken($pair['newToken']) || $oldGiven[$pair['oldToken']] > 1 || $newGiven[$pair['newToken']] > 1) {
                     $unmatched[] = $place;
 
                     continue;
                 }
                 $this->lockKey($old->person_id);
-                $waiting = PaymentMethod::query()->where('handed_over_from_id', $old->id)->whereNull('saved_at')->whereNull('ended_at')->exists();
-                if (! $waiting) {
+                $waiting = PaymentMethod::query()->where('handed_over_from_id', $old->id)->whereNull('saved_at')->whereNull('ended_at')->first();
+                $kept = $keptHere[$pair['newToken']] ?? null;
+                if ($kept !== null && $kept->id !== $waiting?->id) {
+                    $unmatched[] = $place;
+
+                    continue;
+                }
+                if ($kept === null) {
+                    if ($waiting !== null) {
+                        // Its token is not removed at the receiving company: a wrong token may be another person's card there.
+                        $this->end($waiting, PaymentsMethodEnd::Corrected);
+                    }
                     $person = Person::query()->whereKey($old->person_id)->firstOrFail();
                     $new = $this->write($person, $receiving, new PaymentSavedMethod($pair['newToken'], $old->kind, $old->brand, $old->last_four, $old->expiry_month, $old->expiry_year), $old, false);
                     $this->jobs->dispatch((new CarryOutHandOver($new->public_id))->onQueue($this->queue->name));
@@ -297,8 +314,12 @@ final readonly class PaymentMethods
 
     /**
      * Make a waiting handed-over method the saved one in place of the one it was handed over from, with
-     * the hints its new plugin gave; or give it up, where the old one is no longer the saved one or the
-     * plugin does not hold it. Called by the hand-over's worker, outside any transaction.
+     * the hints its new plugin gave; or give it up: where the old one is no longer the saved one, its
+     * removal at the receiving company is ordered too, if that company holds it, since its person saves it
+     * no more (PAY-9); where the plugin does not hold it; and where what the plugin holds is another card,
+     * by its kind, last four digits or expiry, wherever both give one, whose token is then left at the
+     * receiving company, being another person's card there. Called by the hand-over's worker, outside any
+     * transaction.
      *
      * @param  PaymentMethod  $waiting  The method waiting.
      * @param  ?PaymentSavedMethod  $held  What the plugin holds under its token; null for nothing.
@@ -314,7 +335,16 @@ final readonly class PaymentMethods
             $old = $this->byKey($fresh->handed_over_from_id);
             if ($held === null || $old === null || ! $old->isLive()) {
                 $this->end($fresh, PaymentsMethodEnd::NotHeld);
+                if ($held !== null) {
+                    $this->orderRemoval($fresh);
+                }
                 $this->log->warning('A handed-over payment method was given up', ['paymentMethodId' => $fresh->public_id, 'held' => $held !== null]);
+
+                return;
+            }
+            if (! self::sameCard($old, $held)) {
+                $this->end($fresh, PaymentsMethodEnd::NotMatched);
+                $this->log->warning('A handed-over payment method was given up: the receiving company holds another card under its token', ['paymentMethodId' => $fresh->public_id, 'handedOverFrom' => $old->public_id]);
 
                 return;
             }
@@ -442,6 +472,39 @@ final readonly class PaymentMethods
         }
 
         return new Refusal(RefusalCode::PluginNotOffered, "The {$plugin->name()} plugin saves no new payment method now.", "A plugin saves a new method only while it fits and takes on new work; it is {$plugin->state->value} (INT-15).");
+    }
+
+    /**
+     * Whether what a receiving company holds is the card a method was handed over from: the same kind,
+     * and the same last four digits, expiry month and expiry year wherever both give one.
+     *
+     * @param  PaymentMethod  $old  The method it was handed over from.
+     * @param  PaymentSavedMethod  $held  What the receiving company holds.
+     */
+    private static function sameCard(PaymentMethod $old, #[\SensitiveParameter] PaymentSavedMethod $held): bool
+    {
+        $differs = static fn (string|int|null $was, string|int|null $is): bool => $was !== null && $is !== null && $was !== $is;
+
+        return $old->kind === $held->kind
+            && ! $differs($old->last_four, $held->lastFour)
+            && ! $differs($old->expiry_month, $held->expiryMonth)
+            && ! $differs($old->expiry_year, $held->expiryYear);
+    }
+
+    /**
+     * The methods a plugin keeps, saved or waiting, by their token.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return array<string, PaymentMethod>
+     */
+    private function keptByToken(InstalledPlugin $plugin): array
+    {
+        $found = [];
+        foreach (PaymentMethod::query()->whereNull('ended_at')->where('plugin_id', (int) $plugin->recordId)->orderBy('id')->lazyById() as $method) {
+            $found[$this->tokenOf($method)] = $method;
+        }
+
+        return $found;
     }
 
     /**

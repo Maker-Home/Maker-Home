@@ -33,7 +33,11 @@ final readonly class KeepSamplePicture
      */
     public function __invoke(SamplePictureRequest $request, Person $personId): SampleKeptFile|Refusal
     {
-        $kept = $this->files->keep(self::PURPOSE, $personId, $request->sentFile());
+        $sent = $request->sentFile($this->files->largestBytes(self::PURPOSE));
+        if ($sent instanceof Refusal) {
+            return $sent;
+        }
+        $kept = $this->files->keep(self::PURPOSE, $personId, $sent);
         if ($kept instanceof FileRefused) {
             return new Refusal(RefusalCode::FileRefused, 'That file cannot be kept.', 'The sample purpose refused the file.');
         }

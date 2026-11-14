@@ -124,4 +124,16 @@ interface Households
      * @return array<int, list<int>>
      */
     public function householdKeysOn(array $personKeys, string $day): array;
+
+    /**
+     * The day each of some people first had a place in each household they had one in by a day, in one
+     * read: the first day of their earliest place there, so a person who left and came back keeps the
+     * day they first came.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`; a place that began after it is left out.
+     * @return array<int, array<int, string>> Days, `Y-m-d`, by the people's row keys, then by the
+     *                                        households'; none for a person with no place.
+     */
+    public function placesBeganBy(array $personKeys, string $day): array;
 }

@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ledger;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerInvoiceState;
+use App\Enums\Ledger\LedgerLineState;
+use App\Models\Ledger\Credit;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceAdjustment;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundLine;
+use App\Services\Ledger\LedgerReader;
+use App\Support\Api\PageRequest;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\InvoiceFilter;
+use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\NewRefund;
+use App\Support\Ledger\PaidLineShare;
+use App\Support\Ledger\PaidShare;
+use App\Support\Ledger\PricedLine;
+use App\Support\Ledger\RefundPart;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What a void gives back and what a refund then may take (docs/design.md PAY-5, PAY-10, PAY-13, PAY-69,
+ * R332), in whole minor units worked by hand: a void of part or of the whole line after a payment, after a
+ * refund and over two payments, each credit's amount and source, the line's paid figure, the refund then
+ * refused, and how often the handler ran; what the invoice and the payment then answer of what was paid; a
+ * refund's tax over several payments; where an invoice of only lines that give back stands; and a payer's
+ * list worked out over that payer's lines alone.
+ */
+final class LedgerGivingBackTest extends LedgerTestCase
+{
+    public function test_a_void_of_part_after_a_payment_gives_the_difference_back_and_runs_no_second_handler(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership00000ga');
+        [$line] = $this->linesOf($invoice);
+        $payment = $this->ledgerRows->pay($invoice, 5000);
+        $this->assertCount(1, $handler->paid);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 2000, 'Part taken back.', null));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $figures = $reader->figures([$line->id])[$line->id];
+        $this->assertSame([LedgerLineState::Paid, 3000, 0], [$figures->state(), $figures->paid, $figures->owed()], 'It stands at 3000, all of it paid.');
+        $this->assertSame([[2000, $payment->id, null]], $this->givenBack($line));
+        $this->assertCount(1, $handler->paid, 'It was paid in full before the void and is still: no second run.');
+        $this->assertRefundRefused($payment, $line, 3001);
+        $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'The rest back.', [new RefundPart($line, 3000)])));
+    }
+
+    public function test_a_void_of_the_whole_line_after_a_refund_gives_back_what_the_refund_left(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [5000]);
+        [$line] = $this->linesOf($invoice);
+        $payment = $this->ledgerRows->pay($invoice, 5000);
+        $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Part back.', [new RefundPart($line, 300)])));
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 5000, 'Taken back.', null));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame([[4700, $payment->id, null]], $this->givenBack($line), '5000 paid, 300 refunded: 4700 comes back, not 5000.');
+        $this->assertSame(LedgerLineState::Void, $reader->figures([$line->id])[$line->id]->state());
+        $this->assertSame(4700, $reader->balance($this->payerOf($invoice))->inCredit->amount);
+        $this->assertRefundRefused($payment, $line, 1);
+    }
+
+    public function test_a_void_over_two_payments_gives_back_the_newest_first(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [5000]);
+        [$line] = $this->linesOf($invoice);
+        $first = $this->ledgerRows->pay($invoice, 3000);
+        $second = $this->ledgerRows->pay($invoice, 2000);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 4000, 'Most taken back.', null));
+
+        $this->assertSame([[2000, $second->id, null], [2000, $first->id, null]], $this->givenBack($line), 'It stands at 1000: 4000 back, all 2000 of the second, then 2000 of the first.');
+        $this->assertSame(1000, $this->app->make(LedgerReader::class)->figures([$line->id])[$line->id]->paid);
+        $this->assertRefundRefused($second, $line, 1);
+        $this->assertRefundRefused($first, $line, 1001);
+        $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($first, 'refund.'.$this->unknownId()->value, 'The rest back.', [new RefundPart($line, 1000)])));
+    }
+
+    public function test_a_handler_runs_for_a_line_paid_in_full_by_credit_spent(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $payer = $this->people->person();
+        $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(5000), 'Goodwill.'));
+        $invoice = $this->ledgerRows->invoice($payer, [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership00000gb');
+
+        $this->assertSame(5000, $this->ledger()->spendCredit($invoice));
+
+        $this->assertCount(1, $handler->paid);
+        $this->assertSame([$this->linesOf($invoice)[0]->id, null], [$handler->lines()[0]->line->id, $handler->lines()[0]->payment]);
+    }
+
+    public function test_a_handler_runs_for_a_line_paid_in_full_by_a_line_that_gives_back(): void
+    {
+        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $payer = $this->people->person();
+
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'Unused days', $this->ledgerRows->money(-1200))),
+            new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, 'SampleMembership00000gc', 'A term', $this->ledgerRows->money(1200))),
+        ], $this->ledgerRows->day(0)));
+
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        $this->assertCount(1, $handler->paid);
+        $this->assertSame($this->linesOf($invoice)[1]->id, $handler->lines()[0]->line->id);
+        $this->assertSame(LedgerInvoiceState::Paid, $this->app->make(LedgerReader::class)->view($invoice)->state());
+    }
+
+    public function test_after_a_whole_void_the_invoice_and_the_payment_answer_what_came_back_as_credit(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [5000]);
+        [$line] = $this->linesOf($invoice);
+        $payment = $this->ledgerRows->pay($invoice, 5000);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 5000, 'Taken back.', null));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $view = $reader->view($invoice);
+        $this->assertSame(0, $view->paid());
+        $this->assertSame([[$payment->id, 0]], array_map(static fn (PaidShare $share): array => [$share->payment->id, $share->amount], $view->payments), 'The payment\'s share is what it paid less what came back of it.');
+        $paid = $reader->paymentView($payment);
+        $this->assertSame([0], array_map(static fn (PaidLineShare $share): int => $share->amount, $paid->paid));
+        $this->assertSame(5000, $paid->leftAsCredit(), 'All 5000 is in credit.');
+    }
+
+    public function test_after_a_void_of_part_the_invoice_and_the_payment_answer_what_is_left_paid(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [5000, 1000]);
+        [$line] = $this->linesOf($invoice);
+        $payment = $this->ledgerRows->pay($invoice, 6500);
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 2000, 'Part taken back.', null));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $view = $reader->view($invoice);
+        $this->assertSame(4000, $view->paid(), '3000 of the first line, 1000 of the second.');
+        $this->assertSame([[$payment->id, 4000]], array_map(static fn (PaidShare $share): array => [$share->payment->id, $share->amount], $view->payments));
+        $paid = $reader->paymentView($payment);
+        $this->assertSame([3000, 1000], array_map(static fn (PaidLineShare $share): int => $share->amount, $paid->paid));
+        $this->assertSame(2500, $paid->leftAsCredit(), '500 paid beyond what was owed, and 2000 given back by the void.');
+        $this->assertSame(2500, $reader->balance($this->payerOf($invoice))->inCredit->amount);
+    }
+
+    public function test_a_void_sent_through_the_operation_answers_the_invoice_and_the_payment_reads_the_credit(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000]);
+        [$line] = $this->linesOf($invoice);
+        $payment = $this->ledgerRows->pay($invoice, 5000);
+        $body = ['kind' => 'void', 'lineId' => $line->public_id, 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'reason' => 'Part taken back.'];
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $as)->assertStatus(201)
+            ->assertJsonPath('state', 'paid')->assertJsonPath('owed.amount', 0)->assertJsonPath('paid.amount', 3000)
+            ->assertJsonPath('lines.0.adjustments.0.kind', 'void')->assertJsonPath('payments.0.amount.amount', 3000);
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('paidLines.0.amount.amount', 3000)->assertJsonPath('leftAsCredit.amount', 2000);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 3001, 'currency' => self::CURRENCY]], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+    }
+
+    public function test_a_line_paid_by_three_payments_each_refunded_whole_gives_back_its_tax_to_the_minor_unit(): void
+    {
+        $invoice = $this->ledgerRows->invoice(amounts: [10000], taxes: [0 => [['Sales tax', 70000, 700]]]);
+        [$line] = $this->linesOf($invoice);
+        $payments = array_map(fn (int $amount): Payment => $this->ledgerRows->pay($invoice, $amount), [3567, 3567, 3566]);
+
+        foreach ([[$payments[0], 3567], [$payments[1], 3567], [$payments[2], 3566]] as [$payment, $amount]) {
+            $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'All back.', [new RefundPart($line, $amount)])));
+        }
+
+        $rows = $this->stored(RefundLine::class)->where('invoice_line_id', $line->id)->get();
+        $this->assertSame(
+            ['tax' => 700, 'price' => 10000],
+            ['tax' => (int) $rows->whereNotNull('invoice_line_tax_id')->sum('amount'), 'price' => (int) $rows->whereNull('invoice_line_tax_id')->sum('amount')],
+            'The tax of 3567 of 10700 is 233; of 7134, 467, so 234 more; of all 10700, 700, so 233 more.',
+        );
+    }
+
+    public function test_an_invoice_of_only_a_line_that_gives_back_is_paid_and_not_void(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MembersPersonView]);
+        $payer = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [-1200]);
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame(LedgerInvoiceState::Paid, $reader->view($invoice)->state());
+        $this->assertSame(1200, $reader->balance($payer)->inCredit->amount);
+        $listed = fn (string $state): array => array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/invoices?personId='.$payer->public_id.'&state='.$state, headers: $as)->assertStatus(200)->json('items'));
+        $this->assertSame([], $listed('void'));
+        $this->assertSame([$invoice->public_id], $listed('paid'));
+    }
+
+    public function test_one_payers_invoices_are_worked_out_over_that_payers_lines_alone(): void
+    {
+        $payer = $this->people->person();
+        $mine = $this->ledgerRows->invoice($payer, [700]);
+        $this->ledgerRows->invoice(amounts: [900]);
+        $reader = $this->app->make(LedgerReader::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $page = $reader->invoices(new InvoiceFilter(payer: $payer), new PageRequest);
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertNotInstanceOf(Refusal::class, $page);
+        $this->assertSame([$mine->id], array_map(static fn (Invoice $invoice): int => $invoice->id, $page->items));
+        $listing = array_values(array_filter($queries, static fn (array $query): bool => str_contains((string) $query['query'], 'invoice_lines')));
+        $this->assertNotSame([], $listing);
+        $payerKeys = array_filter($listing[0]['bindings'], static fn (mixed $binding): bool => $binding === $payer->id);
+        $this->assertGreaterThanOrEqual(2, count($payerKeys), 'The lines added up are the payer\'s, besides the invoices kept to the payer.');
+    }
+
+    /**
+     * What came back as credit of a line, newest first: each its amount, the payment and the line that gives
+     * back it came from.
+     *
+     * @param  InvoiceLine  $line  The line voided.
+     * @return list<array{0: int, 1: ?int, 2: ?int}>
+     */
+    private function givenBack(InvoiceLine $line): array
+    {
+        return array_values($this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->orderBy('id')->get()
+            ->map(static fn (Credit $credit): array => [$credit->amount, $credit->from_payment_id, $credit->from_line_id])->all());
+    }
+
+    /**
+     * That a refund of a payment's pay of a line is refused as too large.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  InvoiceLine  $line  The line.
+     * @param  int  $amount  What it would give back, in minor units.
+     */
+    private function assertRefundRefused(Payment $payment, InvoiceLine $line, int $amount): void
+    {
+        $refused = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Too much.', [new RefundPart($line, $amount)]));
+        $this->assertInstanceOf(Refusal::class, $refused, "A refund of {$amount} is too large.");
+        $this->assertSame(RefusalCode::RefundTooLarge, $refused->code);
+    }
+}

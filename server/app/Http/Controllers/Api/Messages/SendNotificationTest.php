@@ -16,7 +16,8 @@ use App\Support\Refusal;
 /**
  * Send one version of a notification to the caller, and to nobody else, by the first of its channels that
  * carries that version and reaches the caller (docs/design.md NTF-1, D201), filled in with its made-up
- * values. A repeat with the same idempotency key is answered as the first and sends
+ * values. A post to a shared place is tested by the first channel to a person that carries the version,
+ * a direct message for the short one, and never posted. A repeat with the same idempotency key is answered as the first and sends
  * nothing (API-4). The message is recorded on the caller's own page, marked as a test, and counts toward
  * no cap. A test that could not be sent is answered with the refusal the send gave, never as sent (R81).
  */
@@ -38,8 +39,8 @@ final readonly class SendNotificationTest
      * @param  NotificationEntry  $notificationKey  The notification the path named.
      * @return null|Refusal A refusal with code `malformed` for a version none of the notification's
      *                      channels carries; `noWorkingChannel` when the caller has no working address on
-     *                      a channel of the notification that carries it, which a caller with no person
-     *                      never has, or no transport carries it; `unavailable` when the transport refused
+     *                      a channel the test would go by, which a caller with no person never has, or no
+     *                      transport carries it; `unavailable` when the transport refused
      *                      the test or could not be reached.
      */
     public function __invoke(SendNotificationTestRequest $request, NotificationEntry $notificationKey): ?Refusal

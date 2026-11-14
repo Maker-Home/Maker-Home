@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalKind;
+use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
  * The one envelope for an expected no (docs/codingStandards.md, Answers, failures and guards).
@@ -17,7 +18,8 @@ use App\Enums\RefusalKind;
  * the server too, so it is written for a stranger: it never says whether another record exists and
  * never carries a query, a path or a secret (API-3). `fields` names, for each input field at fault,
  * what is wrong with it. A refusal for a missing permission names that permission in a field of its own,
- * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one.
+ * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
+ * record is for a set of people the caller is not in names that set the same way (CNT-2, R168).
  */
 final readonly class Refusal
 {
@@ -27,8 +29,9 @@ final readonly class Refusal
      * @param  string  $devMessage  What the developer who called is told.
      * @param  array<string, string>  $fields  Input field name to what is wrong with it.
      * @param  ?Permission  $permission  The permission that was missing, for the code `permissionMissing` alone.
+     * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
      *
-     * @throws \InvalidArgumentException When a permission is named on a refusal of any other code.
+     * @throws \InvalidArgumentException When a permission or a set is named on a refusal of any other code.
      */
     public function __construct(
         public RefusalCode $code,
@@ -36,9 +39,13 @@ final readonly class Refusal
         public string $devMessage,
         public array $fields = [],
         public ?Permission $permission = null,
+        public ?PeopleSetChoice $audience = null,
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
+        }
+        if ($audience !== null && $code !== RefusalCode::AudienceExcludes) {
+            throw new \InvalidArgumentException('Only a refusal that a record is for a set of people names the set.');
         }
     }
 

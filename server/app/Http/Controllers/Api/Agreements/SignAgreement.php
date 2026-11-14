@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Agreements;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\Permissions\RecordReach;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\Relationship;
 use App\Http\Requests\Agreements\SignAgreementRequest;
 use App\Http\Resources\Agreements\AgreementSignature;
 use App\Models\People\Person;
@@ -23,9 +25,10 @@ use App\Support\Refusal;
  * under 18, who is named on the signature. A person under 18 does not sign for themselves. The signature
  * is announced once it commits.
  *
- * Who signs is read from the caller: a hand-over's token is the person's own hand, and a person signed in
- * as themselves signs for themselves; anyone else the permission function let through reached the person
- * as their guardian, and signs as one.
+ * Who signs is read from the relationship through which the permission function says the caller reached
+ * the person ({@see RecordReach}), never from the token's scopes by itself: through the subject of a
+ * hand-over's token it is the person's own hand on a handed-over screen, through `own` the person signs for
+ * themselves, and through `guardian` the caller signs as the person's guardian.
  */
 final readonly class SignAgreement
 {
@@ -33,11 +36,13 @@ final readonly class SignAgreement
      * @param  AgreementBook  $book  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
      * @param  PersonRecords  $people  The guardian, by the caller's id.
+     * @param  RecordReach  $reach  Through which relationship the caller reached the person.
      */
     public function __construct(
         private AgreementBook $book,
         private AgreementSignatures $signatures,
         private PersonRecords $people,
+        private RecordReach $reach,
     ) {}
 
     /**
@@ -50,7 +55,8 @@ final readonly class SignAgreement
      *                                    `versionNotCurrent` for a version that is not the current one;
      *                                    `guardianNeeded` for a person under 18 signing for themselves.
      *
-     * @throws \LogicException When the caller has no person, which a relationship never lets through.
+     * @throws \LogicException When the caller reached the person through no relationship, which the
+     *                         permission's catalogue row never lets through but for a key's grant.
      */
     public function __invoke(SignAgreementRequest $request, Person $personId): AgreementSignature|Refusal
     {
@@ -63,17 +69,20 @@ final readonly class SignAgreement
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
         $caller = Caller::of($request);
+        $through = $this->reach->reachedThrough($caller, Permission::MembersAgreementSign, $personId);
         $guardian = null;
         $place = AgreementSigningPlace::Portal;
-        if (in_array(TokenScope::HandOver, $caller->scopes, true)) {
+        if (in_array(Relationship::ScopeSubject, $through, true)) {
             $place = AgreementSigningPlace::HandOver;
-        } elseif ($caller->personId === null) {
-            throw new \LogicException('members.agreement.sign is reached through a relationship to the person alone.');
-        } elseif (! $caller->personId->equals($personId->publicId())) {
+        } elseif (in_array(Relationship::Own, $through, true)) {
+            $place = AgreementSigningPlace::Portal;
+        } elseif (in_array(Relationship::Guardian, $through, true) && $caller->personId !== null) {
             $guardian = $this->people->find($caller->personId->value);
             if ($guardian === null) {
                 throw new \LogicException('The caller\'s person is on file, as the permission function found them.');
             }
+        } else {
+            throw new \LogicException('members.agreement.sign is reached through a relationship to the person alone.');
         }
         $signature = $this->signatures->record(new SignatureToRecord($version, $personId, $request->nameAsSigned(), $place, $guardian));
         if ($signature instanceof Refusal) {

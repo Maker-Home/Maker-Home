@@ -55,6 +55,7 @@ Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::c
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::WordingDropsParameter),
 ]);
 Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),

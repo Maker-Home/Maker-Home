@@ -106,7 +106,8 @@ final class FakePaymentCompany
      *                            `emptyRefusal` (a refusal with no words for a developer),
      *                            `throwsWords` (a contract exception whose message holds one, of a charge or its own test) or
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
-     *                            database failed under it and it kept going, as a careless plugin might) or,
+     *                            database failed under it and it kept going, as a careless plugin might),
+     *                            of a read of a charge, `unavailable` (it cannot be asked now) or,
      *                            of asking back, `unnamed` (a call proven with no sender's id for it).
      */
     public array $answersWrong = [];

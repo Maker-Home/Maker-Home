@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Ledger\Credit;
+use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
@@ -19,10 +26,12 @@ use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
+use App\Services\Imports\ImportEngine;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipDays;
@@ -30,12 +39,22 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRowProblem;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Plugins\WildApricot\AccountApi;
+use Plugins\WildApricot\Tests\RecordedAccount;
+use Plugins\WildApricot\Tests\RecordedPause;
+use Plugins\WildApricot\Tests\SteppingClock;
+use Plugins\WildApricot\Tests\WildApricotImportSourceTest;
+use Plugins\WildApricot\WildApricotImportSource;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
+use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
+use Tests\Support\MemoryLogger;
 
 /**
  * Invoices and payments from a source (docs/design.md MIG-2, MIG-3, MIG-22, MIG-23, PAY-1): each written
@@ -57,7 +76,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $first = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey((int) $source->recordId, 'inv-1'))->sole();
+        $first = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-1'))->sole();
         $this->assertTrue($first->brought_by_import);
         $this->assertSame(LedgerInvoiceKind::Renewal, $first->kind);
         $this->assertSame($this->day(-30), $first->due_on);
@@ -71,14 +90,14 @@ final class ImportMoneyTest extends ImportsTestCase
         $tax = $this->stored(InvoiceLineTax::class)->where('invoice_line_id', $term->id)->sole();
         $this->assertSame(['Sales tax', 75000, 375], [$tax->name, $tax->rate_millionths, $tax->amount]);
 
-        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey((int) $source->recordId, 'pay-1'))->sole();
+        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->sole();
         $this->assertTrue($paid->brought_by_import);
         $this->assertSame([6375, LedgerPaymentMethod::Plugin, $this->day(-29)], [$paid->amount, $paid->method, $paid->received_on]);
         $this->assertSame(6375, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $paid->id)->sum('amount'), 'It pays the lines of the invoice it names.');
         $detail = $this->stored(ImportedPaymentDetail::class)->where('payment_id', $paid->id)->sole();
         $this->assertSame(['ch_00000000000000000001', '4242'], [$detail->company_reference, $detail->card_last_digits]);
 
-        $over = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey((int) $source->recordId, 'pay-3'))->sole();
+        $over = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-3'))->sole();
         $credit = $this->stored(Credit::class)->where('from_payment_id', $over->id)->sole();
         $this->assertSame([500, true], [$credit->amount, $credit->brought_by_import], 'What a payment pays beyond what its invoice owes is a credit, the import\'s.');
         $this->assertSame([7, 0, 0, 0], [$run->madeCount, $run->changedCount, $run->unplacedCount, $run->refusedCount]);
@@ -126,7 +145,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $third = $this->importFrom($source);
 
         $this->assertSame([1, 1], [$third->madeCount, $third->changedCount], 'The new invoice is made and the payment\'s company id is brought up to date.');
-        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey((int) $source->recordId, 'pay-1'))->sole();
+        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->sole();
         $this->assertSame('ch_00000000000000000009', $this->stored(ImportedPaymentDetail::class)->where('payment_id', $paid->id)->sole()->company_reference);
         $this->assertSame($before[2], $this->rows('payments'));
     }
@@ -143,7 +162,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $this->assertSame(1, $run->refusedCount);
         $this->assertStringContainsString('changed it after it was brought', $this->unplacedOf($run)[0]->reason);
-        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey((int) $source->recordId, 'inv-9'))->sole()->id)->sole();
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-9'))->sole()->id)->sole();
         $this->assertSame(1000, $line->amount, 'A ledger row is never changed.');
     }
 
@@ -151,30 +170,34 @@ final class ImportMoneyTest extends ImportsTestCase
     {
         $source = $this->moneySource();
         $handler = new RecordingPaidLineHandler;
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ClassSeat, static fn (): RecordingPaidLineHandler => $handler);
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
         $plan = $this->memberships->plan(1);
         $this->mapPlans($source, ['level' => $plan]);
+        $member = [self::personRecord('p7', 'Pim Member'), self::membershipRecord('p7', 'p7', 'level', $this->day(-30), $this->day(0))];
+        $this->held->hold($source->name(), ...$member);
+        $this->importFrom($source);
+        $periods = fn (): array => $this->stored(MembershipPeriod::class)->orderBy('id')->get()->map(static fn (MembershipPeriod $period): array => $period->getAttributes())->all();
+        $before = $periods();
+        $this->held->clear($source->name());
         $this->held->hold(
             $source->name(),
-            self::personRecord('p7', 'Pim Member'),
-            self::membershipRecord('p7', 'p7', 'level', $this->day(-30), $this->day(0)),
-            self::invoice('inv-7', 'p7', $this->day(-1), [['A class seat', 3000, InvoiceLineKind::ClassSeat]]),
-            self::payment('pay-7', 'p7', 3000, $this->day(0), ['inv-7']),
+            ...[
+                ...$member,
+                self::invoice('inv-7', 'p7', $this->day(-1), [['Membership term', 3000, InvoiceLineKind::MembershipTerm, [$this->day(1), $this->day(30)]]]),
+                self::payment('pay-7', 'p7', 3000, $this->day(0), ['inv-7']),
+            ],
         );
         $hooks = $this->rows('hook_outbox');
         $jobs = $this->rows('jobs');
-        $periods = $this->rows('membership_periods');
 
         $this->importFrom($source);
 
-        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey((int) $source->recordId, 'pay-7'))->count());
-        $this->assertSame([], $handler->lines(), 'No handler of a paid line runs.');
+        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-7'))->sole();
+        $this->assertSame(3000, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $paid->id)->sum('amount'), 'The term is paid in full here.');
+        $this->assertSame([], $handler->lines(), 'No handler of a paid term runs.');
         $this->assertSame($hooks, $this->rows('hook_outbox'), 'No hook is written, for the membership or the money.');
         $this->assertSame($jobs, $this->rows('jobs'), 'No notice is sent.');
-        $this->assertSame($periods + 1, $this->rows('membership_periods'), 'The membership\'s span is the source\'s alone.');
-        $span = $this->stored(MembershipPeriod::class)->where('paid_through', $this->day(0))->orderByDesc('id')->first();
-        $this->assertNotNull($span);
-        $this->assertSame($this->day(0), $span->paid_through, 'The payment moves no paid-through day.');
+        $this->assertSame($before, $periods(), 'No span of any membership moves: the membership\'s days are the source\'s alone.');
     }
 
     public function test_a_row_holding_more_of_a_card_than_its_last_digits_is_refused_counted_and_written_nowhere(): void
@@ -188,15 +211,27 @@ final class ImportMoneyTest extends ImportsTestCase
             self::payment('pay-code', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::CARD_LAST_DIGITS => '4242 123']),
             self::payment('pay-digits', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::CARD_LAST_DIGITS => self::CARD_NUMBER]),
             self::payment(self::CARD_NUMBER, 'p1', 1000, $this->day(-1), ['inv-1']),
+            self::payment('pay-company', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::COMPANY_REFERENCE => self::CARD_NUMBER]),
+            self::payment('pay-typed', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::NOTE => 'Visa'.self::CARD_NUMBER]),
         );
         $payments = $this->rows('payments');
+        $details = $this->rows('imported_payment_details');
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->app->forgetInstance(ImportEngine::class);
+        $audit = DB::table('audit_entries')->max('id');
 
         $run = $this->importFrom($source);
 
-        $this->assertSame(4, $run->refusedCount);
+        $this->assertSame(6, $run->refusedCount);
         $this->assertSame($payments, $this->rows('payments'), 'Nothing of them is brought.');
+        $this->assertSame($details, $this->rows('imported_payment_details'), 'Not even the payment company\'s id.');
         $lines = $this->unplacedOf($run);
-        $this->assertSame(['pay-whole', 'pay-code', 'pay-digits', MoneyImport::WITHHELD_REFERENCE], array_map(static fn (UnplacedEntry $line): string => $line->sourceReference, $lines));
+        $this->assertSame(['pay-whole', 'pay-code', 'pay-digits', MoneyImport::WITHHELD_REFERENCE, 'pay-company', 'pay-typed'], array_map(static fn (UnplacedEntry $line): string => $line->sourceReference, $lines));
+        $digits = static fn (string $text): string => (string) preg_replace('/\D/', '', $text);
+        $this->assertStringNotContainsString(self::CARD_NUMBER, $digits(json_encode($log->entries(), JSON_THROW_ON_ERROR)), 'The log holds no run of the number\'s digits.');
+        $entries = json_encode(DB::table('audit_entries')->where('id', '>', $audit ?? 0)->get()->all(), JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString(self::CARD_NUMBER, $digits($entries), 'Nor does the audit trail.');
         foreach ($lines as $line) {
             $this->assertSame(ImportRowProblem::cardDetails()->reason, $line->reason);
         }
@@ -225,7 +260,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $later = $this->importFrom($source);
 
         $this->assertSame(2, $later->madeCount);
-        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey((int) $source->recordId, 'pay-4'))->count());
+        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-4'))->count());
     }
 
     public function test_a_dry_run_writes_no_money_no_job_and_no_hook_and_reports_what_a_real_run_would(): void
@@ -267,20 +302,261 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source, false, $this->personOf($source, 'p1'));
 
         $this->assertSame(1, $run->madeCount);
-        $this->assertSame(0, $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey((int) $source->recordId, 'inv-d'))->count());
+        $this->assertSame(0, $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-d'))->count());
         $this->assertSame([], array_values(array_filter($this->comparison($run), static fn (array $line): bool => str_contains($line[0], 'total'))), 'No total of one person\'s money is shown.');
+    }
+
+    public function test_a_payment_the_source_allocated_after_it_was_brought_is_refused_saying_so_and_the_ledger_is_left_as_it_was(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]), self::payment('pay-1', 'p1', 1000, $this->day(-2), []));
+        $this->importFrom($source);
+        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->sole();
+        $this->assertSame(1000, $this->stored(Credit::class)->where('from_payment_id', $paid->id)->sole()->amount, 'First read allocated to nothing, it is a credit.');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]), self::payment('pay-1', 'p1', 1000, $this->day(-2), ['inv-1']));
+        $allocations = $this->rows('payment_allocations');
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(1, $run->refusedCount);
+        $this->assertSame(['payments', 'pay-1'], [$this->unplacedOf($run)[0]->kind, $this->unplacedOf($run)[0]->sourceReference]);
+        $this->assertStringContainsString('allocated it otherwise since it was brought', $this->unplacedOf($run)[0]->reason);
+        $this->assertSame($allocations, $this->rows('payment_allocations'), 'No row of the ledger is written or changed.');
+    }
+
+    public function test_an_imported_lines_for_id_is_its_payers_public_id_and_its_key_names_the_plugin_by_its_public_id(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]));
+
+        $this->importFrom($source);
+
+        $invoice = $this->stored(Invoice::class)->where('origin_key', 'import:'.$source->id->value.':invoice:inv-1')->sole();
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
+        $this->assertSame($this->personOf($source, 'p1')->public_id, $line->for_record, 'A line is for its payer, as a fee raised by hand is.');
+        $this->assertStringNotContainsString(':'.$source->recordId.':', (string) $invoice->origin_key, 'No row key is in the key.');
+    }
+
+    public function test_a_donations_payment_is_listed_and_not_brought_and_credit_an_import_brought_is_neither_spent_nor_paid_out(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-gift', 'p1', 2500, $this->day(-2), [], [ImportFields::PAYMENT_KIND => ImportFields::DONATION]), self::payment('pay-over', 'p1', 700, $this->day(-1), [], [ImportFields::PAYMENT_METHOD => 'cash']));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(0, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-gift'))->count());
+        $this->assertSame([['payments', 'pay-gift']], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference], $this->notPlacedOf($run)));
+        $payer = $this->personOf($source, 'p1');
+        $this->assertSame(700, $this->stored(Credit::class)->where('payer_person_id', $payer->id)->sole()->amount);
+        $this->assertSame([], $this->app->make(LedgerReader::class)->creditsToSpend($payer), 'Credit an import brought is spent on nothing.');
+        $admin = $this->stored(Person::class)->whereKeyNot($payer->id)->orderBy('id')->firstOrFail();
+        $payout = $this->actors->actingAs(FakeActorContext::person(), fn (): CreditPayoutOrder|Refusal => DB::transaction(fn (): CreditPayoutOrder|Refusal => $this->app->make(Ledger::class)->orderPayout($payer, new Money(700, $this->app->make(LedgerReader::class)->currency()), LedgerOutsideMethod::Cash, null, $admin)));
+        $this->assertInstanceOf(Refusal::class, $payout, 'Nor is it paid out.');
+        $this->assertSame(RefusalCode::NotEnoughCredit, $payout->code);
+    }
+
+    public function test_an_invoice_voided_at_the_source_or_no_longer_given_is_listed_by_its_payer_to_void_here(): void
+    {
+        $source = $this->moneySource();
+        $rows = [self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]]), self::invoice('inv-g', 'p1', $this->day(-5), [['Fee', 400]]), self::payment('pay-g', 'p1', 400, $this->day(-4), ['inv-g'])];
+        $this->held->hold($source->name(), ...$rows);
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]], [ImportFields::VOIDED_ON => $this->day(-1)]), self::invoice('inv-new', 'p1', $this->day(-1), [['Fee', 300]], [ImportFields::VOIDED_ON => $this->day(0)]));
+        $payer = $this->personOf($source, 'p1');
+
+        $run = $this->importFrom($source);
+
+        $gone = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => in_array($line[0], ['invoices', 'payments'], true)));
+        $this->assertSame([['invoices', 'inv-v', $payer->id], ['invoices', 'inv-g', $payer->id], ['payments', 'pay-g', $payer->id]], array_map(static fn (array $line): array => [$line[0], $line[1], $line[3]], $gone));
+        $this->assertStringContainsString('void it here', $gone[0][2]);
+        $this->assertStringContainsString('void it here', $gone[1][2]);
+        $this->assertSame(0, $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-new'))->count(), 'An invoice voided at the source is not brought.');
+        $comparison = $this->comparison($run);
+        $this->assertContains(['invoices here that the source voided', 0, 1], $comparison);
+        $this->assertContains(['invoices here that the source no longer gives', 0, 1], $comparison);
+        $this->assertContains(['payments here that the source no longer gives', 0, 1], $comparison);
+        $this->assertContains(['invoiced total', 0, 0], $comparison, 'A voided invoice adds to no total.');
+    }
+
+    public function test_a_dry_run_holds_no_payers_ledger_lock_beyond_that_payers_own_records(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::personRecord('p2', 'Pax Other'), self::personRecord('p3', 'Pia Third'));
+        $this->importFrom($source);
+        $this->held->hold($source->name(), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]), self::invoice('inv-2', 'p2', $this->day(-3), [['Locker', 1000]]), self::invoice('inv-3', 'p3', $this->day(-3), [['Locker', 1000]]));
+        $pid = (int) DB::selectOne('select pg_backend_pid() as pid')->pid;
+        $other = $this->otherConnection();
+        $held = [];
+        DB::listen(static function (QueryExecuted $query) use ($other, $pid, &$held): void {
+            if (str_starts_with($query->sql, 'insert into "invoices"')) {
+                $count = $other->query("select count(*) from pg_locks where locktype = 'advisory' and pid = {$pid}");
+                $held[] = $count === false ? -1 : (int) $count->fetchColumn();
+            }
+        });
+
+        $this->importFrom($source, true);
+
+        $this->assertCount(3, $held, 'Each payer\'s invoice is placed.');
+        $this->assertSame([$held[0], $held[0], $held[0]], $held, 'The locks of one payer are let go before the next payer\'s records are placed.');
+    }
+
+    public function test_a_payment_split_over_two_invoices_pays_each_what_the_source_allocated_to_it(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('p1', 'Pell Payer'),
+            self::invoice('inv-a', 'p1', $this->day(-5), [['Locker', 1000]], [ImportFields::PAID_AMOUNT => 400]),
+            self::invoice('inv-b', 'p1', $this->day(-5), [['Fee', 1000]], [ImportFields::PAID_AMOUNT => 600]),
+            self::payment('pay-split', 'p1', 1000, $this->day(-4), ['inv-a', 'inv-b'], [ImportFields::paysAmountField(0) => 400, ImportFields::paysAmountField(1) => 600]),
+        );
+
+        $run = $this->importFrom($source);
+
+        $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-split'))->sole();
+        $byInvoice = [];
+        foreach (['inv-a', 'inv-b'] as $reference) {
+            $line = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, $reference))->sole()->id)->sole();
+            $byInvoice[$reference] = (int) $this->stored(PaymentAllocation::class)->where('payment_id', $paid->id)->where('invoice_line_id', $line->id)->sum('amount');
+        }
+        $this->assertSame(['inv-a' => 400, 'inv-b' => 600], $byInvoice, 'Both are part paid, as at the source.');
+        $this->assertContains(['owed total', 1000, 1000], $this->comparison($run));
+    }
+
+    public function test_the_sources_totals_count_a_refused_rows_amount_and_say_how_many_rows_they_leave_out(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('p1', 'Pell Payer'),
+            self::invoice('inv-card', 'p1', $this->day(-3), [['Card '.self::CARD_NUMBER, 1200]]),
+            self::payment('pay-card', 'p1', 900, $this->day(-2), [], [ImportFields::NOTE => self::CARD_NUMBER]),
+            self::payment('pay-none', 'p1', 0, $this->day(-2), [], [ImportFields::AMOUNT => 'n/a']),
+        );
+
+        $run = $this->importFrom($source);
+
+        $comparison = $this->comparison($run);
+        $this->assertContains(['invoiced total', 1200, 0], $comparison, 'An amount is no card data: the source\'s total is the source\'s.');
+        $this->assertContains(['paid total', 900, 0], $comparison);
+        $this->assertContains(['payments the totals leave out, no amount being read of them', 1, 0], $comparison);
+    }
+
+    public function test_a_payment_the_source_holds_under_a_second_id_is_refused_naming_the_first(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('p1', 'Pell Payer'),
+            self::payment('pay-a', 'p1', 1000, $this->day(-2), [], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000042']),
+            self::payment('pay-b', 'p1', 1000, $this->day(-2), [], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000042']),
+        );
+
+        $run = $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-c', 'p1', 1000, $this->day(-2), [], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000042']));
+        $later = $this->importFrom($source);
+
+        $this->assertSame([2, 1], [$run->madeCount, $run->refusedCount], 'The person and the first payment are made.');
+        $this->assertSame('pay-b', $this->unplacedOf($run)[0]->sourceReference);
+        $this->assertStringContainsString('another payment brought from the source, pay-a', $this->unplacedOf($run)[0]->reason);
+        $this->assertStringContainsString('pay-a', array_values(array_filter($this->unplacedOf($later), static fn (UnplacedEntry $line): bool => $line->sourceReference === 'pay-c'))[0]->reason, 'A later run finds it too.');
+        $this->assertSame(1, $this->stored(Payment::class)->where('reference', 'like', MoneyImport::paymentKey($source->id->value, '').'%')->count());
+    }
+
+    public function test_a_whole_run_after_a_finished_one_reads_only_the_payments_changed_since(): void
+    {
+        $source = $this->moneySource(['readsChangesSince']);
+        $old = new \DateTimeImmutable('-10 days');
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::changedAt(self::payment('pay-1', 'p1', 1000, $this->day(-10), []), $old));
+        $first = $this->importFrom($source);
+        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->count(), 'The first run reads every payment.');
+        $this->held->hold($source->name(), self::changedAt(self::payment('pay-old', 'p1', 500, $this->day(-10), []), $old), self::changedAt(self::payment('pay-new', 'p1', 300, $this->day(0), []), new \DateTimeImmutable));
+
+        $second = $this->importFrom($source);
+
+        $this->assertNotSame($first->id, $second->id);
+        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-new'))->count());
+        $this->assertSame(0, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-old'))->count(), 'One the source has not changed since is not read.');
+        $comparison = $this->comparison($second);
+        $this->assertContains(['payments changed since the last whole run', 1, 1], $comparison);
+        $this->assertSame([], array_values(array_filter($comparison, static fn (array $line): bool => $line[0] === 'paid total' || $line[0] === 'payments here that the source no longer gives')), 'What was not read is neither totalled nor called gone.');
+    }
+
+    public function test_invoices_and_payments_as_the_account_writes_them_are_brought_through_its_field_map(): void
+    {
+        $source = $this->moneySource();
+        $clock = new SteppingClock(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $account = new RecordedAccount;
+        $account->hold(RecordedAccount::contact(301, 'Ada', $clock->now()), RecordedAccount::contact(302, 'Bo', $clock->now()));
+        $date = (new \DateTimeImmutable($this->day(-6)))->format('Y-m-d\T00:00:00');
+        $account->holdInvoice(801, 301, $date, [
+            ['Value' => 50.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Membership', 'Taxes' => ['Amount' => 53.75, 'CalculatedTax1' => 3.75, 'CalculatedTax2' => 0, 'NetAmount' => 50.0, 'RoundedAmount' => 53.75, 'Tax1' => ['Name' => 'Sales tax', 'PublicId' => 'T1', 'Rate' => 7.5], 'Tax2' => null]],
+            ['Value' => 12.5, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Locker', 'Taxes' => null],
+        ], 40.0);
+        $account->holdInvoice(802, 302, $date, [['Value' => 20.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Workshop', 'Taxes' => null]], 20.0);
+        $account->holdPayment(901, 301, $date, 40.0, 'Credit card', '4242', [801 => 40.0]);
+        $account->holdPayment(902, 301, $date, 15.0, 'Check', '1001', []);
+        $account->holdPayment(903, 302, $date, 20.0, 'Check', '1002', [802 => 20.0]);
+        $account->holdPayment(904, 301, $date, 25.0, 'Check', '1003', [], 'DonationPayment');
+        $plugin = new WildApricotImportSource(new PluginContext('WildApricot', new PluginSettings(['apiKey' => RecordedAccount::KEY, 'fieldMap' => WildApricotImportSourceTest::FIELD_MAP]), new MemoryPluginStore), new AccountApi($account->http, $clock, new RecordedPause($clock)));
+        foreach ([ImportKind::People, ImportKind::Invoices, ImportKind::Payments] as $kind) {
+            $cursor = null;
+            do {
+                $page = $plugin->read(new ImportRequest($kind, $cursor));
+                $this->assertInstanceOf(ImportPage::class, $page);
+                $this->held->hold($source->name(), ...$page->records);
+                $cursor = $page->nextCursor;
+            } while ($cursor !== null);
+        }
+
+        $run = $this->importFrom($source);
+
+        $ada = $this->personOf($source, '301');
+        $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, '801'))->sole();
+        $this->assertSame($ada->id, $invoice->payer_person_id);
+        $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
+        $this->assertSame([['Membership', 5000], ['Locker', 1250]], $lines->map(static fn (InvoiceLine $line): array => [$line->words, $line->amount])->all());
+        $this->assertSame([375], $this->stored(InvoiceLineTax::class)->whereIn('invoice_line_id', $lines->pluck('id')->all())->pluck('amount')->map(intval(...))->all());
+        $byCard = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, '901'))->sole();
+        $this->assertSame([4000, LedgerPaymentMethod::Plugin], [$byCard->amount, $byCard->method]);
+        $this->assertSame(4000, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $byCard->id)->where('invoice_line_id', $lines->first()?->id)->sum('amount'));
+        $this->assertSame('4242', $this->stored(ImportedPaymentDetail::class)->where('payment_id', $byCard->id)->sole()->card_last_digits);
+        $this->assertSame(1500, $this->stored(Credit::class)->where('payer_person_id', $ada->id)->sole()->amount, 'Money allocated to nothing is a credit.');
+        $this->assertSame([['payments', '904']], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference], $this->notPlacedOf($run)), 'A donation\'s payment waits for donations.');
+        $comparison = $this->comparison($run);
+        $this->assertContains(['invoices', 2, 2], $comparison);
+        $this->assertContains(['invoiced total', 8625, 8625], $comparison);
+        $this->assertContains(['owed total', 2625, 2625], $comparison);
+        $this->assertContains(['payments', 4, 3], $comparison);
+        $this->assertContains(['paid total', 10000, 7500], $comparison, 'The donation is the source\'s and not yet here.');
+    }
+
+    /**
+     * A record as the source says it changed at a moment.
+     *
+     * @param  ImportedRecord  $record  The record.
+     * @param  \DateTimeImmutable  $changedAt  When.
+     */
+    private static function changedAt(ImportedRecord $record, \DateTimeImmutable $changedAt): ImportedRecord
+    {
+        return new ImportedRecord($record->kind, $record->outsideId, $record->fields, $changedAt);
     }
 
     /**
      * An import source of the test's own, in use, that reads people, memberships, invoices and payments.
+     *
+     * @param  list<string>  $more  Abilities it declares besides.
      */
-    private function moneySource(): InstalledPlugin
+    private function moneySource(array $more = []): InstalledPlugin
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
             'contractVersion' => '1',
             'class' => HeldImportSource::class,
-            'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
+            'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments', ...$more],
             'settings' => [],
             'leastAuthority' => null,
             'webhook' => null,

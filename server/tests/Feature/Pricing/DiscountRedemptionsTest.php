@@ -165,6 +165,47 @@ final class DiscountRedemptionsTest extends PricingTestCase
         $this->assertSame(1, DB::table('discount_redemptions')->where('discount_code_id', $code->id)->where('order_reference', $stranded->reference)->whereNull('released_at')->count(), 'Nothing is swept.');
     }
 
+    public function test_an_order_no_longer_live_never_claims_again_so_one_use_is_never_given_twice(): void
+    {
+        $payer = $this->people->person();
+        $code = $this->pricing->shareCode(usesAllowed: 1);
+        $first = $this->order();
+        $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $first));
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderKind::Charge, static fn (array $references): array => array_values(array_diff($references, [$first->reference])));
+        $second = $this->order();
+        $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $second));
+
+        $again = $this->claim($code->code, $payer, $first);
+
+        $this->assertInstanceOf(Refusal::class, $again);
+        $this->assertSame(RefusalCode::CodeRefused, $again->code);
+        $this->assertInstanceOf(Refusal::class, $this->quote($code->code, $payer, $first), 'Its price is refused the code as its claim is.');
+        $this->assertSame(1, $this->uses($code));
+    }
+
+    public function test_a_price_asks_the_kind_only_about_claims_that_could_tip_a_limit(): void
+    {
+        $payer = $this->people->person();
+        $unlimited = $this->pricing->shareCode();
+        $roomy = $this->pricing->shareCode(usesAllowed: 3, usesPerPerson: 2);
+        $full = $this->pricing->shareCode(usesAllowed: 1);
+        foreach ([$unlimited, $roomy, $full] as $code) {
+            $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $this->order()));
+        }
+        $asked = [];
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderKind::Charge, static function (array $references) use (&$asked): array {
+            $asked[] = $references;
+
+            return $references;
+        });
+
+        $this->assertIsArray($this->quote($unlimited->code, $payer));
+        $this->assertIsArray($this->quote($roomy->code, $payer));
+        $this->assertSame([], $asked, 'No claim of a code with room under its limits is asked about.');
+        $this->assertInstanceOf(Refusal::class, $this->quote($full->code, $payer));
+        $this->assertCount(1, $asked, 'The claim that fills the limit is asked about.');
+    }
+
     public function test_one_reference_of_two_kinds_is_two_orders(): void
     {
         $this->assertTrue((new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderKind::Charge, 'sampleOne')));

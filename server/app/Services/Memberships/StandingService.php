@@ -42,8 +42,11 @@ use Illuminate\Database\Eloquent\Builder;
  * A standing condition ({@see StandingConditions}) can hold a person at pending: every answer about a
  * person, and a membership's answer for the person it is answered as, asks the conditions once, about each
  * person with the day each membership began to cover them, and a membership the conditions hold for a
- * person is pending for them where it would stand good or in grace (the plan's decision 44). A
- * membership's own standing ({@see ownStandingsAt()}), and its facts, never ask.
+ * person is pending for them where it would stand good or in grace (the plan's decision 44). A membership
+ * that covers a household began to cover a person on the later of its first span's day and the day they
+ * first had a place in the household. A membership the import source bills is asked about by no
+ * condition, since that system is in charge of its standing (MIG-25). A membership's own standing
+ * ({@see ownStandingsAt()}), and its facts, never ask.
  *
  * A pause makes a day it covers paused, and in this phase does nothing else: it does not move the
  * paid-through day, so the days paid for that fall inside a pause are not given back after it. What
@@ -211,12 +214,13 @@ final readonly class StandingService implements MembershipStandings
         $facts = $this->factsOf($memberships);
         $answeredAs = $this->answeredAs($memberships);
         $suspended = $this->suspendedAt(array_values($answeredAs), $at);
+        $day = $this->days->dayOf($at);
+        $placesBegan = $this->households->placesBeganBy(array_values(array_unique($answeredAs)), $day);
         $covers = [];
         foreach ($memberships as $membership) {
-            $covers[$membership->id] = self::coverOf($answeredAs[$membership->id], $facts[$membership->id]);
+            $covers[$membership->id] = self::coverOf($answeredAs[$membership->id], $membership, $facts[$membership->id], $placesBegan);
         }
         $held = $this->conditions->held(array_values(array_filter($covers)), $at);
-        $day = $this->days->dayOf($at);
         $standings = [];
         foreach ($memberships as $membership) {
             $cover = $covers[$membership->id];
@@ -333,22 +337,23 @@ final readonly class StandingService implements MembershipStandings
             }
         }
         $facts = $this->factsOf(array_values($memberships));
+        $day = $this->days->dayOf($at);
+        $placesBegan = $this->households->placesBeganBy(array_keys($covering), $day);
         $covers = [];
         foreach ($covering as $personKey => $theirs) {
             foreach ($theirs as $membership) {
-                $cover = self::coverOf($personKey, $facts[$membership->id]);
+                $cover = self::coverOf($personKey, $membership, $facts[$membership->id], $placesBegan);
                 if ($cover !== null) {
                     $covers[$cover->key()] = $cover;
                 }
             }
         }
         $held = $this->conditions->held(array_values($covers), $at);
-        $day = $this->days->dayOf($at);
         $standings = [];
         foreach ($covering as $personKey => $theirs) {
             $standings[$personKey] = [];
             foreach ($theirs as $membership) {
-                $cover = self::coverOf($personKey, $facts[$membership->id]);
+                $cover = self::coverOf($personKey, $membership, $facts[$membership->id], $placesBegan);
                 $standings[$personKey][$membership->id] = $facts[$membership->id]->standingOn($day, false, $cover !== null && isset($held[$cover->key()]));
             }
         }
@@ -358,16 +363,24 @@ final readonly class StandingService implements MembershipStandings
 
     /**
      * The cover a membership gives a person, as a standing condition is asked about it: from the first day
-     * of its earliest span; none while no span is recorded, when it stands pending already.
+     * of its earliest span, or, for a membership that covers a household, from the day the person first
+     * had a place in it where that is later. None while no span is recorded, when it stands pending
+     * already, and none for a membership the import source bills, which no condition holds (MIG-25).
      *
      * @param  int  $personKey  The person's row key.
+     * @param  Membership  $membership  The membership.
      * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  array<int, array<int, string>>  $placesBegan  The day each person first had a place in each household, by people then households ({@see Households::placesBeganBy()}).
      */
-    private static function coverOf(int $personKey, MembershipFacts $facts): ?CoverStart
+    private static function coverOf(int $personKey, Membership $membership, MembershipFacts $facts, array $placesBegan): ?CoverStart
     {
         $startedOn = $facts->startedOn();
+        if ($startedOn === null || $membership->isInChargeElsewhere()) {
+            return null;
+        }
+        $placeBegan = $membership->household_id === null ? null : ($placesBegan[$personKey][$membership->household_id] ?? null);
 
-        return $startedOn === null ? null : new CoverStart($personKey, $startedOn);
+        return new CoverStart($personKey, $placeBegan !== null && $placeBegan > $startedOn ? $placeBegan : $startedOn);
     }
 
     /**

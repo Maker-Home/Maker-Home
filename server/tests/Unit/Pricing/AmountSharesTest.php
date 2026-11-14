@@ -9,8 +9,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * An amount off shared across lines (the plan's decision 15): in proportion to their prices, by position,
- * the odd minor units to the largest line, the first of equals, and never past a line's price.
+ * An amount off shared across lines (the plan's decision 15): in proportion to their prices, the odd minor
+ * units to the largest line, between equals by the lines' own facts and then by position, and never past
+ * a line's price.
  */
 final class AmountSharesTest extends TestCase
 {
@@ -46,6 +47,14 @@ final class AmountSharesTest extends TestCase
         foreach ($prices as $position => $price) {
             $this->assertLessThanOrEqual($price, $shares[$position]);
         }
+    }
+
+    public function test_between_equal_prices_the_odd_unit_goes_by_the_lines_facts_and_not_by_position(): void
+    {
+        $this->assertSame([0 => 500, 1 => 501], AmountShares::of(1001, [0 => 1000, 1 => 1000], [0 => 'fee\nsampleB', 1 => 'fee\nsampleA']));
+        $this->assertSame([0 => 501, 1 => 500], AmountShares::of(1001, [0 => 1000, 1 => 1000], [0 => 'fee\nsampleA', 1 => 'fee\nsampleB']));
+        $this->assertSame([0 => 501, 1 => 500], AmountShares::of(1001, [0 => 1000, 1 => 1000], [0 => 'fee\nsampleA', 1 => 'fee\nsampleA']), 'The same facts go by position.');
+        $this->assertSame([0 => 1429, 1 => 571], AmountShares::of(2000, [0 => 5000, 1 => 2000], [0 => 'fee\nsampleB', 1 => 'fee\nsampleA']), 'The larger line comes first whatever its facts.');
     }
 
     public function test_an_amount_of_nothing_is_refused(): void

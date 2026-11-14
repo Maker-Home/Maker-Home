@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Capabilities\ImportPage;
 use App\Support\Refusal;
 use Tests\Support\Integrations\FakeImportSourcePlugin;
 
@@ -12,7 +13,8 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
  * What each test's import source holds, by the plugin's name: bound once in the container, so the
  * plugin the registry makes afresh for each hand-out reads the same records. A source can be told to
  * refuse every read, as an outside system that cannot answer does, to refuse from one read on, as one
- * that stops answering part way, or to throw, as one that breaks.
+ * that stops answering part way, to throw, as one that breaks, or to give one page for ever, as one
+ * whose pages never end.
  */
 final class HeldRecords
 {
@@ -27,6 +29,9 @@ final class HeldRecords
 
     /** @var array<string, true> The sources that throw at every read, by plugin name. */
     private array $throwing = [];
+
+    /** @var array<string, ImportPage> The one page a source answers every read with, by plugin name. */
+    private array $endless = [];
 
     /** @var array<string, int> How many reads each source has been asked, by plugin name. */
     private array $reads = [];
@@ -80,6 +85,16 @@ final class HeldRecords
     }
 
     /**
+     * Make a plugin answer every read with one page, whose cursor leads back to itself.
+     *
+     * @param  string  $plugin  The plugin's name.
+     */
+    public function endless(string $plugin): void
+    {
+        $this->endless[$plugin] = new ImportPage([], 'the-same-page');
+    }
+
+    /**
      * Make a plugin throw at every read.
      *
      * @param  string  $plugin  The plugin's name.
@@ -96,8 +111,13 @@ final class HeldRecords
      *
      * @throws \RuntimeException When the plugin is told to throw.
      */
-    public function answerInstead(string $plugin): ?Refusal
+    public function answerInstead(string $plugin): ImportPage|Refusal|null
     {
+        if (isset($this->endless[$plugin])) {
+            $this->reads[$plugin] = ($this->reads[$plugin] ?? 0) + 1;
+
+            return $this->endless[$plugin];
+        }
         $this->reads[$plugin] = ($this->reads[$plugin] ?? 0) + 1;
         if (isset($this->throwing[$plugin])) {
             throw new \RuntimeException('The held source broke.');

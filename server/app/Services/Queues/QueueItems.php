@@ -358,7 +358,7 @@ final readonly class QueueItems
             return [];
         }
         $takers = array_values(array_unique(array_map(static fn (QueueItemTake $take): int => $take->person_id, $timely)));
-        $working = array_map('intval', $this->roles->current()->whereIn('person_id', $takers)->whereIn('role_id', $queue->roleKeys)->pluck('person_id')->all());
+        $working = array_map('intval', $this->roles->wholeHoldings()->whereIn('person_id', $takers)->whereIn('role_id', $queue->roleKeys)->pluck('person_id')->all());
         $suspended = $this->suspensions->suspendedAt($takers, $now->toDateTimeImmutable());
 
         return array_filter($timely, static fn (QueueItemTake $take): bool => in_array($take->person_id, $working, true) && ! in_array($take->person_id, $suspended, true));

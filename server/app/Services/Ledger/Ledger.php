@@ -67,9 +67,9 @@ use Psr\Log\LoggerInterface;
  * paid in full stays so or is voided, so its kind's handler runs once, whichever write leaves it paid in
  * full: the raising, for a line priced at nothing or paid by the invoice's lines that give back; a
  * payment; credit spent; an amount waived; or a void of part of the line that leaves what was paid
- * covering it. A line voided whole runs no handler, and what paid any of it comes back to the payer as
- * credit, a row that names the line; one voided whole after its handler ran gets its money back the same
- * way and nothing else is undone.
+ * covering it. A line of an invoice an import brought runs none, whatever pays it. A line voided whole
+ * runs no handler, and what paid any of it comes back to the payer as credit, a row that names the line;
+ * one voided whole after its handler ran gets its money back the same way and nothing else is undone.
  *
  * A handler that throws leaves no money unrecorded. A payment is recorded again, in place of the first try,
  * without any handler: as the payment and a credit to the payer of the whole amount, awaiting the
@@ -82,7 +82,9 @@ use Psr\Log\LoggerInterface;
  * each pushes the job that sends its notice; an invoice raised here whose charge is not ordered with it
  * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
  * runs no handler and sends nothing (MIG-22, MIG-23), and only an import run writes one: the ordinary
- * writer refuses an import run, and the import's writer anyone else.
+ * writer refuses an import run, and the import's writer anyone else. An invoice an import brought that
+ * its source still bills takes no payment recorded by hand and no credit here
+ * ({@see LedgerReader::billedAtSource()}).
  */
 final readonly class Ledger
 {
@@ -217,9 +219,11 @@ final readonly class Ledger
      * @param  string  $receivedOn  The day it was received, `Y-m-d`.
      * @param  ?string  $note  A note.
      * @param  ?Person  $recordedBy  The admin who records it.
-     * @return Payment|Refusal A refusal with code `nothingOwed` for an invoice nothing is owed on,
-     *                         `currencyRefused` for an amount in another currency, or `notFound` for a payer
-     *                         merged into another person while it was on its way.
+     * @return Payment|Refusal A refusal with code `inChargeElsewhere` for an invoice an import brought that
+     *                         its source still bills ({@see LedgerReader::billedAtSource()}), `nothingOwed`
+     *                         for an invoice nothing is owed on, `currencyRefused` for an amount in another
+     *                         currency, or `notFound` for a payer merged into another person while it was on
+     *                         its way.
      *
      * @throws \LogicException When an import run calls it, or the invoice's payer is not on file.
      */
@@ -238,6 +242,9 @@ final readonly class Ledger
         try {
             return $this->database->transaction(function () use ($invoice, $payer, $amount, $method, $receivedOn, $note, $recordedBy): Payment|Refusal {
                 $this->lock($payer);
+                if ($this->reader->billedAtSource($invoice)) {
+                    return self::billedAtSourceRefusal();
+                }
                 if ($this->reader->view($invoice)->owed() === 0) {
                     return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'The invoice owes nothing; a payment beyond what is owed is recorded only against an invoice that owes something.');
                 }
@@ -411,8 +418,10 @@ final readonly class Ledger
      * is logged, and no further credit is spent.
      *
      * @param  Invoice  $invoice  The invoice.
-     * @return int|Refusal How much was spent, in minor units; a refusal with code `notFound` for a payer
-     *                     merged into another person while it was on its way.
+     * @return int|Refusal How much was spent, in minor units; a refusal with code `inChargeElsewhere` for an
+     *                     invoice an import brought that its source still bills
+     *                     ({@see LedgerReader::billedAtSource()}), or `notFound` for a payer merged into
+     *                     another person while it was on its way.
      *
      * @throws \LogicException When an import run calls it, or the invoice's payer is not on file.
      */
@@ -425,8 +434,11 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($invoice, $payer): int {
+            return $this->database->transaction(function () use ($invoice, $payer): int|Refusal {
                 $this->lock($payer);
+                if ($this->reader->billedAtSource($invoice)) {
+                    return self::billedAtSourceRefusal();
+                }
                 $lines = $this->charging($invoice);
                 $spent = 0;
                 foreach ($this->reader->creditsToSpend($payer) as ['credit' => $credit, 'left' => $left]) {
@@ -760,7 +772,7 @@ final readonly class Ledger
     {
         $row = $this->paymentRow($payment, $silent);
         $before = $this->paidInFullOf($payment->lines);
-        $paid = $this->allocate($payment->lines, $payment->amount->amount, ['payment_id' => $row->id]);
+        $paid = $this->allocate($payment->lines, $payment->amount->amount, ['payment_id' => $row->id], $payment->upTo);
         if ($payment->amount->amount > $paid) {
             $this->create(new Credit, ['payer_person_id' => $payment->payer->id, 'amount' => $payment->amount->amount - $paid, 'currency' => $payment->amount->currency, 'reason' => 'Paid beyond what was owed.', 'from_payment_id' => $row->id, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => false, 'brought_by_import' => $silent]);
         }
@@ -887,14 +899,16 @@ final readonly class Ledger
     }
 
     /**
-     * Pay lines in turn from one source, up to what each owes, each line once.
+     * Pay lines in turn from one source, up to what each owes and the most it may pay of each, each line
+     * once.
      *
      * @param  list<InvoiceLine>  $lines  The lines, in order.
      * @param  int  $amount  What the source has to pay, in minor units.
      * @param  array<string, int>  $source  The source's column and row key.
+     * @param  array<int, int>  $upTo  The most it pays of some lines, by row key; any other up to what it owes.
      * @return int What it paid, in minor units.
      */
-    private function allocate(array $lines, int $amount, array $source): int
+    private function allocate(array $lines, int $amount, array $source, array $upTo = []): int
     {
         $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
         $owing = array_map(static fn (LineFigures $line): int => $line->owed(), $figures);
@@ -903,7 +917,7 @@ final readonly class Ledger
             if ($left === 0) {
                 break;
             }
-            $part = min($left, $owing[$line->id] ?? 0);
+            $part = min($left, $owing[$line->id] ?? 0, $upTo[$line->id] ?? PHP_INT_MAX);
             if ($part === 0) {
                 continue;
             }
@@ -927,7 +941,9 @@ final readonly class Ledger
     }
 
     /**
-     * Run the handler of each line that is paid in full now and was not before the write.
+     * Run the handler of each line that is paid in full now and was not before the write, but a line of an
+     * invoice an import brought (MIG-23): it names a record of its source, not one here, and what it was
+     * for was carried out there.
      *
      * @param  list<InvoiceLine>  $lines  The lines the write touched, in order.
      * @param  array<int, bool>  $before  Whether each was paid in full before it, by row key; a line left out
@@ -949,6 +965,9 @@ final readonly class Ledger
                 continue;
             }
             $invoice = $invoices[$line->invoice_id] ??= Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
+            if ($invoice->brought_by_import) {
+                continue;
+            }
             try {
                 $handler->paid(new PaidLine($line, $invoice, $payment));
             } catch (\Throwable $thrown) {
@@ -1062,10 +1081,11 @@ final readonly class Ledger
     }
 
     /**
-     * Write what a refund gives back of one line: of each tax its share of all this payment has given
-     * back of the line, this part included, rounded half up, less what its earlier refunds gave back of
-     * that tax; and the rest of the part as the line's price. So a line given back in parts gives back
-     * each tax to the minor unit, as it was charged.
+     * Write what a refund gives back of one line: of each tax its share of all that refunds have given back
+     * of the line, of any payment, this part included, rounded half up, less what every earlier refund
+     * gave back of that tax; and the rest of the part as the line's price. So a line given back in parts,
+     * or by refunds of several payments that paid it, gives back each tax to the minor unit, as it was
+     * charged.
      *
      * @param  Refund  $refund  The refund.
      * @param  InvoiceLine  $line  The line.
@@ -1075,8 +1095,7 @@ final readonly class Ledger
     {
         $taxes = InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get()->all();
         $total = $line->amount + array_sum(array_map(static fn (InvoiceLineTax $tax): int => $tax->amount, $taxes));
-        $earlier = RefundLine::query()->where('invoice_line_id', $line->id)->where('refund_id', '!=', $refund->id)
-            ->whereIn('refund_id', Refund::query()->select('id')->where('payment_id', $refund->payment_id))->get();
+        $earlier = RefundLine::query()->where('invoice_line_id', $line->id)->where('refund_id', '!=', $refund->id)->get();
         $givenBack = (int) $earlier->sum('amount') + $amount;
         $price = $amount;
         foreach ($taxes as $tax) {
@@ -1093,6 +1112,15 @@ final readonly class Ledger
     }
 
     /**
+     * The refusal of money taken here for an invoice an import brought that its source still bills (MIG-14):
+     * the source bills it, so it is paid there, and there is no override.
+     */
+    private static function billedAtSourceRefusal(): Refusal
+    {
+        return new Refusal(RefusalCode::InChargeElsewhere, 'This invoice is billed by the system it was brought from, so it is paid there, not here.', 'An invoice an import brought takes no payment and no credit here while its source is in use or closing (MIG-14).');
+    }
+
+    /**
      * Refuse a payout the payer's credit does not cover.
      *
      * @param  Person  $payer  The payer.
@@ -1100,7 +1128,9 @@ final readonly class Ledger
      */
     private function creditRefusal(Person $payer, Money $amount): ?Refusal
     {
-        $inCredit = $this->reader->balance($payer)->inCredit;
+        // What may be paid out is what may be spent: a credit an import brought is neither.
+        $spendable = array_sum(array_map(static fn (array $credit): int => $credit['left'], $this->reader->creditsToSpend($payer)));
+        $inCredit = new Money($spendable, $amount->currency);
         if ($amount->amount <= $inCredit->amount) {
             return null;
         }

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
+use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Integrations\PaymentMethodKind;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
@@ -14,6 +17,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Support\Integrations\PaymentCardDigits;
 use Database\Fixtures\PaymentsFixture;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
@@ -22,7 +26,9 @@ use Tests\Support\MemoryLogger;
  * method is saved, charged, charged again by a company that answers with a card's number in its words,
  * and removed, and then every place a value can land is read: no token is in a log line, an audit entry,
  * a kept-apart value, a job's payload or a hook; no number shaped like a card is in any of those or in
- * the part's own rows; and the token's own column holds it encrypted, never as it was given.
+ * the part's own rows; and the token's own column holds it encrypted, never as it was given. The tokens of
+ * a hand-over, sent as an operation's input, reach none of those places, nor a security event, a kept
+ * answer or an answer, whether the call is taken or refused (LOG-3, R269).
  */
 final class NoCardDataTest extends PaymentsTestCase
 {
@@ -89,6 +95,53 @@ final class NoCardDataTest extends PaymentsTestCase
             }
         }
         $this->assertSame($saved->token, $this->app->make(PaymentMethods::class)->tokenOf($method), 'The token is kept, encrypted.');
+    }
+
+    public function test_the_tokens_of_a_hand_over_reach_no_log_line_audit_entry_job_kept_answer_security_event_or_answer(): void
+    {
+        $before = [];
+        foreach (['audit_entries', 'audit_sensitive_values', 'hook_outbox', 'plugin_faults', 'security_events', 'idempotency_keys'] as $table) {
+            $before[$table] = (int) DB::table($table)->max('id');
+        }
+        $old = $this->fakePlugin();
+        $receiving = $this->fakePlugin();
+        $person = $this->people->person();
+        $method = $this->payments->savedMethod($person, $old, $this->fakeMethod());
+        $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
+        $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(4));
+        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $strangers = ['fake-pm-nobody-'.bin2hex(random_bytes(4)), 'fake-pm-nobody-'.bin2hex(random_bytes(4))];
+        [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
+        $answers = [];
+
+        $answers[] = $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken], ['oldToken' => $strangers[0], 'newToken' => $strangers[1]]]], $as)
+            ->assertStatus(202)->assertJsonPath('ordered', 1);
+        $answers[] = $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken, 'note' => 'x']]], $as)->assertStatus(400);
+        $answers[] = $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', PaymentSavedMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
+        $payloads = $this->payloads();
+        $this->work();
+
+        $this->assertSame($receiving->recordId, $this->app->make(PaymentMethods::class)->savedFor($person)?->plugin_id, 'The hand-over was carried out.');
+        $places = [
+            'log lines' => array_map(static fn (array $entry): string => $entry['message'].' '.json_encode($entry['context'], JSON_THROW_ON_ERROR), $this->logger->entries()),
+            'audit entries' => $this->since('audit_entries', $before['audit_entries'], 'changes'),
+            'kept-apart values' => $this->since('audit_sensitive_values', $before['audit_sensitive_values']),
+            'job payloads' => $payloads,
+            'hooks' => $this->since('hook_outbox', $before['hook_outbox']),
+            'faults' => $this->since('plugin_faults', $before['plugin_faults']),
+            'security events' => $this->since('security_events', $before['security_events']),
+            'kept answers' => $this->since('idempotency_keys', $before['idempotency_keys']),
+            'answers' => array_map(static fn (TestResponse $answer): string => (string) $answer->getContent(), $answers),
+            'saved methods' => array_values(array_map(static fn (object $row): string => json_encode($row, JSON_THROW_ON_ERROR), DB::table('payment_methods')->where('person_id', $person->id)->get()->all())),
+        ];
+        $this->assertNotSame([], $places['log lines']);
+        foreach ($places as $place => $texts) {
+            foreach ($texts as $text) {
+                foreach ([$oldToken, $newToken, ...$strangers] as $token) {
+                    $this->assertStringNotContainsString($token, $text, "A handed-over token is in the {$place}.");
+                }
+            }
+        }
     }
 
     /**

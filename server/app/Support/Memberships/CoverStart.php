@@ -8,7 +8,8 @@ use App\Contracts\Memberships\StandingCondition;
 
 /**
  * A person and the day a membership began to cover them, as standing asks a
- * {@see StandingCondition} about them. The day is the first day of the membership's earliest span, in the
+ * {@see StandingCondition} about them. The day is the first day of the membership's earliest span, or for a
+ * membership that covers a household the first day of the person's place in it where that is later, in the
  * organization's days.
  */
 final readonly class CoverStart

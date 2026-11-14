@@ -33,9 +33,12 @@ use App\Support\Refusal;
  * fits inside the limit on one plugin call (INT-11); each cursor carries
  * the ids still to read, so the contacts are read as they stood when the read began, and one added or
  * removed meanwhile shifts no other: one added is read by the next run, and one removed is not answered.
- * An invoice and a payment are read the same way, by their own ids: every id first, in one call (or
- * those of the contacts a refresh names), then each one by id, a payment with what it was allocated to.
- * A map that reads none of them reads nothing of them.
+ * An invoice and a payment are read by their own ids too: every id first, in one call (or those of the
+ * contacts a refresh names), then many to a page from the account's list, kept to those ids, and by id
+ * whatever the list did not give, a payment with what it was allocated to. A map that reads none of them
+ * reads nothing of them. Where it is asked for only what changed since a moment, it answers only the
+ * records the account says changed since: a contact by when its profile was last changed, an invoice or
+ * a payment by when it was last changed or else made.
  * It only reads, and keeps nothing: what a record becomes is the import's decision.
  *
  * Nothing is read while the field map is not set or cannot be read, whatever the run, since without it
@@ -53,6 +56,9 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
 
     /** The front of every cursor of payments it gives. */
     private const string PAYMENT_CURSOR = 'payments:';
+
+    /** The most calls one page of invoices or payments makes for documents and for allocations. */
+    private const int CALLS_PER_PAGE = 20;
 
     /** The most a cursor's ids may take once unpacked. */
     private const int CURSOR_MAXIMUM_BYTES = 10_000_000;
@@ -169,6 +175,9 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
                 continue;
             }
             $changedAt = self::moment($contact['ProfileLastUpdated'] ?? null);
+            if ($request->changedSince !== null && $changedAt !== null && $changedAt <= $request->changedSince) {
+                continue;
+            }
             if ($request->kind === ImportKind::People) {
                 $records[] = new ImportedRecord(ImportKind::People, (string) $id, $map->person($contact), $changedAt);
 
@@ -186,10 +195,15 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
 
     /**
      * Read one page of invoices or of payments. The first page reads the id of every one in one call, or
-     * for a refresh those of the contacts it names, and holds no record; each later page reads the next
-     * one by its id, with what a payment was allocated to, so a read fits inside the limit on one plugin
-     * call. One the account no longer holds when its page comes is not answered. A map that reads none of
-     * the kind reads nothing and makes no call.
+     * for a refresh those of the contacts it names, and holds no record. Each later page reads many of them
+     * from the account's list, by position, keeping those whose ids the first page read; once the list
+     * gives no more, what it did not give is read by id. A payment allocated to something is read with its
+     * allocations, so a page makes at most {@see CALLS_PER_PAGE} calls for documents and allocations, and
+     * fits inside the limit on one plugin call. Where only what changed since a moment is asked for, a
+     * document the account says has not changed since is passed over, and no allocation of it is read.
+     * Every page reads at least one id from the cursor, so the cursor shrinks with each page. One the
+     * account no longer holds when its page comes is not answered. A map that reads none of the kind reads
+     * nothing and makes no call.
      *
      * @param  ImportRequest  $request  What to read: invoices or payments.
      */
@@ -197,12 +211,14 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
     {
         $invoices = $request->kind === ImportKind::Invoices;
         $front = $invoices ? self::INVOICE_CURSOR : self::PAYMENT_CURSOR;
+        $position = null;
         $remaining = null;
         if ($request->cursor !== null) {
-            $remaining = self::idsIn($front, $request->cursor);
-            if ($remaining === null) {
+            $read = self::documentCursorIn($front, $request->cursor);
+            if ($read === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
+            [$position, $remaining] = $read;
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
         if (is_string($map)) {
@@ -230,37 +246,172 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
             $ids = array_values(array_unique($ids));
             sort($ids);
 
-            return new ImportPage([], $ids === [] ? null : self::cursorOf($front, $ids));
+            // A refresh reads its few documents by id; a whole read reads them from the list, many to a call.
+            return new ImportPage([], $ids === [] ? null : self::documentCursorOf($front, $request->onlyPeople === null ? 0 : null, $ids));
         }
         if ($remaining === []) {
             return new ImportPage([], null);
         }
-        $id = $remaining[0];
-        $rest = array_slice($remaining, 1);
-        $next = $rest === [] ? null : self::cursorOf($front, $rest);
-        $document = $this->api->document($key, $accountId, $documents, $id);
-        if ($document instanceof Refusal) {
-            return $document;
+        $wanted = array_fill_keys($remaining, true);
+        $records = [];
+        $calls = 0;
+        if ($position !== null) {
+            $top = min($request->limit, AccountApi::DOCUMENT_PAGE_MAXIMUM);
+            $listed = $this->api->documentPage($key, $accountId, $documents, $position, $top);
+            if ($listed instanceof Refusal) {
+                return $listed;
+            }
+            $calls++;
+            $passed = 0;
+            foreach ($listed as $document) {
+                $id = $document['Id'];
+                if (isset($wanted[$id])) {
+                    if (self::needsAllocations($invoices, $document, $request->changedSince) && $calls >= self::CALLS_PER_PAGE) {
+                        break;
+                    }
+                    $record = $this->recordOf($request, $map, $key, $accountId, $document, $calls);
+                    if ($record instanceof Refusal) {
+                        return $record;
+                    }
+                    if ($record !== null) {
+                        $records[] = $record;
+                    }
+                    unset($wanted[$id]);
+                }
+                $passed++;
+            }
+            // The list is read to its end once it gives fewer than were asked for; what it did not give is then read by id.
+            $position = $passed === count($listed) && count($listed) < $top ? null : $position + $passed;
+        } else {
+            foreach (array_keys($wanted) as $id) {
+                if ($calls >= self::CALLS_PER_PAGE - 1) {
+                    break;
+                }
+                $document = $this->api->document($key, $accountId, $documents, $id);
+                if ($document instanceof Refusal) {
+                    return $document;
+                }
+                $calls++;
+                unset($wanted[$id]);
+                if ($document === null) {
+                    continue;
+                }
+                $record = $this->recordOf($request, $map, $key, $accountId, $document, $calls);
+                if ($record instanceof Refusal) {
+                    return $record;
+                }
+                if ($record !== null) {
+                    $records[] = $record;
+                }
+            }
         }
-        if ($document === null) {
-            return new ImportPage([], $next);
+        $rest = array_keys($wanted);
+
+        return new ImportPage($records, $rest === [] ? null : self::documentCursorOf($front, $position, $rest));
+    }
+
+    /**
+     * Whether reading a document as a record calls the account again: a payment allocated to something,
+     * changed since the moment asked about where one is, is read with its allocations.
+     *
+     * @param  bool  $invoices  Whether the document is an invoice.
+     * @param  array<array-key, mixed>  $document  The document as the API gives it.
+     * @param  ?\DateTimeImmutable  $changedSince  The moment only what changed since is asked for; null for everything.
+     */
+    private static function needsAllocations(bool $invoices, array $document, ?\DateTimeImmutable $changedSince): bool
+    {
+        if ($invoices || ! self::changedSince($document, $changedSince)) {
+            return false;
+        }
+        $allocated = $document['AllocatedValue'] ?? null;
+
+        return ! ((is_int($allocated) || is_float($allocated)) && (float) $allocated === 0.0);
+    }
+
+    /**
+     * Whether a document changed since a moment, by when the account says it last changed or else was
+     * made: one that says neither counts as changed.
+     *
+     * @param  array<array-key, mixed>  $document  The document as the API gives it.
+     * @param  ?\DateTimeImmutable  $changedSince  The moment; null for any.
+     */
+    private static function changedSince(array $document, ?\DateTimeImmutable $changedSince): bool
+    {
+        $changedAt = self::moment($document['UpdatedDate'] ?? null) ?? self::moment($document['CreatedDate'] ?? null);
+
+        return $changedSince === null || $changedAt === null || $changedAt > $changedSince;
+    }
+
+    /**
+     * One document as a record of the import, read with a payment's allocations where it has any; null
+     * where it has not changed since the moment asked about, or the map reads nothing of it.
+     *
+     * @param  ImportRequest  $request  What is read.
+     * @param  FieldMap  $map  The field map.
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number.
+     * @param  array<array-key, mixed>  $document  The document as the API gives it.
+     * @param  int  $calls  The calls this page has made; one more for each allocation read.
+     */
+    private function recordOf(ImportRequest $request, FieldMap $map, #[\SensitiveParameter] string $key, ?int $accountId, array $document, int &$calls): ImportedRecord|Refusal|null
+    {
+        $invoices = $request->kind === ImportKind::Invoices;
+        if (! self::changedSince($document, $request->changedSince)) {
+            return null;
         }
         $unknown = $map->unknownDocumentNames($invoices ? null : FieldSource::fieldNamesOf($document));
         if ($unknown !== []) {
+            $documents = $invoices ? AccountApi::INVOICES : AccountApi::PAYMENTS;
+
             return new Refusal(RefusalCode::Unavailable, "The field map names what the account's {$documents} have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a documented property of what its section reads.');
         }
-        $changedAt = self::moment($document['UpdatedDate'] ?? null) ?? self::moment($document['CreatedDate'] ?? null);
+        $id = (int) $document['Id'];
         if ($invoices) {
             $fields = $map->invoice($document);
         } else {
-            $allocations = $this->api->allocations($key, $accountId, $id);
-            if ($allocations instanceof Refusal) {
-                return $allocations;
+            $allocations = [];
+            if (self::needsAllocations(false, $document, $request->changedSince)) {
+                $allocations = $this->api->allocations($key, $accountId, $id);
+                if ($allocations instanceof Refusal) {
+                    return $allocations;
+                }
+                $calls++;
             }
             $fields = $map->payment($document, $allocations);
         }
+        $changedAt = self::moment($document['UpdatedDate'] ?? null) ?? self::moment($document['CreatedDate'] ?? null);
 
-        return new ImportPage($fields === null ? [] : [new ImportedRecord($request->kind, (string) $id, $fields, $changedAt)], $next);
+        return $fields === null ? null : new ImportedRecord($request->kind, (string) $id, $fields, $changedAt);
+    }
+
+    /**
+     * The cursor of the documents still to read: where in the list the next page starts, or none once
+     * they are read by id, and their ids, packed.
+     *
+     * @param  string  $front  The front of a cursor of its kind.
+     * @param  ?int  $position  How many of the list the next page passes over; null to read by id.
+     * @param  non-empty-list<int>  $ids  The ids still to read.
+     */
+    private static function documentCursorOf(string $front, ?int $position, array $ids): string
+    {
+        return self::cursorOf($front.($position === null ? 'id' : 'at'.$position).':', $ids);
+    }
+
+    /**
+     * Where a cursor of documents this source gave stands, or null for one it did not give.
+     *
+     * @param  string  $front  The front of a cursor of the kind read.
+     * @param  string  $cursor  The cursor.
+     * @return ?array{0: ?int, 1: list<int>} Where in the list the next page starts, or null to read by id; the ids still to read.
+     */
+    private static function documentCursorIn(string $front, string $cursor): ?array
+    {
+        if (preg_match('/^'.preg_quote($front, '/').'(id|at(\d{1,9})):/', $cursor, $match) !== 1) {
+            return null;
+        }
+        $ids = self::idsIn($match[0], $cursor);
+
+        return $ids === null ? null : [isset($match[2]) ? (int) $match[2] : null, $ids];
     }
 
     /**
@@ -290,11 +441,19 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
         }
         $packed = base64_decode(strtr(substr($cursor, strlen($front)), '-_', '+/'), true);
         $text = $packed === false || $packed === '' ? false : @gzinflate($packed, self::CURSOR_MAXIMUM_BYTES);
-        if (! is_string($text) || preg_match('/^\d{1,18}(,\d{1,18})*$/', $text) !== 1) {
+        if (! is_string($text)) {
             return null;
         }
+        $ids = [];
+        // Each id alone, since one pattern over the ids of a whole account runs past the engine's limits.
+        foreach (explode(',', $text) as $id) {
+            if (preg_match('/^\d{1,18}$/', $id) !== 1) {
+                return null;
+            }
+            $ids[] = (int) $id;
+        }
 
-        return array_map(intval(...), explode(',', $text));
+        return $ids;
     }
 
     /**

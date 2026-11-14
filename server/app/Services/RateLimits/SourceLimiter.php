@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\RateLimits;
 
 use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
@@ -33,7 +34,10 @@ use Psr\Clock\ClockInterface;
  * the limits hold across every server process.
  *
  * A call is counted against its source, and against its target too when the class is counted by target
- * and the call's target is known ({@see RateLimitTarget}). The source is what the credential names, where
+ * and the call's target is known ({@see RateLimitTarget}). An operation's target is counted by
+ * {@see limitTarget()}, in a step of its own once the caller is known to be allowed (SEC-10, SEC-63), so
+ * the rate limit step counts an operation's source alone; a sign-in page keeps its target on the request
+ * before its limit is counted, and both are counted together. The source is what the credential names, where
  * the class counts it: the token itself for a personal token where the class counts tokens, otherwise the
  * person for any person's token where the class counts people, and the key for a key alone in every
  * class, so a stolen key has a limit of its own and keys behind one address do not share one (D105),
@@ -58,7 +62,7 @@ use Psr\Clock\ClockInterface;
  * for the brake the token address puts on one sign-in session, so a refused call's rollback takes no
  * count with it and no store counts one twice.
  */
-final readonly class SourceLimiter implements RefusedCredentialLimit
+final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimit
 {
     /** How long a limit's window is, in seconds. */
     private const int WINDOW_SECONDS = 60;
@@ -261,12 +265,48 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
         if (! in_array(CountedBy::Target, $class->countedBy(), true)) {
             throw new \LogicException("A call of the class {$class->value} names a target, and the class counts none: it would be passed over in silence (SEC-7).");
         }
-        $setting = $target->setting();
-        $counts[] = $setting === null
-            ? [CountedBy::Target, $target->subject, $this->settings->integer(RateLimitSettings::perTarget($class))]
-            : [CountedBy::Target, $target->subject, $this->settings->integer($setting), $setting];
+        $counts[] = $this->targetCount($class, $target);
 
         return $counts;
+    }
+
+    /**
+     * Count one call of an operation against its target, apart from its source, which the rate limit
+     * step has counted already.
+     *
+     * @param  RateLimitClass  $class  The operation's class.
+     * @param  RateLimitTarget  $target  What the call is aimed at.
+     *
+     * @throws \LogicException When the class counts no target: a target an operation declares is never
+     *                         passed over in silence (SEC-7, R181).
+     */
+    #[\Override]
+    public function limitTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse
+    {
+        if (! in_array(CountedBy::Target, $class->countedBy(), true)) {
+            throw new \LogicException("A call of the class {$class->value} names a target, and the class counts none: it would be passed over in silence (SEC-7).");
+        }
+        $counted = $this->limitCounts($class, [$this->targetCount($class, $target)]);
+
+        return $counted instanceof RefusalResponse ? $counted : null;
+    }
+
+    /**
+     * The count of a target: by its class's number, apart for each class, or where the target names a
+     * setting of its own, by that number and under that setting's name, so every class aimed at it adds
+     * to one count.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  RateLimitTarget  $target  The target.
+     * @return array{0: CountedBy, 1: string, 2: int, 3?: string}
+     */
+    private function targetCount(RateLimitClass $class, RateLimitTarget $target): array
+    {
+        $setting = $target->setting();
+
+        return $setting === null
+            ? [CountedBy::Target, $target->subject, $this->settings->integer(RateLimitSettings::perTarget($class))]
+            : [CountedBy::Target, $target->subject, $this->settings->integer($setting), $setting];
     }
 
     /**

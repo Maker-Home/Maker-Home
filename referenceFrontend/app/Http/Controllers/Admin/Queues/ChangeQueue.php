@@ -74,7 +74,7 @@ final readonly class ChangeQueue
         $backTo = $this->urls->route('admin.queues.settings', ['queueKey' => $queue->value]);
         $mode = PostingMode::tryFrom($request->string('mode')->toString());
         if ($mode === null) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a posting that is not in the list.', ['posting.mode' => 'Choose whether and how the queue posts.'], null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a posting that is not in the list.', ['posting.mode' => 'Choose whether and how the queue posts.'], null, null));
 
             return $this->outcome->refused($request, $refusal, 'changeQueue', self::FORM, $backTo);
         }
@@ -184,6 +184,6 @@ final readonly class ChangeQueue
         }
         $error = $refusal->error;
 
-        return new Refusal(new RefusalError($error->code, $error->message, $error->devMessage, $fields, $error->permission));
+        return new Refusal(new RefusalError($error->code, $error->message, $error->devMessage, $fields, $error->permission, $error->audience));
     }
 }

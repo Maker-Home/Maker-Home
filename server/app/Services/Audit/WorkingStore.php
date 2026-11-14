@@ -34,13 +34,15 @@ final readonly class WorkingStore
      *
      * @param  WorkingTable  $table  The table.
      * @param  Closure(Builder): TResult  $work  The writing, given a builder for the table.
+     * @param  ?string  $connectionName  The database it is written in, by its connection's name, such as
+     *                                   one a backup was just restored into; the default when null.
      * @return TResult What it returned.
      *
-     * @throws \LogicException When the default connection is not the guarded one.
+     * @throws \LogicException When the connection is not a guarded one.
      */
-    public function write(WorkingTable $table, Closure $work): mixed
+    public function write(WorkingTable $table, Closure $work, ?string $connectionName = null): mixed
     {
-        $connection = $this->connection();
+        $connection = $this->connection($connectionName);
 
         return $connection->writeGuard()->forWorkingTable($table, static fn (): mixed => $work($connection->table($table->value)));
     }
@@ -75,11 +77,13 @@ final readonly class WorkingStore
     /**
      * The guarded connection.
      *
-     * @throws \LogicException When the default connection is not one.
+     * @param  ?string  $connectionName  The connection, by name; the default when null.
+     *
+     * @throws \LogicException When the connection is not one.
      */
-    private function connection(): AuditedConnection
+    private function connection(?string $connectionName = null): AuditedConnection
     {
-        $connection = $this->connections->connection();
+        $connection = $this->connections->connection($connectionName);
         if (! $connection instanceof AuditedConnection) {
             throw new \LogicException('Working tables are written only on the guarded connection.');
         }

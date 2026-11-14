@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Files;
 
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\PublicId;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -15,7 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * its type as its bytes decided it, tells the browser not to guess another (`nosniff`), and puts it in a
  * sandbox with no source of its own, so a file opened in place anyway runs nothing. Its bytes are
  * streamed as they are read, decrypted where it was kept encrypted; a file found damaged part way is cut
- * off before its last part, never sent whole.
+ * off before its last part, never sent whole. A file of a person's record names that person and the
+ * class its purpose declares, so the API layer decides whether the caller is given it (SEC-10).
  */
 final readonly class StoredFileDownload implements Responsable
 {
@@ -25,10 +28,15 @@ final readonly class StoredFileDownload implements Responsable
     /**
      * @param  OpenedFile  $file  The file.
      * @param  string  $name  The name it is saved under, without its extension, which its type gives.
+     * @param  ?PublicId  $personId  The person its record belongs to; null for a record that is no person's.
+     * @param  ?VisibilityClass  $visibility  The class a caller must see of that person to be answered
+     *                                        the file, as its purpose declares it; null where it declares none.
      */
     public function __construct(
         public OpenedFile $file,
         public string $name,
+        public ?PublicId $personId = null,
+        public ?VisibilityClass $visibility = null,
     ) {}
 
     /**

@@ -111,7 +111,8 @@ only on fields the caller may see (API-5).
 
 **Refusals.** Every refusal is the one envelope, `{"error": {"code", "message", "devMessage",
 "fields"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the
-permission that was missing. The statuses are {statuses}.
+permission that was missing, and a refusal that a record is for a set of people the caller is
+not in carries `audience`, that set. The statuses are {statuses}.
 A record that is not the caller's is answered 404, exactly as one that does not exist
 (SEC-10). The codes are `x-catalogues.refusalCodes`, and each response names the codes it
 can carry in `x-refusalCodes`.
@@ -493,6 +494,22 @@ TEXT;
                         'permission' => [
                             'type' => 'string',
                             'description' => 'For the code permissionMissing alone: the key of the permission that was missing, from x-catalogues.permissions (PRM-8). A screen may show it, and that a system admin can give a role that holds it.',
+                        ],
+                        'audience' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['set', 'recordId'],
+                            'description' => 'For the code audienceExcludes alone: the set of people the record is for (CNT-2), so a screen can say whom it is for.',
+                            'properties' => [
+                                'set' => [
+                                    'type' => 'string',
+                                    'description' => 'The set: goodStanding, goodStandingOrGrace, onPlan or roleHolders.',
+                                ],
+                                'recordId' => [
+                                    'type' => ['string', 'null'],
+                                    'description' => 'The id of the plan or role the set names; null for a set that names none.',
+                                ],
+                            ],
                         ],
                     ],
                 ],

@@ -16,4 +16,5 @@ return [
     'SesEmail' => env('MH_SANDBOX_SES_EMAIL'),
     'Slack' => env('MH_SANDBOX_SLACK'),
     'Square' => env('MH_SANDBOX_SQUARE'),
+    'WildApricot' => env('MH_SANDBOX_WILD_APRICOT'),
 ];

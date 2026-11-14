@@ -15,7 +15,7 @@ use App\Support\Contract\NamedInput;
  */
 #[Describes('When the role ends by itself, where it is given for a time: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
 #[NamedInput('limit', 'givenRoleLimitInput')]
-#[Describes('The one record the holding is limited to: the permissions of the role that may be limited to its kind are given on that record alone. Left out or null, the holding has no limit.', field: 'limit')]
+#[Describes('The one record the holding is limited to: the permissions of the role that may be limited to its kind are given on that record alone, and nothing else of the role. Left out or null, the holding has no limit.', field: 'limit')]
 #[Describes('The id of the record of that kind.', field: 'limit.recordId')]
 final class GiveRoleRequest extends ApiRequest
 {

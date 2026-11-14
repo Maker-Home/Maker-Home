@@ -45,6 +45,9 @@ final readonly class OperationDeclaration
      *                                           for none (SEC-7, R47).
      * @param  bool  $requiresIdempotencyKey  Whether it is refused without an `Idempotency-Key`, which it
      *                                        then always takes (API-4).
+     * @param  bool  $asksEachRecord  Whether its own code asks the permission function of each record its
+     *                                body names, for a permission a holding may be limited for, so a path
+     *                                that names no record is not asked about every record (PRM-5).
      */
     public function __construct(
         public string $operationId,
@@ -65,6 +68,7 @@ final readonly class OperationDeclaration
         public bool $keepsOwnTransactions = false,
         public ?CountedTarget $rateLimitTarget = null,
         public bool $requiresIdempotencyKey = false,
+        public bool $asksEachRecord = false,
     ) {}
 
     /**
@@ -76,13 +80,16 @@ final readonly class OperationDeclaration
     }
 
     /**
-     * Whether a caller who holds the permission only through a relationship must be refused when the
-     * path names no record: the permission's catalogue row names a relationship, and the operation does
-     * not act on the caller's own records alone.
+     * Whether a caller who holds the permission only through a relationship or a limited holding must be
+     * refused when the path names no record: the permission's catalogue row names a relationship, or a
+     * holding of it may be limited (PRM-5), and the operation neither acts on the caller's own records
+     * alone nor says that its own code asks each record.
      */
     public function asksForEveryRecord(): bool
     {
-        return $this->permission !== null && $this->permission->relationships() !== [] && ! $this->ownRecordsOnly;
+        return $this->permission !== null
+            && ($this->permission->relationships() !== [] || $this->permission->mayBeLimitedTo() !== [])
+            && ! $this->ownRecordsOnly && ! $this->asksEachRecord;
     }
 
     /**

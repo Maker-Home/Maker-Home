@@ -6,13 +6,16 @@ namespace Tests\Feature\Api;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
+use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialKind;
 use App\Enums\Files\StoredFileType;
 use App\Enums\Integrations\PluginState;
@@ -45,7 +48,10 @@ use Tests\Support\Api\Operations\KeepSamplePicture;
 use Tests\Support\Api\Operations\ReadSamplePicture;
 use Tests\Support\Api\Operations\TakeSampleForm;
 use Tests\Support\Api\OwnPersonPermissionAnswer;
+use Tests\Support\Api\RecordingFieldsShown;
+use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Api\ScriptedCallerIdentifier;
+use Tests\Support\Api\SeenFilesPermissionAnswer;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
@@ -57,7 +63,9 @@ use Tests\Support\StaticSettings;
  * A file sent with a person's token is kept as that person's doing; another person's id is answered not
  * found and keeps nothing; the file that leaves the layer is the file's bytes as an attachment, never
  * stored along the way, not to be sniffed and in a sandbox. A form is read as a form, its secret from the
- * query, and each field sent in the wrong place, or as JSON, is refused.
+ * query, and each field sent in the wrong place, or as JSON, is refused. A person's file is given only to
+ * a caller who may see the class its purpose declares of that person, and a key's download of one is
+ * recorded as an export of one person.
  */
 final class FileAndFormBodiesTest extends ApiTestCase
 {
@@ -71,6 +79,8 @@ final class FileAndFormBodiesTest extends ApiTestCase
     /** @var array<string, string> */
     private array $asOwner;
 
+    private ScriptedCallerIdentifier $callers;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -81,13 +91,14 @@ final class FileAndFormBodiesTest extends ApiTestCase
         }
         $settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $settings);
-        $this->app->make(FilePurposes::class)->declare(new FilePurpose(KeepSamplePicture::PURPOSE, Person::class, [StoredFileType::Png], 100_000, false));
+        $this->app->make(FilePurposes::class)->declare(new FilePurpose(KeepSamplePicture::PURPOSE, Person::class, [StoredFileType::Png], 100_000, false, VisibilityClass::Profile));
         $settings->set(FilesSettings::PLUGIN, $this->placeStorage()->id->value);
 
         $people = $this->app->make(PersonFixture::class);
         [$this->owner, $this->other] = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): array => [$people->person(), $people->person()]);
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
+        $this->callers = $callers;
         $callers->accept('owner', new Caller(CredentialKind::Token, $this->publicId($this->owner), $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $this->app->instance(PermissionAnswer::class, new OwnPersonPermissionAnswer);
@@ -147,6 +158,18 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertSame([], $this->app->make(StoredFiles::class)->of(KeepSamplePicture::PURPOSE, $this->owner));
     }
 
+    public function test_a_file_that_arrived_shorter_than_its_stated_length_is_unavailable_and_keeps_nothing(): void
+    {
+        $picture = self::PNG.random_bytes(100);
+
+        $this->callOperationWithBody('PUT', $this->picturePath($this->owner), $picture, 'application/octet-stream', [...$this->asOwner, 'Content-Length' => (string) (strlen($picture) + 5000)])
+            ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->callOperationWithBody('PUT', $this->picturePath($this->owner), $picture, 'application/octet-stream', [...$this->asOwner, 'Content-Length' => (string) strlen($picture)])
+            ->assertStatus(200);
+
+        $this->assertCount(1, $this->app->make(StoredFiles::class)->of(KeepSamplePicture::PURPOSE, $this->owner), 'Only the file that arrived whole is kept.');
+    }
+
     public function test_a_file_answered_leaves_the_layer_as_an_attachment_never_stored_nor_sniffed_and_in_a_sandbox(): void
     {
         $picture = self::PNG.random_bytes(3000);
@@ -162,6 +185,31 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->assertSame("default-src 'none'; sandbox", $response->headers->get('Content-Security-Policy'));
         $this->assertSame(1, preg_match('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get('MH-Request-Id')));
+    }
+
+    public function test_a_persons_file_is_given_only_where_its_class_is_seen_and_a_keys_download_of_one_is_an_export(): void
+    {
+        $seen = new SeenFilesPermissionAnswer([VisibilityClass::Name]);
+        $this->app->instance(PermissionAnswer::class, $seen);
+        $keyId = $this->app->make(PublicIdGenerator::class)->next();
+        $this->callers->accept('key', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $keys = new RecordingKeyVerifier;
+        $this->app->instance(IntegrationKeyVerifier::class, $keys);
+        $shown = new RecordingFieldsShown;
+        $this->app->instance(FieldsShownByRole::class, $shown);
+        $picture = self::PNG.random_bytes(500);
+        $this->callOperationWithBody('PUT', $this->picturePath($this->owner), $picture, 'application/octet-stream', $this->asOwner)->assertStatus(200);
+
+        $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame([[], []], [$keys->exports, $shown->told], 'A file not given is no export and shows nothing.');
+
+        $seen->seen = [VisibilityClass::Profile];
+        $response = $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(200);
+
+        $this->assertSame($picture, $response->streamedContent());
+        $this->assertCount(1, $keys->exports);
+        $this->assertSame([$keyId->value, 1], [$keys->exports[0]['keyId'], $keys->exports[0]['peopleCount']]);
+        $this->assertSame([[$this->owner->public_id, ['profile']]], $shown->told);
     }
 
     public function test_a_form_is_read_with_its_secret_from_the_query(): void

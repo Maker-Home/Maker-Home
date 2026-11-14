@@ -135,7 +135,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
         ]);
         $this->api->always('GET', '/api/v1/people/'.self::ME.'/permissions', 200, self::page(array_map(
-            static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']], 'limitedTo' => []],
+            static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']], 'limitedTo' => [], 'heldInGoodStanding' => false],
             [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView],
         )));
         $this->api->always('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));

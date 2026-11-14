@@ -77,7 +77,7 @@ abstract class FilesTestCase extends TestCase
     protected string $queue;
 
     /** The folder that holds the test's plugin folders. */
-    private string $pluginRoot;
+    protected string $pluginRoot;
 
     #[\Override]
     protected function setUp(): void

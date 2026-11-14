@@ -27,14 +27,9 @@ final class ServiceFields
     public const int MOST_GRACE_SECONDS = 31_536_000;
 
     /**
-     * A tax class's key, as the tax table keeps it. The look ahead refuses the line ending a bare `$`
-     * would let by at the end, since a pattern of the contract carries no flags.
-     */
-    public const string TAX_CLASS_KEY_PATTERN = 'regex:/^(?!.*\n)[a-z][A-Za-z0-9]{0,39}$/';
-
-    /**
      * A unit's number: letters and digits, with spaces, dots and dashes inside it, at most 20 in all, and
-     * no line ending, as for a tax class's key.
+     * no line ending. The look ahead refuses the line ending a bare `$` would let by at the end, since a
+     * pattern of the contract carries no flags.
      */
     public const string NUMBER_PATTERN = 'regex:/^(?!.*\n)[A-Za-z0-9](?:[A-Za-z0-9 .-]{0,18}[A-Za-z0-9])?$/';
 

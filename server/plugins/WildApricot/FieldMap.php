@@ -42,7 +42,8 @@ use App\Support\Imports\ImportFields;
  *         "amount": "Value",
  *         "receivedOn": "DocumentDate",
  *         "paymentMethod": {"from": "Tender.Name", "values": {"<the tender's name>": "plugin"}},
- *         "cardLastDigits": "PaymentMethodID"
+ *         "cardLastDigits": "PaymentMethodID",
+ *         "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation"}}
  *       }
  *     }
  *
@@ -59,8 +60,10 @@ use App\Support\Imports\ImportFields;
  * lines (`OrderDetails`) and of a payment, by their documented properties ({@see INVOICE_PROPERTIES},
  * {@see INVOICE_LINE_PROPERTIES}, {@see PAYMENT_PROPERTIES}) or a payment's field values. An amount is
  * taken from the account's whole units with two decimals into minor units; the taxes on a line are read
- * from its documented `Taxes` and need no entry; the invoices a payment pays are its allocations; and a
- * card's last digits are given only for a payment made through a payment company. An invoice needs its
+ * from its documented `Taxes` and need no entry; the day an invoice was voided is read from its documented
+ * `VoidedDate` and needs no entry either; the invoices a payment pays are its allocations, each with the
+ * amount allocated to it; a payment's kind says which are donations'; and a card's last digits are given
+ * only for a payment made through a payment company. An invoice needs its
  * payer and its lines' words and amounts, and a payment its payer, amount, day and way of paying.
  *
  * A field a contact does not carry at all is left out of its record, so the import reads it as not
@@ -209,6 +212,10 @@ final readonly class FieldMap
             return null;
         }
         $fields = self::fieldsOf($this->invoices, $invoice);
+        $voided = $invoice['VoidedDate'] ?? null;
+        if (is_string($voided) && preg_match('/^\d{4}-\d{2}-\d{2}/', $voided) === 1) {
+            $fields[ImportFields::VOIDED_ON] = substr($voided, 0, 10);
+        }
         $details = $invoice['OrderDetails'] ?? [];
         foreach (is_array($details) ? array_values($details) : [] as $index => $detail) {
             if (! is_array($detail) || $index >= ImportFields::MOST_ITEMS) {
@@ -229,7 +236,8 @@ final readonly class FieldMap
 
     /**
      * A payment's fields by the import's names, with the ids of the invoices it was allocated to, in the
-     * order the account lists them; null when the map reads no payments. A card's last digits are given
+     * order the account lists them, each with the amount allocated to it in minor units; null when the map
+     * reads no payments. A card's last digits are given
      * only for a payment made through a payment company: the account keeps a check's number in the same
      * place.
      *
@@ -250,7 +258,10 @@ final readonly class FieldMap
         foreach ($allocations as $allocation) {
             $invoice = is_array($allocation['Invoice'] ?? null) ? ($allocation['Invoice']['Id'] ?? null) : null;
             if (is_int($invoice) && $index < ImportFields::MOST_ITEMS) {
-                $fields[ImportFields::paysField($index++)] = (string) $invoice;
+                $value = $allocation['Value'] ?? null;
+                $fields[ImportFields::paysField($index)] = (string) $invoice;
+                $fields[ImportFields::paysAmountField($index)] = is_int($value) || is_float($value) ? (int) round($value * self::MINOR_UNITS) : null;
+                $index++;
             }
         }
 

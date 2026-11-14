@@ -22,7 +22,9 @@ use Psr\Log\LoggerInterface;
  * Announces the changes of standing that the dates make true (docs/design.md MEM-6, section 6.3, R66,
  * R67): a membership started, entered grace, lapsed, was paused or resumed, or reached its end. It
  * decides nothing: each change is the difference between the standing one day and the day before, as
- * {@see MembershipFacts} derives both, and the standing itself is never stored.
+ * {@see MembershipFacts} derives both, and the standing itself is never stored. A start is the
+ * membership's own beginning, whatever a standing condition still holds the person at: when a signature
+ * lifts that hold, `agreement.signed` is what is announced.
  *
  * A run finds every change from each membership's starting point to today, however long ago that is, so
  * no change is lost to days the job did not run. It reads only the days a change can fall on

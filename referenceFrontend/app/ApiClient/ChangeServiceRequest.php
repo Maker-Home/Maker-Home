@@ -18,7 +18,6 @@ final readonly class ChangeServiceRequest
      * @param  list<ChangeServiceRequestTerms>|Omitted  $terms  The terms it is offered on from now, at most one of each length, the price of each as given. A length left out is taken off, and kept as not offered.
      * @param  ServiceTakenBy|Omitted  $takenBy  Who may take it.
      * @param  int|Omitted  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace, in seconds.
-     * @param  string|null|Omitted  $taxClassKey  The key of the tax class its lines are set apart in; null puts them back in the class of the kind of line serviceTerm.
      * @param  bool|Omitted  $offered  Whether it may be taken now. A holding of it already made is not ended by this.
      */
     public function __construct(
@@ -26,7 +25,6 @@ final readonly class ChangeServiceRequest
         public array|Omitted $terms = Omitted::Field,
         public ServiceTakenBy|Omitted $takenBy = Omitted::Field,
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
-        public string|null|Omitted $taxClassKey = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
     ) {}
 
@@ -44,7 +42,6 @@ final readonly class ChangeServiceRequest
             terms: array_key_exists('terms', $data) ? (array_map(static fn (mixed $item): ChangeServiceRequestTerms => ChangeServiceRequestTerms::fromArray(Decode::asObject($item)), Decode::asList($data['terms']))) : Omitted::Field,
             takenBy: array_key_exists('takenBy', $data) ? (Decode::case(ServiceTakenBy::class, Decode::asString($data['takenBy']))) : Omitted::Field,
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
-            taxClassKey: array_key_exists('taxClassKey', $data) ? (($data['taxClassKey']) === null ? null : Decode::asString($data['taxClassKey'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
         );
     }
@@ -68,9 +65,6 @@ final readonly class ChangeServiceRequest
         }
         if ($this->gracePeriodSeconds !== Omitted::Field) {
             $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
-        }
-        if ($this->taxClassKey !== Omitted::Field) {
-            $fields['taxClassKey'] = $this->taxClassKey;
         }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;

@@ -103,9 +103,16 @@ final readonly class IdempotencyKeyStore
      * @param  Response  $response  The answer.
      * @param  array<string, list<VisibilityClass>>  $people  The people whose records it held, by their public
      *                                                        id, with the classes of their fields it showed.
+     *
+     * @throws \LogicException When the answer's body cannot be read, as a streamed file's cannot: an empty
+     *                         answer is never kept to answer a repeat (API-4).
      */
     public function keep(IdempotencyClaim $claim, Response $response, array $people = []): void
     {
+        $content = $response->getContent();
+        if ($content === false) {
+            throw new \LogicException('An answer whose body cannot be read, such as a streamed file, is never kept under an idempotency key.');
+        }
         $contentType = $response->headers->get('Content-Type');
         $row = [
             'caller' => $claim->caller,
@@ -114,7 +121,7 @@ final readonly class IdempotencyKeyStore
             'request_fingerprint' => $claim->requestFingerprint,
             'status' => $response->getStatusCode(),
             'content_type' => $contentType,
-            'body' => $this->keyring->encrypt(self::purpose(), (string) $response->getContent()),
+            'body' => $this->keyring->encrypt(self::purpose(), $content),
             'answered_people' => json_encode((object) array_map(static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes), $people), JSON_THROW_ON_ERROR),
             'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
         ];

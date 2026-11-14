@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventKind;
@@ -43,7 +44,8 @@ use Illuminate\Support\ServiceProvider;
 final class RateLimitsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the caller-address function, the limit on refused credentials and the part's services.
+     * Bind the caller-address function, the limit on refused credentials, the limit by target and the
+     * part's services.
      */
     #[\Override]
     public function register(): void
@@ -52,6 +54,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->app->singleton(SecurityEvents::class);
         $this->app->singleton(SourceLimiter::class);
         $this->app->singleton(RefusedCredentialLimit::class, SourceLimiter::class);
+        $this->app->singleton(TargetLimit::class, SourceLimiter::class);
         $this->app->singleton(RefusedPermissions::class, SecurityEvents::class);
         $this->app->singleton(CallerAddress::class, TrustedCallerAddress::class);
     }

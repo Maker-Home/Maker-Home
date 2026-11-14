@@ -40,7 +40,7 @@ Route::post('/services', [CreateService::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused),
     AnswerStatus::using(201),
 ]);
 Route::get('/services/{serviceId}', [ReadService::class, '__invoke'])->middleware([
@@ -54,7 +54,7 @@ Route::patch('/services/{serviceId}', [ChangeService::class, '__invoke'])->middl
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused),
 ]);
 Route::get('/services/{serviceId}/units', [ListServiceUnits::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersServiceUnitView),

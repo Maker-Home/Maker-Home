@@ -13,7 +13,7 @@ final readonly class NewAgreement
      * @param  string  $key  Its key, lowerCamelCase, unique.
      * @param  string  $name  Its name.
      * @param  string  $text  The exact text of its first version.
-     * @param  bool  $holdsMemberships  Whether a membership whose cover begins from today is held at
+     * @param  bool  $holdsMemberships  Whether a membership whose cover begins from tomorrow is held at
      *                                  pending until it is signed.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for one that never runs out.
      */

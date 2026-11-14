@@ -19,9 +19,9 @@ final readonly class Service
      * @param  bool  $numbered  Whether it hands out numbered units, so that it is limited to them; never changes.
      * @param  ServiceTakenBy|string  $takenBy  Who may take it.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.
-     * @param  string|null  $taxClassKey  The key of the tax class its lines are set apart in; null for the class of the kind of line `serviceTerm`.
+     * @param  string|null  $taxClassKey  The key of the tax class its lines are set apart in. Left out where its lines are in the class of the kind of line `serviceTerm`, and always to a caller who may not manage services.
      * @param  bool  $offered  Whether it may be taken now.
-     * @param  list<ServiceTerm>  $terms  The terms it is or was offered on, monthly first.
+     * @param  list<ServiceTerm>  $terms  The terms it is or was offered on, monthly first; to a caller who may not manage services, only those it is offered on now.
      * @param  int|null  $units  How many units it has that are not retired; null for a service that hands out no numbered units.
      * @param  int|null  $freeUnits  How many of those are neither retired nor held; null for a service that hands out no numbered units.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -57,7 +57,7 @@ final readonly class Service
             numbered: Decode::asBool(Decode::field($data, 'numbered')),
             takenBy: Decode::caseOrValue(ServiceTakenBy::class, Decode::asString(Decode::field($data, 'takenBy'))),
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
-            taxClassKey: (Decode::field($data, 'taxClassKey')) === null ? null : Decode::asString(Decode::field($data, 'taxClassKey')),
+            taxClassKey: ($data['taxClassKey'] ?? null) === null ? null : Decode::asString($data['taxClassKey'] ?? null),
             offered: Decode::asBool(Decode::field($data, 'offered')),
             terms: array_map(static fn (mixed $item): ServiceTerm => ServiceTerm::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'terms'))),
             units: (Decode::field($data, 'units')) === null ? null : Decode::asInt(Decode::field($data, 'units')),

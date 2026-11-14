@@ -94,7 +94,7 @@ final class CatalogueAdditionsTest extends TestCase
             }
         }
         $this->assertSame(Level::Work, Permission::MoneyInvoicePay->level(), 'An admin who raises an invoice can charge it.');
-        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships());
+        $this->assertSame([Relationship::Own, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships(), 'A household\'s payer never charges another person\'s invoice to their saved method.');
     }
 
     public function test_charging_a_saved_method_is_held_by_the_roles_at_money_work_and_never_by_the_front_desk(): void

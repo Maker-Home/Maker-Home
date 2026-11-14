@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\WritesMoments;
 use App\Services\Agreements\AgreementBook;
 use App\Support\Audit\AuditReference;

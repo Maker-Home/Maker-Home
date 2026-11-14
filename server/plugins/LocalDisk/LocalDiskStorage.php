@@ -33,10 +33,14 @@ use App\Support\Refusal;
  * inside the application's own folders is refused as unavailable.
  *
  * An object is copied in under a hidden name of its own, forced to the disk, checked against its size
- * and SHA-256 and only then given its name, so a copy cut short never stands as an object; a copy that
- * fails, by a full disk or a stream that gives out, is removed whatever way it fails. A copy a
- * killed process left stays hidden, never listed or opened; it is not swept, since another put may be
- * writing its own beside it. It keeps what it is given until the core removes it.
+ * and SHA-256 and only then given its name, and the folder that holds it is forced to the disk after,
+ * with each folder made for it, so the name stands after a power cut once the put has answered; a copy
+ * cut short never stands as an object, and a copy that fails, by a full disk or a stream that gives out,
+ * is removed whatever way it fails. A copy a process killed at its time limit left behind, which ran no
+ * clean-up, is never opened. It is listed with what the folder holds, so the files part's comparison
+ * with the records names it, and a put into its folder removes it once nothing has written it for
+ * longer than any file is moved for: a put that is writing its own copy beside it touches that copy at
+ * every write. It keeps what it is given until the core removes it.
  */
 final readonly class LocalDiskStorage implements StorageInterface
 {
@@ -48,6 +52,15 @@ final readonly class LocalDiskStorage implements StorageInterface
 
     /** One segment of a name. */
     private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/';
+
+    /** The hidden copy of a put in progress, beside the object it will become. */
+    private const string PARTIAL = '/^\.[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.[0-9a-f]{12}\.partial\z/';
+
+    /**
+     * How long a hidden copy may stand unwritten before a put into its folder removes it, in seconds: a
+     * day, past any time a file is given to move in, since the plugin is not told that setting.
+     */
+    public const int ABANDONED_SECONDS = 86400;
 
     /**
      * @param  PluginContext  $context  Its settings.
@@ -88,10 +101,12 @@ final readonly class LocalDiskStorage implements StorageInterface
     #[\Override]
     public function put(StorageObject $object): StorageEntry|Refusal
     {
-        $target = $this->path($object->name, true);
+        $made = [];
+        $target = $this->path($object->name, true, $made);
         if ($target instanceof Refusal) {
             return $target;
         }
+        self::removeAbandoned(dirname($target));
         if (is_file($target) && hash_file('sha256', $target) === $object->sha256) {
             return new StorageEntry($object->name, (int) filesize($target), $object->sha256);
         }
@@ -115,6 +130,12 @@ final readonly class LocalDiskStorage implements StorageInterface
         } finally {
             if (! $named) {
                 @unlink($partial);
+            }
+        }
+        // The name, and each folder made for it, stand after a power cut only once their folders are forced to the disk too.
+        foreach ([dirname($target), ...array_map(dirname(...), $made)] as $folder) {
+            if (! self::forceToDisk($folder)) {
+                return $this->unavailable('The folder that holds the file could not be forced to the disk.');
             }
         }
 
@@ -199,7 +220,8 @@ final readonly class LocalDiskStorage implements StorageInterface
     }
 
     /**
-     * The locations the folder holds, in byte order, a page at a time.
+     * The locations the folder holds, in byte order, a page at a time, with the hidden copy of any put
+     * in progress or cut short, which no record names.
      *
      * @param  ?string  $after  The last location of the page before.
      * @param  int  $limit  The most to answer.
@@ -219,7 +241,7 @@ final readonly class LocalDiskStorage implements StorageInterface
                 continue;
             }
             $location = substr($file->getPathname(), strlen($folder) + 1);
-            if ($this->segments($location) !== null && ($after === null || strcmp($location, $after) > 0)) {
+            if (($this->segments($location) !== null || self::isPartial($location)) && ($after === null || strcmp($location, $after) > 0)) {
                 $locations[] = $location;
             }
         }
@@ -271,14 +293,67 @@ final readonly class LocalDiskStorage implements StorageInterface
     }
 
     /**
+     * Remove the hidden copies in a folder that nothing has written for longer than
+     * {@see ABANDONED_SECONDS}: what a process killed in a put left. One that cannot be removed is left.
+     *
+     * @param  string  $folder  The folder, inside the store.
+     */
+    private static function removeAbandoned(string $folder): void
+    {
+        foreach (glob($folder.'/.*.partial') ?: [] as $copy) {
+            $written = @filemtime($copy);
+            if (self::isPartial(basename($copy)) && is_file($copy) && ! is_link($copy) && $written !== false && $written < time() - self::ABANDONED_SECONDS) {
+                @unlink($copy);
+            }
+        }
+    }
+
+    /**
+     * Whether a location is the hidden copy of a put, under folders that are plain segments.
+     *
+     * @param  string  $location  The location.
+     */
+    private static function isPartial(string $location): bool
+    {
+        $segments = explode('/', $location);
+        $last = array_pop($segments);
+        foreach ($segments as $segment) {
+            if (preg_match(self::SEGMENT, $segment) !== 1) {
+                return false;
+            }
+        }
+
+        return preg_match(self::PARTIAL, $last) === 1;
+    }
+
+    /**
+     * Force a file or a folder to the disk.
+     *
+     * @param  string  $path  The file or the folder.
+     * @return bool Whether the disk took it.
+     */
+    private static function forceToDisk(string $path): bool
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+        $synced = @fsync($handle);
+        fclose($handle);
+
+        return $synced;
+    }
+
+    /**
      * The file a name or a location lands on inside the folder.
      *
      * @param  string  $name  The name or the location.
      * @param  bool  $making  Whether the folders it lands in are made when they are missing.
+     * @param  list<string>  $made  Given each folder made, in the order made.
      * @return string|Refusal A refusal with code `malformed` when it would reach outside the folder,
      *                        `unavailable` when the folder is not fit or its folders cannot be made.
      */
-    private function path(string $name, bool $making): string|Refusal
+    private function path(string $name, bool $making, array &$made = []): string|Refusal
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {
@@ -302,7 +377,9 @@ final readonly class LocalDiskStorage implements StorageInterface
             if (! $making) {
                 break;
             }
-            if (! @mkdir($path, $mode) && ! is_dir($path)) {
+            if (@mkdir($path, $mode)) {
+                $made[] = $path;
+            } elseif (! is_dir($path)) {
                 return $this->unavailable('A folder for the file could not be made in the folder files are kept in.');
             }
             // Made with the store's own mode, whatever the account's mask, so every account that uses the store reaches it.

@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
+use App\Enums\AuditAction;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Notifications\WordingVersion;
+use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Notifications\NotificationWordings;
+use App\Services\Notifications\WordingVersionColumn;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\Wording;
 use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -16,7 +25,8 @@ use Tests\TestCase;
  * table is put back as it was, with a wording for each channel, inside a transaction that is rolled back,
  * and the migration is run on it. Email's wording becomes the long version and a chat message's the short
  * one, and of a notification edited for a direct message and for a shared place the one edited last is
- * kept.
+ * kept. Each move and each removal goes through the audit path, as the migration's doing. While the
+ * migration is pending, the wording answered is the default and a change waits for the upgrade.
  */
 final class WordingByVersionMigrationTest extends TestCase
 {
@@ -35,16 +45,19 @@ final class WordingByVersionMigrationTest extends TestCase
             [$keys['later'], 'chatDirectMessage', null, 'The direct message, edited last', 2],
         ];
         $window = $this->app->make(MigrationWindow::class);
+        $bodies = [];
 
         DB::beginTransaction();
         try {
-            $window->during(static function () use ($rows, $ids, $now): void {
+            $window->during(static function () use ($rows, $ids, $now, &$bodies): void {
                 DB::statement('ALTER TABLE notification_wordings ADD COLUMN channel text');
                 DB::statement("UPDATE notification_wordings SET channel = CASE WHEN version = 'long' THEN 'email' ELSE 'chatDirectMessage' END");
                 DB::statement('ALTER TABLE notification_wordings DROP COLUMN version');
                 foreach ($rows as [$key, $channel, $subject, $body, $minutesAgo]) {
                     $at = $now->subMinutes($minutesAgo);
-                    DB::table('notification_wordings')->insert(['public_id' => $ids->next()->value, 'notification_key' => $key, 'channel' => $channel, 'subject' => $subject, 'body' => $body, 'created_at' => $at, 'updated_at' => $at]);
+                    $publicId = $ids->next()->value;
+                    $bodies[$publicId] = $body;
+                    DB::table('notification_wordings')->insert(['public_id' => $publicId, 'notification_key' => $key, 'channel' => $channel, 'subject' => $subject, 'body' => $body, 'created_at' => $at, 'updated_at' => $at]);
                 }
                 (require database_path('migrations/2026_11_14_299001_keep_notification_wording_by_version.php'))->up();
             });
@@ -58,9 +71,56 @@ final class WordingByVersionMigrationTest extends TestCase
                 ['notification_key' => $keys['later'], 'version' => 'short', 'subject' => null, 'body' => 'The direct message, edited last'],
             ], $kept);
             $this->assertFalse(Schema::hasColumn('notification_wordings', 'channel'), 'The channel column is gone.');
+
+            $connection = DB::connection();
+            $this->assertInstanceOf(AuditedConnection::class, $connection);
+            $entries = [];
+            foreach ($connection->heldAuditEntries() as $entry) {
+                if (isset($bodies[$entry->recordPublicId])) {
+                    $changes = [];
+                    foreach ($entry->changes as $change) {
+                        $changes[$change->field] = [$change->hasBefore ? $change->before : '(none)', $change->hasAfter ? $change->after : '(none)'];
+                    }
+                    $entries[] = [$bodies[$entry->recordPublicId], $entry->action, $entry->actor->cause, $entry->action === AuditAction::Deleted ? $changes['body'] : $changes['version']];
+                }
+            }
+            usort($entries, static fn (array $one, array $other): int => [$one[1]->value, $one[0]] <=> [$other[1]->value, $other[0]]);
+            $cause = 'migration:notificationWordingByVersion';
+            $this->assertSame([
+                ['The direct message, edited first', AuditAction::Deleted, $cause, ['The direct message, edited first', '(none)']],
+                ['The post, edited first', AuditAction::Deleted, $cause, ['The post, edited first', '(none)']],
+                ['Body of the email', AuditAction::Updated, $cause, [null, 'long']],
+                ['The direct message, edited last', AuditAction::Updated, $cause, [null, 'short']],
+                ['The only chat wording', AuditAction::Updated, $cause, [null, 'short']],
+                ['The post, edited last', AuditAction::Updated, $cause, [null, 'short']],
+            ], $entries, 'Each move is an update through the audit path, under the migration, and each removal a delete that carries its body.');
         } finally {
             DB::rollBack();
         }
         $this->assertTrue(Schema::hasColumn('notification_wordings', 'version'));
+    }
+
+    public function test_while_the_migration_is_pending_the_default_wording_is_answered_and_a_change_waits_for_it(): void
+    {
+        $entry = $this->app->make(NotificationCatalogue::class)->find('security.passwordChanged');
+        $this->assertNotNull($entry);
+        $window = $this->app->make(MigrationWindow::class);
+
+        DB::beginTransaction();
+        try {
+            $window->during(static function (): void {
+                DB::statement('ALTER TABLE notification_wordings ADD COLUMN channel text');
+                DB::statement('ALTER TABLE notification_wordings DROP COLUMN version');
+            });
+            $wordings = $this->app->make(NotificationWordings::class, ['column' => new WordingVersionColumn(DB::connection())]);
+
+            $this->assertEquals($entry->defaultWording(WordingVersion::Long), $wordings->wordingOf($entry, WordingVersion::Long));
+            $this->assertEquals([$entry->defaultWording(WordingVersion::Long), $entry->defaultWording(WordingVersion::Short)], $wordings->wordingsOf($entry));
+            $changed = $wordings->change($entry, [Wording::short('Your password changed at {when}.')], null);
+            $this->assertInstanceOf(Refusal::class, $changed);
+            $this->assertSame(RefusalCode::Unavailable, $changed->code);
+        } finally {
+            DB::rollBack();
+        }
     }
 }

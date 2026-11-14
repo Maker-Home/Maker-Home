@@ -43,7 +43,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertSame($admin->public_id, $entry->actor_person_id);
         $this->assertSame('giveRole', $entry->operation_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $personAs)->assertStatus(200)
-            ->assertJsonPath('items.0', ['permission' => Permission::MembersPersonList->value, 'roles' => [['id' => $role->public_id, 'name' => $role->name]], 'limitedTo' => []]);
+            ->assertJsonPath('items.0', ['permission' => Permission::MembersPersonList->value, 'roles' => [['id' => $role->public_id, 'name' => $role->name]], 'limitedTo' => [], 'heldInGoodStanding' => false]);
     }
 
     public function test_give_role_refuses_one_s_own_roles_an_unknown_role_and_an_end_already_past(): void

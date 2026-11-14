@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Payments\PaymentsDropReason;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
@@ -49,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $settled_at When it came to stand where it does for good.
  * @property ?string $company_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed charge.
- * @property ?string $detail The payment company's own code or words for its outcome, for an admin.
+ * @property ?string $detail The payment company's own code or words for its outcome, for an admin; of a charge dropped, why ({@see PaymentsDropReason}).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

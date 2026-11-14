@@ -318,16 +318,41 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     }
 
     /**
-     * A copy a killed put left is never listed or opened.
+     * A copy a killed put left is listed, for the comparison with the records to name, and never opened.
      */
-    public function test_a_copy_a_killed_put_left_is_never_listed_or_opened(): void
+    public function test_a_copy_a_killed_put_left_is_listed_and_never_opened(): void
     {
         mkdir($this->folder.'/ab');
         file_put_contents($this->folder.'/ab/.object.0123456789ab.partial', 'half a file');
+        file_put_contents($this->folder.'/ab/.hidden', 'not a copy of a put');
         $store = $this->plugin();
 
-        $this->assertSame([], $store->held(null, 100));
+        $this->assertSame(['ab/.object.0123456789ab.partial'], $store->held(null, 100), 'Listed, so nothing of a file stays unnamed; any other hidden file is not.');
         $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->open(new StorageEntry('ab/.object.0123456789ab.partial', 11, hash('sha256', 'half a file')))));
+    }
+
+    /**
+     * A put removes the copies in its folder that nothing has written for longer than any file is moved
+     * for, and leaves one being written.
+     */
+    public function test_a_put_removes_the_abandoned_copies_in_its_folder_and_leaves_one_being_written(): void
+    {
+        mkdir($this->folder.'/ab/cd', 0o700, true);
+        mkdir($this->folder.'/ef');
+        $abandoned = $this->folder.'/ab/cd/.other.0123456789ab.partial';
+        $writing = $this->folder.'/ab/cd/.another.ba9876543210.partial';
+        $elsewhere = $this->folder.'/ef/.other.0123456789ab.partial';
+        foreach ([$abandoned, $writing, $elsewhere] as $copy) {
+            file_put_contents($copy, 'half a file');
+        }
+        touch($abandoned, time() - LocalDiskStorage::ABANDONED_SECONDS - 60);
+        touch($elsewhere, time() - LocalDiskStorage::ABANDONED_SECONDS - 60);
+
+        $this->assertInstanceOf(StorageEntry::class, $this->plugin()->put($this->object('ab/cd/object', 'the bytes')));
+
+        $this->assertFileDoesNotExist($abandoned);
+        $this->assertFileExists($writing, 'A copy written lately may be another put\'s, still being written.');
+        $this->assertFileExists($elsewhere, 'Only the folder the put lands in is looked at.');
     }
 
     /**

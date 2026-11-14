@@ -30,9 +30,13 @@ final readonly class DueItem
      *                                                 that line carried, by name and rate, none included:
      *                                                 its tax is given back at those rates and not at the
      *                                                 table's (PAY-69). Null for any other line.
+     * @param  ?string  $givesBackClassKey  Where it gives back part of a line already charged, the key of the
+     *                                      class that line was priced in, null for none: the line is filed
+     *                                      in that class, as the charge was (PAY-69). Null for any other line.
      *
-     * @throws \InvalidArgumentException When the words are empty, or the taxes of a charged line are given
-     *                                   for an amount that is not below nothing.
+     * @throws \InvalidArgumentException When the words are empty, or the taxes or the class of a charged line
+     *                                   are given for an amount that is not below nothing, or its class
+     *                                   without its taxes.
      */
     public function __construct(
         public InvoiceLineKind $kind,
@@ -42,12 +46,16 @@ final readonly class DueItem
         public ?LineTerm $term = null,
         public ?string $taxClassKey = null,
         public ?array $givesBackTaxes = null,
+        public ?string $givesBackClassKey = null,
     ) {
         if (trim($words) === '') {
             throw new \InvalidArgumentException('A thing to bill says what it is.');
         }
         if ($givesBackTaxes !== null && $amount->amount >= 0) {
             throw new \InvalidArgumentException('Only a line that gives back part of a charge carries the taxes of that charge.');
+        }
+        if ($givesBackClassKey !== null && $givesBackTaxes === null) {
+            throw new \InvalidArgumentException('Only a line that gives back part of a charge, with its taxes, carries the class of that charge.');
         }
     }
 }

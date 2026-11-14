@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -40,9 +41,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['payer_person_id', 'amount', 'currency', 'method', 'note', 'ordered_by_person_id'])]
 final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPerson
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

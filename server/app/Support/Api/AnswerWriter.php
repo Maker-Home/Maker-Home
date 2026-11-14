@@ -48,7 +48,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
  * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
  * gives) is its own response: its bytes as an attachment, marked as nothing along the way may keep,
- * typed as its bytes are and in a sandbox (SEC-17, SEC-62). The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
+ * typed as its bytes are and in a sandbox (SEC-17, SEC-62); a file of a person's record is given only
+ * where the caller may see the class its purpose declares of that person, and counts as that person
+ * answered. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
  * declared. How many people the written answer holds, counting only the person records actually
  * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export; and the
  * classes of another person's fields that left in it are told to the permissions part
@@ -87,7 +89,7 @@ final readonly class AnswerWriter
             return new RefusalResponse($result);
         }
         if ($result instanceof StoredFileDownload) {
-            return $result->toResponse($request);
+            return $this->file($result, $request);
         }
         if ($result === null) {
             return new Response('', 204);
@@ -112,6 +114,41 @@ final readonly class AnswerWriter
         }
 
         return new JsonResponse(json_encode((object) $fields, self::JSON_FLAGS), 200, [], 0, true);
+    }
+
+    /**
+     * A stored file as the answer. A file of a person's record is given only to a caller who may see the
+     * class its purpose declares of that person, and is otherwise answered as not found; given, it is one
+     * person answered, and the class is told to the permissions part as shown, unless the person is the
+     * caller.
+     *
+     * @param  StoredFileDownload  $file  The file.
+     * @param  Request  $request  The request, which carries the caller.
+     *
+     * @throws \LogicException When a person's file is of a purpose that declares no visibility class.
+     */
+    private function file(StoredFileDownload $file, Request $request): BaseResponse
+    {
+        if ($file->personId === null) {
+            PeopleAnswered::keep($request, []);
+
+            return $file->toResponse($request);
+        }
+        if ($file->visibility === null) {
+            throw new \LogicException('A file of a person\'s record is answered only where its purpose declares the visibility class a caller must see of that person.');
+        }
+        $caller = Caller::of($request);
+        if (! in_array($file->visibility, $this->permissions->visibleClasses($caller, $file->personId), true)) {
+            PeopleAnswered::keep($request, []);
+
+            return new RefusalResponse(StandardRefusals::notFound());
+        }
+        PeopleAnswered::keep($request, [$file->personId->value => [$file->visibility]]);
+        if ($caller->personId === null || ! $caller->personId->equals($file->personId)) {
+            $this->shown->shown($caller, $file->personId, [$file->visibility]);
+        }
+
+        return $file->toResponse($request);
     }
 
     /**

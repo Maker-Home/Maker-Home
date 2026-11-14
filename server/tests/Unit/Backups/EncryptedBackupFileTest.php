@@ -62,6 +62,39 @@ final class EncryptedBackupFileTest extends TestCase
         $this->assertFailure('The backup holds the audit trail, not the database.', $path, new BackupKeys($key), BackupKind::Database);
     }
 
+    public function test_the_version_of_the_code_that_made_it_is_sealed_in_its_header(): void
+    {
+        $key = $this->key(1);
+        $commit = bin2hex(random_bytes(20));
+        $path = $this->path();
+        $writer = new EncryptedBackupWriter($path, $key, BackupKind::Database, $this->moment(), $commit);
+        $writer->write('PGDMP');
+        $writer->finish();
+        $bytes = (string) file_get_contents($path);
+
+        $this->assertSame($commit, (new EncryptedBackupReader($path, new BackupKeys($key)))->codeVersion);
+        $this->assertNull((new EncryptedBackupReader($this->written('PGDMP', $key), new BackupKeys($key)))->codeVersion, 'A backup made where the version is not known says so.');
+        file_put_contents($path, substr_replace($bytes, chr(ord($bytes[EncryptedBackupFile::CODE_VERSION_AT]) ^ 1), EncryptedBackupFile::CODE_VERSION_AT, 1));
+        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
+    }
+
+    public function test_a_backup_of_the_form_before_the_code_version_reads_as_one_whose_version_is_not_known(): void
+    {
+        $key = $this->key(1);
+        $madeAt = $this->moment();
+        $microseconds = (int) $madeAt->format('U') * 1000000 + (int) $madeAt->format('u');
+        [$state, $streamHeader] = sodium_crypto_secretstream_xchacha20poly1305_init_push($key->streamKey());
+        $header = EncryptedBackupFile::MAGIC.chr(EncryptedBackupFile::FORMAT_WITHOUT_CODE_VERSION).pack('N', 1).chr(EncryptedBackupFile::kindByte(BackupKind::Database)).pack('J', $microseconds).$streamHeader;
+        $sealed = sodium_crypto_secretstream_xchacha20poly1305_push($state, 'PGDMP of the second form', $header, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL);
+        $path = $this->path();
+        file_put_contents($path, $header.pack('N', strlen($sealed)).$sealed);
+
+        $reader = new EncryptedBackupReader($path, new BackupKeys($key));
+
+        $this->assertSame([BackupKind::Database, null, $madeAt->format('U.u')], [$reader->kind, $reader->codeVersion, $reader->madeAt->format('U.u')]);
+        $this->assertSame('PGDMP of the second form', $this->readAll($path, new BackupKeys($key)));
+    }
+
     public function test_a_header_changed_to_say_another_kind_or_time_does_not_decrypt(): void
     {
         $key = $this->key(1);

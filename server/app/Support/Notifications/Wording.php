@@ -67,7 +67,19 @@ final readonly class Wording
      */
     public function parameters(): array
     {
-        preg_match_all(self::PARAMETER_PATTERN, ($this->subject ?? '')."\n".$this->body, $matches);
+        return self::parametersIn(($this->subject ?? '')."\n".$this->body);
+    }
+
+    /**
+     * The names of the parameters a text uses, each once, in the order first used: a subject or a body
+     * on its own, so a fault is laid at the field that names it.
+     *
+     * @param  ?string  $text  The text; null for a subject a version does not have.
+     * @return list<string>
+     */
+    public static function parametersIn(?string $text): array
+    {
+        preg_match_all(self::PARAMETER_PATTERN, $text ?? '', $matches);
 
         return array_values(array_unique($matches[1]));
     }

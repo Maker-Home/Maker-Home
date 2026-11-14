@@ -59,6 +59,16 @@ final class Pricing
             'refusals' => ['codeTaken', 'currencyRefused', 'unknownReference'],
             'answerStatus' => 201,
         ],
+        'listDiscountCodeClaims' => [
+            'permission' => 'money.discountCode.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'listDiscountCodes' => [
             'permission' => 'money.discountCode.view',
             'rateLimitClass' => 'admin',
@@ -110,6 +120,16 @@ final class Pricing
             'refusals' => [],
         ],
         'setLineKindTaxClass' => [
+            'permission' => 'money.taxTable.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
+        'setServiceTaxClass' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
             'freshProof' => 'each',

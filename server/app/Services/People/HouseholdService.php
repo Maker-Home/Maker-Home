@@ -262,6 +262,27 @@ final readonly class HouseholdService implements Households
     }
 
     /**
+     * The day each of some people first had a place in each household, by a day.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return array<int, array<int, string>>
+     */
+    #[\Override]
+    public function placesBeganBy(array $personKeys, string $day): array
+    {
+        $began = [];
+        if ($personKeys === []) {
+            return $began;
+        }
+        foreach (HouseholdMember::query()->whereIn('person_id', $personKeys)->where('first_day', '<=', $day)->orderBy('first_day')->get(['person_id', 'household_id', 'first_day']) as $place) {
+            $began[$place->person_id][$place->household_id] ??= $place->first_day;
+        }
+
+        return $began;
+    }
+
+    /**
      * The households a person was in on a day.
      *
      * @param  Person  $person  The person.

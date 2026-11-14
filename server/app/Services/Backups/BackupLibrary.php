@@ -174,7 +174,7 @@ final readonly class BackupLibrary
      *
      * @param  string  $name  The name.
      */
-    private static function batchOf(string $name): ?string
+    public static function batchOf(string $name): ?string
     {
         return preg_match('/-([^-.]+)\.mhbk$/D', $name, $found) === 1 ? $found[1] : null;
     }

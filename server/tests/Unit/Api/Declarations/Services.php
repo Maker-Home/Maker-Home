@@ -36,7 +36,7 @@ final class Services
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['currencyRefused', 'unknownReference'],
+            'refusals' => ['currencyRefused'],
         ],
         'changeServiceUnit' => [
             'permission' => 'members.serviceUnit.manage',
@@ -56,7 +56,7 @@ final class Services
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['currencyRefused', 'unknownReference'],
+            'refusals' => ['currencyRefused'],
             'answerStatus' => 201,
         ],
         'listServiceUnits' => [

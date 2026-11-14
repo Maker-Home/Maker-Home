@@ -342,29 +342,37 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     }
 
     /**
-     * Forget a method's token; forgetting one it does not hold is done already.
+     * Forget a method's token; forgetting one it does not hold is done already. Refused, for good, where the
+     * script says to refuse it.
      *
      * @param  string  $token  The token.
      */
     #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true
+    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal
     {
         $this->script->before($this->context->name, 'removeMethod');
+        if ($this->script->refuses($this->context->name, 'removeMethod')) {
+            return new Refusal(RefusalCode::Malformed, 'The company will not remove that.', 'The fake was told to refuse the removal.');
+        }
         unset($this->company->methods[$token]);
 
         return true;
     }
 
     /**
-     * A charge by the system's own reference.
+     * A charge by the system's own reference; a refusal with code `unavailable` where its company is told
+     * to answer one (`answersWrong['readCharge'] = 'unavailable'`).
      *
      * @param  string  $reference  The reference.
      */
     #[\Override]
-    public function readCharge(string $reference): ?PaymentCharge
+    public function readCharge(string $reference): PaymentCharge|Refusal|null
     {
         if ($this->script->before($this->context->name, 'readCharge')) {
             return new PaymentCharge('another-'.$reference, null, PaymentOutcome::Pending, null, new Money(1, 'USD'), $this->now());
+        }
+        if (($this->company->answersWrong['readCharge'] ?? null) === 'unavailable') {
+            return new Refusal(RefusalCode::Unavailable, 'The company cannot be asked now.', 'The fake was told to answer that it cannot be read now.');
         }
 
         return $this->company->charges[$reference] ?? null;

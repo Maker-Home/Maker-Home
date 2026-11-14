@@ -13,6 +13,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
+use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeOrder;
@@ -30,11 +31,16 @@ use Psr\Log\LoggerInterface;
  * ({@see ChargeWorker}), on the queue of calls to a payment company, so the charge exists if and only if
  * that transaction commits, and no transaction waits on a payment company.
  *
- * An order charges each of its lines what it owes when it is made, and refuses a line for something
- * another system bills ({@see BilledElsewhere}), with no override. The same order made twice is one
- * charge: an order whose origin key was ordered before answers that charge, and an order of a line that a
- * charge not yet settled is already paying answers that charge, so a double press, a retried job and two
- * admins at once never charge a line twice. Every order takes the payer's lock for its transaction.
+ * An order charges each of its lines what it owes when it is made, in its invoice's currency, and
+ * refuses a line of an invoice in another currency than the organization charges in now, a line for
+ * something another system bills ({@see BilledElsewhere}) and a line of an invoice an import brought that
+ * its source still bills, with no override; the worker asks the same again before it sends
+ * ({@see isBilledElsewhere()}). The same order made twice is one charge: an order whose origin key was
+ * ordered before answers that charge, and an order of a line that a charge not yet settled is already
+ * paying answers that charge, so a double press, a retried job and two admins at once never charge a line
+ * twice. Every order takes the payer's lock for its transaction, and reads the payer's row under a shared
+ * lock, as the ledger's writes do, so an order and a merge of its payer never overlap: one that meets a
+ * merge waits for it and is refused (MEM-14).
  */
 final readonly class Charger
 {
@@ -67,10 +73,14 @@ final readonly class Charger
      * pending until the worker records its outcome, which its origin's follow-up is told.
      *
      * @param  ChargeOrder  $order  The order.
-     * @return Charge|Refusal A refusal with code `inChargeElsewhere` for a line of something another
-     *                        system bills; `nothingOwed` where the lines owe nothing; `noSavedMethod` for a
-     *                        payer with no saved method; `pluginNotOffered` where the method's plugin
-     *                        charges nothing now. An order made before answers its charge.
+     * @return Charge|Refusal A refusal with code `currencyRefused` for a line of an invoice in another
+     *                        currency than the organization charges in now; `inChargeElsewhere` for a
+     *                        line of something another system bills, or of an invoice an import brought
+     *                        that its source still bills; `nothingOwed` where the lines owe nothing;
+     *                        `noSavedMethod` for a payer with no saved method; `pluginNotOffered` where the
+     *                        method's plugin charges nothing now; `notFound` for a payer merged into another
+     *                        person while the order was on its way, whose rows were moved. An order made
+     *                        before answers its charge.
      *
      * @throws \LogicException Outside a transaction, or for a line that is not on an invoice the payer pays.
      */
@@ -83,6 +93,10 @@ final readonly class Charger
         if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), 10.0)) {
             throw new \RuntimeException('Another order of this payer\'s charges took too long.');
         }
+        $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();
+        if ($standing === null || $standing->merged_into_person_id !== null) {
+            return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The payer was merged into another person while the charge was on its way (MEM-14).');
+        }
         if ($order->originKey !== null) {
             $before = Charge::query()->where('origin_key', $order->originKey)->first();
             if ($before !== null) {
@@ -93,9 +107,13 @@ final readonly class Charger
                 return $before;
             }
         }
+        $currency = $this->ledger->currency();
         foreach ($order->lines as $line) {
-            $this->refuseStranger($line, $payer->id);
-            if ($this->billedElsewhere->bills($line)) {
+            $invoiceCurrency = $this->currencyOf($line, $payer->id);
+            if ($invoiceCurrency !== $currency) {
+                return new Refusal(RefusalCode::CurrencyRefused, 'This invoice is not in the currency the organization charges in, so it is not charged here.', "An invoice in {$invoiceCurrency} is never charged while the organization charges in {$currency} (PAY-5).");
+            }
+            if ($this->isBilledElsewhere($line)) {
                 return new Refusal(RefusalCode::InChargeElsewhere, 'This is billed by another system, so it is not charged here.', 'A line for something another system bills is never charged here (MIG-14).');
             }
         }
@@ -131,7 +149,7 @@ final readonly class Charger
             'origin_key' => $order->originKey,
             'state' => PaymentsChargeState::Ordered,
             'amount' => array_sum(array_map(static fn (array $part): int => $part[1], $parts)),
-            'currency' => $this->ledger->currency(),
+            'currency' => $currency,
             'description' => $order->description,
             'payer_present' => $order->payerPresent,
             'ordered_by_person_id' => $order->orderedBy?->id,
@@ -145,6 +163,20 @@ final readonly class Charger
         $this->log->info('Charge ordered', ['chargeId' => $charge->public_id, 'origin' => $order->origin->value, 'amount' => $charge->amount, 'lines' => count($parts)]);
 
         return $charge;
+    }
+
+    /**
+     * Whether a line is never charged here: what it is for is billed by another system now, or its invoice
+     * was brought by an import whose source still bills it (MIG-14, MIG-23). The order asks it, and the
+     * worker asks it again before it sends; there is no override.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    public function isBilledElsewhere(InvoiceLine $line): bool
+    {
+        $invoice = Invoice::query()->whereKey($line->invoice_id)->first();
+
+        return $this->billedElsewhere->bills($line) || ($invoice !== null && $this->ledger->billedAtSource($invoice));
     }
 
     /**
@@ -163,17 +195,21 @@ final readonly class Charger
     }
 
     /**
-     * Stop at a line that is not on an invoice the payer pays.
+     * The currency of the invoice a line is on, every amount of which is in it (PAY-5), stopping at a line
+     * that is not on an invoice the payer pays.
      *
      * @param  InvoiceLine  $line  The line.
      * @param  int  $payerKey  The payer's row key.
      *
      * @throws \LogicException When it is not.
      */
-    private function refuseStranger(InvoiceLine $line, int $payerKey): void
+    private function currencyOf(InvoiceLine $line, int $payerKey): string
     {
-        if ((int) Invoice::query()->whereKey($line->invoice_id)->value('payer_person_id') !== $payerKey) {
+        $invoice = Invoice::query()->whereKey($line->invoice_id)->first(['payer_person_id', 'currency']);
+        if ($invoice === null || $invoice->payer_person_id !== $payerKey) {
             throw new \LogicException('A charge pays only lines of invoices its payer pays.');
         }
+
+        return $invoice->currency;
     }
 }

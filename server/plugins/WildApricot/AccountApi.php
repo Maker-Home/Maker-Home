@@ -18,9 +18,11 @@ use Psr\Http\Message\ResponseInterface;
  * and the token is sent with each read; the contacts are read synchronously, the id of every contact in
  * one call (`idsOnly`, which the vendor leaves unpaged) and then the contacts by id, at most 100 a call
  * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; the ids of its
- * invoices and payments are read the same way, every id in one call, and each document then by its id,
- * with what a payment was allocated to; the account's contact fields are read by name, for the self-test; and the requests a minute are limited, lowest for
- * the list of contacts. Only these fixed addresses are called, never one from a setting.
+ * invoices and payments are read the same way, every id in one call, voided invoices included
+ * (`includeVoided`), and the documents then many to a call from their list (`$skip` and `$top`), or one by
+ * its id, with what a payment was allocated to; the account's contact fields are read by name, for the
+ * self-test; and the requests a minute are limited, lowest for the list of contacts. Only these fixed
+ * addresses are called, never one from a setting.
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
@@ -45,6 +47,9 @@ final class AccountApi
 
     /** The most contacts one page holds. */
     public const int PAGE_MAXIMUM = 100;
+
+    /** The most invoices or payments one call to their list asks for. */
+    public const int DOCUMENT_PAGE_MAXIMUM = 100;
 
     /** The least time between two requests for the list of contacts: 40 a minute. */
     public const int CONTACT_LIST_GAP_MICROSECONDS = 1_500_000;
@@ -247,6 +252,10 @@ final class AccountApi
             default => throw new \InvalidArgumentException('Only the lists of invoices and payments are read by id.'),
         };
         $query = ['idsOnly' => 'true'];
+        if ($documents === self::INVOICES) {
+            // A voided invoice is listed only when asked for, and the import must see it to know it was voided.
+            $query['includeVoided'] = 'true';
+        }
         if ($contactId !== null) {
             $query['contactId'] = $contactId;
         }
@@ -265,6 +274,54 @@ final class AccountApi
         }
 
         return $ids;
+    }
+
+    /**
+     * Some invoices or payments from their list, in the account's order, as the vendor documents each list
+     * paged by `$skip` and `$top`, voided invoices included (`includeVoided`), in one call. Paged by
+     * position, so a document added or removed meanwhile shifts the rest: a caller reads by the ids it
+     * read first, and reads by id what the list did not give.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  int  $skip  How many to pass over, from 0.
+     * @param  int  $top  How many to read, 1 to {@see DOCUMENT_PAGE_MAXIMUM}.
+     * @return list<array<array-key, mixed>>|Refusal The documents; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments, or the page is out of range.
+     */
+    public function documentPage(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, int $skip, int $top): array|Refusal
+    {
+        $list = match ($documents) {
+            self::INVOICES => 'Invoices',
+            self::PAYMENTS => 'Payments',
+            default => throw new \InvalidArgumentException('Only the lists of invoices and payments are read by page.'),
+        };
+        if ($skip < 0 || $top < 1 || $top > self::DOCUMENT_PAGE_MAXIMUM) {
+            throw new \InvalidArgumentException('A page of documents passes over nothing or more and reads 1 to '.self::DOCUMENT_PAGE_MAXIMUM.'.');
+        }
+        $query = ['$skip' => $skip, '$top' => $top];
+        if ($documents === self::INVOICES) {
+            $query['includeVoided'] = 'true';
+        }
+        $answer = $this->other($apiKey, $accountId, '/'.$documents, $query, "the list of {$documents}");
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $rows = $answer === null ? null : ($answer[$list] ?? null);
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            return self::refused("The account's list of {$documents} is not what its documentation gives.");
+        }
+        $found = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! is_int($row['Id'] ?? null)) {
+                return self::refused("The account's list of {$documents} holds something that is not one of them.");
+            }
+            $found[] = $row;
+        }
+
+        return $found;
     }
 
     /**

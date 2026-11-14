@@ -68,7 +68,7 @@ final readonly class NotificationRoles
         if ($roleKeys === []) {
             return [];
         }
-        $personKeys = array_values(array_map('intval', $this->holdings->current()->whereIn('role_id', $roleKeys)->pluck('person_id')->all()));
+        $personKeys = array_values(array_map('intval', $this->holdings->wholeHoldings()->whereIn('role_id', $roleKeys)->pluck('person_id')->all()));
 
         return $this->counting($personKeys);
     }

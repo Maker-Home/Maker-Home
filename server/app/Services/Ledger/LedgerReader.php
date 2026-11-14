@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Ledger;
 
 use App\Contracts\SettingsReader;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -20,6 +22,7 @@ use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
+use App\Services\Imports\MoneyImport;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -57,10 +60,14 @@ final readonly class LedgerReader
 {
     /**
      * Where an invoice stands, over the figures {@see invoiceFigures()} joins as `figures`: open or part
-     * paid while something is owed, by whether anything was paid; paid once nothing is owed where a line is
-     * paid in full; void where nothing is owed and no line is paid in full.
+     * paid while something is owed, by whether anything was paid; void once nothing is owed where a line
+     * was voided whole and none is paid in full; paid otherwise, which takes in an invoice of only lines
+     * that give back, which was never voided.
      */
-    private const string INVOICE_STATE = "case when coalesce(figures.owed, 0) > 0 then (case when coalesce(figures.paid, 0) > 0 then 'partPaid' else 'open' end) when coalesce(figures.paid_in_full, 0) = 1 then 'paid' else 'void' end";
+    private const string INVOICE_STATE = "case when coalesce(figures.owed, 0) > 0 then (case when coalesce(figures.paid, 0) > 0 then 'partPaid' else 'open' end) when coalesce(figures.void, 0) = 1 and coalesce(figures.paid_in_full, 0) = 0 then 'void' else 'paid' end";
+
+    /** The import's key for an invoice it brought, as {@see MoneyImport::invoiceKey()} makes it: the public id of the source's plugin record first. */
+    private const string IMPORTED_INVOICE_KEY = '/^import:([^:]+):invoice:/';
 
     /**
      * @param  ConnectionInterface  $database  The database the rows are in.
@@ -215,7 +222,9 @@ final readonly class LedgerReader
     }
 
     /**
-     * An invoice with its lines, what each comes to and what each payment paid of it.
+     * An invoice with its lines, what each comes to and what each payment paid of it: what it allocated to
+     * the invoice's lines, less what voids of them gave back of it as credit, so the shares add up to what
+     * the invoice answers as paid by payments.
      *
      * @param  Invoice  $invoice  The invoice.
      *
@@ -240,11 +249,14 @@ final readonly class LedgerReader
         $shares = [];
         $byPayment = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotNull('payment_id')
             ->selectRaw('payment_id, sum(amount) as paid')->groupBy('payment_id')->orderBy('payment_id')->get();
+        $givenBack = Credit::query()->whereIn('given_back_of_line_id', $keys)->whereNotNull('from_payment_id')
+            ->selectRaw('from_payment_id, sum(amount) as amount')->groupBy('from_payment_id')->pluck('amount', 'from_payment_id')->all();
         $payments = Payment::query()->whereIn('id', $byPayment->pluck('payment_id')->all())->get()->keyBy('id');
         foreach ($byPayment as $row) {
-            $payment = $payments->get((int) $row->getAttribute('payment_id'));
+            $paymentKey = (int) $row->getAttribute('payment_id');
+            $payment = $payments->get($paymentKey);
             if ($payment instanceof Payment) {
-                $shares[] = new PaidShare($payment, (int) $row->getAttribute('paid'));
+                $shares[] = new PaidShare($payment, (int) $row->getAttribute('paid') - (int) ($givenBack[$paymentKey] ?? 0));
             }
         }
 
@@ -256,7 +268,9 @@ final readonly class LedgerReader
     }
 
     /**
-     * A payment with each line it paid, each refund of it and what it left as credit.
+     * A payment with each line it paid, each refund of it and what it left as credit: each line's share is
+     * what it allocated to the line less what a void of the line gave back of it as credit, and what it
+     * left as credit is what it paid beyond what was owed and what voids gave back of it.
      *
      * @param  Payment  $payment  The payment.
      *
@@ -273,12 +287,14 @@ final readonly class LedgerReader
         $lines = InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id');
         $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
         $taxes = $this->byLine(InvoiceLineTax::query()->whereIn('invoice_line_id', $lineKeys)->orderBy('position')->get()->all());
+        $givenBack = Credit::query()->where('from_payment_id', $payment->id)->whereNotNull('given_back_of_line_id')
+            ->selectRaw('given_back_of_line_id, sum(amount) as amount')->groupBy('given_back_of_line_id')->pluck('amount', 'given_back_of_line_id')->all();
         $paid = [];
         foreach ($allocations as $allocation) {
             $line = $lines->get($allocation->invoice_line_id);
             $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
             if ($line instanceof InvoiceLine && $invoice instanceof Invoice) {
-                $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $allocation->amount);
+                $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $allocation->amount - (int) ($givenBack[$line->id] ?? 0));
             }
         }
         $refunds = [];
@@ -286,7 +302,7 @@ final readonly class LedgerReader
             $refunds[] = ['refund' => $refund, 'amount' => (int) RefundLine::query()->where('refund_id', $refund->id)->sum('amount')];
         }
 
-        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first());
+        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first(), array_sum(array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)));
     }
 
     /**
@@ -321,14 +337,15 @@ final readonly class LedgerReader
 
     /**
      * The credits of a payer that still have something to spend, the oldest first, each with what is left
-     * of it. A payout is taken from the oldest first, as a spend is.
+     * of it. A payout is taken from the oldest first, as a spend is. A credit an import brought is left out:
+     * it is spent on nothing and paid out to nobody until the design says it may be (MIG-2, PAY-41).
      *
      * @param  Person  $payer  The payer.
      * @return list<array{credit: Credit, left: int}>
      */
     public function creditsToSpend(Person $payer): array
     {
-        $credits = array_values(Credit::query()->where('payer_person_id', $payer->id)->where('awaiting_decision', false)->orderBy('id')->get()->all());
+        $credits = array_values(Credit::query()->where('payer_person_id', $payer->id)->where('awaiting_decision', false)->where('brought_by_import', false)->orderBy('id')->get()->all());
         $used = PaymentAllocation::query()->whereIn('credit_id', array_map(static fn (Credit $credit): int => $credit->id, $credits))
             ->selectRaw('credit_id, sum(amount) as used')->groupBy('credit_id')->pluck('used', 'credit_id')->all();
         $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
@@ -348,6 +365,25 @@ final readonly class LedgerReader
     }
 
     /**
+     * Whether an invoice was brought by an import and is still billed at its source (docs/design.md MIG-14,
+     * MIG-23): the one answer to it, which every write that takes money for an invoice asks, the ledger's
+     * own and the charger's. It is so while the source that brought it, named by the import's key for it
+     * ({@see MoneyImport::invoiceKey()}), is in use or closing; a source kept for its history only, or off,
+     * bills nothing, and an invoice whose key names no source on record is billed at none. Nothing is
+     * stored: the source's state is read when asked.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     */
+    public function billedAtSource(Invoice $invoice): bool
+    {
+        if (! $invoice->brought_by_import || $invoice->origin_key === null || preg_match(self::IMPORTED_INVOICE_KEY, $invoice->origin_key, $match) !== 1) {
+            return false;
+        }
+
+        return PluginRecord::query()->where('public_id', $match[1])->whereIn('state', [PluginState::InUse->value, PluginState::Closing->value])->exists();
+    }
+
+    /**
      * The lines for one thing that still owe something, the oldest first (PAY-34): what a recovery case
      * or a renewal asks about.
      *
@@ -364,7 +400,8 @@ final readonly class LedgerReader
     }
 
     /**
-     * One page of invoices, the newest first, kept to the filter.
+     * One page of invoices, the newest first, kept to the filter. Where the filter names a payer, only that
+     * payer's lines are added up, so a page costs what the payer's own ledger does.
      *
      * @param  InvoiceFilter  $filter  What to keep the list to.
      * @param  PageRequest  $page  The page asked for.
@@ -372,7 +409,9 @@ final readonly class LedgerReader
      */
     public function invoices(InvoiceFilter $filter, PageRequest $page): Page|Refusal
     {
-        $inner = $this->invoiceFigures()->select('invoices.*');
+        $payerLines = $filter->payer === null ? null : $this->database->table('invoice_lines')->select('invoice_lines.id')
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.payer_person_id', $filter->payer->id);
+        $inner = $this->invoiceFigures($payerLines)->select('invoices.*');
         if ($filter->payer !== null) {
             $inner->where('invoices.payer_person_id', $filter->payer->id);
         }
@@ -448,7 +487,7 @@ final readonly class LedgerReader
     private function invoiceFigures(array|QueryBuilder|null $lineKeys = null): QueryBuilder
     {
         $lines = $this->database->table($this->lineFigures($lineKeys), 'f')
-            ->selectRaw('f.invoice_id, sum(f.owed) as owed, sum(f.charged) as charged, sum(f.paid) as paid, max(f.paid_in_full) as paid_in_full')
+            ->selectRaw('f.invoice_id, sum(f.owed) as owed, sum(f.charged) as charged, sum(f.paid) as paid, max(f.paid_in_full) as paid_in_full, max(f.void) as void')
             ->groupBy('f.invoice_id');
 
         return $this->database->table('invoices')->leftJoinSub($lines, 'figures', 'figures.invoice_id', '=', 'invoices.id')

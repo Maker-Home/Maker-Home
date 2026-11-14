@@ -8,7 +8,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementVersion;
+use App\Services\Agreements\AgreementBook;
 use App\Services\Memberships\MembershipDays;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,13 +32,13 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['key', 'name', 'holdsMembershipsFrom', 'signatureLifetimeDays', 'currentVersion', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
-        $response->assertJsonPath('key', $key)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(0))->assertJsonPath('signatureLifetimeDays', null)->assertJsonPath('currentVersion.number', 1);
+        $response->assertJsonPath('key', $key)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(1))->assertJsonPath('signatureLifetimeDays', null)->assertJsonPath('currentVersion.number', 1);
         $agreement = $this->stored(Agreement::class)->where('key', $key)->sole();
         $entry = DB::table('audit_entries')->where('record_kind', 'agreement')->where('record_public_id', $agreement->public_id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createAgreement'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
         $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'agreementKey' = ?", [$key])->count());
 
-        $this->callOperation('POST', '/api/v1/agreements', ['key' => $key, 'name' => 'Again', 'text' => 'Again.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
+        $this->callOperation('POST', '/api/v1/agreements', ['key' => $key, 'name' => 'Again', 'text' => 'Again.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'agreementKeyTaken')->assertJsonStructure(['error' => ['fields' => ['key']]]);
         $this->callOperation('POST', '/api/v1/agreements', ['key' => 'Not a key', 'name' => 'Bad', 'text' => 'Bad.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
         $this->callOperation('POST', '/api/v1/agreements', ['key' => 'extra'.bin2hex(random_bytes(3)), 'name' => 'Extra', 'text' => 'Extra.', 'expires' => true], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expires']]]);
@@ -67,6 +69,22 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('GET', '/api/v1/agreements?cursor=madeUp')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
+    public function test_the_current_version_is_read_without_its_text_and_what_joining_asks_to_sign_carries_it(): void
+    {
+        $this->holdFrom($this->fixture->day(0));
+        $agreement = $this->agreement();
+        $this->book->publish($agreement, 'The second text.');
+
+        $current = $this->currentOf($agreement);
+
+        $this->assertSame(2, $current->number);
+        $this->assertSame(AgreementBook::VERSION_FACTS, array_keys($current->getAttributes()), 'The text is not loaded to read a number.');
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        $toSign = collect($this->signatures->stillToSign($this->people->person(), $this->days()->now()))->firstWhere('id', $current->id);
+        $this->assertInstanceOf(AgreementVersion::class, $toSign);
+        $this->assertSame('The second text.', $toSign->text);
+    }
+
     public function test_a_new_version_takes_the_next_number_leaves_the_earlier_untouched_and_earlier_signers_current(): void
     {
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
@@ -79,11 +97,13 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
         $response->assertJsonPath('number', 2)->assertJsonPath('current', true)->assertJsonPath('text', 'The second text.');
         $this->assertSame(2, $this->currentOf($agreement)->number);
-        $this->assertSame([$first->text, $first->takes_effect_at->format('Uu')], [$this->stored(AgreementVersion::class)->whereKey($first->id)->value('text'), $this->stored(AgreementVersion::class)->whereKey($first->id)->firstOrFail()->takes_effect_at->format('Uu')]);
+        $this->assertSame(['The first text.', $first->takes_effect_at->format('Uu')], [$this->stored(AgreementVersion::class)->whereKey($first->id)->value('text'), $this->stored(AgreementVersion::class)->whereKey($first->id)->firstOrFail()->takes_effect_at->format('Uu')]);
         $this->assertTrue($this->signatures->isCurrent($signer, $agreement, $this->days()->now()), 'A new version ends nobody\'s currency.');
         $this->assertFalse($this->signatures->isCurrent($this->people->person(), $agreement, $this->days()->now()));
         $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'versionNumber' = '2'")->whereRaw("facts->>'agreementKey' = ?", [$agreement->key])->count());
 
+        $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => " \n\t\u{00A0}"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['text']]]);
+        $this->callOperation('POST', '/api/v1/agreements', ['key' => 'blank'.bin2hex(random_bytes(3)), 'name' => 'Blank', 'text' => '   '], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['text']]]);
         $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => 'Third.', 'number' => 9], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['number']]]);
         $this->callOperation('POST', '/api/v1/agreements/noSuchAgreement/versions', ['text' => 'Third.'], $as)->assertStatus(404);
         $this->assertSame(2, $this->currentOf($agreement)->number);
@@ -96,7 +116,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $path = "/api/v1/agreements/{$agreement->key}";
 
         $this->callOperation('PATCH', $path, ['name' => 'Renamed', 'signatureLifetimeDays' => 365, 'holdsMemberships' => true], $as)->assertStatus(200)
-            ->assertJsonPath('name', 'Renamed')->assertJsonPath('signatureLifetimeDays', 365)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(0))->assertJsonPath('key', $agreement->key);
+            ->assertJsonPath('name', 'Renamed')->assertJsonPath('signatureLifetimeDays', 365)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(1))->assertJsonPath('key', $agreement->key);
         $this->callOperation('PATCH', $path, ['signatureLifetimeDays' => null], $as)->assertStatus(200)->assertJsonPath('signatureLifetimeDays', null)->assertJsonPath('name', 'Renamed');
         $this->callOperation('PATCH', $path, ['holdsMemberships' => false], $as)->assertStatus(200)->assertJsonPath('holdsMembershipsFrom', null);
         $this->callOperation('PATCH', $path, ['key' => 'another'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
@@ -104,7 +124,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', '/api/v1/agreements/noSuchAgreement', ['name' => 'Gone'], $as)->assertStatus(404);
 
-        $this->assertSame('The first text.', $this->currentOf($agreement)->text);
+        $this->assertSame('The first text.', $this->book->findVersion($agreement, 1)?->text);
         $this->assertSame(1, $this->currentOf($agreement)->number);
     }
 

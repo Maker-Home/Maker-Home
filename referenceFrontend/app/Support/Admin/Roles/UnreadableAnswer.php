@@ -30,6 +30,7 @@ final class UnreadableAnswer
             'The frontend could not read the answer: '.$failure->getMessage(),
             [],
             null,
+            null,
         ));
     }
 }

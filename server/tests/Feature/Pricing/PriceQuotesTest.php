@@ -223,6 +223,28 @@ final class PriceQuotesTest extends PricingTestCase
         }
     }
 
+    public function test_between_lines_of_equal_price_line_order_does_not_decide_the_tax_of_an_amount_off(): void
+    {
+        $taxed = $this->pricing->taxClass(['Sales tax' => 75000]);
+        $untaxed = $this->pricing->taxClass(taxed: false);
+        $code = $this->pricing->amountCode(new Money(1001, 'USD'));
+        $taxedLine = new DueItem(InvoiceLineKind::Fee, 'sampleA'.$this->ids->next()->value, 'A sample line', new Money(1000, 'USD'), taxClassKey: $taxed->key);
+        $untaxedLine = new DueItem(InvoiceLineKind::Fee, 'sampleB'.$this->ids->next()->value, 'A sample line', new Money(1000, 'USD'), taxClassKey: $untaxed->key);
+
+        foreach ([[$taxedLine, $untaxedLine], [$untaxedLine, $taxedLine]] as $order) {
+            $byLine = [];
+            foreach ($this->quote($order, code: $code->code) as $line) {
+                $byLine[$line->item->forId] = $line;
+            }
+
+            // 1001 off 2000: 500.5 each rounded down, and the odd cent to the line whose own facts come
+            // first, sampleA, whatever its position: 10.00 less 5.01 is 4.99, and 7.5% of it is 0.37425.
+            $this->assertSame([499, 500], [$byLine[$taxedLine->forId]->beforeTax()->amount, $byLine[$untaxedLine->forId]->beforeTax()->amount]);
+            $this->assertSame([['Sales tax', 75000, 37]], $this->taxesOf($byLine[$taxedLine->forId]));
+            $this->assertSame([], $byLine[$untaxedLine->forId]->taxes);
+        }
+    }
+
     public function test_a_code_is_refused_alike_when_unknown_used_up_ended_for_another_or_for_nothing_asked(): void
     {
         [$payer] = $this->signedIn();

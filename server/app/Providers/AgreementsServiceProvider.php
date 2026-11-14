@@ -15,6 +15,8 @@ use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
 use App\Services\Agreements\AgreementVersionPathResolver;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Settings\SettingsStore;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
@@ -33,7 +35,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds what other parts call by {@see Agreements}, and the registry of standing conditions, which the
  * memberships part's standing reads and to which this part adds its own condition. It declares its
- * setting with its check, resolves and declares the path parameters `agreementKey` and
+ * setting with its check, which reads today and the day stored when a value is checked, resolves and declares the path parameters `agreementKey` and
  * `agreementVersionNumber`, registers its holder of references to people for a merge, and names the
  * signature as a record of a person's fields in the trail.
  */
@@ -62,7 +64,14 @@ final class AgreementsServiceProvider extends ServiceProvider
             $settings->declare($declaration);
         }
         $checks = $this->app->make(SettingChecks::class);
-        foreach (AgreementsSettings::checks() as $name => $check) {
+        $today = fn (): string => $this->app->make(MembershipDays::class)->today();
+        $stored = function () use ($settings): string {
+            $declaration = $settings->find(AgreementsSettings::HOLD_MEMBERSHIPS_FROM) ?? throw new \LogicException('The part declared its setting above.');
+            $value = $this->app->make(SettingsStore::class)->view($declaration)->value;
+
+            return is_string($value) ? $value : '';
+        };
+        foreach (AgreementsSettings::checks($today, $stored) as $name => $check) {
             $checks->add($name, $check);
         }
 

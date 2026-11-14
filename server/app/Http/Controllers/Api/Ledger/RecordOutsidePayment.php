@@ -17,7 +17,8 @@ use App\Support\Refusal;
  * Record a payment made outside the system against an invoice (docs/design.md PAY-12): cash, a check or a
  * bank transfer, with the day it was received and a note, recorded under the admin who records it. It pays
  * the invoice's lines in their order, and what it pays beyond what is owed is kept as credit to the payer.
- * Each line it pays in full has what follows it carried out at once, and the payer is told. It takes an
+ * Each line it pays in full has what follows it carried out at once, and the payer is told. An invoice an
+ * import brought takes none while the system it was brought from still bills it (MIG-14). It takes an
  * `Idempotency-Key`, so a second press records no second payment (API-4, PAY-16).
  */
 final readonly class RecordOutsidePayment
@@ -38,9 +39,10 @@ final readonly class RecordOutsidePayment
      *
      * @param  RecordOutsidePaymentRequest  $request  How, how much, the day and the note.
      * @param  Invoice  $invoiceId  The invoice the path named.
-     * @return LedgerPayment|Refusal A refusal with code `nothingOwed` for an invoice nothing is owed on, or
-     *                               `currencyRefused` for an amount in another currency than the
-     *                               organization's.
+     * @return LedgerPayment|Refusal A refusal with code `inChargeElsewhere` for an invoice an import
+     *                               brought that its source still bills, `nothingOwed` for an invoice
+     *                               nothing is owed on, or `currencyRefused` for an amount in another
+     *                               currency than the organization's.
      */
     public function __invoke(RecordOutsidePaymentRequest $request, Invoice $invoiceId): LedgerPayment|Refusal
     {

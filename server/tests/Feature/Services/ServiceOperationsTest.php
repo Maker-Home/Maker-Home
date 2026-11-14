@@ -22,7 +22,6 @@ final class ServiceOperationsTest extends ServicesTestCase
     public function test_a_service_is_made_with_its_terms_audited_and_answered_as_declared(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MoneyServiceManage]);
-        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
 
         $response = $this->callOperation('POST', '/api/v1/services', [
             'name' => 'Storage tote',
@@ -30,14 +29,13 @@ final class ServiceOperationsTest extends ServicesTestCase
             'numbered' => true,
             'takenBy' => 'membersInGoodStanding',
             'gracePeriodSeconds' => 1209600,
-            'taxClassKey' => $class->key,
         ], $as);
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'taxClassKey', 'offered', 'terms', 'units', 'freeUnits', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'terms', 'units', 'freeUnits', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its kind\'s default tax class leaves the class out.');
         $response->assertJsonPath('name', 'Storage tote')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
-            ->assertJsonPath('offered', true)->assertJsonPath('taxClassKey', $class->key)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
+            ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
             ->assertJsonPath('terms.0.term', 'monthly')->assertJsonPath('terms.0.price', ['amount' => 600, 'currency' => 'USD'])
             ->assertJsonPath('terms.1.term', 'yearly')->assertJsonPath('terms.1.price', ['amount' => 6000, 'currency' => 'USD']);
         $id = (string) $response->json('id');
@@ -46,7 +44,7 @@ final class ServiceOperationsTest extends ServicesTestCase
         $this->assertSame(2, DB::table('audit_entries')->where('record_kind', 'serviceTerm')->where('operation_id', 'createService')->whereIn('record_public_id', [(string) $response->json('terms.0.id'), (string) $response->json('terms.1.id')])->count());
     }
 
-    public function test_a_service_is_refused_a_price_in_another_currency_a_class_not_in_the_table_and_a_length_twice(): void
+    public function test_a_service_is_refused_a_price_in_another_currency_a_tax_class_and_a_length_twice(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyServiceManage]);
         $body = ['name' => 'Shelf', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
@@ -54,13 +52,12 @@ final class ServiceOperationsTest extends ServicesTestCase
 
         $this->callOperation('POST', '/api/v1/services', [...$body, 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'EUR']]]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['terms']]]);
-        $this->callOperation('POST', '/api/v1/services', [...$body, 'taxClassKey' => 'noSuchClass'], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->callOperation('POST', '/api/v1/services', [...$body, 'taxClassKey' => $this->pricing->taxClass(['Sales tax' => 75000])->key], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->callOperation('POST', '/api/v1/services', [...$body, 'terms' => [$body['terms'][0], $body['terms'][0]]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['terms']]]);
         $this->callOperation('POST', '/api/v1/services', [...$body, 'terms' => [['term' => 'yearly', 'price' => ['amount' => -1, 'currency' => 'USD']]]], $as)->assertStatus(400);
         $this->callOperation('POST', '/api/v1/services', [...$body, 'terms' => []], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['terms']]]);
-        $this->callOperation('POST', '/api/v1/services', [...$body, 'taxClassKey' => "goods\n"], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
         $this->assertSame($before, DB::table('services')->count());
     }
@@ -116,6 +113,39 @@ final class ServiceOperationsTest extends ServicesTestCase
         $this->callOperation('GET', '/api/v1/services?cursor=madeUp')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
+    public function test_a_caller_who_may_not_manage_services_reads_only_what_is_offered_and_no_tax_class(): void
+    {
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+        $offered = $this->services->service(monthly: 600, taxClassKey: $class->key);
+        $monthly = $this->services->term($offered, PlanTerm::Monthly);
+        $yearly = $this->services->term($offered, PlanTerm::Yearly);
+        $withdrawn = $this->services->service(taxClassKey: $class->key);
+        [, $admin] = $this->signedIn([Permission::MoneyServiceManage]);
+        $this->callOperation('PATCH', '/api/v1/services/'.$offered->public_id, ['terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]]], $admin)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/services/'.$withdrawn->public_id, ['offered' => false], $admin)->assertStatus(200);
+        [, $member] = $this->signedIn();
+        $notFound = (string) $this->callOperation('GET', '/api/v1/services/'.$this->unknownId()->value)->assertStatus(404)->getContent();
+
+        foreach ([[], $member] as $as) {
+            $read = $this->callOperation('GET', '/api/v1/services/'.$offered->public_id, headers: $as)->assertStatus(200);
+            $this->assertArrayNotHasKey('taxClassKey', (array) $read->json());
+            $this->assertSame([$yearly->public_id], collect((array) $read->json('terms'))->pluck('id')->all());
+            $this->assertSame($notFound, $this->callOperation('GET', '/api/v1/services/'.$withdrawn->public_id, headers: $as)->assertStatus(404)->getContent());
+            $items = collect((array) $this->callOperation('GET', '/api/v1/services?limit=200', headers: $as)->assertStatus(200)->json('items'));
+            $this->assertNotContains($withdrawn->public_id, $items->pluck('id')->all());
+            $listed = $items->firstWhere('id', $offered->public_id);
+            $this->assertIsArray($listed);
+            $this->assertArrayNotHasKey('taxClassKey', $listed);
+            $this->assertSame([$yearly->public_id], collect((array) $listed['terms'])->pluck('id')->all());
+        }
+
+        $whole = $this->callOperation('GET', '/api/v1/services/'.$offered->public_id, headers: $admin)->assertStatus(200)
+            ->assertJsonPath('taxClassKey', $class->key);
+        $this->assertSame([$monthly->public_id, $yearly->public_id], collect((array) $whole->json('terms'))->pluck('id')->all());
+        $this->callOperation('GET', '/api/v1/services/'.$withdrawn->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('offered', false);
+        $this->assertContains($withdrawn->public_id, collect((array) $this->callOperation('GET', '/api/v1/services?limit=200', headers: $admin)->json('items'))->pluck('id')->all());
+    }
+
     public function test_an_unknown_service_is_not_found_to_anyone(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyServiceManage]);
@@ -132,17 +162,17 @@ final class ServiceOperationsTest extends ServicesTestCase
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         [, $as] = $this->signedIn([Permission::MoneyServiceManage]);
         $path = '/api/v1/services/'.$service->public_id;
+        $this->callOperation('PATCH', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
-        $this->callOperation('PATCH', $path, ['terms' => [['term' => 'yearly', 'price' => ['amount' => 6500, 'currency' => 'USD']]], 'takenBy' => 'adminsAssign', 'taxClassKey' => $class->key, 'offered' => false], $as)->assertStatus(200)
+        $this->callOperation('PATCH', $path, ['terms' => [['term' => 'yearly', 'price' => ['amount' => 6500, 'currency' => 'USD']]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
             ->assertJsonPath('terms.0.id', $monthly->public_id)->assertJsonPath('terms.0.offered', false)->assertJsonPath('terms.0.price.amount', 600)
             ->assertJsonPath('terms.1.price.amount', 6500)->assertJsonPath('terms.1.offered', true)
-            ->assertJsonPath('takenBy', 'adminsAssign')->assertJsonPath('taxClassKey', $class->key)->assertJsonPath('offered', false)->assertJsonPath('numbered', true);
-        $this->callOperation('PATCH', $path, ['terms' => [['term' => 'monthly', 'price' => ['amount' => 700, 'currency' => 'USD']]], 'taxClassKey' => null], $as)->assertStatus(200)
+            ->assertJsonPath('takenBy', 'adminsAssign')->assertJsonPath('taxClassKey', null)->assertJsonPath('offered', false)->assertJsonPath('numbered', true);
+        $this->callOperation('PATCH', $path, ['terms' => [['term' => 'monthly', 'price' => ['amount' => 700, 'currency' => 'USD']]]], $as)->assertStatus(200)
             ->assertJsonPath('terms.0.id', $monthly->public_id)->assertJsonPath('terms.0.offered', true)->assertJsonPath('terms.0.price.amount', 700)
-            ->assertJsonPath('terms.1.offered', false)->assertJsonPath('taxClassKey', null);
+            ->assertJsonPath('terms.1.offered', false);
         $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('PATCH', $path, ['taxClassKey' => 'noSuchClass'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame(2, $this->stored(ServiceTerm::class)->where('service_id', $service->id)->count());
         $entries = $this->auditEntries();

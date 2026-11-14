@@ -27,20 +27,24 @@ use Psr\Log\LoggerInterface;
  * What waits on a payment company, handed back to the worker (docs/design.md PAY-16): the work of
  * {@see SettlePendingCharges}. A charge that is pending is pushed each run; one sent, or ordered, longer
  * ago than the setting is pushed too, as is a removal not done and a hand-over not read in that time. One
- * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. It
- * decides nothing: the worker reads each at its payment company under its lock, and a job pushed twice is worked
+ * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. Each kind
+ * and each state is read by a query of its own and walked whole, in chunks, so what stays stuck never
+ * crowds out what is behind it. A charge stuck past the setting's age ({@see ChargeWorker::isStuck()}) is
+ * reported at error on each run, naming it, so an admin is alerted and settles it by hand. It decides
+ * nothing: the worker reads each at its payment company under its lock, and a job pushed twice is worked
  * once.
  */
 final readonly class ChargeSettling
 {
-    /** The most of each kind one run pushes, so a run stays short; the rest are pushed by the next. */
-    private const int MOST_EACH_RUN = 500;
+    /** How many rows each chunk of a walk reads. */
+    private const int CHUNK = 500;
 
     /**
      * @param  SettingsReader  $settings  How long a sent charge is left alone.
      * @param  ClockInterface  $clock  The time now.
      * @param  Dispatcher  $jobs  Pushes the worker's jobs.
      * @param  PaymentsQueue  $queue  The queue they go on.
+     * @param  ChargeWorker  $worker  Whether a charge is stuck.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -48,6 +52,7 @@ final readonly class ChargeSettling
         private ClockInterface $clock,
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
+        private ChargeWorker $worker,
         private LoggerInterface $log,
     ) {}
 
@@ -63,37 +68,44 @@ final readonly class ChargeSettling
     }
 
     /**
-     * Push the worker's job for everything that waits.
+     * Push the worker's job for everything that waits, and report each charge that is stuck.
      *
      * @return int How many jobs were pushed.
      */
     public function pushWaiting(): int
     {
         $before = CarbonImmutable::instance($this->clock->now())->subSeconds($this->settings->integer(PaymentsSettings::SETTLE_SENDING_AFTER_SECONDS))->format('Y-m-d H:i:s.uP');
-        $charges = Charge::query()
-            ->where(static function (Builder $query) use ($before): void {
-                $query->where('state', PaymentsChargeState::Pending->value)
-                    ->orWhere(static fn (Builder $sent): Builder => $sent->where('state', PaymentsChargeState::Sending->value)->where('sent_at', '<', $before))
-                    ->orWhere(static fn (Builder $ordered): Builder => $ordered->where('state', PaymentsChargeState::Ordered->value)->where('ordered_at', '<', $before));
-            })
-            ->orderBy('id')->limit(self::MOST_EACH_RUN)->pluck('public_id')->all();
-        foreach ($charges as $chargeId) {
-            $this->jobs->dispatch((new CarryOutCharge((string) $chargeId))->onQueue($this->queue->name));
+        $charges = 0;
+        $stuck = 0;
+        foreach ([
+            Charge::query()->where('state', PaymentsChargeState::Pending->value),
+            Charge::query()->where('state', PaymentsChargeState::Sending->value)->where('sent_at', '<', $before),
+            Charge::query()->where('state', PaymentsChargeState::Ordered->value)->where('ordered_at', '<', $before),
+        ] as $waiting) {
+            foreach ($waiting->lazyById(self::CHUNK) as $charge) {
+                $this->jobs->dispatch((new CarryOutCharge($charge->public_id))->onQueue($this->queue->name));
+                $charges++;
+                if ($this->worker->isStuck($charge)) {
+                    $stuck++;
+                    $this->log->error('A charge cannot be settled and waits for an admin to settle it by hand', ['chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+                }
+            }
         }
-        $removals = MethodRemoval::query()->where('state', '!=', PaymentsRemovalState::Done->value)
-            ->where(static fn (Builder $query): Builder => $query->where('sent_at', '<', $before)->orWhere(static fn (Builder $never): Builder => $never->whereNull('sent_at')->where('ordered_at', '<', $before)))
-            ->orderBy('id')->limit(self::MOST_EACH_RUN)->pluck('public_id')->all();
-        foreach ($removals as $removalId) {
-            $this->jobs->dispatch((new CarryOutMethodRemoval((string) $removalId))->onQueue($this->queue->name));
+        $removals = 0;
+        $removing = MethodRemoval::query()->where('state', '!=', PaymentsRemovalState::Done->value)
+            ->where(static fn (Builder $query): Builder => $query->where('sent_at', '<', $before)->orWhere(static fn (Builder $never): Builder => $never->whereNull('sent_at')->where('ordered_at', '<', $before)));
+        foreach ($removing->lazyById(self::CHUNK) as $removal) {
+            $this->jobs->dispatch((new CarryOutMethodRemoval($removal->public_id))->onQueue($this->queue->name));
+            $removals++;
         }
-        $handOvers = PaymentMethod::query()->whereNotNull('handed_over_from_id')->whereNull('saved_at')->whereNull('ended_at')->where('created_at', '<', $before)
-            ->orderBy('id')->limit(self::MOST_EACH_RUN)->pluck('public_id')->all();
-        foreach ($handOvers as $methodId) {
-            $this->jobs->dispatch((new CarryOutHandOver((string) $methodId))->onQueue($this->queue->name));
+        $handOvers = 0;
+        $waitingHandOvers = PaymentMethod::query()->whereNotNull('handed_over_from_id')->whereNull('saved_at')->whereNull('ended_at')->where('created_at', '<', $before);
+        foreach ($waitingHandOvers->lazyById(self::CHUNK) as $method) {
+            $this->jobs->dispatch((new CarryOutHandOver($method->public_id))->onQueue($this->queue->name));
+            $handOvers++;
         }
-        $pushed = count($charges) + count($removals) + count($handOvers);
-        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => count($charges), 'removals' => count($removals), 'handOvers' => count($handOvers)]);
+        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => $charges, 'stuck' => $stuck, 'removals' => $removals, 'handOvers' => $handOvers]);
 
-        return $pushed;
+        return $charges + $removals + $handOvers;
     }
 }

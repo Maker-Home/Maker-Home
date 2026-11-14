@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Agreements;
+
+use App\Contracts\SettingsReader;
+use App\Models\Agreements\Agreement;
+use App\Models\Agreements\AgreementVersion;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Agreements\AgreementsSettings;
+
+/**
+ * The one answer to which agreements a membership's cover is held to (docs/design.md MEM-4, MEM-6,
+ * MIG-24, the plan's decision 44): what joining asks to be signed and what the standing condition holds a
+ * cover at pending for both ask it here.
+ *
+ * A cover that began on a day is held to each agreement that was required on that day: one that holds
+ * memberships from that day or before, whose first version took effect by then, where that day is on or
+ * after the day agreements took effect here ({@see AgreementsSettings::HOLD_MEMBERSHIPS_FROM}). With that
+ * setting empty, no cover is held to any agreement.
+ */
+final readonly class AgreementHolds
+{
+    /**
+     * @param  SettingsReader  $settings  The day agreements took effect here.
+     * @param  MembershipDays  $days  The organization's day of a version's taking effect.
+     */
+    public function __construct(
+        private SettingsReader $settings,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * Each agreement a cover can be held to, with the first day a cover that begins is held to it: the
+     * latest of the day agreements took effect here, the day it holds memberships from, and the day its
+     * first version took effect. Read in two queries, neither of which loads a version's text.
+     *
+     * @return array<int, string> Days, `Y-m-d`, by the agreements' row keys; none while the setting is empty.
+     */
+    public function requiredFrom(): array
+    {
+        $from = $this->settings->text(AgreementsSettings::HOLD_MEMBERSHIPS_FROM);
+        if ($from === '') {
+            return [];
+        }
+        $holding = Agreement::query()->whereNotNull('holds_memberships_from')->get(['id', 'holds_memberships_from']);
+        if ($holding->isEmpty()) {
+            return [];
+        }
+        $firstVersions = [];
+        foreach (AgreementVersion::query()->whereIn('agreement_id', $holding->modelKeys())->where('number', 1)->get(['agreement_id', 'takes_effect_at']) as $version) {
+            $firstVersions[$version->agreement_id] = $this->days->dayOf($version->takes_effect_at);
+        }
+        $required = [];
+        foreach ($holding as $agreement) {
+            if (isset($firstVersions[$agreement->id]) && $agreement->holds_memberships_from !== null) {
+                $required[$agreement->id] = max($from, $agreement->holds_memberships_from, $firstVersions[$agreement->id]);
+            }
+        }
+
+        return $required;
+    }
+
+    /**
+     * The agreements a cover that begins on a day is held to.
+     *
+     * @param  string  $beganOn  The day the cover begins, `Y-m-d`.
+     * @return list<int> The agreements' row keys.
+     */
+    public function heldTo(string $beganOn): array
+    {
+        return array_keys(array_filter($this->requiredFrom(), static fn (string $requiredFrom): bool => $requiredFrom <= $beganOn));
+    }
+}

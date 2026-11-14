@@ -12,9 +12,10 @@ use App\Support\SettingDeclaration;
  *
  * `agreementsHoldMembershipsFrom` is the day agreements took effect here: a membership whose cover began
  * on or after it is held at pending until each agreement required on that day is signed for the person
- * it covers, and one whose cover began before it, as every membership brought from the old system did,
- * is never held. Empty, its default, agreements hold no membership, so nothing is held until an admin
- * says from when.
+ * it covers, and one whose cover began before it is never held. Empty, its default, agreements hold no
+ * membership, so nothing is held until an admin says from when. A new day is tomorrow or later, so a hold
+ * only ever starts ahead and nobody whose cover has begun turns pending mid-term; the day stored may be
+ * written again, and emptied.
  */
 final class AgreementsSettings
 {
@@ -35,13 +36,22 @@ final class AgreementsSettings
      * What each setting this part declares must be beyond its type, by name: given a value, what is
      * wrong with it, or null.
      *
+     * @param  \Closure(): string  $today  Today, `Y-m-d`, in the organization's days, read when a value is checked.
+     * @param  \Closure(): string  $stored  The day stored now, or empty, read when a value is checked.
      * @return array<string, \Closure(string|int|bool|array<array-key, mixed>): ?string>
      */
-    public static function checks(): array
+    public static function checks(\Closure $today, \Closure $stored): array
     {
         return [
-            self::HOLD_MEMBERSHIPS_FROM => static function (string|int|bool|array $day): ?string {
-                return is_string($day) && ($day === '' || self::isDay($day)) ? null : 'A day written Y-m-d, or empty for no day.';
+            self::HOLD_MEMBERSHIPS_FROM => static function (string|int|bool|array $day) use ($today, $stored): ?string {
+                if (! is_string($day) || ($day !== '' && ! self::isDay($day))) {
+                    return 'A day written Y-m-d, or empty for no day.';
+                }
+                if ($day === '' || $day > $today() || $day === $stored()) {
+                    return null;
+                }
+
+                return 'A day after today: a hold starts ahead, so nobody whose cover has begun is held.';
             },
         ];
     }

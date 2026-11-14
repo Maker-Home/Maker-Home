@@ -329,6 +329,9 @@ enum Permission: string
     /** Save a payment method, replace it or remove it (PAY-3, PAY-46). */
     case MoneyPaymentMethodChange = 'money.paymentMethod.change';
 
+    /** Settle by hand a charge that could not be settled, as the payment company's own records show it (PAY-16). */
+    case MoneyChargeSettleByHand = 'money.charge.settleByHand';
+
     // The billing part.
 
     /** Read a payer's account: what is billed, when, and what is owed (PAY-32). */
@@ -624,7 +627,8 @@ enum Permission: string
             self::MoneyCreditPayOut => Area::Money,
             // The payments part.
             self::MoneyPaymentMethodView,
-            self::MoneyPaymentMethodChange => Area::Money,
+            self::MoneyPaymentMethodChange,
+            self::MoneyChargeSettleByHand => Area::Money,
             // The billing part.
             self::MoneyAccountView,
             self::MoneyBillingView,
@@ -799,6 +803,7 @@ enum Permission: string
             // The payments part.
             self::MoneyPaymentMethodView => Level::View,
             self::MoneyPaymentMethodChange => Level::None,
+            self::MoneyChargeSettleByHand => Level::Work,
             // The billing part.
             self::MoneyAccountView,
             self::MoneyBillingView => Level::View,
@@ -900,7 +905,7 @@ enum Permission: string
             self::MembersServiceHoldingTake => [Relationship::Own, Relationship::Payer],
             // The ledger part.
             self::MoneyInvoiceView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
-            self::MoneyInvoicePay => [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject],
+            self::MoneyInvoicePay => [Relationship::Own, Relationship::ScopeSubject],
             self::MoneyPaymentView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             // The payments part.
             self::MoneyPaymentMethodView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
@@ -1091,9 +1096,9 @@ enum Permission: string
             self::SystemImportRun,
             self::SystemQueueManage,
             self::SystemCallerAddressState => false,
-            // The agreements part.
+            // The agreements part: a signature is a person's own act, so no key signs.
+            self::MembersAgreementSign => true,
             self::MembersAgreementView,
-            self::MembersAgreementSign,
             self::MembersAgreementManage => false,
             // The membership changes part.
             self::MembersMembershipChange,
@@ -1135,6 +1140,8 @@ enum Permission: string
             // The payments part.
             self::MoneyPaymentMethodView,
             self::MoneyPaymentMethodChange => false,
+            // Settling a charge by hand records money taken or not on an admin's word, which a key never gives.
+            self::MoneyChargeSettleByHand => true,
             // The billing part.
             self::MoneyAccountView,
             self::MoneyBillingView,

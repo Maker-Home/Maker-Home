@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  * the line, the amount and the reason.
  */
 #[Describes('The line of this invoice it corrects.', field: 'lineId')]
-#[Describes('How much of what the line charges, tax included, it takes off: at most what is still owed on the line, or it is refused with nothingOwed.', field: 'amount')]
+#[Describes('How much of what the line charges, tax included, it takes off, or it is refused with nothingOwed: an amount waived is at most what is still owed on the line; a void is at most what is not yet voided of it, and what was paid of the line beyond what it then stands at comes back to the payer as credit.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the invoice\'s own, or it is refused with currencyRefused.', field: 'amount.currency')]
 #[Example(['kind' => 'waive', 'lineId' => 'Lm3Qx8RtZ2VwN7cKp4YhBd', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The blade was already cracked.'])]

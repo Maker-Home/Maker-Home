@@ -15,7 +15,8 @@ use App\Support\Refusal;
 /**
  * Preview one version of a notification as it would be sent (docs/design.md NTF-1, D201), the long or the
  * short, with the saved wording or with wording of that version not yet saved, filled in with its
- * made-up values. Nothing is sent and nothing is stored.
+ * made-up values. Unsaved wording is judged as a save would judge it, so what is previewed can be saved.
+ * Nothing is sent and nothing is stored.
  */
 final readonly class PreviewNotification
 {
@@ -36,7 +37,10 @@ final readonly class PreviewNotification
      * @return NotificationPreview|Refusal A refusal with code `malformed` for a version none of the
      *                                     notification's channels carries, wording of the version not
      *                                     previewed, wording that names a value the notification does
-     *                                     not have, or a subject its version does not take.
+     *                                     not have, or a subject its version does not take;
+     *                                     `wordingDropsParameter` for wording of a notice to a starting
+     *                                     role that leaves out a value its default names, as saving it
+     *                                     would be refused.
      */
     public function __invoke(PreviewNotificationRequest $request, NotificationEntry $notificationKey): NotificationPreview|Refusal
     {
@@ -49,9 +53,9 @@ final readonly class PreviewNotification
             if ($sent->version !== $version) {
                 return StandardRefusals::malformed([NotificationWordings::fieldOf($sent->version) => 'Only wording of the version previewed is sent.']);
             }
-            $problems = NotificationWordings::problemsOf($notificationKey, $sent);
-            if ($problems !== []) {
-                return StandardRefusals::malformed($problems);
+            $judged = NotificationWordings::judge($notificationKey, [$sent]);
+            if ($judged instanceof Refusal) {
+                return $judged;
             }
             $wording = $sent;
         }

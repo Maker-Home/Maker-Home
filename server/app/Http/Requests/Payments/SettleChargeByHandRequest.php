@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Payments;
+
+use App\Enums\Payments\PaymentsHandSettlement;
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Ledger\LedgerFields;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Contract\Describes;
+use App\Support\Integrations\PaymentFields;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * The input of settling a stuck charge by hand (docs/design.md PAY-16): what the payment company's own
+ * records show of it, and for a charge taken, the company's id for it and the day it was taken.
+ */
+#[Describes('What the payment company\'s own records show of the charge.', field: 'outcome')]
+#[Describes('The payment company\'s own id for the charge it took: given for a charge taken, and left out for one not taken.', field: 'companyReference', checkedBeyondRules: true)]
+#[Describes('The day the payment company took it, in the organization\'s time zone, today or earlier: given for a charge taken, and left out for one not taken.', field: 'takenOn', checkedBeyondRules: true)]
+final class SettleChargeByHandRequest extends ApiRequest
+{
+    /**
+     * The fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'outcome' => ['required', Rule::enum(PaymentsHandSettlement::class)],
+            'companyReference' => ['sometimes', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
+            'takenOn' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
+        ];
+    }
+
+    /**
+     * The checks the rules cannot state: a charge taken is given its reference and its day, one not
+     * taken neither, the reference is one a company could give, and the day is today or earlier.
+     *
+     * @param  MembershipDays  $days  Today, in the organization's time zone.
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     */
+    public function after(MembershipDays $days): array
+    {
+        return [
+            'companyReference' => function (Validator $validator): void {
+                if ($validator->errors()->isEmpty() && ($this->taken() !== $this->has('companyReference') || ($this->has('companyReference') && ! PaymentFields::isCompanyRecordId((string) $this->input('companyReference'))))) {
+                    $validator->errors()->add('companyReference', 'A charge taken is given the company\'s id for it, and one not taken is given none.');
+                }
+            },
+            'takenOn' => function (Validator $validator) use ($days): void {
+                if ($validator->errors()->isEmpty() && ($this->taken() !== $this->has('takenOn') || (string) $this->input('takenOn') > $days->today())) {
+                    $validator->errors()->add('takenOn', 'A charge taken is given the day it was taken, today or earlier, and one not taken is given none.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * The company's id for the charge it took; null for one not taken.
+     */
+    public function companyReference(): ?string
+    {
+        return $this->taken() ? (string) $this->validated('companyReference') : null;
+    }
+
+    /**
+     * The day it was taken, `Y-m-d`; null for one not taken.
+     */
+    public function takenOn(): ?string
+    {
+        return $this->taken() ? (string) $this->validated('takenOn') : null;
+    }
+
+    /**
+     * Whether the admin states that the company took it.
+     */
+    private function taken(): bool
+    {
+        return $this->input('outcome') === PaymentsHandSettlement::Taken->value;
+    }
+}

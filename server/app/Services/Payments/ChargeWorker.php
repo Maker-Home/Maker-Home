@@ -17,6 +17,8 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Payments\PaymentsDropReason;
+use App\Jobs\Payments\CarryOutCharge;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
@@ -29,8 +31,11 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
+use App\Support\Payments\PaymentsQueue;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -38,43 +43,71 @@ use Psr\Log\LoggerInterface;
 /**
  * Carries a charge out (docs/design.md PAY-16, section 8.2; decision 19 of the plan): the worker's half of
  * what {@see Charger} ordered, and the one place a charge's outcome is recorded. It holds the charge's
- * named lock for the whole of its work, so the job, a repeat of it and the settling job never work one
- * charge at once.
+ * named lock for the whole of its work, so the job, a repeat of it, the settling job and an admin settling
+ * it by hand never work one charge at once.
  *
- * An order is dropped unsent where it was made with the payer there and its life has passed. Otherwise
- * `sending` is committed, with the time, in a short transaction of its own; the plugin is called outside
- * any transaction, under the charge's own id as its reference and an idempotency key made from it; and the
- * answer is recorded in a second transaction. An answer the guard kept after its time limit is an answer
- * like any other. An outcome that is not known leaves the charge in `sending`, and the next thing done with
- * it is to settle it through the guarded plugin's {@see GuardedPaymentPlugin::settleCharge()}, which
- * reads the charge at the payment company by the system's own id: a charge found is recorded as it stands; none
- * found means none was made, and the same charge is sent again under the same key; a read that fails
- * leaves it as it was. A charge in `sending` is never recorded as failed by anything else, and never
- * charged under a new key. A refusal says nothing was done: `unavailable` puts the order back as ordered,
- * to be sent again, and any other is a charge that can never be made, recorded as failed with the reason
- * that it never works.
+ * An order is dropped unsent where it was made with the payer there and its life has passed. Otherwise it
+ * is read again in the short transaction that commits `sending`, under the payer's lock: an order whose
+ * method has ended since, a line of which owes less than the charge's part of it, or a line now billed
+ * elsewhere is dropped unsent and its follow-up told, so nothing is sent that the order would no longer
+ * make. The plugin is called outside any transaction, under the charge's own id as its reference and an
+ * idempotency key made from it, and the answer is recorded in a second transaction. An answer the guard
+ * kept after its time limit is an answer like any other. An outcome that is not known leaves the charge
+ * in `sending`, and once the setting's time has passed since it was sent it is settled through the guarded
+ * plugin's {@see GuardedPaymentPlugin::settleCharge()}, which reads the charge at the payment company by
+ * the system's own id: a charge found is recorded as it stands; none found means none was made, and the
+ * same charge is read again as an order is and sent again under the same key, unless it was made with the
+ * payer there and its life has passed, when it is dropped; a read that fails or is refused leaves it as it
+ * was. A charge in `sending` is never recorded as failed by a read, and never charged under a new key.
  *
- * A charge that succeeded is recorded on the ledger as a payment of its lines under the charge's id, so
- * the same charge recorded twice is one payment; where a line no longer owes what the charge paid of it,
- * the payment is recorded as awaiting the treasurer's decision ({@see Ledger::recordAwaitingDecision()}).
- * A charge that failed announces `payment.failed`. Its origin's follow-up is told in the same transaction
- * ({@see ChargeFollowUps}).
+ * A refusal of a charge says nothing was done. `unavailable` puts the order back as ordered and pushes it
+ * again a little later, a few times with a growing wait; an order made with the payer there then fails, to
+ * be tried again later, so its lines can be paid at once; any other waits for the settling job, and fails
+ * the same way once the setting's time since it was ordered has passed. Any other refusal is a charge that
+ * can never be made, recorded as failed with the reason that it never works.
+ *
+ * A charge that succeeded is recorded on the ledger as a payment of its lines under the charge's id, on
+ * the day the payment company took it, so the same charge recorded twice is one payment; where a line no
+ * longer owes what the charge paid of it, the payment is recorded as awaiting the treasurer's decision
+ * ({@see Ledger::recordAwaitingDecision()}); where its payer was merged into another person, it is
+ * recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
+ * told in the same transaction ({@see ChargeFollowUps}); of a charge that succeeded, under a savepoint, so
+ * a follow-up that throws never undoes a payment received (decision 11).
+ *
+ * A charge left in `sending` or `pending` past the setting's age since it was sent is stuck: the settling
+ * job reports it at error on each run, and an admin settles it by hand ({@see settleByHand()}) from what
+ * the payment company's own records show.
  */
 final readonly class ChargeWorker
 {
     /** How long the worker waits for another holder of a charge's lock, in seconds. */
     private const float LOCK_WAIT_SECONDS = 5.0;
 
+    /** How long a write waits for the payer's lock, in seconds. */
+    private const float PAYER_LOCK_WAIT_SECONDS = 10.0;
+
+    /** How many times in a row an order the company cannot take now is pushed again soon. */
+    public const int QUICK_TRIES = 3;
+
+    /** The wait before the first quick try, in seconds; each try after waits twice the one before. */
+    public const int QUICK_TRY_SECONDS = 15;
+
+    /** The detail of a charge an admin settled by hand. */
+    public const string BY_HAND_DETAIL = 'settledByHand';
+
     /**
      * @param  ConnectionInterface  $database  The two short transactions.
      * @param  NamedLock  $locks  Each charge's lock.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The tokens.
+     * @param  Charger  $charger  Whether a line is billed elsewhere, asked again before a send.
      * @param  Ledger  $ledger  Records a charge that succeeded.
      * @param  LedgerReader  $reader  What each line still owes.
      * @param  HookAnnouncer  $hooks  Announces a failed charge.
      * @param  ChargeFollowUps  $followUps  Told each outcome.
-     * @param  SettingsReader  $settings  The life of an order made with the payer there.
+     * @param  Dispatcher  $jobs  Pushes an order put back.
+     * @param  PaymentsQueue  $queue  The queue it goes on.
+     * @param  SettingsReader  $settings  The life of an order made with the payer there, and the other times.
      * @param  MembershipDays  $days  The day a payment is received on.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
@@ -84,10 +117,13 @@ final readonly class ChargeWorker
         private NamedLock $locks,
         private PluginRegistry $registry,
         private PaymentMethods $methods,
+        private Charger $charger,
         private Ledger $ledger,
         private LedgerReader $reader,
         private HookAnnouncer $hooks,
         private ChargeFollowUps $followUps,
+        private Dispatcher $jobs,
+        private PaymentsQueue $queue,
         private SettingsReader $settings,
         private MembershipDays $days,
         private ClockInterface $clock,
@@ -107,13 +143,15 @@ final readonly class ChargeWorker
 
     /**
      * Work one charge as far as it goes now: send an order, settle one sent or pending, leave one settled.
-     * Called outside any transaction.
+     * A charge sent more recently than the setting is left to the call that sent it, which may still be at
+     * the payment company. Called outside any transaction.
      *
      * @param  string  $chargeId  The charge's public id.
+     * @param  int  $putBacks  How many times in a row it was put back as ordered and pushed again soon.
      *
      * @throws \LogicException Inside a transaction, which would hold a plugin's call.
      */
-    public function carryOut(string $chargeId): void
+    public function carryOut(string $chargeId, int $putBacks = 0): void
     {
         if ($this->database->transactionLevel() > 0) {
             throw new \LogicException('A charge is carried out outside any transaction.');
@@ -129,8 +167,13 @@ final readonly class ChargeWorker
             if ($charge === null) {
                 return;
             }
+            if ($charge->state === PaymentsChargeState::Sending && ! $this->sentLongAgo($charge)) {
+                $this->log->info('A charge sent only now is left to the call that sent it', ['chargeId' => $chargeId]);
+
+                return;
+            }
             match ($charge->state) {
-                PaymentsChargeState::Ordered => $this->send($charge),
+                PaymentsChargeState::Ordered => $this->send($charge, $putBacks),
                 PaymentsChargeState::Sending => $this->settle($charge, true),
                 PaymentsChargeState::Pending => $this->settle($charge, false),
                 PaymentsChargeState::Succeeded, PaymentsChargeState::Failed, PaymentsChargeState::Dropped => null,
@@ -141,20 +184,75 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Send an order: drop it past its life, or commit `sending` and ask the plugin.
+     * Whether a charge is stuck: sent or pending, and last sent longer ago than the setting, so an admin
+     * is alerted and may settle it by hand.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    public function isStuck(Charge $charge): bool
+    {
+        if ($charge->state !== PaymentsChargeState::Sending && $charge->state !== PaymentsChargeState::Pending) {
+            return false;
+        }
+        $since = $charge->sent_at ?? $charge->ordered_at;
+
+        return $since->addSeconds($this->settings->integer(PaymentsSettings::STUCK_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
+    }
+
+    /**
+     * Settle a stuck charge by hand, as an admin states the payment company's own records show it
+     * (PAY-16): taken, with the company's reference for it and the day, is recorded exactly
+     * as the worker records a charge that succeeded; not taken is recorded as failed, which frees its
+     * lines. Called in the operation's transaction, under the acting admin.
+     *
+     * @param  Charge  $charge  The charge.
+     * @param  ?string  $companyReference  The company's own id for the charge it took; null for one not taken.
+     * @param  ?string  $takenOn  The day the company took it, `Y-m-d` in the organization's time zone; null for one not taken.
+     * @return Charge|Refusal The charge as it now stands. A refusal with code `chargeNotStuck` for a charge
+     *                        that is not sent or pending past the setting's age, or that the worker is
+     *                        working now.
+     *
+     * @throws \LogicException Outside a transaction, or for a reference given without its day.
+     */
+    public function settleByHand(Charge $charge, ?string $companyReference, ?string $takenOn): Charge|Refusal
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A charge is settled by hand inside the operation\'s transaction.');
+        }
+        if (($companyReference === null) !== ($takenOn === null)) {
+            throw new \LogicException('A charge taken is settled with its company\'s reference and its day, and one not taken with neither.');
+        }
+        $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled by hand.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
+        if (! $this->locks->takeForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS)) {
+            return $notStuck;
+        }
+        $this->lockPayerRow($charge);
+        $fresh = $this->fresh($charge);
+        if (! $this->isStuck($fresh)) {
+            return $notStuck;
+        }
+        if ($companyReference !== null && $takenOn !== null) {
+            $this->succeeded($fresh, new PaymentCharge($fresh->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+        } else {
+            $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
+        }
+
+        return $this->fresh($fresh);
+    }
+
+    /**
+     * Send an order: drop it past its life, or read it again and commit `sending`, and ask the plugin.
      *
      * @param  Charge  $charge  The charge, ordered.
+     * @param  int  $putBacks  How many times in a row it was put back.
      */
-    private function send(Charge $charge): void
+    private function send(Charge $charge, int $putBacks): void
     {
         if ($charge->payer_present && $this->pastLife($charge)) {
             $this->database->transaction(function () use ($charge): void {
                 $fresh = $this->fresh($charge);
                 if ($fresh->state === PaymentsChargeState::Ordered) {
-                    $fresh->fill(['state' => PaymentsChargeState::Dropped, 'settled_at' => $this->clock->now()]);
-                    $fresh->save();
-                    $this->followUps->tell($fresh);
-                    $this->log->info('Charge dropped unsent past its life', ['chargeId' => $fresh->public_id]);
+                    $this->drop($fresh, PaymentsDropReason::PastLife);
                 }
             });
 
@@ -164,10 +262,16 @@ final readonly class ChargeWorker
         if ($payments === null) {
             return;
         }
-        $request = $this->request($charge);
         $sending = $this->database->transaction(function () use ($charge): bool {
+            $this->lockPayer($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state !== PaymentsChargeState::Ordered) {
+                return false;
+            }
+            $why = $this->reasonNotToSend($fresh);
+            if ($why !== null) {
+                $this->drop($fresh, $why);
+
                 return false;
             }
             $fresh->fill(['state' => PaymentsChargeState::Sending, 'sent_at' => $this->clock->now()]);
@@ -178,12 +282,12 @@ final readonly class ChargeWorker
         if (! $sending) {
             return;
         }
-        $this->record($charge, $payments->chargeSavedMethod($request));
+        $this->record($charge, $payments->chargeSavedMethod($this->request($charge)), $putBacks);
     }
 
     /**
      * Settle a charge sent or pending by reading it at its payment company by the system's own id; a charge sent
-     * that the plugin does not have is sent again, under the same key.
+     * that the plugin does not have is read again as an order is and sent again, under the same key.
      *
      * @param  Charge  $charge  The charge.
      * @param  bool  $sendWhenNone  Whether a charge the plugin does not have is sent again: for one in `sending`.
@@ -194,19 +298,14 @@ final readonly class ChargeWorker
         if ($payments === null) {
             return;
         }
-        $request = $this->request($charge);
-        $read = $payments->settleCharge($request);
+        $read = $payments->settleCharge($this->request($charge));
+        if ($read instanceof Refusal) {
+            $this->log->warning('A charge could not be read at its payment company now, and is left as it was', ['chargeId' => $charge->public_id, 'state' => $charge->state->value, 'code' => $read->code->value]);
+
+            return;
+        }
         if ($read === null && $sendWhenNone) {
-            $again = $this->plugin($charge, PluginWork::Ongoing);
-            if ($again === null) {
-                return;
-            }
-            $this->database->transaction(function () use ($charge): void {
-                $fresh = $this->fresh($charge);
-                $fresh->fill(['sent_at' => $this->clock->now()]);
-                $fresh->save();
-            });
-            $this->record($charge, $again->chargeSavedMethod($request));
+            $this->sendAgain($charge);
 
             return;
         }
@@ -215,7 +314,68 @@ final readonly class ChargeWorker
 
             return;
         }
-        $this->record($charge, $read);
+        $this->record($charge, $read, 0);
+    }
+
+    /**
+     * Send again a charge in `sending` that its payment company never had: dropped where it was made with
+     * the payer there and its life has passed, or where it is no longer one the order would make.
+     *
+     * @param  Charge  $charge  The charge, in sending.
+     */
+    private function sendAgain(Charge $charge): void
+    {
+        $again = $this->plugin($charge, PluginWork::Ongoing);
+        if ($again === null) {
+            return;
+        }
+        $sending = $this->database->transaction(function () use ($charge): bool {
+            $this->lockPayer($charge);
+            $fresh = $this->fresh($charge);
+            if ($fresh->state !== PaymentsChargeState::Sending) {
+                return false;
+            }
+            $why = $fresh->payer_present && $this->pastLife($fresh) ? PaymentsDropReason::PastLife : $this->reasonNotToSend($fresh);
+            if ($why !== null) {
+                $this->drop($fresh, $why);
+
+                return false;
+            }
+            $fresh->fill(['sent_at' => $this->clock->now()]);
+            $fresh->save();
+
+            return true;
+        });
+        if ($sending) {
+            $this->record($charge, $again->chargeSavedMethod($this->request($charge)), 0);
+        }
+    }
+
+    /**
+     * Why an order is no longer one to send, read again under the payer's lock; null to send it.
+     *
+     * @param  Charge  $charge  The charge, locked.
+     */
+    private function reasonNotToSend(Charge $charge): ?PaymentsDropReason
+    {
+        $method = $this->methods->byKey($charge->payment_method_id);
+        if ($method === null || $method->ended_at !== null) {
+            return PaymentsDropReason::MethodEnded;
+        }
+        $parts = $this->parts($charge);
+        foreach ($parts as [, $line]) {
+            if ($this->charger->isBilledElsewhere($line)) {
+                return PaymentsDropReason::BilledElsewhere;
+            }
+        }
+        $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
+        foreach ($parts as [$part, $line]) {
+            if (! isset($figures[$line->id]) || $figures[$line->id]->owed() < $part->amount) {
+                return PaymentsDropReason::OwesLess;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -223,21 +383,23 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge.
      * @param  PaymentCharge|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
+     * @param  int  $putBacks  How many times in a row it was put back before this call.
      */
-    private function record(Charge $charge, PaymentCharge|PaymentOutcomeUnknown|Refusal $answer): void
+    private function record(Charge $charge, PaymentCharge|PaymentOutcomeUnknown|Refusal $answer, int $putBacks): void
     {
         if ($answer instanceof PaymentOutcomeUnknown) {
             $this->log->warning('A charge\'s outcome is not known, and it is left to be settled by reading it', ['chargeId' => $charge->public_id, 'action' => $answer->action]);
 
             return;
         }
-        $this->database->transaction(function () use ($charge, $answer): void {
+        $this->database->transaction(function () use ($charge, $answer, $putBacks): void {
+            $this->lockPayerRow($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state->isSettled()) {
                 return;
             }
             if ($answer instanceof Refusal) {
-                $this->refused($fresh, $answer);
+                $this->refused($fresh, $answer, $putBacks);
 
                 return;
             }
@@ -250,26 +412,45 @@ final readonly class ChargeWorker
     }
 
     /**
-     * A refusal: nothing was done. One the plugin may take later puts the order back; any other can
-     * never be made.
+     * A refusal: nothing was done. One the plugin may take later puts the order back and pushes it again
+     * soon, a few times, and fails it, to be tried again later, once an order made with the payer there
+     * has had those tries or any order is past the setting's age; any other can never be made.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  Refusal  $refusal  The refusal.
+     * @param  int  $putBacks  How many times in a row it was put back before.
      */
-    private function refused(Charge $charge, Refusal $refusal): void
+    private function refused(Charge $charge, Refusal $refusal, int $putBacks): void
     {
-        if ($refusal->code === RefusalCode::Unavailable) {
-            $charge->state = PaymentsChargeState::Ordered;
-            $charge->save();
-            $this->log->warning('A charge was not taken now, and is ordered again', ['chargeId' => $charge->public_id]);
+        if ($refusal->code !== RefusalCode::Unavailable) {
+            $this->failed($charge, PaymentFailureReason::NeverWorks, $refusal->code->value);
 
             return;
         }
-        $this->failed($charge, PaymentFailureReason::NeverWorks, $refusal->code->value);
+        $now = CarbonImmutable::instance($this->clock->now());
+        $givenUp = $charge->ordered_at->addSeconds($this->settings->integer(PaymentsSettings::ORDERED_GIVE_UP_AFTER_SECONDS)) < $now;
+        if ($givenUp || ($charge->payer_present && $putBacks >= self::QUICK_TRIES)) {
+            $this->failed($charge, PaymentFailureReason::TryAgainLater, $refusal->code->value);
+
+            return;
+        }
+        $charge->state = PaymentsChargeState::Ordered;
+        $charge->save();
+        if ($putBacks < self::QUICK_TRIES) {
+            $this->jobs->dispatch((new CarryOutCharge($charge->public_id, $putBacks + 1))->onQueue($this->queue->name)->delay(self::QUICK_TRY_SECONDS * 2 ** $putBacks));
+        }
+        $context = ['chargeId' => $charge->public_id, 'putBacks' => $putBacks + 1, 'orderedAt' => $charge->ordered_at->format(\DATE_ATOM)];
+        if ($charge->ordered_at->addSeconds($this->settings->integer(PaymentsSettings::SETTLE_SENDING_AFTER_SECONDS)) < $now) {
+            $this->log->error('A charge its payment company keeps not taking is ordered again', $context);
+
+            return;
+        }
+        $this->log->warning('A charge was not taken now, and is ordered again', $context);
     }
 
     /**
-     * A charge that succeeded: on the ledger as a payment of its lines, and its follow-up told.
+     * A charge that succeeded: on the ledger as a payment of its lines on the day its company took it, for
+     * the person kept where its payer was merged, and its follow-up told under a savepoint.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.
@@ -278,28 +459,37 @@ final readonly class ChargeWorker
      */
     private function succeeded(Charge $charge, PaymentCharge $answer): void
     {
-        $parts = array_values(ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->get()->all());
-        $lines = InvoiceLine::query()->whereIn('id', array_map(static fn (ChargeLine $part): int => $part->invoice_line_id, $parts))->get()->keyBy('id');
-        $figures = $this->reader->figures(array_map(static fn (ChargeLine $part): int => $part->invoice_line_id, $parts));
+        $parts = $this->parts($charge);
+        $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
         $ordered = [];
         $asOrdered = true;
-        foreach ($parts as $part) {
-            $line = $lines->get($part->invoice_line_id);
-            if ($line instanceof InvoiceLine) {
-                $ordered[] = $line;
-                $asOrdered = $asOrdered && $figures[$line->id]->owed() >= $part->amount;
-            }
+        foreach ($parts as [$part, $line]) {
+            $ordered[] = $line;
+            $asOrdered = $asOrdered && isset($figures[$line->id]) && $figures[$line->id]->owed() >= $part->amount;
         }
-        $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
         $plugin = $this->methods->pluginIdOf($charge->plugin_id);
-        $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->today(), $ordered, pluginId: $plugin);
-        $recorded = $asOrdered ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment);
+        $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
+        do {
+            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin);
+            $recorded = $asOrdered ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment);
+            $kept = $recorded instanceof Refusal && $recorded->code === RefusalCode::NotFound ? $this->keptOf($payer) : null;
+            if ($kept !== null) {
+                $this->log->info('A charge\'s payer was merged, and its payment is recorded for the person kept', ['chargeId' => $charge->public_id]);
+                $payer = $kept;
+            }
+        } while ($kept !== null);
         if ($recorded instanceof Refusal) {
             throw new \LogicException("The ledger refused a charge that succeeded: {$recorded->devMessage}");
         }
         $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'settled_at' => $this->clock->now()]);
         $charge->save();
-        $this->followUps->tell($charge);
+        try {
+            $this->database->transaction(function () use ($charge): void {
+                $this->followUps->tell($charge);
+            });
+        } catch (\Throwable $thrown) {
+            $this->log->error('A charge\'s follow-up failed after it succeeded; the payment is kept', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class]);
+        }
         $this->log->info('Charge succeeded', ['chargeId' => $charge->public_id, 'paymentId' => $recorded->public_id, 'asOrdered' => $asOrdered]);
     }
 
@@ -331,6 +521,54 @@ final readonly class ChargeWorker
         $this->hooks->announce(HookName::PaymentFailed, ['chargeId' => $charge->public_id, 'personId' => is_string($payer) ? $payer : null, 'reason' => $reason->value]);
         $this->followUps->tell($charge);
         $this->log->info('Charge failed', ['chargeId' => $charge->public_id, 'reason' => $reason->value]);
+    }
+
+    /**
+     * A charge dropped with nothing taken: its reason kept as its detail, and its follow-up told.
+     *
+     * @param  Charge  $charge  The charge, locked, ordered or in sending with none at its company.
+     * @param  PaymentsDropReason  $why  Why.
+     */
+    private function drop(Charge $charge, PaymentsDropReason $why): void
+    {
+        $charge->fill(['state' => PaymentsChargeState::Dropped, 'detail' => $why->value, 'settled_at' => $this->clock->now()]);
+        $charge->save();
+        $this->followUps->tell($charge);
+        $this->log->info('Charge dropped unsent', ['chargeId' => $charge->public_id, 'reason' => $why->value]);
+    }
+
+    /**
+     * The person a payer was merged into, following each merge; null for a payer who still stands.
+     *
+     * @param  Person  $payer  The payer.
+     */
+    private function keptOf(Person $payer): ?Person
+    {
+        $standing = Person::query()->whereKey($payer->id)->first();
+        $into = $standing?->merged_into_person_id;
+
+        return $into === null ? null : Person::query()->whereKey($into)->first();
+    }
+
+    /**
+     * The charge's parts with the lines they pay, in order.
+     *
+     * @param  Charge  $charge  The charge.
+     * @return list<array{0: ChargeLine, 1: InvoiceLine}>
+     */
+    private function parts(Charge $charge): array
+    {
+        $parts = array_values(ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->get()->all());
+        $lines = InvoiceLine::query()->whereIn('id', array_map(static fn (ChargeLine $part): int => $part->invoice_line_id, $parts))->get()->keyBy('id');
+        $paired = [];
+        foreach ($parts as $part) {
+            $line = $lines->get($part->invoice_line_id);
+            if ($line instanceof InvoiceLine) {
+                $paired[] = [$part, $line];
+            }
+        }
+
+        return $paired;
     }
 
     /**
@@ -371,6 +609,35 @@ final readonly class ChargeWorker
     }
 
     /**
+     * Take the payer's lock over their methods and charges for the transaction, so a removal of the
+     * method and the read before a send never overlap, and then the payer's row under a shared lock.
+     *
+     * @param  Charge  $charge  The charge.
+     *
+     * @throws \RuntimeException When another write holds it too long.
+     */
+    private function lockPayer(Charge $charge): void
+    {
+        $payer = (int) Charge::query()->whereKey($charge->id)->value('person_id');
+        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer), self::PAYER_LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another write of this payer\'s payment methods took too long.');
+        }
+        $this->lockPayerRow($charge);
+    }
+
+    /**
+     * Read the payer's row under a shared lock before the charge's own, in the order a merge takes them,
+     * so a merge moving the charge and the recording of its outcome wait on each other and never deadlock.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private function lockPayerRow(Charge $charge): void
+    {
+        $payer = Charge::query()->whereKey($charge->id)->value('person_id');
+        Person::query()->whereKey($payer)->sharedLock()->first();
+    }
+
+    /**
      * The charge as it stands now, locked for the transaction.
      *
      * @param  Charge  $charge  The charge.
@@ -378,6 +645,19 @@ final readonly class ChargeWorker
     private function fresh(Charge $charge): Charge
     {
         return Charge::query()->whereKey($charge->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Whether a charge in sending was last sent longer ago than the setting, so the call that sent it is
+     * over and it may be settled by reading it.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private function sentLongAgo(Charge $charge): bool
+    {
+        $after = $this->settings->integer(PaymentsSettings::SETTLE_SENDING_AFTER_SECONDS);
+
+        return $charge->sent_at === null || $charge->sent_at->addSeconds($after) < CarbonImmutable::instance($this->clock->now());
     }
 
     /**
@@ -389,6 +669,6 @@ final readonly class ChargeWorker
     {
         $life = $this->settings->integer(PaymentsSettings::PAYER_PRESENT_LIFE_SECONDS);
 
-        return $charge->ordered_at->addSeconds($life) < \DateTimeImmutable::createFromInterface($this->clock->now());
+        return $charge->ordered_at->addSeconds($life) < CarbonImmutable::instance($this->clock->now());
     }
 }

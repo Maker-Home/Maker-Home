@@ -9,8 +9,8 @@ use App\Enums\Catalogue\HoldingLimitKind;
 use App\Support\Permissions\HoldingLimit;
 
 /**
- * A record sent to some mailing lists, as a blast is: under a list's limit only when every list it goes
- * to is that list.
+ * A record sent to some mailing lists, as a blast is: under some lists' limits only when every list it
+ * goes to is one of them.
  */
 final readonly class SentToLists implements LimitedRecord
 {
@@ -20,13 +20,15 @@ final readonly class SentToLists implements LimitedRecord
     public function __construct(private array $listIds) {}
 
     /**
-     * Whether every list it goes to is the limit's.
+     * Whether every list it goes to is one of the limits'.
      *
-     * @param  HoldingLimit  $limit  The limit.
+     * @param  list<HoldingLimit>  $limits  The limits.
      */
     #[\Override]
-    public function isUnderLimit(HoldingLimit $limit): bool
+    public function isUnderLimits(array $limits): bool
     {
-        return $this->listIds !== [] && array_filter($this->listIds, static fn (string $listId): bool => ! $limit->equals(new HoldingLimit(HoldingLimitKind::MailingList, $listId))) === [];
+        $covered = static fn (string $listId): bool => array_filter($limits, static fn (HoldingLimit $limit): bool => $limit->equals(new HoldingLimit(HoldingLimitKind::MailingList, $listId))) !== [];
+
+        return $this->listIds !== [] && array_filter($this->listIds, static fn (string $listId): bool => ! $covered($listId)) === [];
     }
 }

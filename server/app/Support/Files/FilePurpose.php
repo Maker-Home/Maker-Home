@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Files;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Files\StoredFileType;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,6 +27,11 @@ final readonly class FilePurpose
      * @param  int  $maxBytes  The largest file it takes, in bytes.
      * @param  bool  $encrypted  Whether its files are kept encrypted under a key of their own, itself
      *                           kept under the keyring (SEC-4, SEC-64).
+     * @param  ?VisibilityClass  $visibility  For a purpose whose record is a person's (the person, or a
+     *                                        {@see RecordOfPerson}), the class a caller must see of that
+     *                                        person to be answered one of its files (SEC-10); the API layer
+     *                                        answers a person's file only where its purpose declares one.
+     *                                        Null for a purpose whose record is no person's.
      *
      * @throws \InvalidArgumentException When the name is not lowerCamelCase, no type is given or the
      *                                   largest size is below one byte.
@@ -35,6 +42,7 @@ final readonly class FilePurpose
         public array $types,
         public int $maxBytes,
         public bool $encrypted,
+        public ?VisibilityClass $visibility = null,
     ) {
         if (preg_match('/^[a-z][A-Za-z0-9]{0,63}$/', $key) !== 1) {
             throw new \InvalidArgumentException("A file purpose's name is lowerCamelCase.");

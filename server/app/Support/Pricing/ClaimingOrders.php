@@ -26,7 +26,10 @@ final class ClaimingOrders
      *
      * @param  ClaimingOrderKind  $kind  The kind.
      * @param  \Closure(list<string>): list<string>  $live  Given references of orders of the kind, those of
-     *                                                      them still live. It reads and never writes.
+     *                                                      them still live. It reads and never writes. An
+     *                                                      order it answers not live is never live again:
+     *                                                      its claim is refused for good, and its use may
+     *                                                      go to another order at once.
      *
      * @throws \LogicException When the kind has an answer already.
      */

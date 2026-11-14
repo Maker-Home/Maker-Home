@@ -7,8 +7,9 @@ namespace App\Enums\Payments;
 /**
  * Where a charge stands (docs/design.md PAY-16, section 8.2): ordered in the transaction of whatever
  * wanted the money, sent to the payment company by a worker, and then pending, succeeded or failed by the
- * company's answer. Only an order never sent is dropped. A charge in sending is never recorded as failed:
- * it is settled by reading it at the company by the system's own id for it.
+ * company's answer. Only a charge nothing was taken for is dropped: an order never sent, or one the company
+ * says it never had. A charge in sending is never recorded as failed by a read: it is settled by reading
+ * it at the company by the system's own id for it, or by an admin by hand once it is stuck.
  */
 enum PaymentsChargeState: string
 {
@@ -27,7 +28,7 @@ enum PaymentsChargeState: string
     /** The payment company refused it, with its reason; nothing was taken. */
     case Failed = 'failed';
 
-    /** Never sent: an order made with the payer present that was not carried out in time, so nobody is charged long after they left. */
+    /** Nothing was taken, and it is not sent: past the life of an order made with the payer present, or no longer one to send because its method ended, a line owes less or a line is billed elsewhere. */
     case Dropped = 'dropped';
 
     /**

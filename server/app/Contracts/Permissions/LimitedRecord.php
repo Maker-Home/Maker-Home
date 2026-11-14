@@ -14,10 +14,11 @@ use App\Support\Permissions\HoldingLimit;
 interface LimitedRecord
 {
     /**
-     * Whether the record is wholly under the limit: a blast to one list is under that list, and one to
-     * two lists is under neither alone.
+     * Whether the record is wholly under the limits taken together: a blast to one list is under that
+     * list, and one to two lists is under the two lists' limits together and under neither alone. The
+     * permission function asks once with every limit the caller holds the permission under.
      *
-     * @param  HoldingLimit  $limit  The limit a holding carries.
+     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry, none of them empty.
      */
-    public function isUnderLimit(HoldingLimit $limit): bool;
+    public function isUnderLimits(array $limits): bool;
 }

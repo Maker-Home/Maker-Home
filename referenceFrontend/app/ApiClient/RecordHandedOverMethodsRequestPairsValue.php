@@ -16,8 +16,8 @@ final readonly class RecordHandedOverMethodsRequestPairsValue
      * @param  string  $newToken  The token the method has now at the payment company it was handed to.
      */
     public function __construct(
-        public string $oldToken,
-        public string $newToken,
+        #[\SensitiveParameter] public string $oldToken,
+        #[\SensitiveParameter] public string $newToken,
     ) {}
 
     /**

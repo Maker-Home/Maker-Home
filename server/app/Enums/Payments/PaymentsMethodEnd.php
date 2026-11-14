@@ -21,6 +21,15 @@ enum PaymentsMethodEnd: string
     /** A method handed over that the receiving company does not hold: it never became the saved one. */
     case NotHeld = 'notHeld';
 
+    /**
+     * A method handed over that the receiving company holds with another kind, last four digits or
+     * expiry than the method it was handed over from: another card, so it never became the saved one.
+     */
+    case NotMatched = 'notMatched';
+
+    /** A method handed over whose pair was given again with another new token, which waits in its place. */
+    case Corrected = 'corrected';
+
     /** Its payer was merged into a person who has a saved method of their own (MEM-14). */
     case Merged = 'merged';
 }

@@ -34,6 +34,17 @@ final class ImportEngineReadingTest extends ImportsTestCase
         $this->app->instance(LoggerInterface::class, $this->log);
     }
 
+    public function test_a_source_that_gives_a_page_it_gave_before_fails_the_run_as_endless(): void
+    {
+        $source = $this->source();
+        $this->held->endless($source->name());
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(ImportRunState::Failed, $run->state);
+        $this->assertStringContainsString('gave the same page of people twice', (string) $run->failure);
+    }
+
     public function test_a_run_reads_every_page_to_the_end(): void
     {
         $source = $this->source();

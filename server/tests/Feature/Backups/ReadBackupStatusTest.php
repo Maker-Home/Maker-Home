@@ -6,10 +6,13 @@ namespace Tests\Feature\Backups;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Integrations\BackupKind;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\RestoreTester;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\PostgresTools;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The operation readBackupStatus (docs/design.md OPS-36): the last good backup, when, its size and where
@@ -33,6 +36,8 @@ final class ReadBackupStatusTest extends BackupsTestCase
         $test = $this->app->make(RestoreTester::class)->test();
 
         $answer = $this->callOperation('GET', '/api/v1/backups/status', headers: $as);
+        $files = DB::table('backup_runs')->where('batch', $good->batch)->where('contents', BackupKind::StoredFiles->value)->first(['name', 'size_bytes', 'finished_at']);
+        $this->assertNotNull($files);
 
         $answer->assertStatus(200);
         $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
@@ -48,7 +53,13 @@ final class ReadBackupStatusTest extends BackupsTestCase
                 'outcome' => 'failed',
             ],
             'stale' => false,
-        ], $answer->json());
+            'lastWholeStoredFiles' => [
+                'finishedAt' => CarbonImmutable::parse((string) $files->finished_at)->utc()->format('Y-m-d\TH:i:s\Z'),
+                'sizeBytes' => (int) $files->size_bytes,
+                'destination' => $this->destination,
+                'location' => $this->folder.'/'.$files->name,
+            ],
+        ], $answer->json(), 'The backup of the stored files the good run made is the last whole one.');
 
         $this->settings->set(BackupSettings::STALE_AFTER_HOURS, 2);
         $this->travel(3)->hours();

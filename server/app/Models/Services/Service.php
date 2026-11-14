@@ -10,6 +10,7 @@ use App\Enums\Services\ServiceTakenBy;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
+use App\Services\Pricing\TaxTable;
 use App\Services\Services\Services;
 use App\Support\Memberships\GracePeriods;
 use Carbon\CarbonImmutable;
@@ -31,13 +32,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property ServiceTakenBy $taken_by
  * @property int $grace_period_seconds How long past the last paid day a holding of it is in grace.
  * @property ?string $tax_class_key The key of the tax class its lines are set apart in; null for the class
- *                                  of its kind of line.
+ *                                  of its kind of line. Set only by the tax table ({@see TaxTable::setApart()}).
+ * @property ?string $tax_class_advised_by On whose advice its lines were set apart in their class, which a
+ *                                         taxed class requires (PAY-72); null where nobody's was given.
  * @property bool $offered Whether it may be taken now.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('services')]
-#[Fillable(['name', 'numbered', 'taken_by', 'grace_period_seconds', 'tax_class_key', 'offered'])]
+#[Fillable(['name', 'numbered', 'taken_by', 'grace_period_seconds', 'offered'])]
 final class Service extends Model implements AuditedRecord
 {
     use Audited;
@@ -59,6 +62,7 @@ final class Service extends Model implements AuditedRecord
             'taken_by' => AuditClass::Ordinary,
             'grace_period_seconds' => AuditClass::Ordinary,
             'tax_class_key' => AuditClass::Ordinary,
+            'tax_class_advised_by' => AuditClass::Ordinary,
             'offered' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,

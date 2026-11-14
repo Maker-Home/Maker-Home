@@ -6,9 +6,9 @@ namespace App\Services\Files;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Capabilities\StorageEntry;
-use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -18,8 +18,11 @@ use App\Enums\Integrations\StorageAbility;
 use App\Jobs\Files\RemoveKeptFile;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
+use App\Services\Integrations\GuardedStoragePlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\StandardRefusals;
+use App\Support\Audit\DeleteGuards;
+use App\Support\Audit\RecordGone;
 use App\Support\Files\EncryptedFileWriter;
 use App\Support\Files\FileIntake;
 use App\Support\Files\FilePurpose;
@@ -31,6 +34,7 @@ use App\Support\Files\OpenedFile;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\PersonMerge;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -65,6 +69,10 @@ use Psr\Log\LoggerInterface;
  *
  * What a plugin or the registry refuses is answered as this class's own `unavailable`, whose words name
  * nothing of where or how the plugin keeps files; the plugin's own words go to the log with its name.
+ *
+ * The file's record is read again under its row's lock before anything is put, and held until the
+ * change ends, so a file is never kept for a record deleted or merged meanwhile. What the file is taken
+ * into on its way to the plugin is a temporary file with no name, gone with the process however it ends.
  *
  * A file is opened at the plugin that keeps it, whatever the setting names now, in any state but off,
  * and is held to its size and fingerprint as it is read ({@see OpenedFile}). A download says it must not
@@ -114,6 +122,18 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
+     * The largest file a purpose takes, in bytes: what an operation reads of a body, and no more.
+     *
+     * @param  string  $purpose  What it is for, as its part declared it.
+     *
+     * @throws \LogicException When the purpose is not declared.
+     */
+    public function largestBytes(string $purpose): int
+    {
+        return $this->purposes->get($purpose)->maxBytes;
+    }
+
+    /**
      * Keep a file for a record, inside the transaction of the change it belongs to.
      *
      * @param  string  $purpose  What it is for, as its part declared it.
@@ -125,6 +145,8 @@ final readonly class StoredFiles implements PersonReferenceHolder
      *
      * @throws \LogicException When the purpose is not declared, the record is not of its kind or not
      *                         saved, or no transaction is open.
+     * @throws RecordGone When the record is no longer stored, or is a person merged into another, read
+     *                    again under its row's lock.
      * @throws \RuntimeException When the file cannot be read or written locally.
      */
     public function keep(string $purpose, Model&AuditedRecord $owner, \SplFileObject $content): StoredFile|FileRefused|Refusal
@@ -135,6 +157,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($connection->transactionLevel() === 0) {
             throw new \LogicException('A file is kept inside the transaction of the change it belongs to.');
         }
+        $this->holdOwner($owner, $ownerId);
         $chosen = $this->chosenPlugin();
         if ($chosen instanceof Refusal) {
             return $chosen;
@@ -144,31 +167,25 @@ final readonly class StoredFiles implements PersonReferenceHolder
         $key = $declared->encrypted ? $this->random->bytes(EncryptedFileWriter::KEY_BYTES) : null;
         // Wrapped before the put, so nothing that can fail stands between the put and its removal's promise.
         $encryptedKey = $key === null ? null : $this->keyring->encrypt(self::keyPurpose(), $key);
-        $local = tempnam(sys_get_temp_dir(), 'mhStoredFile');
-        if ($local === false) {
-            throw new \RuntimeException('A temporary file could not be made for the file.');
-        }
-        try {
-            $taken = FileIntake::take($content, $declared, $key, new \SplFileObject($local, 'wb'));
-            if ($taken instanceof FileRefused) {
-                $this->log->info('File refused', ['purpose' => $purpose, 'reason' => $taken->reason->value]);
+        $local = $this->unnamedFile();
+        $taken = FileIntake::take($content, $declared, $key, $local);
+        if ($taken instanceof FileRefused) {
+            $this->log->info('File refused', ['purpose' => $purpose, 'reason' => $taken->reason->value]);
 
-                return $taken;
-            }
-            $hex = bin2hex($this->random->bytes(16));
-            $name = substr($hex, 0, 2).'/'.substr($hex, 2, 2).'/'.$hex;
-            $entry = $storage->put(new StorageObject($name, new \SplFileObject($local, 'rb'), $taken->keptSizeBytes, $taken->keptSha256));
-            if ($entry instanceof Refusal) {
-                $this->removeKept($recordId, new StorageEntry($name, $taken->keptSizeBytes, $taken->keptSha256));
-
-                return $this->refusedBy($plugin->name(), 'put', $entry, 'The file cannot be kept now.');
-            }
-            $connection->afterRollBack(function () use ($recordId, $entry): void {
-                $this->removeKept($recordId, $entry);
-            });
-        } finally {
-            @unlink($local);
+            return $taken;
         }
+        $hex = bin2hex($this->random->bytes(16));
+        $name = substr($hex, 0, 2).'/'.substr($hex, 2, 2).'/'.$hex;
+        $local->rewind();
+        $entry = $storage->put(new StorageObject($name, $local, $taken->keptSizeBytes, $taken->keptSha256));
+        if ($entry instanceof Refusal) {
+            $this->removeKept($recordId, new StorageEntry($name, $taken->keptSizeBytes, $taken->keptSha256));
+
+            return $this->refusedBy($plugin->name(), 'put', $entry, 'The file cannot be kept now.');
+        }
+        $connection->afterRollBack(function () use ($recordId, $entry): void {
+            $this->removeKept($recordId, $entry);
+        });
         $file = new StoredFile([
             'purpose' => $purpose,
             'owner_id' => $ownerId,
@@ -233,7 +250,9 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * One of a record's files as an answer: an attachment that must not be stored.
+     * One of a record's files as an answer: an attachment that must not be stored, naming the person
+     * its record belongs to, if any, and the class its purpose declares, for the API layer to decide
+     * whether the caller is given it.
      *
      * @param  string  $purpose  What it is for.
      * @param  Model&AuditedRecord  $owner  The record it belongs to.
@@ -246,8 +265,17 @@ final readonly class StoredFiles implements PersonReferenceHolder
     public function download(string $purpose, Model&AuditedRecord $owner, string $fileId, string $name): StoredFileDownload|Refusal
     {
         $opened = $this->open($purpose, $owner, $fileId);
+        if ($opened instanceof Refusal) {
+            return $opened;
+        }
+        $personId = match (true) {
+            $owner instanceof Person => $owner->public_id,
+            $owner instanceof RecordOfPerson => Person::query()->whereKey($owner->personKey())->value('public_id'),
+            default => null,
+        };
+        $person = is_string($personId) ? PublicId::fromText($personId) : null;
 
-        return $opened instanceof Refusal ? $opened : new StoredFileDownload($opened, $name);
+        return new StoredFileDownload($opened, $name, $person instanceof PublicId ? $person : null, $this->purposes->get($purpose)->visibility);
     }
 
     /**
@@ -301,8 +329,10 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * Refuse the deletion of a record that still holds files of any purpose, which would leave them with
-     * no record to reach them by and no part to remove them (decision 51). Called as any record is
-     * deleted; a record of a kind no purpose names is let go.
+     * no record to reach them by and no part to remove them (decision 51). Called by the audited delete
+     * of any record, a quiet one too ({@see DeleteGuards}); a record of a kind no purpose names is let go.
+     * The record's row is locked before the files are counted, so a file being kept for it, which holds
+     * the same row ({@see keep()}), is counted once it has committed, or finds the record gone.
      *
      * @param  Model  $record  The record being deleted.
      *
@@ -315,6 +345,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($purposes === [] || ! is_int($key)) {
             return;
         }
+        $record->newQueryWithoutScopes()->whereKey($key)->lockForUpdate()->value($record->getKeyName());
         $held = StoredFile::query()->whereIn('purpose', $purposes)->where('owner_id', $key)->count();
         if ($held > 0) {
             throw new \LogicException('A '.substr((string) strrchr('\\'.$record::class, '\\'), 1)." that holds {$held} stored files is not deleted: its part removes them first, with StoredFiles::removeAllOf().");
@@ -386,7 +417,9 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * Put a file back at the plugin its record names, as a backup holds it, for a restore. Its record
-     * is not changed: the caller checks that the plugin keeps it where the record says.
+     * is not changed: the caller checks that the plugin keeps it where the record says. It is work on
+     * what the plugin already keeps, so a plugin wound down to history only, which still keeps files,
+     * is given its files back; only one that is off is not asked (INT-15).
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageObject  $object  The file as it is kept, under the location its record names.
@@ -394,11 +427,11 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     public function putKept(int $pluginRecordId, StorageObject $object): StorageEntry|Refusal
     {
-        $storage = $this->keeping($pluginRecordId, PluginWork::Ongoing);
+        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
         if ($storage instanceof Refusal) {
             return $storage;
         }
-        $entry = $storage[1]->put($object);
+        $entry = $storage[1]->putBack($object);
 
         return $entry instanceof Refusal ? $this->refusedBy($storage[0], 'put', $entry, 'The file cannot be put back now.') : $entry;
     }
@@ -544,6 +577,45 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
+     * Read a file's record again under its row's lock, held until the change ends, so a delete or a
+     * merge of it waits for the file's change, and the file is not kept for a record that is gone or
+     * merged ({@see refuseOwnerDelete()}, {@see moveReferences()}).
+     *
+     * @param  Model&AuditedRecord  $owner  The record.
+     * @param  int  $ownerId  Its row.
+     *
+     * @throws RecordGone When it is no longer stored, or is a person merged into another.
+     */
+    private function holdOwner(Model&AuditedRecord $owner, int $ownerId): void
+    {
+        $held = $owner->newQueryWithoutScopes()->whereKey($ownerId)->sharedLock()->first();
+        if ($held === null || ($held instanceof Person && $held->merged_into_person_id !== null)) {
+            throw new RecordGone('The record a file was being kept for was deleted or merged meanwhile.');
+        }
+    }
+
+    /**
+     * A file in the temporary folder with no name: made, opened and then unlinked, so it is gone with
+     * the process however it ends, a process killed at its time limit too (SEC-17).
+     *
+     * @throws \RuntimeException When it cannot be made.
+     */
+    private function unnamedFile(): \SplFileObject
+    {
+        $path = tempnam(sys_get_temp_dir(), 'mhStoredFile');
+        if ($path === false) {
+            throw new \RuntimeException('A temporary file could not be made for the file.');
+        }
+        try {
+            $file = new \SplFileObject($path, 'w+b');
+        } finally {
+            @unlink($path);
+        }
+
+        return $file;
+    }
+
+    /**
      * The row of a record a file of a purpose belongs to.
      *
      * @param  FilePurpose  $purpose  The purpose.
@@ -576,10 +648,10 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * The storage plugin new files go to, and the plugin itself, guarded.
      *
-     * @return array{0: InstalledPlugin, 1: StorageInterface}|Refusal A refusal with code `unavailable`
-     *                                                                when none is in use, several are and
-     *                                                                the setting names none, or the one it
-     *                                                                names is not in use.
+     * @return array{0: InstalledPlugin, 1: GuardedStoragePlugin}|Refusal A refusal with code `unavailable`
+     *                                                                    when none is in use, several are and
+     *                                                                    the setting names none, or the one it
+     *                                                                    names is not in use.
      */
     private function chosenPlugin(): array|Refusal
     {
@@ -611,8 +683,9 @@ final readonly class StoredFiles implements PersonReferenceHolder
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  PluginWork  $work  What it is wanted for.
-     * @return array{0: string, 1: StorageInterface}|Refusal A refusal with code `unavailable` when it is no
-     *                                                       longer installed, is off, or cannot be made.
+     * @return array{0: string, 1: GuardedStoragePlugin}|Refusal A refusal with code `unavailable` when it
+     *                                                           is no longer installed, is off, or cannot
+     *                                                           be made.
      */
     private function keeping(int $pluginRecordId, PluginWork $work): array|Refusal
     {

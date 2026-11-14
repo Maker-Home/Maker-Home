@@ -19,7 +19,11 @@ enum HookName: string
     /** Two records of one person were merged into one. It carries the id kept and the id merged (MEM-14, R152). */
     case PersonMerged = 'person.merged';
 
-    /** A membership began (MEM-4, MEM-5). */
+    /**
+     * A membership began (MEM-4, MEM-5). It means the membership began, not that the person is in good
+     * standing: an agreement still to be signed can hold them at pending, and standing is derived, with no
+     * hook of its own. A listener that needs good standing asks standing.
+     */
     case MembershipStarted = 'membership.started';
 
     /** A membership was paid for another term. */
@@ -105,7 +109,10 @@ enum HookName: string
 
     // The agreements part.
 
-    /** A person signed a version of an agreement, for themselves or a child (AGR-2). */
+    /**
+     * A person signed a version of an agreement, for themselves or a child (AGR-2). Where the signature
+     * lifts a hold on the person's standing, this is the hook announced (MEM-6).
+     */
     case AgreementSigned = 'agreement.signed';
 
     /** A new version of an agreement was published (AGR-1). */

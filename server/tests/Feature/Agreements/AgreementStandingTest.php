@@ -7,27 +7,36 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\StandingCondition;
+use App\Contracts\People\Households;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
 use App\Models\Agreements\Agreement;
+use App\Models\Agreements\AgreementVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipService;
+use App\Services\Settings\SettingsStore;
 use App\Support\Agreements\AgreementChange;
+use App\Support\Agreements\AgreementsSettings;
 use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\StandingConditions;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Agreements hold a membership at pending until they are signed (docs/design.md MEM-6, MIG-24, AGR-8,
- * the plan's decision 44): only for a cover that began on or after the day agreements took effect here,
- * only until each agreement required on the day it began is signed once, and as of the day asked. Nothing
- * later returns a member to pending, and a membership's own standing, which billing reads, is never held.
- * The condition is asked once for a page.
+ * Agreements hold a membership at pending until they are signed (docs/design.md MEM-6, MIG-24, MIG-25,
+ * AGR-8, the plan's decision 44): only for a cover that began on or after the day agreements took effect
+ * here, a household's cover dated from the person's place in it, only until each agreement required on
+ * the day it began is signed once, and as of the day asked. A hold switched on today holds from tomorrow,
+ * the day agreements took effect is never moved to today or earlier, and a membership the import source
+ * bills is never held. Nothing later returns a member to pending, and a membership's own standing, which
+ * billing reads, is never held. The condition is asked once for a page.
  */
 final class AgreementStandingTest extends AgreementsTestCase
 {
@@ -44,6 +53,7 @@ final class AgreementStandingTest extends AgreementsTestCase
     {
         $this->holdFrom($this->fixture->day(0));
         $agreement = $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
         $person = $this->people->person();
         $membership = $this->paidFrom($person, 0, 30);
 
@@ -59,7 +69,127 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->travelTo(CarbonImmutable::now()->addDays(2));
         $this->book->publish($agreement, 'The second text.');
         $this->agreement();
+        $this->travelTo(CarbonImmutable::now()->addDays(2));
         $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing, 'A new version and a new agreement hold nobody whose cover began before them.');
+    }
+
+    public function test_a_hold_switched_on_today_holds_no_cover_that_began_today_and_holds_one_that_begins_tomorrow(): void
+    {
+        $this->holdFrom($this->fixture->day(0));
+        $joinedToday = $this->people->person();
+        $this->paidFrom($joinedToday, 0, 30);
+        $joinsTomorrow = $this->people->person();
+        $this->paidFrom($joinsTomorrow, 1, 30);
+        $this->assertSame(Standing::Good, $this->standings->personNow($joinedToday)->standing);
+
+        $agreement = $this->onlyHolding($this->agreement());
+        $switchedOn = $this->agreement(holdsMemberships: false);
+        $this->book->change($switchedOn, new AgreementChange(holdsMemberships: true));
+        $this->assertSame($this->fixture->day(1), $this->stored(Agreement::class)->whereKey($agreement->id)->value('holds_memberships_from'));
+        $this->assertSame($this->fixture->day(1), $this->stored(Agreement::class)->whereKey($switchedOn->id)->value('holds_memberships_from'));
+
+        $this->assertSame(Standing::Good, $this->standings->personNow($joinedToday)->standing, 'A member paid from earlier today does not turn pending when a hold is made the same day.');
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        $this->assertSame(Standing::Good, $this->standings->personNow($joinedToday)->standing);
+        $this->assertSame(Standing::Pending, $this->standings->personNow($joinsTomorrow)->standing, 'A cover that begins the day after is held.');
+    }
+
+    public function test_a_holds_day_switched_on_again_a_day_later_keeps_its_first_day(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $agreement = $this->agreement(holdsMemberships: false);
+        $path = "/api/v1/agreements/{$agreement->key}";
+        $this->callOperation('PATCH', $path, ['holdsMemberships' => true], $as)->assertStatus(200)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(1));
+        $first = $this->fixture->day(1);
+
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $this->callOperation('PATCH', $path, ['holdsMemberships' => true], $as)->assertStatus(200)->assertJsonPath('holdsMembershipsFrom', $first);
+
+        $this->assertSame($first, $this->stored(Agreement::class)->whereKey($agreement->id)->value('holds_memberships_from'));
+    }
+
+    public function test_the_day_agreements_took_effect_is_never_moved_to_today_or_earlier_and_may_be_written_again(): void
+    {
+        $store = $this->app->make(SettingsStore::class);
+        $declaration = $store->declared(AgreementsSettings::HOLD_MEMBERSHIPS_FROM);
+        $this->assertNotNull($declaration);
+        $set = fn (string $day): object => DB::transaction(static fn (): object => $store->set($declaration, $day));
+        $ahead = $this->fixture->day(5);
+        $this->assertNotInstanceOf(Refusal::class, $set($ahead));
+
+        foreach ([$this->fixture->day(0), $this->fixture->day(-30)] as $earlier) {
+            $refused = $set($earlier);
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame('malformed', $refused->code->value);
+        }
+        $this->travelTo(CarbonImmutable::now()->addDays(10));
+        $this->assertNotInstanceOf(Refusal::class, $set($ahead), 'The day stored, past now, is written again.');
+        $this->assertInstanceOf(Refusal::class, $set($this->fixture->day(-1)), 'Moved back from the day stored, it is refused.');
+
+        $this->assertSame($ahead, $store->view($declaration)->value);
+        $this->assertNotInstanceOf(Refusal::class, $set(''));
+    }
+
+    public function test_in_a_family_plan_only_the_person_who_joined_after_the_hold_and_has_not_signed_is_pending(): void
+    {
+        $this->holdFrom($this->fixture->day(1));
+        $agreement = $this->onlyHolding($this->agreement());
+        ['membership' => $membership, 'household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->fixture->family();
+        $this->travelTo(CarbonImmutable::now()->addDays(2));
+        $joined = $this->people->person();
+        $this->assertTrue($this->app->make(Households::class)->add($household, $joined));
+
+        $this->assertSame(Standing::Pending, $this->standings->personNow($joined)->standing, 'Their cover began with their place in the household, after the hold.');
+        $standings = $this->standings->peopleNow([$payer, $adult, $joined]);
+        $this->assertSame([Standing::Good, Standing::Good, Standing::Pending], [$standings[$payer->id], $standings[$adult->id], $standings[$joined->id]]);
+        $this->assertSame(Standing::Good, $this->standings->ownStandingsAt([$membership], $this->now())[$membership->id], 'The membership\'s own standing is good.');
+        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->now()), 'The payer it is answered as is not held.');
+
+        $this->sign($agreement, $joined);
+        $this->assertSame(Standing::Good, $this->standings->personNow($joined)->standing);
+    }
+
+    public function test_a_membership_the_import_source_bills_is_never_held(): void
+    {
+        $this->holdFrom($this->fixture->day(0));
+        $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDays(3));
+        $person = $this->people->person();
+        $membership = $this->actors->actingAs(self::importActor(), function () use ($person): Membership {
+            $memberships = $this->app->make(Memberships::class);
+            $membership = $memberships->open(new NewMembership($person, $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
+            $this->assertInstanceOf(Membership::class, $membership);
+            $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day(30), MembershipWriter::Import));
+
+            return $membership;
+        });
+
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing, 'A member who joined at the source after the day is not held here.');
+        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->now()));
+        $billedHere = $this->people->person();
+        $this->paidFrom($billedHere, 0, 30);
+        $this->assertSame(Standing::Pending, $this->standings->personNow($billedHere)->standing);
+    }
+
+    public function test_what_joining_asks_to_be_signed_is_what_the_condition_holds_a_cover_for(): void
+    {
+        $agreement = $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        $person = $this->people->person();
+        $this->paidFrom($person, 0, 30);
+
+        $this->holdFrom('');
+        $this->assertSame([], $this->signatures->stillToSign($person, $this->now()), 'With the setting empty, joining asks for nothing.');
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing);
+
+        $this->holdFrom($this->fixture->day(0));
+        $this->assertSame([$this->currentOf($agreement)->id], array_map(static fn (AgreementVersion $version): int => $version->id, $this->signatures->stillToSign($person, $this->now())));
+        $this->assertSame(Standing::Pending, $this->standings->personNow($person)->standing);
+
+        $this->holdFrom($this->fixture->day(1));
+        $this->assertSame([], $this->signatures->stillToSign($person, $this->now()), 'A cover beginning before the setting is asked for nothing.');
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing);
     }
 
     public function test_one_whose_cover_began_before_the_setting_or_before_the_agreement_is_not_held(): void
@@ -76,6 +206,7 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->assertSame(Standing::Good, $this->standings->personNow($beforeTheAgreement)->standing);
 
         $this->holdFrom('');
+        $this->travelTo(CarbonImmutable::now()->addDay());
         $nobodyHeld = $this->people->person();
         $this->paidFrom($nobodyHeld, 0, 30);
         $this->assertSame(Standing::Good, $this->standings->personNow($nobodyHeld)->standing, 'With the setting empty, nobody is held.');
@@ -85,6 +216,7 @@ final class AgreementStandingTest extends AgreementsTestCase
     {
         $this->holdFrom($this->fixture->day(0));
         $agreement = $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
         $person = $this->people->person();
         $this->paidFrom($person, 0, 60);
         $dayOne = $this->fixture->day(1);
@@ -96,17 +228,22 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing);
     }
 
-    public function test_a_member_who_turns_18_is_not_current_and_still_in_good_standing(): void
+    public function test_a_member_who_turns_18_is_not_current_from_the_birthdays_first_moment_and_still_in_good_standing(): void
     {
+        $this->organizationBehindUtc();
         $this->holdFrom($this->fixture->day(0));
         $agreement = $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(17);
         $this->paidFrom($minor, 0, 400);
         $this->assertSame(Standing::Pending, $this->standings->personNow($minor)->standing);
         $this->sign($agreement, $minor, $guardian);
         $this->assertSame(Standing::Good, $this->standings->personNow($minor)->standing);
+        ['lastBefore' => $lastBefore, 'first' => $first] = $this->eighteenthBirthday($minor);
 
-        $this->travelTo(CarbonImmutable::now()->addYearNoOverflow()->addDay());
+        $this->travelTo($lastBefore);
+        $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The guardian\'s signature counts to the last moment before the birthday.');
+        $this->travelTo($first);
 
         $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()));
         $this->assertSame(Standing::Good, $this->standings->personNow($minor)->standing);
@@ -116,6 +253,7 @@ final class AgreementStandingTest extends AgreementsTestCase
     {
         $this->holdFrom($this->fixture->day(0));
         $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
         $counting = new class implements StandingCondition
         {
             /** @var list<int> How many covers each call was asked about, in order. */

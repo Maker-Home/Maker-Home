@@ -16,9 +16,10 @@ use App\Support\Refusal;
 
 /**
  * Void or waive part or all of a line of an invoice (docs/design.md PAY-5, P7): a correction of its own,
- * naming the line, which is never changed. It takes off no more than is still owed on the line: what was
- * paid goes back by a refund. It answers the invoice as it now stands. It takes an `Idempotency-Key`, so a
- * second press adjusts nothing twice (API-4).
+ * naming the line, which is never changed. An amount waived forgives no more than is still owed on the
+ * line. A void takes no more than is not yet voided of the line, and what was paid of the line beyond what
+ * it then stands at comes back to the payer as credit. It answers the invoice as it now stands. It takes an
+ * `Idempotency-Key`, so a second press adjusts nothing twice (API-4).
  */
 final readonly class AdjustInvoice
 {
@@ -40,7 +41,8 @@ final readonly class AdjustInvoice
      * @param  Invoice  $invoiceId  The invoice the path named.
      * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a line that is not this
      *                               invoice's, `currencyRefused` for an amount in another currency than the
-     *                               invoice's, or `nothingOwed` for more than is owed on the line.
+     *                               invoice's, or `nothingOwed` for an amount waived beyond what is owed
+     *                               on the line or a void beyond what is not yet voided of it.
      */
     public function __invoke(AdjustInvoiceRequest $request, Invoice $invoiceId): LedgerInvoice|Refusal
     {

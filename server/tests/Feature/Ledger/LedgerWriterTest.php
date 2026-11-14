@@ -28,7 +28,6 @@ use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LedgerSettings;
@@ -40,12 +39,12 @@ use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
+use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
  * The ledger's writer and reader (docs/design.md PAY-5, PAY-12, PAY-16, PAY-41, PAY-42, PAY-69, P6, P7,
@@ -594,16 +593,17 @@ final class LedgerWriterTest extends LedgerTestCase
 
         $dirtyDay = $stored();
         $dirtyDay->setAttribute('due_on', $this->ledgerRows->day(30));
-        $this->assertRefused(static function () use ($dirtyDay, $other): void {
-            DB::transaction(static function () use ($dirtyDay, $other): void {
-                $dirtyDay->movePersonReference('payer_person_id', $other->id);
+        $merge = new PersonMerge($payer, $other, null);
+        $this->assertRefused(static function () use ($dirtyDay, $merge): void {
+            DB::transaction(static function () use ($dirtyDay, $merge): void {
+                $dirtyDay->movePersonReference('payer_person_id', $merge);
             });
         }, 'A move with a day changed beside it is refused.');
         $dirtyPerson = $stored();
         $dirtyPerson->setAttribute('raised_by_person_id', $other->id);
-        $this->assertRefused(static function () use ($dirtyPerson, $other): void {
-            DB::transaction(static function () use ($dirtyPerson, $other): void {
-                $dirtyPerson->movePersonReference('payer_person_id', $other->id);
+        $this->assertRefused(static function () use ($dirtyPerson, $merge): void {
+            DB::transaction(static function () use ($dirtyPerson, $merge): void {
+                $dirtyPerson->movePersonReference('payer_person_id', $merge);
             });
         }, 'A move with a second person column changed beside it is refused.');
 
@@ -690,40 +690,6 @@ final class LedgerWriterTest extends LedgerTestCase
         $lines = $this->app->make(LedgerReader::class)->openLinesFor(InvoiceLineKind::ServiceTerm, 'SampleHolding000000000b');
 
         $this->assertSame([$this->linesOf($open)[0]->id], array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
-    }
-
-    /**
-     * A handler that keeps what it is handed, registered for a kind of line.
-     *
-     * @param  InvoiceLineKind  $kind  The kind.
-     */
-    private function handlerOf(InvoiceLineKind $kind): RecordingPaidLineHandler
-    {
-        $handler = new RecordingPaidLineHandler;
-        $this->app->make(PaidLineHandlers::class)->register($kind, static fn (): RecordingPaidLineHandler => $handler);
-
-        return $handler;
-    }
-
-    /**
-     * An invoice's lines, in their order.
-     *
-     * @param  Invoice  $invoice  The invoice.
-     * @return list<InvoiceLine>
-     */
-    private function linesOf(Invoice $invoice): array
-    {
-        return $this->app->make(LedgerReader::class)->linesOf($invoice);
-    }
-
-    /**
-     * An invoice's payer.
-     *
-     * @param  Invoice  $invoice  The invoice.
-     */
-    private function payerOf(Invoice $invoice): Person
-    {
-        return $this->app->make(LedgerReader::class)->view($invoice)->payer;
     }
 
     /**

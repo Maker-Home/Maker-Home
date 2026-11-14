@@ -13,8 +13,12 @@ use Plugins\WildApricot\AccountApi;
  * token address answers a token for the key it holds, and the list of contacts answers synchronously:
  * with `idsOnly` every contact's id under the `ContactIdentifiers` wrapper, in one answer; with a filter
  * `Id in [...]` the contacts of those ids, at most `$top` (at most 100), under the `Contacts` wrapper;
- * any other read of the list, which the plugin does not make, is refused. A contact can be added or removed between two
- * calls, as on a live account. Every request is kept.
+ * any other read of the list, which the plugin does not make, is refused. Its invoices and payments are
+ * listed as their documentation gives: with `idsOnly` every id under `InvoiceIdentifiers` or
+ * `PaymentIdentifiers`; otherwise a page by `$skip` and `$top`, under `Invoices` or `Payments`; a voided
+ * invoice only with `includeVoided`; each one by id; and a payment's allocations by its id. A contact or a
+ * document can be added, changed or removed between two calls, as on a live account. Every request is
+ * kept.
  */
 final class RecordedAccount
 {
@@ -126,6 +130,7 @@ final class RecordedAccount
      */
     public function holdInvoice(int $id, int $contactId, string $date, array $lines, float $paid = 0.0): void
     {
+        unset($this->invoices[$id]);
         $this->invoices[$id] = [
             'Id' => $id,
             'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/invoices/'.$id,
@@ -141,7 +146,32 @@ final class RecordedAccount
             'OrderDetails' => $lines,
             'Memo' => '',
             'PublicMemo' => '',
+            'VoidedDate' => null,
         ];
+    }
+
+    /**
+     * Void an invoice, as the account does: it keeps the invoice, dated, and lists it only when asked to
+     * include what is voided.
+     *
+     * @param  int  $id  Its id.
+     * @param  string  $date  The day, as the account writes one.
+     */
+    public function voidInvoice(int $id, string $date): void
+    {
+        $this->invoices[$id]['VoidedDate'] = $date;
+        $this->invoices[$id]['UpdatedDate'] = $date;
+    }
+
+    /**
+     * Mark a payment changed at a moment, as the account does when it is edited.
+     *
+     * @param  int  $id  Its id.
+     * @param  string  $date  The moment, as the account writes one.
+     */
+    public function touchPayment(int $id, string $date): void
+    {
+        $this->payments[$id]['UpdatedDate'] = $date;
     }
 
     /**
@@ -154,9 +184,11 @@ final class RecordedAccount
      * @param  string  $tender  The tender's name.
      * @param  ?string  $methodId  What the account keeps as the method's id: a card's last digits or a check's number.
      * @param  array<int, float>  $allocatedTo  What it was allocated to, by the invoice's id.
+     * @param  string  $type  Its type, as the account names them: `InvoicePayment` or `DonationPayment`.
      */
-    public function holdPayment(int $id, int $contactId, string $date, float $value, string $tender, ?string $methodId, array $allocatedTo): void
+    public function holdPayment(int $id, int $contactId, string $date, float $value, string $tender, ?string $methodId, array $allocatedTo, string $type = 'InvoicePayment'): void
     {
+        unset($this->payments[$id]);
         $this->payments[$id] = [
             'Id' => $id,
             'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/payments/'.$id,
@@ -170,7 +202,8 @@ final class RecordedAccount
             'PublicComment' => '',
             'AllocatedValue' => array_sum($allocatedTo),
             'RefundedAmount' => 0,
-            'Type' => 'InvoicePayment',
+            'Type' => $type,
+            'DonationId' => $type === 'DonationPayment' ? $id * 10 : null,
             'PaymentMethodID' => $methodId,
             'FieldValues' => [],
         ];
@@ -288,23 +321,22 @@ final class RecordedAccount
         if ($match[1] === 'paymentAllocations') {
             return Factory::response($this->allocations[(int) ($query['PaymentId'] ?? 0)] ?? []);
         }
-        $documents = $match[1] === 'invoices' ? $this->invoices : $this->payments;
+        $invoices = $match[1] === 'invoices';
+        $documents = $invoices ? $this->invoices : $this->payments;
         if (isset($match[2])) {
             $document = $documents[(int) $match[2]] ?? null;
 
             return $document === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($document);
         }
-        if (($query['idsOnly'] ?? null) !== 'true') {
-            return Factory::response(['code' => 'Validation', 'message' => 'This fake answers the list only by ids, as the plugin reads it.'], 400);
-        }
         $contact = isset($query['contactId']) ? (int) $query['contactId'] : null;
-        $ids = [];
-        foreach ($documents as $id => $document) {
-            if ($contact === null || $document['Contact']['Id'] === $contact) {
-                $ids[] = $id;
-            }
+        $voided = ($query['includeVoided'] ?? null) === 'true';
+        $listed = array_values(array_filter($documents, static fn (array $document): bool => ($contact === null || $document['Contact']['Id'] === $contact) && (! $invoices || $voided || $document['VoidedDate'] === null)));
+        if (($query['idsOnly'] ?? null) === 'true') {
+            return Factory::response([$invoices ? 'InvoiceIdentifiers' : 'PaymentIdentifiers' => array_map(static fn (array $document): int => $document['Id'], $listed)]);
         }
+        $skip = max(0, (int) ($query['$skip'] ?? 0));
+        $top = min(100, max(1, (int) ($query['$top'] ?? 100)));
 
-        return Factory::response([$match[1] === 'invoices' ? 'InvoiceIdentifiers' : 'PaymentIdentifiers' => $ids]);
+        return Factory::response([$invoices ? 'Invoices' : 'Payments' => array_slice($listed, $skip, $top)]);
     }
 }

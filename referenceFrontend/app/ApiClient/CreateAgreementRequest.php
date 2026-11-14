@@ -14,8 +14,8 @@ final readonly class CreateAgreementRequest
      *
      * @param  string  $key  The key that names it in a path: a lower-case letter, then letters and digits. It never changes.
      * @param  string  $name  Its name, as a person reads it.
-     * @param  string  $text  The exact text of its first version, which takes effect at once and is never changed.
-     * @param  bool|Omitted  $holdsMemberships  True to hold, from today, a membership whose cover begins at pending until this is signed for the person it covers, where agreements hold memberships here at all.
+     * @param  string  $text  The exact text of its first version, which takes effect at once and is never changed. It holds more than white space.
+     * @param  bool|Omitted  $holdsMemberships  True to hold, from tomorrow in the organization's days, a membership whose cover begins at pending until this is signed for the person it covers, where agreements hold memberships here at all.
      * @param  int|null|Omitted  $signatureLifetimeDays  Whole days a signature counts; left out or null for signatures that never run out.
      */
     public function __construct(

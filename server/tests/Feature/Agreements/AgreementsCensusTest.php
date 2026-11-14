@@ -10,6 +10,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\People\Person;
 use App\Support\Audit\AuditPathViolation;
+use App\Support\People\PersonMerge;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
@@ -68,25 +69,34 @@ final class AgreementsCensusTest extends AgreementsTestCase
         $this->assertSame('Signed Name', $this->stored(AgreementSignature::class)->whereKey($signature->id)->value('name_as_signed'));
     }
 
-    public function test_a_merges_move_changes_the_one_column_it_names_and_nothing_else(): void
+    public function test_a_merges_move_changes_the_one_column_it_names_from_the_person_merged_and_nothing_else(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         $signature = $this->sign($this->agreement(), $minor, $guardian);
         $other = $this->people->person();
+        $merge = new PersonMerge($minor, $other, null);
 
         $signature->setAttribute('name_as_signed', 'Changed On The Way');
-        $this->assertThrows(static function () use ($signature, $other): void {
-            DB::transaction(static function () use ($signature, $other): void {
-                $signature->movePersonReference('person_id', $other->id);
+        $this->assertThrows(static function () use ($signature, $merge): void {
+            DB::transaction(static function () use ($signature, $merge): void {
+                $signature->movePersonReference('person_id', $merge);
             });
         }, AuditPathViolation::class);
         $signature = $this->stored(AgreementSignature::class)->whereKey($signature->id)->firstOrFail();
         $signature->setAttribute('guardian_person_id', $other->id);
-        $this->assertThrows(static function () use ($signature, $other): void {
-            DB::transaction(static function () use ($signature, $other): void {
-                $signature->movePersonReference('person_id', $other->id);
+        $this->assertThrows(static function () use ($signature, $merge): void {
+            DB::transaction(static function () use ($signature, $merge): void {
+                $signature->movePersonReference('person_id', $merge);
             });
         }, AuditPathViolation::class);
+        $signature = $this->stored(AgreementSignature::class)->whereKey($signature->id)->firstOrFail();
+        foreach ([['person_id', new PersonMerge($other, $guardian, null)], ['guardian_person_id', $merge], ['name_as_signed', $merge]] as [$column, $notTheirs]) {
+            $this->assertThrows(static function () use ($signature, $column, $notTheirs): void {
+                DB::transaction(static function () use ($signature, $column, $notTheirs): void {
+                    $signature->movePersonReference($column, $notTheirs);
+                });
+            }, \LogicException::class);
+        }
 
         $stored = $this->stored(AgreementSignature::class)->whereKey($signature->id)->firstOrFail();
         $this->assertSame([$minor->id, $guardian->id, 'Signed Name'], [$stored->person_id, $stored->guardian_person_id, $stored->name_as_signed]);

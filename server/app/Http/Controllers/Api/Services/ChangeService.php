@@ -12,8 +12,8 @@ use App\Services\Services\Services;
 use App\Support\Refusal;
 
 /**
- * Change an extra service (docs/design.md SVC-1, SVC-3, PAY-67): its name, its terms and their prices,
- * who may take it, its grace, its tax class, or whether it is offered. The terms sent are set whole: a
+ * Change an extra service (docs/design.md SVC-1, SVC-3): its name, its terms and their prices, who may
+ * take it, its grace, or whether it is offered; its tax class is the tax table's (setServiceTaxClass). The terms sent are set whole: a
  * length left out is taken off and kept. A price changed is what the next term is priced at; a holding
  * already made is neither ended nor charged by this.
  */
@@ -33,14 +33,13 @@ final readonly class ChangeService
      *
      * @param  ChangeServiceRequest  $request  What changes.
      * @param  ServiceRecord  $serviceId  The service the path names.
-     * @return Service|Refusal A refusal: `currencyRefused` naming `terms` for a price in another currency
-     *                         than the organization's; `unknownReference` naming `taxClassKey` for a class
-     *                         the tax table does not hold.
+     * @return Service|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
+     *                         currency than the organization's.
      */
     public function __invoke(ChangeServiceRequest $request, ServiceRecord $serviceId): Service|Refusal
     {
         $service = $this->services->change($serviceId, $request->change());
 
-        return $service instanceof Refusal ? $service : $this->answers->service($service);
+        return $service instanceof Refusal ? $service : $this->answers->service($service, true);
     }
 }

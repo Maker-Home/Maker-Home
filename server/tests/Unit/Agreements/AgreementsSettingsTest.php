@@ -12,23 +12,39 @@ use App\Support\Memberships\PaidSpan;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The day agreements took effect here is a day that exists or empty, and starts empty (docs/design.md
- * MEM-6, MIG-24); and a standing condition's hold makes pending only a day that would stand good or in
- * grace, never hiding a suspension, an end or a lapse (the plan's decision 44).
+ * The day agreements took effect here is a day that exists or empty, starts empty, and a new day is
+ * tomorrow or later, the one stored excepted (docs/design.md MEM-6, MIG-24); and a standing condition's
+ * hold makes pending only a day that would stand good or in grace, never hiding a suspension, an end or a
+ * lapse (the plan's decision 44).
  */
 final class AgreementsSettingsTest extends TestCase
 {
     public function test_the_day_agreements_took_effect_starts_empty_and_takes_only_a_day_that_exists(): void
     {
         $declared = AgreementsSettings::declarations();
-        $check = AgreementsSettings::checks()[AgreementsSettings::HOLD_MEMBERSHIPS_FROM];
+        $year = (int) (new \DateTimeImmutable)->format('Y');
+        $check = AgreementsSettings::checks(static fn (): string => ($year - 1).'-12-31', static fn (): string => '')[AgreementsSettings::HOLD_MEMBERSHIPS_FROM];
 
         $this->assertSame([AgreementsSettings::HOLD_MEMBERSHIPS_FROM, ''], [$declared[0]->name, $declared[0]->default]);
         $this->assertNull($check(''));
-        $year = (new \DateTimeImmutable)->format('Y');
         $this->assertNull($check("{$year}-02-28"));
         foreach (["{$year}-02-30", "{$year}-2-1", 'tomorrow', 5, true] as $wrong) {
             $this->assertNotNull($check($wrong), var_export($wrong, true));
+        }
+    }
+
+    public function test_a_new_day_is_tomorrow_or_later_and_the_day_stored_may_be_written_again(): void
+    {
+        $today = (new \DateTimeImmutable)->format('Y-m-d');
+        $stored = MembershipFacts::addDays($today, -40);
+        $check = AgreementsSettings::checks(static fn (): string => $today, static fn (): string => $stored)[AgreementsSettings::HOLD_MEMBERSHIPS_FROM];
+
+        $this->assertNull($check(MembershipFacts::addDays($today, 1)), 'Tomorrow is taken.');
+        $this->assertNull($check(MembershipFacts::addDays($today, 90)));
+        $this->assertNull($check($stored), 'The day stored is written again.');
+        $this->assertNull($check(''), 'The setting is emptied.');
+        foreach ([$today, MembershipFacts::addDays($today, -1), MembershipFacts::addDays($stored, -1), MembershipFacts::addDays($stored, 1)] as $moved) {
+            $this->assertNotNull($check($moved), "{$moved} is today or earlier, and not the day stored.");
         }
     }
 

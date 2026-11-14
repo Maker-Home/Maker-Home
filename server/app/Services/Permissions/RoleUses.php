@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Enums\WorkingTable;
-use App\Models\Permissions\Role;
 use App\Services\Audit\WorkingStore;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
@@ -36,7 +35,7 @@ final class RoleUses
     /** How a moment is given to the database. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /** @var array<string, int> When this process last stamped a person's role, as a Unix time, by `person:role`. */
+    /** @var array<string, int> When this process last stamped a person's holding, as a Unix time, by `person:holding`. */
     private array $stamped = [];
 
     /** Whether this process found the table missing: its migration is pending. */
@@ -54,22 +53,23 @@ final class RoleUses
     ) {}
 
     /**
-     * Stamp the holdings through which a person's roles just allowed something, those that count now.
+     * Stamp the holdings through which a person's roles just allowed something, those of them that count
+     * now: only those holdings, so a use under one limit never marks another holding of the same role.
      *
      * @param  PublicId  $personId  The person.
-     * @param  list<Role>  $roles  The roles that allowed it.
+     * @param  list<int>  $grantKeys  The row keys of the holdings that allowed it.
      *
      * @throws QueryException When the write fails for any reason but a pending migration.
      */
-    public function stamp(PublicId $personId, array $roles): void
+    public function stamp(PublicId $personId, array $grantKeys): void
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $due = [];
-        foreach ($roles as $role) {
-            $key = $personId->value.':'.$role->id;
+        foreach ($grantKeys as $grantKey) {
+            $key = $personId->value.':'.$grantKey;
             $last = $this->stamped[$key] ?? null;
             if ($last === null || $last > $now->getTimestamp() || $now->getTimestamp() - $last >= self::EVERY_SECONDS) {
-                $due[$key] = $role->id;
+                $due[$key] = $grantKey;
             }
         }
         if ($due === [] || $this->missing) {
@@ -81,7 +81,7 @@ final class RoleUses
             WorkingTable::RoleGrantUses,
             'INSERT INTO role_grant_uses (role_grant_id, last_used_at) '
             .'SELECT role_grants.id, ?::timestamptz FROM role_grants JOIN people ON people.id = role_grants.person_id '
-            ."WHERE people.public_id = ? AND role_grants.role_id IN ({$placeholders}) "
+            ."WHERE people.public_id = ? AND role_grants.id IN ({$placeholders}) "
             .'AND (role_grants.ends_at IS NULL OR role_grants.ends_at > ?::timestamptz) '
             .'ON CONFLICT (role_grant_id) DO UPDATE SET last_used_at = EXCLUDED.last_used_at '
             .'WHERE role_grant_uses.last_used_at <= EXCLUDED.last_used_at - make_interval(secs => ?)',

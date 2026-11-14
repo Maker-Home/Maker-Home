@@ -15,6 +15,7 @@ use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
+use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -132,6 +133,24 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertSame(1500, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'Nothing of the invoice is paid.');
     }
 
+    public function test_an_invoice_raised_in_another_currency_than_the_organization_s_now_is_refused_and_nothing_is_ordered(): void
+    {
+        $plugin = $this->fakePlugin();
+        [$payer, $as] = $this->signedIn();
+        $this->savedFake($payer, $plugin);
+        $invoice = $this->ledgerRows->invoice($payer, [1500]);
+        $this->assertSame(self::CURRENCY, $invoice->currency);
+        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'EUR');
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+        $this->assertSame(0, $this->waiting(), 'Nothing was ordered.');
+        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
+        $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('amount.currency', self::CURRENCY);
+        $this->assertSame(self::CURRENCY, $this->stored(Charge::class)->where('public_id', $charged->json('id'))->sole()->currency, 'The charge is written in the invoice\'s currency.');
+    }
+
     public function test_an_invoice_with_no_saved_method_to_charge_is_refused_and_nothing_is_ordered(): void
     {
         $this->fakePlugin();
@@ -190,7 +209,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $person = $this->people->person();
         $method = $this->savedFake($person, $old);
         $newToken = 'fake-pm-succeeded-new'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Fake', '7777', 6, (int) now()->addYears(5)->format('Y'));
+        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 
@@ -203,7 +222,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->work();
 
         $saved = $this->app->make(PaymentMethods::class)->savedFor($person);
-        $this->assertSame([$receiving->recordId, '7777'], [$saved?->plugin_id, $saved?->last_four]);
+        $this->assertSame([$receiving->recordId, 'Other'], [$saved?->plugin_id, $saved?->brand]);
         $this->assertSame(1, DB::table('payment_methods')->where('handed_over_from_id', $method->id)->count());
         $this->assertSame(PaymentsChargeState::Ordered, $this->payments->charge($this->ledgerRows->invoice($person, [100]))->state);
     }

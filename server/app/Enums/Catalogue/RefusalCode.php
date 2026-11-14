@@ -157,7 +157,7 @@ enum RefusalCode: string
     /** An import run from that source is still going. */
     case RunInProgress = 'runInProgress';
 
-    /** The caller has no working address on that channel. */
+    /** The caller has no working address on a channel that carries the version of the wording asked for. */
     case NoWorkingChannel = 'noWorkingChannel';
 
     /** The setting is not a structured one and cannot be patched in place. */
@@ -248,6 +248,9 @@ enum RefusalCode: string
     /** Nothing is owed on this, so there is nothing to pay. */
     case NothingOwed = 'nothingOwed';
 
+    /** The charge is still being settled by the system, so it is not settled by hand (PAY-16). */
+    case ChargeNotStuck = 'chargeNotStuck';
+
     // The payment reports part.
 
     /** The refund is more than what is left of the payment to refund (PAY-10). */
@@ -268,6 +271,9 @@ enum RefusalCode: string
 
     /** A person under 18 signs with a guardian on record (AGR-8). */
     case GuardianNeeded = 'guardianNeeded';
+
+    /** An agreement has that key already: choose another (AGR-1). */
+    case AgreementKeyTaken = 'agreementKeyTaken';
 
     /** An agreement this needs has not been signed (MEM-4, MEM-12). */
     case AgreementNeeded = 'agreementNeeded';
@@ -479,7 +485,8 @@ enum RefusalCode: string
             self::CodeTaken => RefusalKind::Conflict,
             // The payments part.
             self::MethodAlreadySaved,
-            self::NothingOwed => RefusalKind::Conflict,
+            self::NothingOwed,
+            self::ChargeNotStuck => RefusalKind::Conflict,
             self::NoSavedMethod,
             self::PluginNotOffered => RefusalKind::Rule,
             // The payment reports part.
@@ -488,7 +495,8 @@ enum RefusalCode: string
             // The sign-in part.
             self::LinkRefused => RefusalKind::NoCredential,
             // The agreements part.
-            self::VersionNotCurrent => RefusalKind::Conflict,
+            self::VersionNotCurrent,
+            self::AgreementKeyTaken => RefusalKind::Conflict,
             self::GuardianNeeded,
             self::AgreementNeeded => RefusalKind::Rule,
             // The services part.

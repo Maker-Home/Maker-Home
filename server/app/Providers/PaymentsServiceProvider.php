@@ -99,7 +99,7 @@ final class PaymentsServiceProvider extends ServiceProvider
                 return null;
             }
 
-            return "It keeps {$kept} saved payment methods and has {$charges} charges and {$removals} removals of a method not yet settled; wind it down to history only, and switch it off once its members have saved methods elsewhere and its work is settled.";
+            return "It keeps {$kept} saved payment methods and has {$charges} charges and {$removals} removals of a method not yet settled; keep it closing until its members have saved methods elsewhere and its charges and removals are settled, since one that is history only removes nothing, and switch it off then.";
         });
 
         // Added once every part has booted, so the settings' own store stays first in the list.

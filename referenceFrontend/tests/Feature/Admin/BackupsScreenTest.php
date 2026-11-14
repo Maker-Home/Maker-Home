@@ -21,6 +21,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
             'lastGoodBackup' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 7200), 'sizeBytes' => 1234567, 'destination' => 'folderBackup', 'location' => 'backups/sample.dump.enc'],
             'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'outcome' => 'succeeded'],
             'stale' => false,
+            'lastWholeStoredFiles' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 7200), 'sizeBytes' => 2345, 'destination' => 'folderBackup', 'location' => 'backups/sample.files.enc'],
         ]);
 
         $response = $this->get('/admin/backups')->assertOk();
@@ -35,7 +36,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemBackupView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/health', 200, ['status' => 'failing']);
-        $this->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'outcome' => 'failed'], 'stale' => true]);
+        $this->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'outcome' => 'failed'], 'stale' => true, 'lastWholeStoredFiles' => null]);
 
         $response = $this->get('/admin/backups')->assertOk();
 

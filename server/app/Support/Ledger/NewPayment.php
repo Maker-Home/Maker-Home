@@ -29,9 +29,14 @@ final readonly class NewPayment
      * @param  ?string  $pluginId  The public id of the plugin it came through; null for one made outside.
      * @param  ?string  $note  A note, as an admin wrote it.
      * @param  ?Person  $recordedBy  The admin who records it by hand; null for the system.
+     * @param  array<int, int>  $upTo  The most it pays of some of its lines, by the line's row key, in minor
+     *                                 units: what a source allocated to each line of an invoice, where an
+     *                                 import brings a payment split over several. A line not named is paid
+     *                                 up to what it owes.
      *
      * @throws \InvalidArgumentException When the amount is not above nothing, the reference is empty, the
-     *                                   day is not `Y-m-d`, or a line is named twice.
+     *                                   day is not `Y-m-d`, a line is named twice, or the most it pays of
+     *                                   a line is below nothing or of a line it does not name.
      */
     public function __construct(
         public Person $payer,
@@ -43,6 +48,7 @@ final readonly class NewPayment
         public ?string $pluginId = null,
         public ?string $note = null,
         public ?Person $recordedBy = null,
+        public array $upTo = [],
     ) {
         if ($amount->amount <= 0) {
             throw new \InvalidArgumentException('A payment is above nothing.');
@@ -57,6 +63,11 @@ final readonly class NewPayment
         $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
         if (count(array_unique($keys)) !== count($keys)) {
             throw new \InvalidArgumentException('A payment names each line once.');
+        }
+        foreach ($upTo as $lineKey => $most) {
+            if (! in_array($lineKey, $keys, true) || $most < 0) {
+                throw new \InvalidArgumentException('A payment pays at most nothing or more of a line it names.');
+            }
         }
     }
 }

@@ -44,7 +44,7 @@ final readonly class TieChatAccount
         $backTo = $this->pages->person($personId);
         $pluginId = FormInput::filled($request, 'pluginId');
         $tied = $pluginId === null
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The form sent no transport.', ['pluginId' => 'Choose the chat transport.'], null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The form sent no transport.', ['pluginId' => 'Choose the chat transport.'], null, null))
             : $this->api->tieChatAccount($personId, $pluginId, new TieChatAccountRequest(FormInput::text($request, 'account')));
         if ($tied instanceof Refusal) {
             return $this->outcome->refused($request, $tied, 'tieChatAccount', 'chatAccount', $backTo);

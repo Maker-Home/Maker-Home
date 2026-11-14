@@ -15,8 +15,8 @@ use App\Support\Refusal;
 
 /**
  * A permission function for tests whose records are people: any caller may use any operation, and reaches
- * a person's record only where it is their own, so another person is not found. It shows no field of any
- * person.
+ * a person's record only where it is their own, so another person is not found. It shows every class of
+ * the caller's own person and none of anyone else's.
  */
 final class OwnPersonPermissionAnswer implements PermissionAnswer
 {
@@ -58,7 +58,7 @@ final class OwnPersonPermissionAnswer implements PermissionAnswer
     }
 
     /**
-     * None.
+     * Every class of the caller's own person; none of anyone else's.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  Whose fields.
@@ -67,6 +67,6 @@ final class OwnPersonPermissionAnswer implements PermissionAnswer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return [];
+        return $caller->personId !== null && $caller->personId->equals($personId) ? VisibilityClass::cases() : [];
     }
 }

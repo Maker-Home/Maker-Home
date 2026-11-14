@@ -6,7 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Models\Ledger\AppendOnly;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
  * The ledger's references to people, for a merge (docs/design.md MEM-14, PAY-5, R246): who pays an
  * invoice, a payment, a credit and a payout, and the admin who raised, recorded, adjusted, refunded,
  * ordered or confirmed one. Each column is moved to the person kept through the row's audit path
- * ({@see AppendOnly::movePersonReference()}): it is the one change a ledger row is ever given, and no
+ * ({@see KeptAsWritten::movePersonReference()}): it is the one change a ledger row is ever given, and no
  * amount, day or state moves with it. Both people's rows are kept, so what the kept person owes is the
  * two together. Nothing here stops a merge.
  *
@@ -84,7 +84,7 @@ final readonly class LedgerReferenceHolder implements PersonReferenceHolder
             foreach ($rows as $row) {
                 foreach ($columns as $column) {
                     if ($row->getAttribute($column) === $from) {
-                        $row->movePersonReference($column, $to);
+                        $row->movePersonReference($column, $merge);
                     }
                 }
             }

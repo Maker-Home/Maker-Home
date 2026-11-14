@@ -21,6 +21,8 @@ use App\Support\Agreements\AgreementsSettings;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,6 +38,9 @@ abstract class AgreementsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [CreateAgreementRequest::class, ChangeAgreementRequest::class, PublishAgreementVersionRequest::class, SignAgreementRequest::class];
+
+    /** A time zone behind UTC that keeps no summer time. */
+    private const string ZONE_BEHIND_UTC = 'Pacific/Honolulu';
 
     protected AgreementBook $book;
 
@@ -120,6 +125,33 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     protected function holdFrom(string $day): void
     {
         $this->settings->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $day);
+    }
+
+    /**
+     * Put the organization in a time zone behind UTC, with no change of the clock, so a day there ends
+     * hours after the UTC day of the same date.
+     */
+    protected function organizationBehindUtc(): void
+    {
+        $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, self::ZONE_BEHIND_UTC);
+    }
+
+    /**
+     * The last moment before a person's eighteenth birthday and the birthday's first moment, in the
+     * organization's time zone.
+     *
+     * @param  Person  $person  The person, whose date of birth is on record.
+     * @return array{lastBefore: CarbonImmutable, first: CarbonImmutable}
+     */
+    protected function eighteenthBirthday(Person $person): array
+    {
+        $born = $person->dateOfBirth();
+        $this->assertNotNull($born);
+        $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
+        $first = CarbonImmutable::createFromFormat('!Y-m-d', $born->addYearsNoOverflow(18)->format('Y-m-d'), $zone);
+        $this->assertInstanceOf(CarbonImmutable::class, $first);
+
+        return ['lastBefore' => $first->subMicrosecond(), 'first' => $first];
     }
 
     /**

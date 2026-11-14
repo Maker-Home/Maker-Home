@@ -15,7 +15,7 @@ final readonly class ChangeAgreementRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  Its name, as a person reads it.
-     * @param  bool|Omitted  $holdsMemberships  True to hold a membership whose cover begins from today at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from.
+     * @param  bool|Omitted  $holdsMemberships  True to hold a membership whose cover begins from tomorrow, in the organization's days, at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from. False gives that day up: the hold keeps no history, so switched on again it holds only covers that begin after that, and everyone it held before is free of it for good, a day in the past read again included.
      * @param  int|null|Omitted  $signatureLifetimeDays  Whole days a signature counts; null for signatures that never run out.
      */
     public function __construct(

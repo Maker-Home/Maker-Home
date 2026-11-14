@@ -24,6 +24,6 @@ final class SketchUnsubscribeRequest extends FormBodyRequest
     #[\Override]
     public function rules(): array
     {
-        return ['secret' => ['required', 'string', 'max:64'], 'List-Unsubscribe' => ['required', 'string', 'in:One-Click']];
+        return ['secret' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{1,64}$/'], 'List-Unsubscribe' => ['required', 'string', 'in:One-Click']];
     }
 }

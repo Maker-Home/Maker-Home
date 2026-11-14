@@ -67,7 +67,7 @@ final class Messages
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['wordingDropsParameter'],
         ],
         'readNotification' => [
             'permission' => 'messages.notification.view',

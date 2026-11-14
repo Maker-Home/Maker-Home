@@ -8,12 +8,16 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Http\Requests\ApiRequest;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Contract\Describes;
+use App\Support\Contract\OutsideTokenInput;
 
 /**
  * The input of recording saved methods handed over between payment companies (docs/design.md PAY-48): the
  * pairs the two companies gave, each a saved method's old token and its new token at the receiving
- * plugin.
+ * plugin. Both tokens are credentials at their payment companies, so each is declared a token an outside
+ * system gave: the contract marks it a secret, and it is never logged, kept or repeated back.
  */
+#[OutsideTokenInput('pairs.*.oldToken')]
+#[OutsideTokenInput('pairs.*.newToken')]
 #[Describes('The pairs, as the two payment companies gave them.', field: 'pairs')]
 #[Describes('The token the method had at the company that handed it over: the one the system holds now.', field: 'pairs.*.oldToken')]
 #[Describes('The token the method has now at the payment company it was handed to.', field: 'pairs.*.newToken')]

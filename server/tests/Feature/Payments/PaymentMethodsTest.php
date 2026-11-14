@@ -25,6 +25,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Payments\HandOverOrdered;
+use App\Support\Payments\PaymentsSettings;
 use App\Support\Payments\SavedMethodFollowUps;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +143,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $kept = $this->savedFake($other, $old);
         $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Fake', '1881', 3, (int) now()->addYears(5)->format('Y'));
+        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $missing = 'fake-pm-succeeded-missing'.bin2hex(random_bytes(3));
         $notThere = 'fake-pm-succeeded-nowhere'.bin2hex(random_bytes(3));
 
@@ -158,10 +159,44 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $this->work();
 
         $saved = $this->stored(PaymentMethod::class)->where('person_id', $person->id)->whereNotNull('saved_at')->whereNull('ended_at')->sole();
-        $this->assertSame([$receiving->recordId, '1881', $method->id], [$saved->plugin_id, $saved->last_four, $saved->handed_over_from_id]);
+        $this->assertSame([$receiving->recordId, 'Other', $method->id], [$saved->plugin_id, $saved->brand, $saved->handed_over_from_id]);
         $this->assertSame(PaymentsMethodEnd::HandedOver, $this->stored(PaymentMethod::class)->whereKey($method->id)->sole()->end_reason);
-        $this->assertSame($kept->id, $this->app->make(PaymentMethods::class)->savedFor($other)?->id, 'A method the new company does not hold is given up, and the old one stays.');
-        $this->assertSame(PaymentsMethodEnd::NotHeld, $this->stored(PaymentMethod::class)->where('handed_over_from_id', $kept->id)->sole()->end_reason);
+        $this->assertSame($kept->id, $this->app->make(PaymentMethods::class)->savedFor($other)?->id, 'The old one stays while the new company does not hold the new.');
+        $waiting = $this->stored(PaymentMethod::class)->where('handed_over_from_id', $kept->id)->sole();
+        $this->assertSame([null, null], [$waiting->saved_at, $waiting->ended_at], 'A method the new company does not hold yet waits: it may still be bringing them in.');
+
+        $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
+        $this->company->handedOver[$notThere] = new PaymentSavedMethod($notThere, PaymentMethodKind::Card, 'Fake', $kept->last_four, $kept->expiry_month, $kept->expiry_year);
+        $this->settle();
+        $this->work();
+        $this->assertSame($waiting->id, $this->app->make(PaymentMethods::class)->savedFor($other)?->id, 'Read again on the next run, it is held and becomes the saved one.');
+    }
+
+    public function test_a_handed_over_method_never_held_at_its_new_company_is_given_up_only_past_the_setting_s_age(): void
+    {
+        $old = $this->fakePlugin();
+        $receiving = $this->fakePlugin();
+        $person = $this->people->person();
+        $method = $this->savedFake($person, $old);
+        $log = $this->recordedLog();
+        $ordered = $this->app->make(PaymentMethods::class)->orderHandOver($receiving, [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => 'fake-pm-succeeded-never'.bin2hex(random_bytes(3))]]);
+        $this->assertInstanceOf(HandOverOrdered::class, $ordered);
+
+        $this->work();
+        $this->travel(PaymentsSettings::DEFAULT_HAND_OVER_GIVE_UP_AFTER_SECONDS - 60)->seconds();
+        $this->settle();
+        $this->work();
+        $waiting = $this->stored(PaymentMethod::class)->where('handed_over_from_id', $method->id)->sole();
+        $this->assertNull($waiting->ended_at);
+        $this->assertFalse($log->has('error', 'A handed-over method was never held at its new payment company, and is given up'));
+
+        $this->travel(120)->seconds();
+        $this->settle();
+        $this->work();
+
+        $this->assertSame(PaymentsMethodEnd::NotHeld, $this->stored(PaymentMethod::class)->whereKey($waiting->id)->sole()->end_reason);
+        $this->assertSame($method->id, $this->app->make(PaymentMethods::class)->savedFor($person)?->id);
+        $this->assertTrue($log->has('error', 'A handed-over method was never held at its new payment company, and is given up'));
     }
 
     public function test_a_hand_over_to_a_plugin_that_does_not_take_one_is_refused(): void

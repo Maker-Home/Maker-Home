@@ -7,6 +7,7 @@ namespace Tests\Feature\Ledger;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Ledger\InvoiceLineKind;
 use App\Http\Requests\Ledger\AdjustInvoiceRequest;
 use App\Http\Requests\Ledger\ListInvoicesRequest;
 use App\Http\Requests\Ledger\ListPaymentsRequest;
@@ -14,14 +15,20 @@ use App\Http\Requests\Ledger\OrderCreditPayoutRequest;
 use App\Http\Requests\Ledger\RaiseInvoiceRequest;
 use App\Http\Requests\Ledger\RecordOutsidePaymentRequest;
 use App\Jobs\Ledger\SendLedgerNotice;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PaidLineHandlers;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Ledger\RecordingPaidLineHandler;
 use Tests\Support\Seams\FakePriceQuotes;
 use Tests\Support\SignInPages\RecordingNotifier;
 
@@ -137,5 +144,39 @@ abstract class LedgerTestCase extends MembershipsTestCase
     protected function runNotice(string $key, string $recordId): void
     {
         (new SendLedgerNotice($key, $recordId))->handle($this->app->make(LedgerNotices::class));
+    }
+
+    /**
+     * A handler that keeps what it is handed, registered for a kind of line.
+     *
+     * @param  InvoiceLineKind  $kind  The kind.
+     */
+    protected function handlerOf(InvoiceLineKind $kind): RecordingPaidLineHandler
+    {
+        $handler = new RecordingPaidLineHandler;
+        $this->app->make(PaidLineHandlers::class)->register($kind, static fn (): RecordingPaidLineHandler => $handler);
+
+        return $handler;
+    }
+
+    /**
+     * An invoice's lines, in their order.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @return list<InvoiceLine>
+     */
+    protected function linesOf(Invoice $invoice): array
+    {
+        return $this->app->make(LedgerReader::class)->linesOf($invoice);
+    }
+
+    /**
+     * An invoice's payer.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     */
+    protected function payerOf(Invoice $invoice): Person
+    {
+        return $this->app->make(LedgerReader::class)->view($invoice)->payer;
     }
 }

@@ -101,6 +101,7 @@ enum PermissionKey: string
     case MoneyCreditPayOut = 'money.credit.payOut';
     case MoneyPaymentMethodView = 'money.paymentMethod.view';
     case MoneyPaymentMethodChange = 'money.paymentMethod.change';
+    case MoneyChargeSettleByHand = 'money.charge.settleByHand';
     case MoneyAccountView = 'money.account.view';
     case MoneyBillingView = 'money.billing.view';
     case MoneyBillingRun = 'money.billing.run';

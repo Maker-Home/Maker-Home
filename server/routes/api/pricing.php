@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the pricing tag (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10): the tax table, the
- * discount codes, and the public price quote. Loaded under /api/v1 in the api group.
+ * The operations of the pricing tag (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10): the tax table, with
+ * the class a service is set apart in, the discount codes, and the public price quote. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -16,12 +16,14 @@ use App\Http\Controllers\Api\Pricing\AddTaxRate;
 use App\Http\Controllers\Api\Pricing\ChangeDiscountCode;
 use App\Http\Controllers\Api\Pricing\ChangeTaxClass;
 use App\Http\Controllers\Api\Pricing\CreateDiscountCode;
+use App\Http\Controllers\Api\Pricing\ListDiscountCodeClaims;
 use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
 use App\Http\Controllers\Api\Pricing\SetLineKindTaxClass;
+use App\Http\Controllers\Api\Pricing\SetServiceTaxClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -50,6 +52,13 @@ Route::put('/lineKinds/{lineKind}/taxClass', [SetLineKindTaxClass::class, '__inv
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
+Route::put('/services/{serviceId}/taxClass', [SetServiceTaxClass::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
 Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
@@ -72,6 +81,12 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
     AnswerStatus::using(201),
 ]);
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyDiscountCodeView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/discountCodes/{discountCodeId}/claims', [ListDiscountCodeClaims::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeView),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),

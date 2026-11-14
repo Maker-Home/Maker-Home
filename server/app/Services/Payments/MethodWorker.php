@@ -7,6 +7,7 @@ namespace App\Services\Payments;
 use App\Contracts\Capabilities\PaymentOutcomeUnknown;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginWork;
@@ -15,7 +16,9 @@ use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
+use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -28,8 +31,14 @@ use Psr\Log\LoggerInterface;
  * A removal commits `sending` first and `done` once the plugin answers that it no longer holds the
  * token. An outcome that is not known leaves it in `sending`, and it is sent again later, since removing a
  * token a plugin no longer holds answers the same. A refusal says nothing was done and puts it back as
- * ordered. A plugin that takes no further removal, being history only or off, leaves it waiting, and so
- * is not switched off while it waits.
+ * ordered; one for any reason but `unavailable` is logged at error, for an admin, since it will not
+ * clear by itself. A plugin that takes no further removal, being history only or off, leaves it waiting,
+ * and so is not switched off while it waits: a plugin is kept closing until its removals are done.
+ *
+ * A method handed over that its new company does not hold yet waits, and is read again on each run of the
+ * settling job, since the company may still be bringing its methods in; it is given up, at error, only
+ * once the setting's time since it was recorded has passed, or at once where the method it was handed
+ * over from is no longer the saved one.
  */
 final readonly class MethodWorker
 {
@@ -41,6 +50,7 @@ final readonly class MethodWorker
      * @param  NamedLock  $locks  Each record's lock.
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The methods.
+     * @param  SettingsReader  $settings  How long a method handed over waits.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -49,6 +59,7 @@ final readonly class MethodWorker
         private NamedLock $locks,
         private PluginRegistry $registry,
         private PaymentMethods $methods,
+        private SettingsReader $settings,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -88,7 +99,12 @@ final readonly class MethodWorker
                 if ($answer instanceof Refusal) {
                     $fresh->state = PaymentsRemovalState::Ordered;
                     $fresh->save();
-                    $this->log->warning('A removal was not taken now, and is ordered again', ['methodRemovalId' => $removalId, 'code' => $answer->code->value]);
+                    $context = ['methodRemovalId' => $removalId, 'code' => $answer->code->value];
+                    if ($answer->code === RefusalCode::Unavailable) {
+                        $this->log->warning('A removal was not taken now, and is ordered again', $context);
+                    } else {
+                        $this->log->error('A removal was refused by its payment company, and waits for an admin', $context);
+                    }
 
                     return;
                 }
@@ -101,7 +117,8 @@ final readonly class MethodWorker
 
     /**
      * Read a method handed over by its new token at its new payment company, and make it the saved one or give it
-     * up. A read that cannot be made now leaves it waiting. Called outside any transaction.
+     * up. A read that cannot be made now, or that finds the token not held yet while the setting's time has
+     * not passed, leaves it waiting. Called outside any transaction.
      *
      * @param  string  $methodId  The waiting method's public id.
      */
@@ -121,6 +138,18 @@ final readonly class MethodWorker
                 $this->log->warning('A handed-over method could not be read now', ['paymentMethodId' => $methodId, 'code' => $held->code->value]);
 
                 return;
+            }
+            if (! $held instanceof PaymentSavedMethod) {
+                $from = $this->methods->byKey($waiting->handed_over_from_id);
+                $waited = $waiting->created_at->addSeconds($this->settings->integer(PaymentsSettings::HAND_OVER_GIVE_UP_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
+                if ($from !== null && $from->isLive() && ! $waited) {
+                    $this->log->info('A handed-over method is not held at its new payment company yet, and waits', ['paymentMethodId' => $methodId]);
+
+                    return;
+                }
+                if ($waited) {
+                    $this->log->error('A handed-over method was never held at its new payment company, and is given up', ['paymentMethodId' => $methodId]);
+                }
             }
             $this->methods->settleHandOver($waiting, $held instanceof PaymentSavedMethod ? $held : null);
         });

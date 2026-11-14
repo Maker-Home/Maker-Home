@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Pricing\ConcurrentDiscountClaim;
 use Tests\Support\Pricing\ConcurrentDiscountCodeMaking;
+use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
  * Two requests on one discount code sent together (docs/design.md PAY-17; the plan's decision 11; the
@@ -24,6 +25,8 @@ use Tests\Support\Pricing\ConcurrentDiscountCodeMaking;
 #[Group('races')]
 final class DiscountClaimRacesTest extends PricingTestCase
 {
+    use ReleasesProcessesTogether;
+
     public function test_of_two_orders_sent_together_for_the_last_use_one_is_refused(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 1);
@@ -47,45 +50,5 @@ final class DiscountClaimRacesTest extends PricingTestCase
         sort($answers);
         $this->assertSame(['codeTaken', 'made'], $answers);
         $this->assertSame(1, DB::table('discount_codes')->where('code', $code)->count());
-    }
-
-    /**
-     * Run several processes at once, each held at the gate until all are ready, and give what each printed.
-     *
-     * @param  string  $gate  The session lock each waits at.
-     * @param  list<string>  $commands  The `php -r` code of each.
-     * @return list<string>
-     */
-    private function runTogether(string $gate, array $commands): array
-    {
-        $gatekeeper = new \PDO(
-            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
-            (string) getenv('MH_DB_USERNAME'),
-            (string) getenv('MH_DB_PASSWORD'),
-            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
-        );
-        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
-        $started = [];
-        foreach ($commands as $command) {
-            $process = proc_open([PHP_BINARY, '-r', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
-            $this->assertIsResource($process);
-            $started[] = [$process, $pipes];
-        }
-        foreach ($started as [, $pipes]) {
-            $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
-        }
-        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
-        foreach ($started as [$process, $pipes]) {
-            $answer = (string) stream_get_contents($pipes[1]);
-            $errors = (string) stream_get_contents($pipes[2]);
-            fclose($pipes[1]);
-            fclose($pipes[2]);
-            $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
-            $this->assertSame('', $errors);
-            $answers[] = $answer;
-        }
-
-        return $answers;
     }
 }

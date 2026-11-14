@@ -35,7 +35,8 @@ use Illuminate\Support\Facades\DB;
  * renewal's never is; a pending charge is settled by reading it; a charge whose answer was lost stays in
  * sending and the settling job records the one charge; an answer after the guard's limit is recorded as
  * it came; a refusal says nothing was done; a handler that throws leaves the payment as credit awaiting a
- * decision; a failed charge is announced and its origin told. Time is moved with the clock.
+ * decision; a failed charge is announced and its origin told. Time is moved with the clock. What the worker
+ * reads again before it sends, and what it does when a read fails, is {@see ChargeWorkerTest}'s.
  */
 final class ChargerTest extends PaymentsTestCase
 {
@@ -187,7 +188,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
 
         $this->settle();
-        $this->assertSame(0, $this->waiting(), 'A charge sent within the setting is left to its worker.');
+        $this->assertSame(0, $this->jobsFor($charge->public_id), 'A charge sent within the setting is left to its worker.');
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $this->settle();
         $this->work();
@@ -306,21 +307,5 @@ final class ChargerTest extends PaymentsTestCase
         $credit = $this->stored(Credit::class)->where('from_payment_id', $payment->id)->sole();
         $this->assertTrue($credit->awaiting_decision);
         $this->assertSame(1800, $credit->amount);
-    }
-
-    public function test_a_charge_whose_line_was_paid_meanwhile_is_recorded_awaiting_a_decision(): void
-    {
-        $plugin = $this->fakePlugin();
-        $payer = $this->people->person();
-        $this->savedFake($payer, $plugin);
-        $invoice = $this->ledgerRows->invoice($payer, [1300]);
-        $charge = $this->payments->charge($invoice);
-        $this->ledgerRows->pay($invoice);
-
-        $this->work();
-
-        $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
-        $this->assertTrue($this->stored(Credit::class)->where('from_payment_id', $payment->id)->sole()->awaiting_decision);
-        $this->assertSame([1300, self::CURRENCY], [$payment->amount, $payment->currency]);
     }
 }

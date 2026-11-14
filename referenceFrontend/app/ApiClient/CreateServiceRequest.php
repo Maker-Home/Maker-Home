@@ -17,7 +17,6 @@ final readonly class CreateServiceRequest
      * @param  bool  $numbered  Whether it hands out numbered units, such as totes, so that it is limited to them. It never changes once the service is made.
      * @param  ServiceTakenBy  $takenBy  Who may take it: members in good standing, as most services are, or only a person an admin gives it to.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace, in seconds.
-     * @param  string|null|Omitted  $taxClassKey  The key of the tax class its lines are set apart in, where it differs from the class of the kind of line serviceTerm; left out or null for that class.
      * @param  bool|Omitted  $offered  Whether it may be taken once it is made; left out, it may.
      */
     public function __construct(
@@ -26,7 +25,6 @@ final readonly class CreateServiceRequest
         public bool $numbered,
         public ServiceTakenBy $takenBy,
         public int $gracePeriodSeconds,
-        public string|null|Omitted $taxClassKey = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
     ) {}
 
@@ -45,7 +43,6 @@ final readonly class CreateServiceRequest
             numbered: Decode::asBool(Decode::field($data, 'numbered')),
             takenBy: Decode::case(ServiceTakenBy::class, Decode::asString(Decode::field($data, 'takenBy'))),
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
-            taxClassKey: array_key_exists('taxClassKey', $data) ? (($data['taxClassKey']) === null ? null : Decode::asString($data['taxClassKey'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
         );
     }
@@ -63,9 +60,6 @@ final readonly class CreateServiceRequest
         $fields['numbered'] = $this->numbered;
         $fields['takenBy'] = $this->takenBy->value;
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
-        if ($this->taxClassKey !== Omitted::Field) {
-            $fields['taxClassKey'] = $this->taxClassKey;
-        }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;
         }

@@ -160,6 +160,7 @@ final readonly class CatalogueBlock
                 'carriesRoles' => $scope->carriesRoles(),
                 'canGiveFreshProof' => $scope->canGiveFreshProof(),
                 'reachesOthers' => $scope->reachesOthers(),
+                'issuedForOneRecord' => $scope->issuedForOneRecord(),
             ]),
             'visibilityClasses' => fn (): array => $this->each(VisibilityClass::class, static fn (VisibilityClass $class): array => [
                 'seenBy' => [

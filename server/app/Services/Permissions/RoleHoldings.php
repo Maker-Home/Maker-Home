@@ -30,9 +30,12 @@ use Psr\Log\LoggerInterface;
  * holders; a change of the role clears it. A holding limited to a kind of record the catalogue no longer
  * holds gives nothing at all, and is logged, so a rename never widens a limited holding.
  *
- * A limited holding is kept apart from what a person holds everywhere (PRM-5): each permission of its
- * role that may be limited to the limit's kind is given only under that limit, and the role's other
- * permissions as by a holding with no limit.
+ * A limited holding is kept apart from what a person holds everywhere (PRM-5): it gives only the
+ * permissions of its role that may be limited to the limit's kind, each only under that limit, and
+ * nothing else of its role. It never counts as the role held: not as a holder of the role in a set of
+ * people, a notice's audience or a queue's workers ({@see wholeHoldings()}), and not as one who keeps the
+ * system run ({@see lastingSystemAdmins()}). A holding whose kind the catalogue no longer holds carries a
+ * kind all the same, so it is never counted as the role held either.
  */
 final readonly class RoleHoldings
 {
@@ -58,19 +61,30 @@ final readonly class RoleHoldings
         $given = [];
         $limited = [];
         $held = [];
+        $whole = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
             $limit = $this->limitOf($grant);
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $held[$role->id] = $role;
+            $gives = false;
             foreach (LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []) as $permission) {
-                if ($limit !== null && $limit->limits($permission)) {
-                    $limited[$permission->value][] = new LimitedGiving($limit, $role);
-                } elseif (! in_array($role, $given[$permission->value] ?? [], true)) {
-                    $given[$permission->value][] = $role;
+                if ($limit === null) {
+                    $gives = true;
+                    if (! in_array($role, $given[$permission->value] ?? [], true)) {
+                        $given[$permission->value][] = $role;
+                    }
+                } elseif ($limit->limits($permission)) {
+                    $gives = true;
+                    $limited[$permission->value][] = new LimitedGiving($limit, $role, $grant->id);
                 }
+            }
+            if ($limit === null) {
+                $whole[$role->id][] = $grant->id;
+                $held[$role->id] = $role;
+            } elseif ($gives) {
+                $held[$role->id] = $role;
             }
         }
         $ordered = [];
@@ -85,7 +99,7 @@ final readonly class RoleHoldings
 
         ksort($held);
 
-        return new PersonHoldings($ordered, array_values($held), $orderedLimited);
+        return new PersonHoldings($ordered, array_values($held), $orderedLimited, $whole);
     }
 
     /**
@@ -129,7 +143,7 @@ final readonly class RoleHoldings
     /**
      * Everyone who holds a permission through their roles now, with the roles that give it, in the order
      * the people were first recorded. A person who holds it only through limited holdings is listed with
-     * those limits ({@see PermissionHolding}).
+     * those limits ({@see PermissionHolding}); a limited holding that cannot give it is no holding of it.
      *
      * @param  Permission  $permission  The permission.
      * @return list<PermissionHolding>
@@ -152,14 +166,14 @@ final readonly class RoleHoldings
         $limits = [];
         foreach ($this->current()->whereIn('role_id', array_keys($giving))->orderBy('person_id')->orderBy('role_id')->orderBy('id')->get() as $grant) {
             $limit = $this->limitOf($grant);
-            if ($limit === false) {
+            if ($limit === false || ($limit !== null && ! $limit->limits($permission))) {
                 continue;
             }
             $already = $byPerson[$grant->person_id] ?? [];
             if (! in_array($giving[$grant->role_id], $already, true)) {
                 $byPerson[$grant->person_id] = [...$already, $giving[$grant->role_id]];
             }
-            if ($limit !== null && $limit->limits($permission)) {
+            if ($limit !== null) {
                 $limits[$grant->person_id][] = $limit;
             } else {
                 $everywhere[$grant->person_id] = true;
@@ -178,8 +192,9 @@ final readonly class RoleHoldings
     }
 
     /**
-     * The people who hold the global admin permission through a holding with no end, leaving out one
-     * holding or one role: whoever is left to keep the system run (PRM-7).
+     * The people who hold the global admin permission through a holding with no end and no limit, leaving
+     * out one holding or one role: whoever is left to keep the system run (PRM-7). A limited holding never
+     * counts as the role held, whatever its kind.
      *
      * @param  ?int  $exceptGrantKey  A holding to leave out, as though it had ended.
      * @param  ?int  $exceptRoleKey  A role to leave out, as though it no longer carried the permission.
@@ -193,7 +208,7 @@ final readonly class RoleHoldings
         if ($roleKeys === []) {
             return [];
         }
-        $query = $this->current()->whereNull('ends_at')->whereIn('role_id', $roleKeys);
+        $query = $this->wholeHoldings()->whereNull('ends_at')->whereIn('role_id', $roleKeys);
         if ($exceptGrantKey !== null) {
             $query->where('id', '!=', $exceptGrantKey);
         }
@@ -249,6 +264,18 @@ final readonly class RoleHoldings
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $now);
             })
             ->whereIn('role_id', $this->inUse()->select('id'));
+    }
+
+    /**
+     * The holdings that count now as their role held: those of {@see current()} that carry no limit. The
+     * one condition every reader of who holds a role shares: the holders of a role as a set of people, a
+     * notice's audience, a queue's workers, and those who keep the system run.
+     *
+     * @return Builder<RoleGrant>
+     */
+    public function wholeHoldings(): Builder
+    {
+        return $this->current()->whereNull('limit_kind');
     }
 
     /**

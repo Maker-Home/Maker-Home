@@ -6,7 +6,11 @@ namespace Tests\Feature\Pricing;
 
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Models\Pricing\Tax;
+use App\Models\Pricing\TaxClass;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\TaxTable;
 use App\Support\Ledger\DueItem;
@@ -16,6 +20,8 @@ use App\Support\Memberships\Money;
 use App\Support\Pricing\ChargedTaxRate;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The tax table as the price quote reads it (docs/design.md PAY-66, PAY-67, PAY-69, PAY-72): a rate
@@ -52,6 +58,70 @@ final class TaxTableTest extends PricingTestCase
         $this->assertSame([['Sales tax', 75000, 75]], $this->taxesOf($this->quote([$item])[0]));
         $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
         $this->assertSame([['Sales tax', 80000, 80]], $this->taxesOf($this->quote([$item], $days->today())[0]));
+    }
+
+    public function test_a_correction_of_todays_rate_entered_after_tomorrows_rate_and_corrected_again_is_the_rate_in_force(): void
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $class = $this->pricing->taxClass(['Sales tax' => 750000]);
+        $this->pricing->taxClassRate($class, 'Sales tax', 80000, $this->fixture->day(1));
+        $this->pricing->taxClassRate($class, 'Sales tax', 75000, $this->fixture->day(0));
+        $this->pricing->taxClassRate($class, 'Sales tax', 70000, $this->fixture->day(0));
+        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+
+        // 7% of 10.00 is 0.70 today; 8% of it is 0.80 from tomorrow.
+        $this->assertSame([['Sales tax', 70000, 70]], $this->taxesOf($this->quote([$item])[0]));
+        $this->assertSame([['Sales tax', 80000, 80]], $this->taxesOf($this->quote([$item], $this->fixture->day(1))[0]));
+        [, $as] = $this->signedIn([Permission::MoneyTaxTableView]);
+        $read = collect((array) $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->json('classes'))->firstWhere('key', $class->key);
+        $this->assertIsArray($read);
+        $this->assertSame([['name' => 'Sales tax', 'rateMillionths' => 70000, 'startsOn' => $this->fixture->day(0)], ['name' => 'Sales tax', 'rateMillionths' => 80000, 'startsOn' => $this->fixture->day(1)]], $read['taxes']);
+        $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
+        $this->assertSame([['Sales tax', 80000, 80]], $this->taxesOf($this->quote([$item], $days->today())[0]));
+    }
+
+    public function test_a_class_whose_rates_are_all_of_nothing_is_not_switched_to_taxed_and_one_with_a_rate_ahead_is(): void
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $table = $this->app->make(TaxTable::class);
+        $nothing = $this->pricing->taxClass(['State' => 0], taxed: false);
+        $ended = $this->pricing->taxClass(['State' => 75000], taxed: false);
+        $ahead = $this->pricing->taxClass(['State' => 0], taxed: false);
+        $this->pricing->taxClassRate($ahead, 'State', 50000, $this->fixture->day(5));
+        $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
+        $this->pricing->taxClassRate($ended, 'State', 0, $days->today());
+
+        foreach ([$nothing, $ended] as $class) {
+            $refused = $table->setClass($class->key, 'Sample class', true, PricingFixture::ADVICE);
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::TaxRateNeeded, $refused->code);
+            $this->assertFalse($this->stored(TaxClass::class)->whereKey($class->id)->sole()->taxed);
+        }
+        $taxed = $table->setClass($ahead->key, 'Sample class', true, PricingFixture::ADVICE);
+        $this->assertInstanceOf(TaxClass::class, $taxed);
+        $this->assertTrue($taxed->taxed);
+    }
+
+    public function test_a_rate_that_waited_on_its_class_past_midnight_is_refused_for_the_day_that_is_over(): void
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+        $today = $days->today();
+        $midnight = $days->momentOf($this->fixture->day(1))->modify('+1 second');
+        $waited = false;
+        DB::listen(function (QueryExecuted $query) use (&$waited, $midnight): void {
+            if (! $waited && str_contains($query->sql, '"tax_classes"') && str_contains($query->sql, 'for update')) {
+                $waited = true;
+                $this->travelTo($midnight);
+            }
+        });
+
+        $refused = $this->app->make(TaxTable::class)->addRate($class, 'Sales tax', 70000, $today);
+
+        $this->assertTrue($waited);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(['startsOn'], array_keys($refused->fields));
+        $this->assertSame([75000], $this->stored(Tax::class)->where('tax_class_id', $class->id)->pluck('rate_millionths')->all());
     }
 
     public function test_a_kind_is_put_in_a_taxed_class_on_advice_and_without_it_is_refused_and_stays_untaxed(): void
@@ -98,30 +168,35 @@ final class TaxTableTest extends PricingTestCase
         $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
         $carried = [new ChargedTaxRate('Sales tax', 75000)];
 
+        $this->pricing->taxClass(['Other tax' => 10000], [InvoiceLineKind::PlanChangeCredit]);
+
         [$givenBack, $fromTable] = $this->quote([
-            $this->item(InvoiceLineKind::PlanChangeCredit, -6000, givesBackTaxes: $carried),
+            $this->item(InvoiceLineKind::PlanChangeCredit, -6000, givesBackTaxes: $carried, givesBackClassKey: $class->key),
             $this->item(InvoiceLineKind::PlanChangeCredit, -6000),
         ], $days->today());
 
-        // 7.5% of 60.00 is 4.50 collected and given back; today's 8% would give back 4.80.
+        // 7.5% of 60.00 is 4.50 collected and given back; the kind's class of today would give back 1% of
+        // it, 0.60.
         $this->assertSame([['Sales tax', 75000, -450]], $this->taxesOf($givenBack));
-        $this->assertSame([['Sales tax', 80000, -480]], $this->taxesOf($fromTable));
+        $this->assertSame([['Other tax', 10000, -60]], $this->taxesOf($fromTable));
         $this->assertSame(-6450, $givenBack->total()->amount);
+        $this->assertSame($class->key, $givenBack->taxClassKey, 'A credit is filed in the class of the charge it gives back part of, not its kind\'s of the day.');
         $this->inNoClass(InvoiceLineKind::PlanChangeCredit);
     }
 
     public function test_a_credit_of_a_kind_in_no_class_still_gives_back_the_tax_the_charge_carried(): void
     {
         $this->inNoClass(InvoiceLineKind::PlanChangeCredit);
+        $charged = $this->pricing->taxClass(['State' => 60000, 'County' => 15000]);
         [$givenBack, $nothingCarried] = $this->quote([
-            $this->item(InvoiceLineKind::PlanChangeCredit, -6000, givesBackTaxes: [new ChargedTaxRate('State', 60000), new ChargedTaxRate('County', 15000)]),
+            $this->item(InvoiceLineKind::PlanChangeCredit, -6000, givesBackTaxes: [new ChargedTaxRate('State', 60000), new ChargedTaxRate('County', 15000)], givesBackClassKey: $charged->key),
             $this->item(InvoiceLineKind::PlanChangeCredit, -6000, givesBackTaxes: []),
         ]);
 
         // 6% of 60.00 is 3.60 and 1.5% is 0.90; a charge that carried no tax gives none back.
         $this->assertSame([['State', 60000, -360], ['County', 15000, -90]], $this->taxesOf($givenBack));
         $this->assertSame([], $nothingCarried->taxes);
-        $this->assertNull($givenBack->taxClassKey);
+        $this->assertSame([$charged->key, null], [$givenBack->taxClassKey, $nothingCarried->taxClassKey]);
     }
 
     public function test_only_a_line_that_gives_back_carries_the_taxes_of_a_charge(): void
@@ -148,10 +223,11 @@ final class TaxTableTest extends PricingTestCase
      * @param  int  $amount  Its amount, in cents.
      * @param  ?string  $taxClassKey  The class it is set apart in.
      * @param  ?list<ChargedTaxRate>  $givesBackTaxes  The taxes of the charge it gives back part of.
+     * @param  ?string  $givesBackClassKey  The class that charge was priced in.
      */
-    private function item(InvoiceLineKind $kind, int $amount, ?string $taxClassKey = null, ?array $givesBackTaxes = null): DueItem
+    private function item(InvoiceLineKind $kind, int $amount, ?string $taxClassKey = null, ?array $givesBackTaxes = null, ?string $givesBackClassKey = null): DueItem
     {
-        return new DueItem($kind, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey, givesBackTaxes: $givesBackTaxes);
+        return new DueItem($kind, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey, givesBackTaxes: $givesBackTaxes, givesBackClassKey: $givesBackClassKey);
     }
 
     /**

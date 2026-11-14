@@ -13,7 +13,7 @@ final readonly class PaidShare
 {
     /**
      * @param  Payment  $payment  The payment.
-     * @param  int  $amount  What it paid of the invoice, in minor units.
+     * @param  int  $amount  What it paid of the invoice, less what voids of its lines gave back of it as credit, in minor units.
      */
     public function __construct(
         public Payment $payment,

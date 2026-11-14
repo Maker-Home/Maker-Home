@@ -105,6 +105,6 @@ final class CurrentPersonPagesTest extends TestCase
      */
     private static function item(string $permission): array
     {
-        return ['permission' => $permission, 'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']], 'limitedTo' => []];
+        return ['permission' => $permission, 'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']], 'limitedTo' => [], 'heldInGoodStanding' => false];
     }
 }

@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -45,9 +46,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['payer_person_id', 'method', 'plugin', 'reference', 'amount', 'currency', 'received_on', 'note', 'recorded_by_person_id', 'brought_by_import'])]
 final class Payment extends Model implements AuditedRecord, RecordOfPerson
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

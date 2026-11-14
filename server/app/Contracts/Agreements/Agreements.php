@@ -9,6 +9,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\People\Person;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
 /**
@@ -18,16 +19,19 @@ use App\Support\Refusal;
  * belongs to.
  *
  * A person is current in an agreement at a moment when they have a signature of any of its versions from
- * then or before that still counts: one that has not run out, where the agreement's signatures run out,
- * and one a guardian gave only while the person is known to be under 18, so it stops counting on the
- * eighteenth birthday (AGR-3, AGR-8, AGE-7). A new version ends nobody's currency (D70).
+ * then or before that still counts: one that has not run out, where the agreement's signatures run out;
+ * one a guardian gave only while the person is known to be under 18, so it stops counting on the
+ * eighteenth birthday; and one they gave themselves only where the date of birth on record does not show
+ * them under 18 on the day they gave it (AGR-3, AGR-8, AGE-7). A new version ends nobody's currency (D70).
  */
 interface Agreements
 {
     /**
      * The current version of each agreement that a membership whose cover begins at a moment is held to,
      * and in which a person is not current then, in the agreements' order (MEM-4, MEM-6): what joining asks
-     * to be signed. A person not on file yet has signed nothing.
+     * to be signed. Held to means what the standing condition holds a cover at pending for: an agreement
+     * required on the cover's first day, where that day is on or after the day agreements took effect
+     * here, so with that setting empty nothing is asked. A person not on file yet has signed nothing.
      *
      * @param  ?Person  $person  The person; null for one not on file yet.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -46,7 +50,8 @@ interface Agreements
 
     /**
      * Record a signature, now, inside the caller's transaction, and announce `agreement.signed` once it
-     * commits.
+     * commits. The person and the guardian are held against a merge until the transaction ends, so a
+     * signature is never left on a record that was merged away (MEM-14).
      *
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` for a version that is not its
@@ -55,6 +60,8 @@ interface Agreements
      *                                    for a person under 18.
      *
      * @throws \LogicException When no transaction is open.
+     * @throws RecordGone When the person or the guardian was merged into another record, which an
+     *                    operation answers as not found.
      */
     public function record(SignatureToRecord $signature): AgreementSignature|Refusal;
 }

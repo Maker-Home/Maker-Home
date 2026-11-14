@@ -1623,7 +1623,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List what a person may do through their roles.
+     * List what a person may do through their roles and their standing.
      *
      * `GET /api/v1/people/{personId}/permissions`, permission system.role.view.
      *
@@ -4033,6 +4033,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List a discount code's claims.
+     *
+     * `GET /api/v1/discountCodes/{discountCodeId}/claims`, permission money.discountCode.view.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     * @param  string|null  $orderReference  Only the claims of the order with this reference, of any kind, as each claim gives it in orderReference; left out, every claim of the code.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null): DiscountCodeClaimList|Refusal
+    {
+        $query = [];
+        if ($orderReference !== null) {
+            $query['orderReference'] = $orderReference;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/discountCodes/{discountCodeId}/claims', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DiscountCodeClaimList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Put a kind of invoice line in a tax class, or in none.
      *
      * `PUT /api/v1/lineKinds/{lineKind}/taxClass`, permission money.taxTable.manage.
@@ -4069,6 +4101,26 @@ final readonly class ApiClient
         }
 
         return PricingQuote::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set an extra service's lines apart in a tax class, or put them back in the class of their kind of line.
+     *
+     * `PUT /api/v1/services/{serviceId}/taxClass`, permission money.taxTable.manage.
+     *
+     * @param  string  $serviceId  The service's id.
+     * @param  SetServiceTaxClassRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setServiceTaxClass(string $serviceId, SetServiceTaxClassRequest $body): ServiceTaxClass|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/services/{serviceId}/taxClass', ['{serviceId}' => rawurlencode((string) $serviceId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ServiceTaxClass::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -4307,6 +4359,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Settle by hand a charge that could not be settled.
+     *
+     * `POST /api/v1/charges/{chargeId}/handSettlements`, permission money.charge.settleByHand.
+     *
+     * @param  string  $chargeId  The charge's id.
+     * @param  SettleChargeByHandRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function settleChargeByHand(string $chargeId, SettleChargeByHandRequest $body, string $idempotencyKey): PaymentsCharge|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/charges/{chargeId}/handSettlements', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PaymentsCharge::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Charge an invoice to its payer's saved payment method.
      *
      * `POST /api/v1/invoices/{invoiceId}/savedMethodCharges`, permission money.invoice.pay.
@@ -4338,7 +4413,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function recordHandedOverMethods(string $pluginId, RecordHandedOverMethodsRequest $body): PaymentsHandOver|Refusal
+    public function recordHandedOverMethods(string $pluginId, #[\SensitiveParameter] RecordHandedOverMethodsRequest $body): PaymentsHandOver|Refusal
     {
         $response = $this->transport->send('POST', strtr('/api/v1/paymentPlugins/{pluginId}/handedOverMethods', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
         if (! $response->successful()) {

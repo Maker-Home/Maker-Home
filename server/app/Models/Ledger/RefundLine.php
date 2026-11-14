@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
 use App\Support\Audit\AuditReference;
@@ -33,9 +34,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['refund_id', 'invoice_line_id', 'invoice_line_tax_id', 'amount'])]
 final class RefundLine extends Model implements AuditedRecord
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

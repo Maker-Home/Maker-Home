@@ -17,6 +17,7 @@ final readonly class RefusalError
      * @param  string  $devMessage  For the developer who called. It goes to every caller, so it never says whether another record exists and never carries a query, a path or a secret.
      * @param  array<string, string>  $fields  For a form, the fields at fault. Each property is a field's name and its value says what is wrong with it. Empty where no field is at fault.
      * @param  string|null  $permission  For the code permissionMissing alone: the key of the permission that was missing, from x-catalogues.permissions (PRM-8). A screen may show it, and that a system admin can give a role that holds it.
+     * @param  RefusalErrorAudience|null  $audience  For the code audienceExcludes alone: the set of people the record is for (CNT-2), so a screen can say whom it is for.
      */
     public function __construct(
         public string $code,
@@ -24,6 +25,7 @@ final readonly class RefusalError
         public string $devMessage,
         public array $fields,
         public ?string $permission,
+        public ?RefusalErrorAudience $audience,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class RefusalError
             devMessage: Decode::asString(Decode::field($data, 'devMessage')),
             fields: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'fields'))),
             permission: ($data['permission'] ?? null) === null ? null : Decode::asString($data['permission'] ?? null),
+            audience: ($data['audience'] ?? null) === null ? null : RefusalErrorAudience::fromArray(Decode::asObject($data['audience'] ?? null)),
         );
     }
 
@@ -57,6 +60,7 @@ final readonly class RefusalError
         $fields['devMessage'] = $this->devMessage;
         $fields['fields'] = $this->fields;
         $fields['permission'] = $this->permission;
+        $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
 
         return $fields;
     }

@@ -8,7 +8,6 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
-use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
@@ -57,11 +56,11 @@ final class RolesMergeTest extends PermissionsTestCase
             $mergedHolding = $this->stored(RoleGrant::class)->where('person_id', $merged->id)->where('role_id', $keptHolding->role_id)->whereNull('ends_at')->firstOrFail();
             $uses = $this->app->make(RoleUses::class);
             $this->travelTo(CarbonImmutable::now()->subHours(2));
-            $uses->stamp($kept->publicId(), [$this->stored(Role::class)->findOrFail($keptHolding->role_id)]);
+            $uses->stamp($kept->publicId(), [$keptHolding->id]);
             $this->travelBack();
             $mergedUse = CarbonImmutable::now()->startOfSecond();
             $this->travelTo($mergedUse);
-            $this->app->make(RoleUses::class)->stamp($merged->publicId(), [$this->stored(Role::class)->findOrFail($mergedHolding->role_id)]);
+            $this->app->make(RoleUses::class)->stamp($merged->publicId(), [$mergedHolding->id]);
 
             $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
 

@@ -30,31 +30,40 @@ final readonly class BackupRuns
      * Record a run that has ended.
      *
      * @param  BackupRunRecord  $run  The run.
+     * @param  ?string  $connection  The database to write it into, by its connection's name; the live
+     *                               one when null.
      *
      * @throws \JsonException When the table counts cannot be written as JSON.
      */
-    public function record(BackupRunRecord $run): void
+    public function record(BackupRunRecord $run, ?string $connection = null): void
     {
-        $row = [
-            'batch' => $run->batch,
-            'kind' => $run->kind->value,
-            'contents' => $run->contents->value,
-            'outcome' => $run->outcome->value,
-            'name' => $run->name,
-            'size_bytes' => $run->sizeBytes,
-            'sha256' => $run->sha256,
-            'destination' => $run->destination,
-            'location' => $run->location,
-            'stored_at' => $run->storedAt?->format('Y-m-d H:i:s.uP'),
-            'table_rows' => $run->tableRows === null ? null : json_encode($run->tableRows, JSON_THROW_ON_ERROR),
-            'audit_last_sequence' => $run->auditLastSequence,
-            'audit_last_fingerprint' => $run->auditLastFingerprint,
-            'for_person_id' => $run->forPersonId,
-            'detail' => $run->detail,
-            'started_at' => $run->startedAt->format('Y-m-d H:i:s.uP'),
-            'finished_at' => $run->finishedAt->format('Y-m-d H:i:s.uP'),
-        ];
-        $this->store->write(WorkingTable::BackupRuns, static fn (Builder $table): bool => $table->insert($row));
+        $row = self::rowOf($run);
+        $this->store->write(WorkingTable::BackupRuns, static fn (Builder $table): bool => $table->insert($row), $connection);
+    }
+
+    /**
+     * Record rows that stand or fall together, in one insert: both are written or neither is.
+     *
+     * @param  non-empty-list<BackupRunRecord>  $runs  The rows.
+     *
+     * @throws \JsonException When the table counts cannot be written as JSON.
+     */
+    public function recordTogether(array $runs): void
+    {
+        $rows = array_map(self::rowOf(...), $runs);
+        $this->store->write(WorkingTable::BackupRuns, static fn (Builder $table): bool => $table->insert($rows));
+    }
+
+    /**
+     * Whether this database knows a backup run: it made the run, or it was restored from a backup the
+     * run made ({@see BackupRestorer::restore()} writes that restore's row into it under the run's
+     * batch). A database that knows neither does not hold the run's records.
+     *
+     * @param  string  $batch  The run.
+     */
+    public function knows(string $batch): bool
+    {
+        return $this->store->table(WorkingTable::BackupRuns)->where('batch', $batch)->exists();
     }
 
     /**
@@ -90,14 +99,46 @@ final readonly class BackupRuns
     }
 
     /**
-     * The file of a kind a backup run stored, when it succeeded.
+     * The file of a kind a backup run stored and kept at the destination: one that succeeded, or a backup
+     * of the stored files that is not whole and was kept for the files it holds.
      *
      * @param  string  $batch  The run.
      * @param  BackupKind  $contents  What the file holds.
      */
     public function backupInBatch(string $batch, BackupKind $contents): ?BackupRunRecord
     {
-        return $this->first($this->rows()->where('kind', BackupRunKind::Backup->value)->where('outcome', BackupOutcome::Succeeded->value)->where('batch', $batch)->where('contents', $contents->value));
+        return $this->first($this->rows()->where('kind', BackupRunKind::Backup->value)->where('batch', $batch)->where('contents', $contents->value)->whereNotNull('name')->whereNotNull('location'));
+    }
+
+    /**
+     * A run as its row's columns.
+     *
+     * @param  BackupRunRecord  $run  The run.
+     * @return array<string, mixed>
+     *
+     * @throws \JsonException When the table counts cannot be written as JSON.
+     */
+    private static function rowOf(BackupRunRecord $run): array
+    {
+        return [
+            'batch' => $run->batch,
+            'kind' => $run->kind->value,
+            'contents' => $run->contents->value,
+            'outcome' => $run->outcome->value,
+            'name' => $run->name,
+            'size_bytes' => $run->sizeBytes,
+            'sha256' => $run->sha256,
+            'destination' => $run->destination,
+            'location' => $run->location,
+            'stored_at' => $run->storedAt?->format('Y-m-d H:i:s.uP'),
+            'table_rows' => $run->tableRows === null ? null : json_encode($run->tableRows, JSON_THROW_ON_ERROR),
+            'audit_last_sequence' => $run->auditLastSequence,
+            'audit_last_fingerprint' => $run->auditLastFingerprint,
+            'for_person_id' => $run->forPersonId,
+            'detail' => $run->detail,
+            'started_at' => $run->startedAt->format('Y-m-d H:i:s.uP'),
+            'finished_at' => $run->finishedAt->format('Y-m-d H:i:s.uP'),
+        ];
     }
 
     /**

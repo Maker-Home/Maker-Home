@@ -18,10 +18,12 @@
  * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
- * of the priority list: who the caller is, the caller's address, for an operation whose limit is also
- * counted by target the target it names (read as sent, since the input is checked later), the rate limit,
+ * of the priority list: who the caller is, the caller's address, the rate limit by the call's source,
  * for an operation that is first-party only the first-party step (which holds the browser's session for
- * the rest), the scope, the permission, the path's records, the permission for each, the input, for an
+ * the rest), the scope, the permission, the path's records, the permission for each, for an operation
+ * whose limit is also counted by target the target it names (counted only once the caller is known to be
+ * allowed, so nobody who may not make the call can hold a target over its number, and read as sent, since
+ * the input is checked next), the input, for an
  * operation refused without an idempotency key the refusal of a call that carries none, a repeat that
  * has a kept answer (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a
  * proof given each time as its first statement and keeps a new answer to an idempotency key), unless
@@ -109,13 +111,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->priority([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
-            CountTarget::class,
             RateLimit::class,
             FirstPartyOnly::class,
             CheckScope::class,
             CheckPermission::class,
             ResolvePathRecords::class,
             CheckRecordPermission::class,
+            CountTarget::class,
             CheckInput::class,
             RequireIdempotencyKey::class,
             KeepIdempotency::class,

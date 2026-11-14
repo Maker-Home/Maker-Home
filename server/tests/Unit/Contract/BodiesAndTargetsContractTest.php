@@ -69,7 +69,7 @@ final class BodiesAndTargetsContractTest extends TestCase
         $this->assertSame(['List-Unsubscribe'], array_keys($schema['properties']), 'The query field is not in the body.');
         $this->assertSame(['One-Click'], $schema['properties']['List-Unsubscribe']['enum']);
         $query = array_values(array_filter($post['parameters'], static fn (array $parameter): bool => ($parameter['in'] ?? '') === 'query'));
-        $this->assertSame([['name' => 'secret', 'in' => 'query', 'required' => true, 'description' => 'The secret of the link the message carried.', 'schema' => ['type' => 'string', 'maxLength' => 64, 'minLength' => 1]]], $query);
+        $this->assertSame([['name' => 'secret', 'in' => 'query', 'required' => true, 'description' => 'The secret of the link the message carried.', 'schema' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9_-]{1,64}$', 'minLength' => 1]]], $query);
     }
 
     public function test_a_target_and_a_required_key_reach_the_contract(): void

@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -33,9 +34,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['credit_payout_order_id', 'confirmed_by_person_id'])]
 final class CreditPayout extends Model implements AuditedRecord
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

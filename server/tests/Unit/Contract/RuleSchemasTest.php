@@ -28,9 +28,11 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\CheckedAfterRequest;
 use Tests\Unit\Contract\Samples\HalfCheckedAfterRequest;
 use Tests\Unit\Contract\Samples\ListSketchesRequest;
+use Tests\Unit\Contract\Samples\LooseFieldsRequest;
 use Tests\Unit\Contract\Samples\MakeSketchRequest;
 use Tests\Unit\Contract\Samples\MisdescribedRequest;
 use Tests\Unit\Contract\Samples\MisnamedRequest;
+use Tests\Unit\Contract\Samples\OwnValidatorRequest;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\UncheckedAfterRequest;
@@ -133,6 +135,22 @@ final class RuleSchemasTest extends TestCase
         $yesterday = now()->subDay()->format('Y-m-d');
         $this->assertFalse($this->formRequestAccepts(CheckedAfterRequest::class, "{\"startedOn\": \"{$today}\", \"dueOn\": \"{$yesterday}\"}"), 'The form request runs the check the words say.');
         $this->assertTrue($this->formRequestAccepts(CheckedAfterRequest::class, "{\"startedOn\": \"{$yesterday}\", \"dueOn\": \"{$today}\"}"));
+    }
+
+    public function test_a_request_that_makes_its_own_validation_stops_it_and_none_can_take_an_undeclared_field(): void
+    {
+        try {
+            $this->app->make(RuleSchemas::class)->input(OwnValidatorRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+            $this->fail('A validation made in place of the rules was written into the contract.');
+        } catch (ContractError $error) {
+            $this->assertSame([OwnValidatorRequest::class.': its validator() makes the validation in place of its rules, which the contract is written from'], $error->problems);
+        }
+
+        $this->assertFalse($this->formRequestAccepts(LooseFieldsRequest::class, '{"title": "A title", "extra": "taken?"}'), 'An undeclared field is refused whatever the request says.');
+        $this->assertTrue($this->formRequestAccepts(LooseFieldsRequest::class, '{"title": "A title"}'));
+        foreach (['prepareForValidation', 'validationData', 'validationRules', 'getValidatorInstance', 'validateResolved', 'shouldFailOnUnknownFields', 'withValidator', 'passedValidation', 'authorize'] as $hook) {
+            $this->assertTrue((new \ReflectionMethod(ApiRequest::class, $hook))->isFinal(), $hook);
+        }
     }
 
     public function test_every_field_a_check_beyond_the_rules_can_fail_is_said_or_it_stops(): void

@@ -35,6 +35,12 @@ use Symfony\Component\HttpFoundation\Response;
  * pages written for the caller, and `scopeSubject` for what a link's token was issued for. The operation's
  * own code then asks the permission function of each record it lists or its body names.
  *
+ * A permission a holding may be limited for (PRM-5), such as sending a blast, is held by a limited holder
+ * only on records under the limit, so an operation whose path names no record is asked for every record
+ * as well, and a limited holder is refused it. One whose own code asks the permission function of each
+ * record its body names, such as a blast naming its lists, says so instead:
+ * `CheckPermission::eachRecord(Permission::MessagesBlastSend)`, and only for such a permission.
+ *
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
  * a list of the roles a person holds or an end of one of them, says so:
@@ -55,6 +61,9 @@ final readonly class CheckPermission
 
     /** The declaration's second value for an operation about the person its path names. */
     public const string NAMES_PERSON = 'namesPerson';
+
+    /** The declaration's second value for an operation whose own code asks each record its body names. */
+    public const string EACH_RECORD = 'eachRecord';
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -99,6 +108,18 @@ final readonly class CheckPermission
     }
 
     /**
+     * The declaration of the permission a route requires, for an operation whose path names no record and
+     * whose own code asks the permission function of each record its body names, for a permission a
+     * holding may be limited for (PRM-5).
+     *
+     * @param  Permission  $permission  The permission, one {@see Permission::mayBeLimitedTo()} names a kind for.
+     */
+    public static function eachRecord(Permission $permission): string
+    {
+        return self::class.':'.$permission->value.','.self::EACH_RECORD;
+    }
+
+    /**
      * The declaration of a public operation.
      */
     public static function public(): string
@@ -112,9 +133,9 @@ final readonly class CheckPermission
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $permission  The permission's key, or `public`.
-     * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone, or
-     *                         `namesPerson` for one about the person its path names; read by the step
-     *                         for records, not here.
+     * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone,
+     *                         `namesPerson` for one about the person its path names, or `eachRecord` for
+     *                         one whose own code asks each record; read by the step for records, not here.
      */
     public function handle(Request $request, Closure $next, string $permission, string $reach = ''): Response
     {

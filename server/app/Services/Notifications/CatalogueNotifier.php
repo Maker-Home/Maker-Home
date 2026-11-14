@@ -130,22 +130,29 @@ final readonly class CatalogueNotifier implements Notifier
      * Send an admin one version of a notification's wording, filled with its made-up values (NTF-1, D201,
      * R81): to them and to nobody else, recorded as a test, by the first of the notification's channels
      * that carries the version and reaches the admin. A shared place is never one, since a test goes to
-     * the admin alone.
+     * the admin alone: where every channel of the notification that carries the version is a shared
+     * place, as for a post, the test goes by the first channel to a person that carries it, so a post's
+     * short version is tested by a direct message.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  Person  $admin  The admin.
      * @param  WordingVersion  $version  The version.
-     * @return Message|Refusal The message, as recorded; a refusal with code `noWorkingChannel` when none
-     *                         of the notification's channels that carries the version goes to a person,
-     *                         the admin has no working address on any that does, or no transport carries
-     *                         it; `unavailable` when the transport refused it or could not be reached.
+     * @return Message|Refusal The message, as recorded; a refusal with code `noWorkingChannel` when the
+     *                         admin has no working address on a channel it would go by, or no transport
+     *                         carries it; `unavailable` when the transport refused it or could not be
+     *                         reached.
      */
     public function sendTest(NotificationEntry $entry, Person $admin, WordingVersion $version): Message|Refusal
     {
         $recipient = Recipient::person($admin);
+        $toPeople = static fn (Channel $channel): bool => ! $channel->isShared();
+        $candidates = array_filter($entry->channelsCarrying($version), $toPeople);
+        if ($candidates === []) {
+            $candidates = array_filter(Channel::cases(), static fn (Channel $channel): bool => $toPeople($channel) && $channel->carries() === $version);
+        }
         $channel = null;
-        foreach ($entry->channelsCarrying($version) as $carrying) {
-            if (! $carrying->isShared() && $this->choice->works($entry, $carrying, $recipient)) {
+        foreach ($candidates as $carrying) {
+            if ($this->choice->works($entry, $carrying, $recipient)) {
                 $channel = $carrying;
 
                 break;
@@ -200,6 +207,6 @@ final readonly class CatalogueNotifier implements Notifier
      */
     private static function noWorkingChannel(): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on a channel that carries this version.', 'No channel of the notification that carries the version goes to a person, the caller has no address on one that is not on the do-not-send list, or no transport carries it.');
+        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on a channel that carries this version.', 'The caller has no address that is not on the do-not-send list on a channel to a person that carries the version, or no transport carries it.');
     }
 }

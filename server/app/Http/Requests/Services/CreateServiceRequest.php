@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 /**
  * The input of making an extra service (docs/design.md SVC-1, SVC-3, PAY-67): its name, the terms it is
  * offered on with the price of each, whether it hands out numbered units, who may take it, its grace in
- * seconds, the tax class its lines are set apart in, and whether it is offered. Numbers and flags are
+ * seconds, and whether it is offered. Its tax class is not set here: the tax table sets a service apart. Numbers and flags are
  * taken only as JSON numbers and booleans.
  */
 #[Describes('What the service is called.', field: 'name')]
@@ -27,7 +27,6 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether it hands out numbered units, such as totes, so that it is limited to them. It never changes once the service is made.', field: 'numbered')]
 #[Describes('Who may take it: members in good standing, as most services are, or only a person an admin gives it to.', field: 'takenBy')]
 #[Describes('How long past the last paid day a holding of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
-#[Describes('The key of the tax class its lines are set apart in, where it differs from the class of the kind of line serviceTerm; left out or null for that class.', field: 'taxClassKey')]
 #[Describes('Whether it may be taken once it is made; left out, it may.', field: 'offered')]
 #[InputDefault('offered', true)]
 #[Example(['name' => 'Storage tote', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600])]
@@ -47,7 +46,6 @@ final class CreateServiceRequest extends ApiRequest
             'numbered' => ['required', 'boolean:strict'],
             'takenBy' => ['required', Rule::enum(ServiceTakenBy::class)],
             'gracePeriodSeconds' => ['required', 'integer:strict', 'min:0', 'max:'.ServiceFields::MOST_GRACE_SECONDS],
-            'taxClassKey' => ['sometimes', 'nullable', 'string', ServiceFields::TAX_CLASS_KEY_PATTERN],
             'offered' => ['sometimes', 'boolean:strict'],
         ];
     }
@@ -67,15 +65,12 @@ final class CreateServiceRequest extends ApiRequest
      */
     public function service(): NewService
     {
-        $key = $this->validated('taxClassKey');
-
         return new NewService(
             name: (string) $this->validated('name'),
             terms: ServiceFields::terms((array) $this->validated('terms')),
             numbered: $this->validated('numbered') === true,
             takenBy: ServiceTakenBy::from((string) $this->validated('takenBy')),
             gracePeriodSeconds: (int) $this->validated('gracePeriodSeconds'),
-            taxClassKey: is_string($key) ? $key : null,
             offered: $this->validated('offered', InputDefault::of(self::class, 'offered')) === true,
         );
     }

@@ -28,7 +28,8 @@ use App\Enums\Memberships\Standing;
  *
  * A record of invoices: the source's id for the person who pays it, required; the kind of invoice, as a
  * {@see LedgerInvoiceKind} value, where it is given (an invoice raised by hand otherwise); the day it was
- * raised and the day it is due (`Y-m-d`), at least one of them; its currency, the organization's where
+ * raised and the day it is due (`Y-m-d`), at least one of them; the day the source voided it (`Y-m-d`),
+ * where it did; its currency, the organization's where
  * it is not given; what the source says was paid of it, in minor units, for the comparison alone; and its
  * lines, each under `lines.<n>.` from 0 with no gap: its words and its amount before tax in minor units,
  * both required, its kind as an {@see InvoiceLineKind} value (a fee otherwise), the first and last day of
@@ -36,8 +37,10 @@ use App\Enums\Memberships\Standing;
  * millionths and its amount in minor units. A record of payments: the source's id for the person who
  * paid, its amount in minor units, the day it was received (`Y-m-d`) and how it was paid, as a
  * {@see LedgerPaymentMethod} value, each required; its currency; the payment company's own id for it and
- * the last four digits of the card, where the source has them; a note; and the source's ids of the
- * invoices it pays, in order, each under `pays.<n>` from 0. Of a card nothing but its last four digits is
+ * the last four digits of the card, where the source has them; a note; what kind of payment it is,
+ * where the source says (`donation` for a donation's, which is not brought; any other pays invoices or is
+ * a credit); and the source's ids of the invoices it pays, in order, each under `pays.<n>` from 0, with
+ * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one. Of a card nothing but its last four digits is
  * ever taken: a record that holds more is refused whole.
  */
 final readonly class ImportFields
@@ -90,6 +93,15 @@ final readonly class ImportFields
 
     public const string NOTE = 'note';
 
+    /** What kind of payment it is, where the source says. */
+    public const string PAYMENT_KIND = 'paymentKind';
+
+    /** The kind of a donation's payment, which the import does not bring until donations are brought. */
+    public const string DONATION = 'donation';
+
+    /** The day the source voided an invoice, where it did. */
+    public const string VOIDED_ON = 'voidedOn';
+
     /** A line's words, under {@see lineField()}. */
     public const string LINE_WORDS = 'words';
 
@@ -118,10 +130,10 @@ final readonly class ImportFields
     public const array INVOICE_LINES = [self::LINE_WORDS, self::LINE_KIND, self::LINE_AMOUNT, self::LINE_STARTS_ON, self::LINE_ENDS_ON];
 
     /** Every name of a record of invoices that is not a line's. */
-    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_KIND, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT];
+    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_KIND, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT, self::VOIDED_ON];
 
     /** Every name of a record of payments that is not an invoice it pays. */
-    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE];
+    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::PAYMENT_KIND];
 
     /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
     public const int MOST_ITEMS = 200;
@@ -200,6 +212,17 @@ final readonly class ImportFields
     public static function paysField(int $index): string
     {
         return "pays.{$index}";
+    }
+
+    /**
+     * The name of the field that holds the amount the source allocated to an invoice a payment pays:
+     * `pays.<n>.amount`.
+     *
+     * @param  int  $index  Its place among them, from 0.
+     */
+    public static function paysAmountField(int $index): string
+    {
+        return "pays.{$index}.amount";
     }
 
     /**

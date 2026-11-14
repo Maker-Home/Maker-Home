@@ -79,11 +79,13 @@ enum RefusalCode: string
     case NoSavedMethod = 'noSavedMethod';
     case PluginNotOffered = 'pluginNotOffered';
     case NothingOwed = 'nothingOwed';
+    case ChargeNotStuck = 'chargeNotStuck';
     case RefundTooLarge = 'refundTooLarge';
     case PartRefundNotOffered = 'partRefundNotOffered';
     case LinkRefused = 'linkRefused';
     case VersionNotCurrent = 'versionNotCurrent';
     case GuardianNeeded = 'guardianNeeded';
+    case AgreementKeyTaken = 'agreementKeyTaken';
     case AgreementNeeded = 'agreementNeeded';
     case NoUnitFree = 'noUnitFree';
     case OfferRanOut = 'offerRanOut';

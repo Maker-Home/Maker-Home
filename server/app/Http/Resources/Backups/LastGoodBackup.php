@@ -7,8 +7,8 @@ namespace App\Http\Resources\Backups;
 use App\Support\Backups\BackupRunRecord;
 
 /**
- * The last good backup of the database, as the API gives it (docs/design.md OPS-36): when it was made,
- * its size, and where it went.
+ * A last good backup, of the database or of the stored files, as the API gives it (docs/design.md
+ * OPS-36): when it was made, its size, and where it went.
  */
 final readonly class LastGoodBackup
 {

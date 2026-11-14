@@ -104,10 +104,12 @@ final class ContractGeneratorTest extends TestCase
         $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->personOnly()))));
-        $this->assertCount(21, $personOnly);
+        $this->assertCount(23, $personOnly);
         $this->assertTrue(Permission::SystemAddressBlock->personOnly());
+        $this->assertTrue(Permission::MembersAgreementSign->personOnly(), 'A signature is a person\'s own act.');
         $this->assertTrue(Permission::MoneyPaymentRefund->personOnly(), 'A refund is on PRM-14\'s own list.');
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'A key alone never charges a payer\'s saved method.');
+        $this->assertTrue(Permission::MoneyChargeSettleByHand->personOnly(), 'A key alone never records money taken by hand.');
         $this->assertTrue(Permission::MembersDirectorySearch->personOnly());
         $this->assertTrue(Permission::MembersSecondFactorReset->personOnly());
         $this->assertFalse(Permission::MembersPersonView->personOnly());

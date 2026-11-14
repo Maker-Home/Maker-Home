@@ -98,6 +98,7 @@ final class CatalogueTest extends TestCase
             'carriesRoles' => $entry['carriesRoles'],
             'canGiveFreshProof' => $entry['canGiveFreshProof'],
             'reachesOthers' => $entry['reachesOthers'] ?? null,
+            'issuedForOneRecord' => $entry['issuedForOneRecord'] ?? null,
         ]);
     }
 

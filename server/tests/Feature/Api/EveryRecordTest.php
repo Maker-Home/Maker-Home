@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\FreshProof;
@@ -19,19 +20,27 @@ use App\Http\Middleware\RateLimit;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\PublicIdGenerator;
+use Database\Fixtures\CallerFixture;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Routes;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Api\AllOrNoRecordsPermissionAnswer;
 use Tests\Support\Api\EveryRecordPermissionAnswer;
 use Tests\Support\Api\Operations\ReadSampleStatus;
 use Tests\Support\Api\ScriptedCallerIdentifier;
+use Tests\Support\FakeActorContext;
 
 /**
  * A path that names no record gives a relationship nothing to reach (docs/design.md SEC-10, PRM-15): the
  * API layer asks the permission function whether the caller holds the permission for every record, and
  * refuses as not permitted otherwise; an operation on the caller's own records alone declares so and is
- * not asked, for a permission that `own`, `queueRole`, `audience` or `scopeSubject` gives. Every operation
- * built is held to the rule, with no list of them kept here, so an operation added edits nothing.
+ * not asked, for a permission that `own`, `queueRole`, `audience` or `scopeSubject` gives, and its own code
+ * asks the permission function of each record it answers: each list of them is called with a function
+ * that refuses every record, and answers none. A permission a holding may be limited for is asked for
+ * every record as well, unless the operation's own code asks each record. Every operation built is held
+ * to the rule, with no list of them kept here, so an operation added edits nothing.
  */
 final class EveryRecordTest extends ApiTestCase
 {
@@ -63,19 +72,59 @@ final class EveryRecordTest extends ApiTestCase
             }
             $declared = $operations->read($route);
             $relationships = $declared->permission?->relationships() ?? [];
+            if (($declared->permission?->mayBeLimitedTo() ?? []) !== []) {
+                $checked++;
+                $this->assertNotSame($declared->asksEachRecord, $declared->asksForEveryRecord(), "{$declared->operationId}: a limited holding passes the step for the operation, so it is asked for every record unless its own code asks each.");
+            }
             if ($relationships === []) {
-                $this->assertFalse($declared->ownRecordsOnly || $declared->asksForEveryRecord(), "{$declared->operationId}: no relationship gives its permission, so the step for the operation has asked already.");
+                $this->assertFalse($declared->ownRecordsOnly, "{$declared->operationId}: no relationship gives its permission, so it acts on no records of the caller's own.");
+                if (($declared->permission?->mayBeLimitedTo() ?? []) === []) {
+                    $this->assertFalse($declared->asksForEveryRecord(), "{$declared->operationId}: no relationship and no limited holding gives its permission, so the step for the operation has asked already.");
+                }
 
                 continue;
             }
             $checked++;
-            $this->assertNotSame($declared->ownRecordsOnly, $declared->asksForEveryRecord(), "{$declared->operationId}: asked for every record, or on own records alone, and never both.");
             if ($declared->ownRecordsOnly) {
                 $this->assertNotSame([], array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, CheckPermission::OWN_RECORD_RELATIONSHIPS), array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships)), "{$declared->operationId}: a relationship that reaches the caller's own records gives its permission.");
             }
         }
 
         $this->assertGreaterThan(0, $checked);
+    }
+
+    public function test_every_built_list_of_own_records_alone_answers_no_record_the_permission_function_refuses(): void
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        $callers = $this->app->make(CallerFixture::class);
+        $read = 0;
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            if (! $operations->isOperation($route) || $route->parameterNames() !== [] || $route->methods()[0] !== 'GET' || ! $operations->read($route)->ownRecordsOnly) {
+                continue;
+            }
+            $declared = $operations->read($route);
+            $headers = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): array => $callers->signedIn()['headers']);
+
+            $route->flushController();
+            $this->app->instance(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(true));
+            $allowed = $this->callOperation('GET', '/'.$declared->path, headers: $headers)->assertStatus(200);
+            if (! array_key_exists('items', (array) $allowed->json())) {
+                // One answer with no path record and no list is the credential in use, which is the caller's by what it is.
+                continue;
+            }
+            $read++;
+            $this->assertTrue(self::holdsARecord($allowed), "{$declared->operationId}: with every record reached the list holds one, so the case below proves something.");
+
+            // The route keeps the controller it made, with the permission function it was given.
+            $route->flushController();
+            $this->app->instance(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(false));
+            $refused = $this->callOperation('GET', '/'.$declared->path, headers: $headers);
+            $this->assertFalse($refused->getStatusCode() === 200 && self::holdsARecord($refused), "{$declared->operationId}: it answered a record the permission function refused.");
+            $this->assertContains($refused->getStatusCode(), [200, 404], $declared->operationId);
+        }
+
+        $this->assertGreaterThan(0, $read);
     }
 
     public function test_an_operation_for_own_records_with_an_audience_permission_passes_the_walk_and_is_not_asked_for_every_record(): void
@@ -94,6 +143,18 @@ final class EveryRecordTest extends ApiTestCase
         $this->assertSame([], array_values(array_filter($this->app->make(OperationDeclarations::class)->problems($routes[0]), static fn (string $problem): bool => ! str_contains($problem, 'names the controller'))));
         $this->callOperation('GET', '/api/v1/samplePages', headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
         $this->assertSame([], $answers->askedForEveryRecord);
+    }
+
+    /**
+     * Whether an answer holds a record: a list with an item, or a record of its own.
+     *
+     * @param  TestResponse<Response>  $response  The answer.
+     */
+    private static function holdsARecord(TestResponse $response): bool
+    {
+        $body = (array) $response->json();
+
+        return array_key_exists('items', $body) ? $body['items'] !== [] : $body !== [];
     }
 
     /**

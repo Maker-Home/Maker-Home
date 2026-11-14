@@ -17,6 +17,7 @@ use App\Support\Backups\DatabaseAddress;
 use App\Support\Backups\EncryptedBackupReader;
 use App\Support\Backups\PostgresTools;
 use App\Support\Files\FileArchiveReader;
+use App\Support\Files\RecordedFile;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -40,11 +41,18 @@ use Psr\Log\LoggerInterface;
  *
  * The stored files made with a backup are put back by a second step, once the server runs on the
  * restored database ({@see restoreFiles()}): their records and their plugins' records are that
- * database's, so only then is each file put back at the plugin its record names. It puts back what the
- * plugin does not hold, changes no record, and can be run again.
+ * database's, so only then is each file put back at the plugin its record names. A restore therefore
+ * writes its own row into the database it restored into, under the batch of the run that made the
+ * backup, and putting the files back is refused on a database that neither made the backup nor holds
+ * that row, which is a server not yet moved to the restored database. It puts back every whole file the
+ * plugin does not hold whole, changes no record, can be run again, and holds every record's file to its
+ * size and SHA-256 at the end.
  */
 final readonly class BackupRestorer
 {
+    /** The most files a run's row names. */
+    private const int NAMED = 5;
+
     /**
      * @param  BackupDestinations  $destinations  Where the backups are.
      * @param  BackupKeySource  $keys  The backups' keys.
@@ -58,6 +66,7 @@ final readonly class BackupRestorer
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
      * @param  StoredFilesBackup  $storedFiles  Puts the stored files back.
+     * @param  TemporaryRoom  $room  Whether the temporary folder has room for their archive.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -72,6 +81,7 @@ final readonly class BackupRestorer
         private ClockInterface $clock,
         private LoggerInterface $log,
         private StoredFilesBackup $storedFiles,
+        private TemporaryRoom $room,
     ) {}
 
     /**
@@ -122,6 +132,7 @@ final readonly class BackupRestorer
                 $reader->close();
             }
             $madeAt = CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s');
+            $this->markRestored($server, $into, $backup, $record, $startedAt, $forPerson, "The backup of the database made at {$madeAt} UTC was restored into this database.");
         } catch (BackupFailure $failure) {
             return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $failure->getMessage());
         } catch (\Throwable $unexpected) {
@@ -146,9 +157,12 @@ final readonly class BackupRestorer
      * @param  ?PublicId  $forPerson  The person it is made for.
      * @param  \Closure(EncryptedBackupReader, StoredBackup): void  $starting  Told what the backup is, from its
      *                                                                         sealed header, before anything is put back.
+     * @param  ?\Closure(RecordedFile): void  $notHeld  Told each record whose file its plugin still does not
+     *                                                  hold whole, the newest first; the run's row names only
+     *                                                  the first few.
      * @return BackupRunRecord The run's row, as recorded: its outcome says whether every record's file is held.
      */
-    public function restoreFiles(string $name, ?PublicId $forPerson, \Closure $starting): BackupRunRecord
+    public function restoreFiles(string $name, ?PublicId $forPerson, \Closure $starting, ?\Closure $notHeld = null): BackupRunRecord
     {
         $batch = $this->ids->next()->value;
         $startedAt = $this->now();
@@ -175,6 +189,14 @@ final readonly class BackupRestorer
                 throw new BackupFailure("No backup of the stored files was made with {$name}, so none can be put back from it.");
             }
             [$backup, $keptRecord] = $made;
+            $madeIn = $keptRecord->batch ?? BackupLibrary::batchOf($backup->name);
+            if ($madeIn === null || ! $this->runs->knows($madeIn)) {
+                throw new BackupFailure("The database the server runs on was neither restored from the backup {$name} nor made it, so its records are not that backup's and nothing was put back. Move the server to the database the backup was restored into, then run this again.");
+            }
+            $noRoom = $this->room->shortfall($backup->sizeBytes, 'the stored files');
+            if ($noRoom !== null) {
+                throw new BackupFailure($noRoom);
+            }
             $this->library->takeBack($destination, $backup, $keptRecord, $file);
             $reader = new EncryptedBackupReader($file, $keys, BackupKind::StoredFiles);
             try {
@@ -195,14 +217,67 @@ final readonly class BackupRestorer
             }
             $this->work->end();
         }
-        $detail = "{$put['restored']} stored files were put back, {$put['held']} were held already, {$put['unrecorded']} the database no longer records were left, and {$put['notRead']} were not in the backup.";
+        $detail = "{$put['restored']} stored files were put back, {$put['held']} were held whole already, {$put['unrecorded']} the database no longer records were left, and {$put['notWhole']} were not in the backup whole.";
         if ($put['problems'] !== [] || $put['missing'] !== []) {
-            $missing = $put['missing'] === [] ? '' : ' '.count($put['missing']).' files the database records are not held by their plugin: '.implode(', ', array_slice($put['missing'], 0, 5)).'.';
+            foreach ($put['missing'] as $missing) {
+                if ($notHeld !== null) {
+                    $notHeld($missing);
+                }
+            }
+            $named = array_map(static fn (RecordedFile $record): string => $record->named(), array_slice($put['missing'], 0, self::NAMED));
+            $more = count($put['missing']) - self::NAMED;
+            $missing = $put['missing'] === [] ? '' : ' '.count($put['missing']).' files the database records are not held whole by their plugin: '.implode(', ', $named).($more > 0 ? " and {$more} more" : '').'.';
+            $problems = array_slice($put['problems'], 0, self::NAMED);
 
-            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $detail.$missing.($put['problems'] === [] ? '' : ' '.implode(' ', $put['problems'])), null, BackupKind::StoredFiles);
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $detail.$missing.($problems === [] ? '' : ' '.implode(' ', $problems)), null, BackupKind::StoredFiles);
         }
 
-        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held by its plugin.', null, BackupKind::StoredFiles);
+        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held whole by its plugin.', null, BackupKind::StoredFiles);
+    }
+
+    /**
+     * Write into the database a backup was just restored into the row that says so, under the batch of
+     * the run that made the backup, so that once the server runs on it {@see restoreFiles()} knows its
+     * records are that backup's. The restored rows of `backup_runs` are those of the backup's snapshot,
+     * which was taken before its own run was recorded.
+     *
+     * @param  Connection  $server  The live database's connection.
+     * @param  string  $into  The database restored into.
+     * @param  StoredBackup  $backup  The backup restored.
+     * @param  ?BackupRunRecord  $record  Its row, when this server made it.
+     * @param  \DateTimeImmutable  $startedAt  When the restore started.
+     * @param  ?PublicId  $forPerson  Who asked for it.
+     * @param  string  $detail  What was done.
+     *
+     * @throws BackupFailure When the backup's name says no run, or the row cannot be written.
+     */
+    private function markRestored(Connection $server, string $into, StoredBackup $backup, ?BackupRunRecord $record, \DateTimeImmutable $startedAt, ?PublicId $forPerson, string $detail): void
+    {
+        $batch = $record->batch ?? BackupLibrary::batchOf($backup->name) ?? throw new BackupFailure("The backup {$backup->name} was restored into {$into}, and its name says no run, so the database cannot be marked as restored from it and its stored files cannot be put back.");
+        $connectionName = 'restoredInto_'.$into;
+        $this->config->set("database.connections.{$connectionName}", [...$server->getConfig(), 'name' => $connectionName, 'database' => $into]);
+        try {
+            $this->runs->record(new BackupRunRecord(
+                batch: $batch,
+                kind: BackupRunKind::Restore,
+                contents: BackupKind::Database,
+                outcome: BackupOutcome::Succeeded,
+                startedAt: $startedAt,
+                finishedAt: $this->now(),
+                name: $backup->name,
+                sizeBytes: $backup->sizeBytes,
+                sha256: $backup->sha256,
+                location: $backup->location,
+                storedAt: $backup->storedAt,
+                forPersonId: $forPerson?->value,
+                detail: $detail,
+            ), $connectionName);
+        } catch (\Throwable $notWritten) {
+            throw new BackupFailure("The backup {$backup->name} was restored into {$into}, and the row that marks it as restored from that backup could not be written there, so its stored files cannot be put back: restore it again into a new empty database.", 0, $notWritten);
+        } finally {
+            $this->databases->purge($connectionName);
+            $this->config->set("database.connections.{$connectionName}", null);
+        }
     }
 
     /**

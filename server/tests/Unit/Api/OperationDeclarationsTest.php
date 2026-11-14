@@ -24,6 +24,8 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Api\DeclarationSamples\AimTargets;
+use Tests\Support\Api\Operations\AimSample;
 use Tests\Support\Api\Operations\ChangeSample;
 use Tests\Support\Api\Operations\ReadSample;
 use Tests\Unit\Contract\Samples\Sketches\PutSketchPicture;
@@ -88,6 +90,20 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains('declares permission with 2 values, where it takes one', $this->problems([CheckPermission::class.':system.job.view,everyone', ...$rest]));
     }
 
+    public function test_a_permission_a_holding_may_be_limited_for_asks_for_every_record_unless_the_operation_asks_each_record(): void
+    {
+        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $operations = new OperationDeclarations;
+
+        $plain = $operations->read($this->route([CheckPermission::using(Permission::MessagesBlastSend), ...$rest]));
+        $each = $operations->read($this->route([CheckPermission::eachRecord(Permission::MessagesBlastSend), ...$rest]));
+
+        $this->assertTrue($plain->asksForEveryRecord(), 'No relationship gives messages.blast.send, and a limited holding would pass the step for the operation.');
+        $this->assertSame([Permission::MessagesBlastSend, true, false, false], [$each->permission, $each->asksEachRecord, $each->ownRecordsOnly, $each->asksForEveryRecord()]);
+        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::eachRecord(Permission::MessagesBlastSend), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'record'))));
+        $this->assertContains('declares that its own code asks each record of system.job.view, which no holding may be limited for', $this->problems([CheckPermission::eachRecord(Permission::SystemJobView), ...$rest]));
+    }
+
     public function test_own_records_may_be_declared_for_a_permission_an_audience_or_a_tokens_subject_gives(): void
     {
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
@@ -103,10 +119,10 @@ final class OperationDeclarationsTest extends TestCase
     {
         $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations;
-        $byField = new Route(['POST'], 'api/v1/samples/{sampleId}/changes', ['uses' => ChangeSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('name')]]);
+        $byField = new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('code')]]);
         $byPath = new Route(['POST'], 'api/v1/samples/{sampleId}/changes', ['uses' => ChangeSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('sampleId')]]);
 
-        $this->assertSame('field:name', $operations->read($byField)->rateLimitTarget?->text());
+        $this->assertSame('field:code', $operations->read($byField)->rateLimitTarget?->text());
         $this->assertSame(['by' => 'pathRecord', 'name' => 'sampleId'], $operations->read($byPath)->rateLimitTarget?->contract());
         $this->assertSame('caller', $operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::SignedInMember), CountTarget::caller()]))->rateLimitTarget?->text());
         $this->assertNull($operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::Admin)]))->rateLimitTarget);
@@ -117,6 +133,27 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains("declares a target to count that is not a field, a path's parameter or the caller: everyone", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::class.':everyone']));
         $this->assertContains("declares a target to count that is not a field, a path's parameter or the caller: field", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::class.':field']));
         $this->assertContains('declares CountTarget twice', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::caller(), CountTarget::caller()]));
+    }
+
+    public function test_a_field_a_limit_is_counted_by_is_one_of_one_spelling_at_the_top_of_the_input_and_always_has_a_value(): void
+    {
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything), RateLimit::using(RateLimitClass::Admin)];
+        $aimed = fn (string $target): array => (new OperationDeclarations)->problems(new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimTargets::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, $target]]));
+        $spellings = 'whose rules let one value be sent in more than one spelling: a field a limit is counted by is a public id, a list of values or integer:strict';
+
+        foreach (['code', 'kind', 'count', 'listedKind'] as $field) {
+            $this->assertSame([], array_values(array_filter($aimed(CountTarget::field($field)), static fn (string $problem): bool => str_contains($problem, 'counts its limit'))), $field);
+        }
+        $this->assertSame([], array_values(array_filter($aimed(CountTarget::typedAddress('address')), static fn (string $problem): bool => str_contains($problem, 'counts its limit'))));
+        $this->assertContains('counts its limit by the field price.amount, which is not at the top of its input', $aimed(CountTarget::field('price.amount')));
+        $this->assertContains("counts its limit by the field price, {$spellings}", $aimed(CountTarget::field('price')));
+        $this->assertContains("counts its limit by the field tags, {$spellings}", $aimed(CountTarget::field('tags')));
+        $this->assertContains("counts its limit by the field name, {$spellings}", $aimed(CountTarget::field('name')));
+        $this->assertContains("counts its limit by the field loose, {$spellings}", $aimed(CountTarget::field('loose')));
+        $this->assertContains('counts its limit by the field note, which may be left out and declares no value it is then taken to be', $aimed(CountTarget::field('note')));
+        $this->assertContains('counts its limit by the field maybe, which may be sent as null', $aimed(CountTarget::field('maybe')));
+        $this->assertContains('counts its limit by the field secret, which is a secret input and is never counted by its value', $aimed(CountTarget::field('secret')));
+        $this->assertContains('counts its limit by the address in the field count, which is not text', $aimed(CountTarget::typedAddress('count')));
     }
 
     public function test_an_idempotency_key_required_reads_back_answers_its_refusal_and_needs_the_key_kept(): void

@@ -15,8 +15,10 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\People\StandingPeople;
 use App\Support\Agreements\PersonAgreementState;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
@@ -24,8 +26,10 @@ use Illuminate\Database\ConnectionInterface;
  * Signatures, and whether a person is current (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, AGE-7): the one
  * place a signature is recorded, and the one rule of currency, which {@see Agreements} states.
  *
- * A signature is recorded inside the caller's transaction, under the lock on its agreement that
- * publishing takes, and only of the version that is current then. A person known to be under 18 does not
+ * A signature is recorded inside the caller's transaction, with the person it is for and the guardian
+ * who signs held against a merge (MEM-14), under the shared lock on its agreement that publishing waits
+ * for, and only of the version that is current then. A merge of either that commits first leaves nothing recorded; one
+ * that comes after moves the signature to the person kept. A person known to be under 18 does not
  * sign for themselves: a guardian on record signs for them, and is named on the signature. A guardian's
  * reach ends on the child's eighteenth birthday, and so does what their signature counts for; it stays on
  * record, as every signature does.
@@ -45,6 +49,8 @@ final readonly class AgreementSignatures implements Agreements
      * @param  PersonAges  $ages  A person's age on a day.
      * @param  MembershipDays  $days  The time now and the organization's days.
      * @param  HookAnnouncer  $hooks  Announces a signature.
+     * @param  StandingPeople  $standing  Holds the signer's rows against a merge for the write.
+     * @param  AgreementHolds  $holds  Which agreements a cover is held to.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -53,11 +59,14 @@ final readonly class AgreementSignatures implements Agreements
         private PersonAges $ages,
         private MembershipDays $days,
         private HookAnnouncer $hooks,
+        private StandingPeople $standing,
+        private AgreementHolds $holds,
     ) {}
 
     /**
-     * The current version of each agreement a membership whose cover begins at a moment is held to, in
-     * which a person is not current then.
+     * The current version of each agreement a membership whose cover begins at a moment is held to, as
+     * {@see AgreementHolds} answers it for the standing condition too, in which a person is not current
+     * then.
      *
      * @param  ?Person  $person  The person; null for one not on file yet.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -66,9 +75,9 @@ final readonly class AgreementSignatures implements Agreements
     #[\Override]
     public function stillToSign(?Person $person, \DateTimeImmutable $at): array
     {
-        $day = $this->days->dayOf($at);
+        $heldTo = $this->holds->heldTo($this->days->dayOf($at));
         /** @var list<Agreement> $held */
-        $held = array_values(Agreement::query()->whereNotNull('holds_memberships_from')->where('holds_memberships_from', '<=', $day)->orderBy('key')->get()->all());
+        $held = $heldTo === [] ? [] : array_values(Agreement::query()->whereKey($heldTo)->orderBy('key')->get()->all());
         $current = $this->book->currentVersions($held);
         $currentIn = $person === null ? [] : $this->currentIn($person, $held, $at);
         $toSign = [];
@@ -78,7 +87,7 @@ final readonly class AgreementSignatures implements Agreements
             }
         }
 
-        return $toSign;
+        return $this->book->withText($toSign);
     }
 
     /**
@@ -103,6 +112,7 @@ final readonly class AgreementSignatures implements Agreements
      *                                    guardian not on record for a person under 18.
      *
      * @throws \LogicException When no transaction is open.
+     * @throws RecordGone When the person or the guardian was merged into another record.
      */
     #[\Override]
     public function record(SignatureToRecord $signature): AgreementSignature|Refusal
@@ -110,8 +120,9 @@ final readonly class AgreementSignatures implements Agreements
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('A signature is recorded inside the transaction of the change it belongs to.');
         }
+        $this->standing->hold($signature->person, ...($signature->guardian === null ? [] : [$signature->guardian]));
         $agreement = $this->book->agreementOf($signature->version);
-        $this->book->lock($agreement);
+        $this->book->lockToSign($agreement);
         $current = $this->book->currentVersions([$agreement])[$agreement->id];
         if ($current->id !== $signature->version->id) {
             return new Refusal(
@@ -211,8 +222,10 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Whether a person is current in each agreement, from their signatures of it: one counts that has not
-     * run out where the agreement's signatures run out, and one a guardian gave only while the person is
-     * known to be under 18.
+     * run out where the agreement's signatures run out; one a guardian gave only while the person is
+     * known to be under 18; and one they gave themselves only where they were not under 18 on the day they
+     * gave it, by the date of birth on record now, so a child who signed before their date of birth was
+     * known is never made current by it (AGR-8, AGE-7).
      *
      * @param  Person  $person  The person.
      * @param  list<Agreement>  $agreements  The agreements.
@@ -230,13 +243,28 @@ final readonly class AgreementSignatures implements Agreements
             foreach ($signatures['byAgreement'][$agreement->id] ?? [] as $signature) {
                 $lifetime = $agreement->signature_lifetime_days;
                 $inTime = $lifetime === null || $signature->signed_at->addDays($lifetime) > $at;
-                if ($inTime && ($signature->guardian_person_id === null || $guardianCounts)) {
+                $counts = $signature->guardian_person_id === null ? $this->signedAsAdult($person, $signature) : $guardianCounts;
+                if ($inTime && $counts) {
                     $current[$agreement->id] = true;
                 }
             }
         }
 
         return $current;
+    }
+
+    /**
+     * Whether a person who signed for themselves was not under 18 that day, by the date of birth on
+     * record now; with none on record, nothing says they were.
+     *
+     * @param  Person  $person  The person.
+     * @param  AgreementSignature  $signature  Their own signature.
+     */
+    private function signedAsAdult(Person $person, AgreementSignature $signature): bool
+    {
+        $age = $this->ages->ageOn($person, $signature->signed_at);
+
+        return $age === null || $age >= self::ADULT_AGE;
     }
 
     /**
@@ -253,7 +281,7 @@ final readonly class AgreementSignatures implements Agreements
         if ($agreements === []) {
             return ['byAgreement' => [], 'numbers' => []];
         }
-        $versions = AgreementVersion::query()->whereIn('agreement_id', array_map(static fn (Agreement $agreement): int => $agreement->id, $agreements))->get();
+        $versions = AgreementVersion::query()->whereIn('agreement_id', array_map(static fn (Agreement $agreement): int => $agreement->id, $agreements))->get(['id', 'agreement_id', 'number']);
         $agreementOf = [];
         $numbers = [];
         foreach ($versions as $version) {

@@ -32,12 +32,27 @@ use Symfony\Component\HttpFoundation\Response;
  * and a form ({@see FormBodyRequest}), which is refused sent as anything but a form. An operation that
  * takes a body takes its fields there and not in the query, but for the one field a POST declares in its
  * query ({@see InQuery}), which is refused in the body: a field sent in the wrong place is refused by
- * name, so the input is where the contract says.
+ * name, so the input is where the contract says. A GET, HEAD or DELETE takes its fields in its query and
+ * carries no body, so a body sent with one is refused, naming each field in it, where Laravel would
+ * otherwise read the body's value over the query's.
+ *
+ * Input is read as it was sent, and what PHP reads of a body on its own is never taken in its place. A
+ * multipart body is refused, and so are files: PHP reads such a body into fields and files and leaves the
+ * body itself empty. Fields PHP read from a body that is not JSON are refused on an operation whose body
+ * is not a form. And a form is taken only whole: PHP drops the pairs past its number of fields, all of
+ * them past its largest body, and all but the last of a repeated name, so a form whose pairs are not the
+ * fields PHP read is refused rather than run on what is left.
  */
 final readonly class CheckInput
 {
     /** The methods whose input is a body. */
     private const array BODY_METHODS = ['POST', 'PUT', 'PATCH'];
+
+    /** The methods whose input is the query alone. */
+    private const array QUERY_METHODS = ['GET', 'HEAD', 'DELETE'];
+
+    /** A multipart body, which no operation takes. */
+    private const string MULTIPART = 'multipart/form-data';
 
     /**
      * @param  Container  $container  Laravel's container, which makes and validates a form request.
@@ -60,6 +75,18 @@ final readonly class CheckInput
         $body = $file ? '' : trim($request->getContent());
         $opaque = $formRequest !== null && is_subclass_of($formRequest, OpaqueBodyRequest::class);
         $form = $formRequest !== null && is_subclass_of($formRequest, FormBodyRequest::class);
+        if (self::mediaType($request) === self::MULTIPART || $request->files->count() > 0) {
+            return new RefusalResponse(StandardRefusals::malformed([], 'A body is never multipart: a file is sent as its bytes, and a form as '.FormBodyRequest::CONTENT_TYPE.'.'));
+        }
+        if ($formRequest !== null && in_array($request->getMethod(), self::QUERY_METHODS, true) && trim($request->getContent()) !== '') {
+            return new RefusalResponse(StandardRefusals::malformed($this->sentInBody($request), 'A '.$request->getMethod().' takes its fields in its query and carries no body.'));
+        }
+        if (! $opaque && ! $form && ! $file && in_array($request->getMethod(), self::BODY_METHODS, true) && ! $request->isJson() && $request->request->count() > 0) {
+            return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
+        }
+        if ($form && self::isForm($request) && count(array_filter(explode('&', $body), static fn (string $pair): bool => $pair !== '')) !== self::leaves($request->request->all())) {
+            return new RefusalResponse(StandardRefusals::malformed([], 'The form could not be read whole: each field is sent once, and the form is no larger than the server reads.'));
+        }
         if ($body !== '' && $form && ! self::isForm($request)) {
             return new RefusalResponse(StandardRefusals::malformed([], 'A body is a form, sent as '.FormBodyRequest::CONTENT_TYPE.'.'));
         }
@@ -90,7 +117,9 @@ final readonly class CheckInput
         }
         // A form request bound by an earlier call in the same application would carry that call's input.
         $this->container->forgetInstance($formRequest);
-        $this->container->instance($formRequest, $this->container->make($formRequest));
+        // A file's body stays the stream PHP gives: Laravel's own copy of a request would read it whole into a string.
+        $made = is_a($formRequest, FileBodyRequest::class, true) ? $formRequest::taken($request, $this->container) : $this->container->make($formRequest);
+        $this->container->instance($formRequest, $made);
 
         return $next($request);
     }
@@ -130,7 +159,55 @@ final readonly class CheckInput
      */
     private static function isForm(Request $request): bool
     {
-        return strtolower(trim(explode(';', (string) $request->headers->get('Content-Type'), 2)[0])) === FormBodyRequest::CONTENT_TYPE;
+        return self::mediaType($request) === FormBodyRequest::CONTENT_TYPE;
+    }
+
+    /**
+     * What a body is said to be, without its parameters, in lower case.
+     *
+     * @param  Request  $request  The request.
+     */
+    private static function mediaType(Request $request): string
+    {
+        return strtolower(trim(explode(';', (string) $request->headers->get('Content-Type'), 2)[0]));
+    }
+
+    /**
+     * How many values a form's fields hold, as PHP read them.
+     *
+     * @param  array<array-key, mixed>  $fields  The fields.
+     */
+    private static function leaves(array $fields): int
+    {
+        $count = 0;
+        array_walk_recursive($fields, static function () use (&$count): void {
+            $count++;
+        });
+
+        return $count;
+    }
+
+    /**
+     * The fields a body of a GET, HEAD or DELETE names, each refused by name where the body is a JSON
+     * object or a form; none where it is neither.
+     *
+     * @param  Request  $request  The request.
+     * @return array<string, string>
+     */
+    private function sentInBody(Request $request): array
+    {
+        $content = trim($request->getContent());
+        $decoded = json_decode($content, true);
+        if (! is_array($decoded)) {
+            parse_str($content, $decoded);
+        }
+        $sent = array_keys($decoded);
+        $fields = [];
+        foreach ($sent as $field) {
+            $fields[(string) $field] = 'The operation takes this field in its query, and a '.$request->getMethod().' carries no body.';
+        }
+
+        return $fields;
     }
 
     /**

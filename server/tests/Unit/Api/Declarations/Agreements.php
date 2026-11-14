@@ -36,7 +36,7 @@ final class Agreements
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['agreementKeyTaken'],
             'answerStatus' => 201,
         ],
         'listAgreements' => [

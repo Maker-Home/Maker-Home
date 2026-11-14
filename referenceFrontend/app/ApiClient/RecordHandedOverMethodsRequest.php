@@ -15,7 +15,7 @@ final readonly class RecordHandedOverMethodsRequest
      * @param  array<string, RecordHandedOverMethodsRequestPairsValue>  $pairs  The pairs, as the two payment companies gave them.
      */
     public function __construct(
-        public array $pairs,
+        #[\SensitiveParameter] public array $pairs,
     ) {}
 
     /**

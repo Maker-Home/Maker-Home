@@ -543,6 +543,25 @@ final readonly class ImportRuns
     }
 
     /**
+     * When the newest finished run of the whole source that wrote what it read (not a dry run) began, so a
+     * later run may read only the payments changed since; null while there is none, or where that run
+     * listed a payment as not placed, which only a read of every payment brings once it can be.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     */
+    public function paymentsPlacedSince(int $pluginId): ?\DateTimeImmutable
+    {
+        $latest = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->where('dry_run', false)->orderByDesc('id')->first(['id', 'started_at']);
+        if ($latest === null || ! is_string($latest->started_at)) {
+            return null;
+        }
+        $waiting = $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest->id)
+            ->where('kind', ImportKind::Payments->value)->where('not_placed', true)->exists();
+
+        return $waiting ? null : self::day($latest->started_at);
+    }
+
+    /**
      * Everything an answer about some runs names: each with its source's id, its person's and its
      * starter's, each the person kept where that record was merged since, its comparison, in their
      * order, and how many of the people's records it could not place an admin has since linked by hand.

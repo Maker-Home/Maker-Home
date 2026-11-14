@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Api\Payments;
 
 use App\Contracts\FreshProofVerifier;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -26,11 +28,13 @@ use Illuminate\Http\Request;
  * Charge an invoice to its payer's saved payment method (docs/design.md PAY-16, PAY-19, D197): the charge
  * is ordered now, for what each line still owes, and carried out afterwards by a worker, so the answer is
  * the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with
- * no fresh proof. An admin whose role lets them charge it for the payer is asked for a recent proof, which
- * this operation asks of any caller who is not the invoice's payer, and the charge is recorded under that
- * admin. Charging is for a person only: no integration key is given the permission (PRM-14, R306). It
- * is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet settled is already
- * paying is answered with that charge, so a second press charges nothing more (API-4, PAY-16).
+ * no fresh proof. Anyone else charges it only where they hold the permission for every record, as an
+ * admin's role gives it: a household's payer never charges another person's saved method, and is
+ * answered that the invoice is not found. That admin is asked for a recent proof, and the charge is
+ * recorded under them. Charging is for a person only: no integration key is given the permission
+ * (PRM-14, R306). It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet
+ * settled is already paying is answered with that charge, so a second press charges nothing more (API-4,
+ * PAY-16).
  */
 final readonly class PayInvoiceWithSavedMethod
 {
@@ -43,6 +47,7 @@ final readonly class PayInvoiceWithSavedMethod
      * @param  PaymentsReader  $reader  Reads the charge back for the answer.
      * @param  PersonRecords  $people  The caller.
      * @param  FreshProofVerifier  $proofs  Whether an admin gave a recent proof.
+     * @param  PermissionAnswer  $permissions  Whether a caller who is not the payer holds the permission for every record.
      */
     public function __construct(
         private Charger $charger,
@@ -50,6 +55,7 @@ final readonly class PayInvoiceWithSavedMethod
         private PaymentsReader $reader,
         private PersonRecords $people,
         private FreshProofVerifier $proofs,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -57,8 +63,13 @@ final readonly class PayInvoiceWithSavedMethod
      *
      * @param  Request  $request  The call, which takes no input.
      * @param  Invoice  $invoiceId  The invoice the path named.
-     * @return PaymentsCharge|Refusal A refusal with code `freshProofNeeded` for an admin who has not given a
-     *                                recent proof; `nothingOwed` for an invoice nothing is owed on;
+     * @return PaymentsCharge|Refusal A refusal with code `notFound` for a caller who is not the invoice's
+     *                                payer and does not hold the permission for every record;
+     *                                `secondFactorNeeded` where only their powers are not live;
+     *                                `freshProofNeeded` for an admin who has not given a recent proof;
+     *                                `currencyRefused` for an invoice in another currency than the
+     *                                organization charges in now; `nothingOwed` for an invoice nothing
+     *                                is owed on;
      *                                `noSavedMethod` for a payer with no saved method;
      *                                `pluginNotOffered` where the method's plugin charges nothing now;
      *                                `inChargeElsewhere` for a line of something another system bills.
@@ -72,6 +83,12 @@ final readonly class PayInvoiceWithSavedMethod
             return StandardRefusals::noCredential();
         }
         $forPayer = $by->id !== $payer->id;
+        if ($forPayer) {
+            $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+            if ($everyRecord !== true) {
+                return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
+            }
+        }
         if ($forPayer && ! $this->proofs->hasProof($caller, FreshProof::Recent, self::OPERATION_ID, [$invoiceId->public_id])) {
             return StandardRefusals::freshProofNeeded();
         }

@@ -8,7 +8,8 @@ use App\Support\Backups\BackupState;
 
 /**
  * The state of the backups, as the API gives it (docs/design.md OPS-36): the last good backup, the last
- * tested restore, and whether the backup is stale.
+ * backup of the stored files that holds every file whole, the last tested restore, and whether the backup
+ * is stale.
  */
 final readonly class BackupStatus
 {
@@ -16,11 +17,15 @@ final readonly class BackupStatus
      * @param  ?LastGoodBackup  $lastGoodBackup  The newest backup of the database that succeeded; null when there is none.
      * @param  ?LastRestoreTest  $lastRestoreTest  The newest restore test, however it ended; null when there has been none.
      * @param  bool  $stale  Whether there is no good backup, or the last one is older than the setting allows.
+     * @param  ?LastGoodBackup  $lastWholeStoredFiles  The newest backup of the stored files that holds every file its
+     *                                                 database recorded whole; null when there is none. It can be
+     *                                                 older than the last good backup, whose files were not all read.
      */
     public function __construct(
         public ?LastGoodBackup $lastGoodBackup,
         public ?LastRestoreTest $lastRestoreTest,
         public bool $stale,
+        public ?LastGoodBackup $lastWholeStoredFiles,
     ) {}
 
     /**
@@ -39,6 +44,7 @@ final readonly class BackupStatus
             $good === null ? null : LastGoodBackup::of($good),
             $test === null ? null : new LastRestoreTest($test->finishedAt, $test->outcome),
             $state->stale,
+            $state->lastWholeStoredFiles === null ? null : LastGoodBackup::of($state->lastWholeStoredFiles),
         );
     }
 }

@@ -237,6 +237,8 @@ final class RouteWalkTest extends TestCase
 
         $this->assertContains('GET|HEAD api/v1/uncountedTarget: declares a target to count, caller, and its rate limit class publicReading counts none', $findings);
         $this->assertContains('POST api/v1/keyNotKept: declares RequireIdempotencyKey, and does not keep idempotency: it declares KeepIdempotency beside it', $findings);
+        $this->assertContains('POST api/v1/nestedTarget: counts its limit by the field price.amount, which is not at the top of its input', $findings);
+        $this->assertContains('POST api/v1/keptFile: declares KeepIdempotency, and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat', $findings);
     }
 
     public function test_the_walk_fails_an_operation_given_the_person_its_path_names_that_does_not_name_them(): void

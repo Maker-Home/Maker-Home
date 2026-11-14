@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
 use App\Support\Audit\AuditReference;
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $amount Its price before tax, in minor units: below nothing for a line that gives back.
  * @property ?string $term_starts_on The first day it pays for, `Y-m-d`; null for a line that pays for no days.
  * @property ?string $term_ends_on The last day it pays for, `Y-m-d`.
- * @property ?string $tax_class_key The key of the tax class the line was priced in, as the price quote was given it; null for its kind's class. What it was charged is its tax rows.
+ * @property ?string $tax_class_key The key of the tax class the line was priced in, its own or its kind's, as the price quote answered it; null for a line in no class. What it was charged is its tax rows.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -43,9 +44,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['invoice_id', 'position', 'kind', 'for_record', 'words', 'amount', 'term_starts_on', 'term_ends_on', 'tax_class_key'])]
 final class InvoiceLine extends Model implements AuditedRecord
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

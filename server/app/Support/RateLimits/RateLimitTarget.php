@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\RateLimits;
 
+use App\Http\Middleware\CountTarget;
 use App\Services\SignInPages\AddressFingerprints;
 use Illuminate\Http\Request;
 
@@ -11,10 +12,11 @@ use Illuminate\Http\Request;
  * What a call is aimed at, for a class that is also counted by target (docs/design.md SEC-7): an
  * account, an address an emailed link goes to, an event's seats.
  *
- * No operation declares a target yet (API-10, R47); the sign-in pages are where the target is known.
- * Code that knows it keeps it on the request before the limiter counts, and the limiter then counts the
- * call against that target as well as against its source. A target on a class that counts none is a
- * fault the limiter throws for, never a target passed over.
+ * An operation declares its target on its route (API-10, R47), and the API layer counts it in a step of
+ * its own once the caller is known to be allowed ({@see CountTarget}). A sign-in
+ * page, where the target is known in code, keeps it on the request before the limiter counts, and the
+ * limiter then counts the call against that target as well as against its source. A target on a class
+ * that counts none is a fault the limiter throws for, never a target passed over.
  *
  * A target is counted by its class's number, but for an address a member typed for their own messages,
  * made only by {@see self::typedAddress()}: that one is counted by its own setting, under the setting's

@@ -41,6 +41,7 @@ Route::post('/agreements', [CreateAgreement::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AgreementKeyTaken),
     AnswerStatus::using(201),
 ]);
 Route::patch('/agreements/{agreementKey}', [ChangeAgreement::class, '__invoke'])->middleware([

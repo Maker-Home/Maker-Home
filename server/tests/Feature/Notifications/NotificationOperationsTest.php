@@ -8,13 +8,18 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
 use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\Message;
 use App\Models\Permissions\Role;
 use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Services\Queues\QueueSummaries;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSettings;
+use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -175,6 +180,14 @@ final class NotificationOperationsTest extends NotificationsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.subject']]]);
         $this->callOperation('PATCH', $path, ['shortVersion' => ['subject' => 'A subject', 'body' => 'Hi.']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion.subject']]]);
+        $inSubject = $this->callOperation('PATCH', $path, ['longVersion' => ['subject' => 'Hi {nickname}', 'body' => 'Hello.']], $as);
+        $inSubject->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.subject']]]);
+        $this->assertArrayNotHasKey('longVersion.body', (array) $inSubject->json('error.fields'), 'A value named in the subject is the subject\'s fault.');
+        $secret = $this->declareNotification(secretParameters: ['link']);
+        $both = $this->callOperation('PATCH', '/api/v1/notifications/'.$secret->key, ['longVersion' => ['subject' => 'Open {link}', 'body' => 'Hello {nickname}.']], $as);
+        $both->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.subject', 'longVersion.body']]]);
+        $this->assertStringContainsString('nickname', (string) $both->json('error.fields')['longVersion.body'], 'Every fault of the wording is answered at once.');
+        $this->assertStringContainsString('secret', (string) $both->json('error.fields')['longVersion.subject']);
         $this->callOperation('PATCH', $path, ['longVersion' => ['subject' => 'S', 'body' => 'Hi.', 'html' => '<b>Hi</b>']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.html']]]);
         $byChannel = $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'email', 'subject' => 'S', 'body' => 'Hi.']]], $as);
@@ -186,7 +199,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion']]]);
         $this->callOperation('PATCH', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, ['longVersion' => ['subject' => 'New', 'body' => '{queueName} {link}']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
-        $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['security.roleGiven', SignInPagesNotices::SIGN_IN_LINK, QueueSummaries::NEW_ITEM_KEY])->count());
+        $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['security.roleGiven', $secret->key, SignInPagesNotices::SIGN_IN_LINK, QueueSummaries::NEW_ITEM_KEY])->count());
     }
 
     public function test_a_board_notice_reworded_without_a_value_its_default_names_is_refused_in_either_version_and_one_that_keeps_them_is_taken(): void
@@ -258,6 +271,22 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->callOperation('POST', $path, ['version' => 'long', 'send' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['send']]]);
     }
 
+    public function test_a_preview_refuses_board_wording_that_saving_would_refuse(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+        $path = '/api/v1/notifications/board.systemAdminMade';
+        $saysNothing = ['shortVersion' => ['body' => 'Hello {name}.']];
+
+        $previewed = $this->callOperation('POST', $path.'/previews', ['version' => 'short', ...$saysNothing], $as);
+        $saved = $this->callOperation('PATCH', $path, $saysNothing, $as);
+
+        $previewed->assertStatus(422)->assertJsonPath('error.code', 'wordingDropsParameter')->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
+        $this->assertAnswersAsDeclared($previewed);
+        $this->assertSame($saved->json('error'), $previewed->json('error'), 'The preview and the save judge the wording alike.');
+        $kept = 'At {when}, {person} was given {record}, and is now a system admin of {organization}. Hello {name}.';
+        $this->callOperation('POST', $path.'/previews', ['version' => 'short', 'shortVersion' => ['body' => $kept]], $as)->assertStatus(200);
+    }
+
     public function test_a_test_send_goes_to_the_admin_alone_once_for_each_idempotency_key(): void
     {
         $this->transport();
@@ -293,6 +322,55 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertNull($this->outbox->carried[0]['message']->subject);
         $this->assertSame([['chatDirectMessage', 'sent']], $this->channelStates($admin));
         $this->assertTrue($this->messagesOf($admin)[0]->test);
+    }
+
+    public function test_a_test_of_a_post_to_a_shared_place_goes_to_the_admin_alone_by_direct_message(): void
+    {
+        $chat = $this->transport(['carriesChat', 'toSharedPlace']);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+        $this->tieChat($admin, $chat);
+
+        $this->callOperation('POST', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY.'/tests', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'post-test-'.bin2hex(random_bytes(8))])->assertStatus(202);
+
+        $this->assertCount(1, $this->outbox->carried, 'Nothing is posted to a shared place.');
+        $this->assertFalse($this->outbox->carried[0]['message']->to->isPlace());
+        $this->assertNull($this->outbox->carried[0]['message']->subject);
+        $this->assertStringStartsWith('Sample queue: a new item is waiting. ', $this->outbox->carried[0]['message']->text);
+        $this->assertSame([['chatDirectMessage', 'sent']], $this->channelStates($admin));
+        $this->assertTrue($this->messagesOf($admin)[0]->test);
+    }
+
+    public function test_a_post_to_a_shared_place_carries_the_short_version_an_admin_saved(): void
+    {
+        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+        $entry = new NotificationEntry(
+            key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
+            hook: HookName::PersonUpdated,
+            receivers: SharedPlacesOfEntry::class,
+            audience: Audience::Channel,
+            channels: [Channel::ChatChannel],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::short('Something changed at {organization} at {when}.')],
+            samples: ['organization' => 'Organization name', 'when' => 'a moment'],
+        );
+        $this->app->make(NotificationCatalogue::class)->declare($entry);
+        $place = 'placeholderChannel'.bin2hex(random_bytes(3));
+
+        $this->callOperation('PATCH', '/api/v1/notifications/'.$entry->key, [
+            'shortVersion' => ['body' => 'Edited: a change was made at {organization}.'],
+            'sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => $place]],
+        ], $as)->assertStatus(200);
+        $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $this->knownPerson()->public_id]));
+
+        $posts = $this->outbox->to($place);
+        $this->assertCount(1, $posts);
+        $this->assertTrue($posts[0]->to->isPlace());
+        $this->assertStringStartsWith('Edited: a change was made at ', $posts[0]->text, 'The post is the edited wording, not the default.');
+        $this->assertStringNotContainsString('{organization}', $posts[0]->text);
+        $this->assertNull($posts[0]->subject, 'A post has no subject.');
     }
 
     public function test_a_test_send_by_no_channel_that_reaches_the_admin_is_refused(): void

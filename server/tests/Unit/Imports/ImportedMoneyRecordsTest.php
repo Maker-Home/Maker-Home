@@ -72,7 +72,7 @@ final class ImportedMoneyRecordsTest extends TestCase
             ImportFields::AMOUNT => 2500,
             ImportFields::RECEIVED_ON => self::day(-3),
             ImportFields::PAYMENT_METHOD => 'plugin',
-            ImportFields::COMPANY_REFERENCE => '4111111111111111',
+            ImportFields::COMPANY_REFERENCE => 'ch_3MtwBwLkdIwHu7ix28a3tqPa',
             ImportFields::CARD_LAST_DIGITS => '0042',
             ImportFields::paysField(0) => 'a',
             ImportFields::paysField(1) => 'b',
@@ -80,7 +80,30 @@ final class ImportedMoneyRecordsTest extends TestCase
         ]), 'XTS');
 
         $this->assertInstanceOf(ImportedPayment::class, $payment);
-        $this->assertSame([2500, LedgerPaymentMethod::Plugin, '4111111111111111', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->companyReference, $payment->cardLastDigits, $payment->invoiceReferences], 'A company numbers what it did as it does, a number in a card network\'s range included.');
+        $this->assertSame([2500, LedgerPaymentMethod::Plugin, 'ch_3MtwBwLkdIwHu7ix28a3tqPa', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->companyReference, $payment->cardLastDigits, $payment->invoiceReferences()]);
+    }
+
+    public function test_a_card_number_in_what_a_source_maps_to_the_payment_companys_id_is_refused_whole(): void
+    {
+        $base = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'plugin'];
+
+        $read = ImportedPayment::from(new ImportedRecord(ImportKind::Payments, '44', [...$base, ImportFields::COMPANY_REFERENCE => '4111111111111111']), 'XTS');
+
+        $this->assertInstanceOf(ImportRowProblem::class, $read, 'The id comes from another system\'s record, not from the company\'s own answer.');
+        $this->assertEquals(ImportRowProblem::cardDetails(), $read);
+    }
+
+    public function test_a_card_number_typed_into_a_note_or_a_lines_words_is_found_however_it_is_run_on(): void
+    {
+        $payment = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'cash'];
+        $invoice = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 1];
+        foreach (['Card4111111111111111', 'Visa4111 1111 1111 1111', 'MC5555555555554444 exp 1227', '4111111111111111737'] as $typed) {
+            $note = ImportedPayment::from(new ImportedRecord(ImportKind::Payments, '45', [...$payment, ImportFields::NOTE => $typed]), 'XTS');
+            $words = ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '46', [...$invoice, ImportFields::lineField(0, ImportFields::LINE_WORDS) => $typed]), 'XTS', 'k');
+
+            $this->assertEquals(ImportRowProblem::cardDetails(), $note, "A note of {$typed}");
+            $this->assertEquals(ImportRowProblem::cardDetails(), $words, "A line's words of {$typed}");
+        }
     }
 
     public function test_a_payment_holding_more_of_a_card_than_its_last_four_digits_is_refused_whole(): void

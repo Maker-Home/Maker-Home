@@ -11,6 +11,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WriteGuard;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\BackupRuns;
+use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWork;
 use App\Services\Backups\RestoreTester;
 use App\Support\Backups\BackupRunRecord;
@@ -135,6 +136,23 @@ final class BackupFailuresTest extends BackupsTestCase
         $this->assertFileDoesNotExist($leftOver);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
+    }
+
+    public function test_a_run_whose_rows_cannot_all_be_written_records_no_good_backup_and_keeps_none_of_its_files(): void
+    {
+        $this->travelPastEveryRun();
+        $this->app->make(MigrationWindow::class)->during(static fn (): bool => DB::statement('ALTER TABLE backup_runs ADD CONSTRAINT backup_runs_audit_refused_for_a_test CHECK (contents <> \'auditTrail\' OR outcome <> \'succeeded\') NOT VALID'));
+        try {
+            $failed = $this->app->make(BackupMaker::class)->run();
+        } finally {
+            $this->app->make(MigrationWindow::class)->during(static fn (): bool => DB::statement('ALTER TABLE backup_runs DROP CONSTRAINT backup_runs_audit_refused_for_a_test'));
+        }
+        $rows = DB::table('backup_runs')->where('batch', $failed->batch)->get(['contents', 'outcome'])->map(static fn (object $row): array => [$row->contents, $row->outcome])->all();
+
+        $this->assertSame(BackupOutcome::Failed, $failed->outcome);
+        $this->assertSame([['database', 'failed']], $rows, 'The database\'s good row is not written without the audit trail\'s, and the stored files are not backed up after a failed run.');
+        $this->assertSame([], array_values(array_filter($this->folderFiles(), static fn (string $name): bool => str_contains($name, $failed->batch))), 'Neither file of the run is left at the destination, since no row records it as good.');
+        $this->assertNotSame($failed->batch, $this->app->make(BackupStatus::class)->now()->lastGoodBackup?->batch, 'The status names no good backup of the run.');
     }
 
     public function test_a_failure_is_reported_even_when_its_row_cannot_be_written(): void

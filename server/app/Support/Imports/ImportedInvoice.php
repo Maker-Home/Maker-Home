@@ -30,6 +30,7 @@ final readonly class ImportedInvoice
      * @param  string  $currency  Its currency.
      * @param  ?int  $paidAtSource  What the source says was paid of it, in minor units; null when it does not say.
      * @param  list<PricedLine>  $lines  Its lines, in order.
+     * @param  ?string  $voidedOn  The day the source voided it, `Y-m-d`; null while it stands.
      */
     public function __construct(
         public string $outsideId,
@@ -40,6 +41,7 @@ final readonly class ImportedInvoice
         public string $currency,
         public ?int $paidAtSource,
         public array $lines,
+        public ?string $voidedOn = null,
     ) {}
 
     /**
@@ -64,7 +66,8 @@ final readonly class ImportedInvoice
      *
      * @param  ImportedRecord  $record  The record.
      * @param  string  $currency  The organization's currency, for a record that names none.
-     * @param  string  $forId  What each line is for, as the ledger keeps it: the import's own key for the invoice.
+     * @param  string  $forId  What each line is for, as the ledger keeps it: the public id of its payer here, as
+     *                         a fee raised by hand names.
      * @return self|ImportRowProblem The invoice, or why the record cannot be one.
      */
     public static function from(ImportedRecord $record, string $currency, string $forId): self|ImportRowProblem
@@ -72,6 +75,36 @@ final readonly class ImportedInvoice
         if (ImportRowProblem::holdsCardNumber($record)) {
             return ImportRowProblem::cardDetails();
         }
+
+        return self::read($record, $currency, $forId);
+    }
+
+    /**
+     * What a record of invoices says it comes to and what is owed of it, in minor units, read whatever
+     * else it holds, since an amount is no part of a card: for the comparison's totals of the source even
+     * where the record is refused. Nothing of it is kept. Null where it cannot be read as an invoice, or
+     * the source voided it, which leaves it out of what is invoiced.
+     *
+     * @param  ImportedRecord  $record  The record.
+     * @param  string  $currency  The organization's currency, for a record that names none.
+     * @return ?array{0: int, 1: int} What it comes to, and what is owed of it.
+     */
+    public static function figuresOf(ImportedRecord $record, string $currency): ?array
+    {
+        $read = self::read($record, $currency, 'figures');
+
+        return $read instanceof self && $read->voidedOn === null ? [$read->total(), $read->owedAtSource()] : null;
+    }
+
+    /**
+     * Read a record of invoices, its card check made or not by the caller.
+     *
+     * @param  ImportedRecord  $record  The record.
+     * @param  string  $currency  The organization's currency, for a record that names none.
+     * @param  string  $forId  What each line is for.
+     */
+    private static function read(ImportedRecord $record, string $currency, string $forId): self|ImportRowProblem
+    {
         $fields = $record->fields;
         $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);
         if ($person === null) {
@@ -84,7 +117,8 @@ final readonly class ImportedInvoice
         }
         $raisedOn = ImportFields::day($fields, ImportFields::RAISED_ON);
         $dueOn = ImportFields::day($fields, ImportFields::DUE_ON);
-        if ($raisedOn === false || $dueOn === false) {
+        $voidedOn = ImportFields::day($fields, ImportFields::VOIDED_ON);
+        if ($raisedOn === false || $dueOn === false || $voidedOn === false) {
             return new ImportRowProblem('One of its days is not a day.');
         }
         $due = $dueOn ?? $raisedOn;
@@ -104,7 +138,7 @@ final readonly class ImportedInvoice
             return $lines;
         }
 
-        return new self($record->outsideId, $person, $kind, $raisedOn, $due, $code, $paid, $lines);
+        return new self($record->outsideId, $person, $kind, $raisedOn, $due, $code, $paid, $lines, $voidedOn);
     }
 
     /**

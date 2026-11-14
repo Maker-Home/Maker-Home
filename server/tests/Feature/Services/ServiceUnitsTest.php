@@ -65,11 +65,17 @@ final class ServiceUnitsTest extends ServicesTestCase
     {
         $service = $this->services->service();
         $units = $this->app->make(ServiceUnits::class);
-        $retired = $this->services->unit($service, 'Q-1');
+        $retired = $this->services->unit($service, 'Q-0');
         $this->assertInstanceOf(ServiceUnit::class, $units->retire($retired));
-        $this->services->unit($service, 'Q-1');
+        $inUse = $this->services->unit($service, 'Q-1');
 
-        $this->assertInstanceOf(ServiceUnit::class, $units->change($retired, null, 'The old rack'));
-        $this->assertSame('The old rack', $this->stored(ServiceUnit::class)->whereKey($retired->id)->value('location'));
+        $this->assertInstanceOf(ServiceUnit::class, $units->change($retired, 'q-1', 'The old rack'), 'A retired unit holds no number, so it may carry one in use.');
+        $this->assertSame(['q-1', 'The old rack'], array_values($this->stored(ServiceUnit::class)->whereKey($retired->id)->firstOrFail()->only(['number', 'location'])));
+        $this->assertSame('Q-1', $this->stored(ServiceUnit::class)->whereKey($inUse->id)->value('number'), 'The unit in use keeps its own number.');
+
+        $taken = $units->add($service, 'Q-1', 'Elsewhere');
+        $this->assertInstanceOf(Refusal::class, $taken);
+        $this->assertSame(RefusalCode::UnitNumberTaken, $taken->code, 'The number is still the unit in use\'s.');
+        $this->assertSame(2, $this->stored(ServiceUnit::class)->where('service_id', $service->id)->count());
     }
 }

@@ -32,6 +32,9 @@ final class EncryptedBackupReader
     /** The version of the key it was made with. */
     public readonly int $keyVersion;
 
+    /** The commit of the code that made it, forty hex digits; null when the backup does not say. */
+    public readonly ?string $codeVersion;
+
     /** The file, until it is closed. */
     private ?\SplFileObject $file;
 
@@ -67,15 +70,23 @@ final class EncryptedBackupReader
         } catch (\RuntimeException $refused) {
             throw new BackupFailure('The backup file could not be opened.', 0, $refused);
         }
-        $header = $this->take(EncryptedBackupFile::HEADER_BYTES);
-        if ($header === null || ! str_starts_with($header, EncryptedBackupFile::MAGIC)) {
+        $start = $this->take(strlen(EncryptedBackupFile::MAGIC) + 1);
+        if ($start === null || ! str_starts_with($start, EncryptedBackupFile::MAGIC)) {
             $this->close();
             throw new BackupFailure('The file is not an encrypted backup of this system.');
         }
-        if (ord($header[4]) !== EncryptedBackupFile::FORMAT) {
+        $format = ord($start[4]);
+        if ($format !== EncryptedBackupFile::FORMAT && $format !== EncryptedBackupFile::FORMAT_WITHOUT_CODE_VERSION) {
             $this->close();
             throw new BackupFailure('The backup is in a form of the backup file that this system does not read: it does not say under its seal what it holds or when it was made.');
         }
+        $rest = $this->take(EncryptedBackupFile::headerBytes($format) - strlen($start));
+        if ($rest === null) {
+            $this->close();
+            throw new BackupFailure('The file is not an encrypted backup of this system.');
+        }
+        $header = $start.$rest;
+        $this->codeVersion = EncryptedBackupFile::codeVersionIn($header);
         $this->keyVersion = self::number('N', substr($header, 5, 4));
         $key = $keys->forVersion($this->keyVersion);
         if ($key === null) {
@@ -86,7 +97,7 @@ final class EncryptedBackupReader
         $microseconds = self::number('J', substr($header, 10, 8));
         $madeAt = \DateTimeImmutable::createFromFormat('U.u', sprintf('%d.%06d', intdiv($microseconds, 1000000), $microseconds % 1000000));
         $this->header = $header;
-        $this->state = sodium_crypto_secretstream_xchacha20poly1305_init_pull(substr($header, EncryptedBackupFile::STREAM_HEADER_AT), $key->streamKey());
+        $this->state = sodium_crypto_secretstream_xchacha20poly1305_init_pull(substr($header, EncryptedBackupFile::headerBytes($format) - SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES), $key->streamKey());
         $this->first = $this->pull();
         if ($kind === null || $madeAt === false) {
             $this->close();

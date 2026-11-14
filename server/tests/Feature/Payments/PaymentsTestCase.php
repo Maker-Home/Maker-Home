@@ -25,6 +25,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\Charger;
+use App\Services\Payments\ChargeSettling;
 use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\MethodWorker;
 use App\Services\Payments\PaymentMethods;
@@ -45,6 +46,7 @@ use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
+use Tests\Support\MemoryLogger;
 
 /**
  * The base of the payments part's integration and operation tests, on the ledger's base: real people,
@@ -242,14 +244,15 @@ abstract class PaymentsTestCase extends LedgerTestCase
 
     /**
      * Work the jobs of the test's queue as the worker would, each as a job and outside any transaction,
-     * the oldest first, until none is left.
+     * the oldest first, until none is left that is due by the test's clock: a job pushed with a wait is
+     * worked once the clock is moved past it.
      *
      * @return int How many were worked.
      */
     protected function work(): int
     {
         $worked = 0;
-        while (($row = DB::table('jobs')->where('queue', $this->queue)->orderBy('id')->first(['id', 'payload'])) !== null) {
+        while (($row = DB::table('jobs')->where('queue', $this->queue)->where('available_at', '<=', now()->getTimestamp())->orderBy('id')->first(['id', 'payload'])) !== null) {
             $payload = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR);
             $command = unserialize((string) ($payload['data']['command'] ?? ''));
             DB::table('jobs')->where('id', $row->id)->delete();
@@ -263,11 +266,36 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
+     * Give the payments part's workers a logger that records in memory, from now on.
+     */
+    protected function recordedLog(): MemoryLogger
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        foreach ([ChargeWorker::class, ChargeSettling::class, MethodWorker::class] as $logs) {
+            $this->app->forgetInstance($logs);
+        }
+
+        return $log;
+    }
+
+    /**
      * Run the job that hands what waits on a plugin back to the worker, as the scheduler does.
      */
     protected function settle(): void
     {
         $this->actors->actingAs(FakeActorContext::job('scheduledJob:settlePendingCharges'), fn (): mixed => $this->app->call([new SettlePendingCharges, 'handle']));
+    }
+
+    /**
+     * How many jobs wait on the test's queue for one charge: the settling job pushes every charge that
+     * waits, another test's left behind among them.
+     *
+     * @param  string  $chargeId  The charge's public id.
+     */
+    protected function jobsFor(string $chargeId): int
+    {
+        return DB::table('jobs')->where('queue', $this->queue)->where('payload', 'like', '%'.$chargeId.'%')->count();
     }
 
     /**
@@ -285,7 +313,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     {
         $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
-        foreach ([PaymentMethods::class, Charger::class, ChargeWorker::class, MethodWorker::class, PaymentsReader::class, PaymentsFixture::class] as $holdsRegistry) {
+        foreach ([PaymentMethods::class, Charger::class, ChargeWorker::class, ChargeSettling::class, MethodWorker::class, PaymentsReader::class, PaymentsFixture::class] as $holdsRegistry) {
             $this->app->forgetInstance($holdsRegistry);
         }
         $this->payments = $this->app->make(PaymentsFixture::class);

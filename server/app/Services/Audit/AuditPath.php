@@ -18,6 +18,7 @@ use App\Support\Audit\Actor;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
 use App\Support\Audit\AuditValue;
+use App\Support\Audit\DeleteGuards;
 use App\Support\Audit\PendingChange;
 use App\Support\Audit\PendingEntry;
 use App\Support\Audit\RecordGone;
@@ -41,7 +42,8 @@ use Psr\Clock\ClockInterface;
  * not wait on a row being inserted that refers to this one; FOR UPDATE for a delete), and takes every
  * value before from it: what the database holds, never what
  * the model held when it was loaded, which another caller may since have changed. A row no longer stored
- * is {@see RecordGone}, and nothing is written. It then opens the guard for the one statement the save
+ * is {@see RecordGone}, and nothing is written. A delete then asks its kind's guards, under that lock
+ * ({@see DeleteGuards}). It then opens the guard for the one statement the save
  * sends, and after it, holds an entry on the connection with each field's change: every column for a
  * record made, every stored column for one removed, only the columns written that the write really
  * changed for one updated, never the row key. A save that changes nothing holds no entry. When the
@@ -65,12 +67,14 @@ final readonly class AuditPath
      * @param  ClockInterface  $clock  When.
      * @param  ConnectionResolverInterface  $connections  The database, for removing kept-apart values.
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
+     * @param  DeleteGuards  $deleteGuards  What must hold before a record of a kind is deleted.
      */
     public function __construct(
         private ActorContext $actors,
         private ClockInterface $clock,
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
+        private DeleteGuards $deleteGuards,
     ) {}
 
     /**
@@ -144,6 +148,9 @@ final readonly class AuditPath
                 throw new AuditPathViolation($model::class.' was loaded without its row key, so the stored row cannot be read.');
             }
             $stored = $this->lockedRow($connection, $table, $keyName, $key, $action);
+            if ($action === AuditAction::Deleted) {
+                $this->deleteGuards->check($model);
+            }
         }
         $this->refuseValuesWithNoStoredForm($model, $action, $stored);
 

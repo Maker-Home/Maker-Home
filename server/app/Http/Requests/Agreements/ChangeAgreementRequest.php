@@ -17,7 +17,7 @@ use App\Support\Contract\MinimumFields;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('Its name, as a person reads it.', field: 'name')]
-#[Describes('True to hold a membership whose cover begins from today at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from.', field: 'holdsMemberships')]
+#[Describes('True to hold a membership whose cover begins from tomorrow, in the organization\'s days, at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from. False gives that day up: the hold keeps no history, so switched on again it holds only covers that begin after that, and everyone it held before is free of it for good, a day in the past read again included.', field: 'holdsMemberships')]
 #[Describes('Whole days a signature counts; null for signatures that never run out.', field: 'signatureLifetimeDays')]
 final class ChangeAgreementRequest extends ApiRequest
 {

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Backups;
 
 use App\Contracts\Capabilities\BackupObject;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
@@ -16,11 +15,13 @@ use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKey;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\Backups\BackupSettings;
+use App\Support\Backups\CheckoutVersion;
 use App\Support\Backups\ChosenDestination;
 use App\Support\Backups\DatabaseAddress;
 use App\Support\Backups\EncryptedBackupWriter;
 use App\Support\Backups\PostgresTools;
 use App\Support\Backups\TableCounts;
+use App\Support\Files\RecordedFile;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -35,22 +36,29 @@ use Psr\Log\LoggerInterface;
  * in its custom format, the copy of the audit trail, and the stored files the database records, each
  * encrypted as a stream with the backups' own key and handed to the destination.
  *
- * The stored files are those the database records in the backup's own snapshot, read from their storage
- * plugins once the snapshot is closed, as {@see StoredFilesBackup} writes them: a file its plugin does
- * not give is said in the backup and reported, and never fails the database's backup.
+ * The run is two steps. The first is the database and the audit trail: dumped and copied in one
+ * snapshot, stored, and recorded as two rows written in one insert. The second, once the first is
+ * recorded, is the stored files the snapshot records, read from their storage plugins, as
+ * {@see StoredFilesBackup} writes them, and stored: its failure is its own failed row and error, and never
+ * costs the night's backup of the database. A backup of the files that does not hold every file whole is
+ * a failure of the files, which names them, and is never counted among the backups of the files that
+ * are kept (OPS-3, R346). Their archive is written only where the temporary folder has room for it above
+ * the disk guard's margin ({@see TemporaryRoom}); where it has not, the stored files' row alone is
+ * recorded as failed, saying so.
  *
- * All are read in one snapshot of the database, which a read-only transaction exports for `pg_dump`,
- * and in the same snapshot each table's rows are counted, for the restore test to compare, and the trail
+ * The database and the trail are read in one snapshot, which a read-only transaction exports for
+ * `pg_dump`, and in the same snapshot each table's rows are counted, for the restore test to compare, and the trail
  * is checked against the last good copy of it sent to the same destination: it must still hold that copy's last entry, at its place and
  * with its fingerprint, or the run fails, so entries removed from the end of the trail show at the next
  * backup. The dump goes from `pg_dump`'s output straight into the encrypting writer, so the only file it
  * makes is encrypted, in the temporary folder, and is removed once the destination has its copy, whatever
- * happens.
+ * happens. Each file carries under its seal the commit of the code that made it ({@see CheckoutVersion}),
+ * which a restore prints.
  *
  * A run holds the backup work's lock ({@see BackupWork}) for its whole length, and one that finds it
- * taken is recorded as failed and makes nothing. Each run is two rows of `backup_runs`, one a file,
- * sharing the run's batch; a run that fails is one row for the database, and whatever it had stored is
- * removed again from a destination that removes. A failure is logged at error before it is recorded,
+ * taken is recorded as failed and makes nothing. Each run is three rows of `backup_runs`, one a file,
+ * sharing the run's batch; a run whose first step fails is one row for the database, and whatever it had
+ * stored that no succeeded row records is removed again from a destination that removes. A failure is logged at error before it is recorded,
  * which is how it reaches the system faults queue (LOG-4, QUE-3) even when the database is what failed.
  * The destination keeps the newest of each kind as the setting says, when it declares that it lists and
  * removes; which to keep is the core's decision, never the destination's. When it refuses a file, the
@@ -59,6 +67,9 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class BackupMaker
 {
+    /** The most files a row names. */
+    private const int NAMED = 5;
+
     /**
      * @param  BackupDestinations  $destinations  Where backups go.
      * @param  BackupKeySource  $keys  The backups' key.
@@ -72,6 +83,8 @@ final readonly class BackupMaker
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
      * @param  StoredFilesBackup  $storedFiles  Writes the stored files.
+     * @param  CheckoutVersion  $code  The version of the code, which each backup carries under its seal.
+     * @param  TemporaryRoom  $room  Whether the temporary folder has room for the files' archive.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -86,6 +99,8 @@ final readonly class BackupMaker
         private ClockInterface $clock,
         private LoggerInterface $log,
         private StoredFilesBackup $storedFiles,
+        private CheckoutVersion $code,
+        private TemporaryRoom $room,
     ) {}
 
     /**
@@ -102,6 +117,46 @@ final readonly class BackupMaker
             return $this->failed($batch, $startedAt, $forPerson, 'Another backup, restore or restore test is running now, so this backup was not made.', null, []);
         }
         $files = [];
+        try {
+            $made = $this->backUpDatabase($batch, $startedAt, $forPerson, $files);
+            if ($made instanceof BackupRunRecord) {
+                return $made;
+            }
+            [$databaseRow, $destination, $key, $records] = $made;
+            $this->backUpStoredFiles($destination, $key, $records, $batch, $startedAt, $forPerson, $files);
+            try {
+                $this->keepNewest($destination, $this->keepCount(), null);
+            } catch (\Throwable $unexpected) {
+                $this->log->error('Old backups could not be removed after a backup', ['batch' => $batch, 'destination' => $destination->name, 'exception' => $unexpected]);
+            }
+
+            return $databaseRow;
+        } finally {
+            foreach ($files as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            $this->work->end();
+        }
+    }
+
+    /**
+     * The first step of a run: dump the database and copy the audit trail in one snapshot, store both
+     * and record both rows in one insert, so neither is recorded without the other. A failure here is the
+     * run's failure: it is recorded as one failed row for the database, and whatever the step stored is
+     * removed again.
+     *
+     * @param  string  $batch  The run.
+     * @param  \DateTimeImmutable  $startedAt  When it started.
+     * @param  ?PublicId  $forPerson  Who asked for it.
+     * @param  list<string>  $files  The run's temporary files, to remove; this step's are added.
+     * @return BackupRunRecord|array{0: BackupRunRecord, 1: ChosenDestination, 2: BackupKey, 3: list<RecordedFile>}
+     *                                                                                                              The failed row; or the database's row, the destination, the key and the stored files the snapshot
+     *                                                                                                              records.
+     */
+    private function backUpDatabase(string $batch, \DateTimeImmutable $startedAt, ?PublicId $forPerson, array &$files): BackupRunRecord|array
+    {
         $stored = [];
         $destination = null;
         try {
@@ -116,48 +171,109 @@ final readonly class BackupMaker
             /** @var ChosenDestination $destination */
             /** @var BackupKey $key */
             /** @var string $pgDump */
-            $stamp = CarbonImmutable::instance($startedAt)->format('Ymd\THis\Z');
-            $database = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'database'), $key, BackupKind::Database, $startedAt);
-            $audit = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'auditTrail'), $key, BackupKind::AuditTrail, $startedAt);
-            $kept = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'storedFiles'), $key, BackupKind::StoredFiles, $startedAt);
+            $stamp = self::stamp($startedAt);
+            $code = $this->code->commit();
+            $database = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'database'), $key, BackupKind::Database, $startedAt, $code);
+            $audit = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'auditTrail'), $key, BackupKind::AuditTrail, $startedAt, $code);
             try {
                 $read = $this->readInOneSnapshot($pgDump, $database, $audit, $destination->name);
                 $databaseFile = $database->finish();
                 $auditFile = $audit->finish();
-                $keptRead = $this->storedFiles->write($read['storedFiles'], static function (string $bytes) use ($kept): void {
-                    $kept->write($bytes);
-                });
-                $keptFile = $kept->finish();
             } finally {
                 $database->abandon();
                 $audit->abandon();
-                $kept->abandon();
             }
             $stored[] = $storedDatabase = $this->store($destination, new BackupObject("database-{$stamp}-{$batch}.mhbk", BackupKind::Database, $database->path(), $databaseFile['sizeBytes'], $databaseFile['sha256']), $batch);
             $stored[] = $storedAudit = $this->store($destination, new BackupObject("auditTrail-{$stamp}-{$batch}.mhbk", BackupKind::AuditTrail, $audit->path(), $auditFile['sizeBytes'], $auditFile['sha256']), $batch);
-            $stored[] = $storedKept = $this->store($destination, new BackupObject("storedFiles-{$stamp}-{$batch}.mhbk", BackupKind::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256']), $batch);
             $finishedAt = $this->now();
             $databaseRow = $this->succeeded($batch, BackupKind::Database, $startedAt, $finishedAt, $storedDatabase, $destination->name, $forPerson, $read['tableRows'], null, null,
                 count($read['tableRows']).' tables, '.array_sum($read['tableRows']).' rows.');
-            $this->succeeded($batch, BackupKind::AuditTrail, $startedAt, $finishedAt, $storedAudit, $destination->name, $forPerson, null, $read['audit']['lastSequence'], $read['audit']['lastFingerprint'],
+            $auditRow = $this->succeeded($batch, BackupKind::AuditTrail, $startedAt, $finishedAt, $storedAudit, $destination->name, $forPerson, null, $read['audit']['lastSequence'], $read['audit']['lastFingerprint'],
                 $read['audit']['entries'].' audit entries.');
-            $this->succeeded($batch, BackupKind::StoredFiles, $startedAt, $finishedAt, $storedKept, $destination->name, $forPerson, null, null, null,
-                $keptRead['files'].' stored files, '.$keptRead['bytes'].' bytes'.($keptRead['whole'] === $keptRead['files'] ? '.' : '; '.($keptRead['files'] - $keptRead['whole']).' of them could not be read whole and are not in it.'));
+            $this->runs->recordTogether([$databaseRow, $auditRow]);
             $this->log->info('Backup made', ['batch' => $batch, 'destination' => $destination->name, 'sizeBytes' => $storedDatabase->sizeBytes, 'auditEntries' => $read['audit']['entries']]);
-            $this->keepNewest($destination, $this->keepCount(), null);
 
-            return $databaseRow;
+            return [$databaseRow, $destination, $key, $read['storedFiles']];
         } catch (BackupFailure $failure) {
             return $this->failed($batch, $startedAt, $forPerson, $failure->getMessage(), $destination, $stored);
         } catch (\Throwable $unexpected) {
             return $this->failed($batch, $startedAt, $forPerson, 'The backup stopped on an unexpected '.$unexpected::class.'.', $destination, $stored, $unexpected);
-        } finally {
-            foreach ($files as $file) {
-                if (is_file($file)) {
-                    unlink($file);
+        }
+    }
+
+    /**
+     * The second step of a run, once the database's backup is stored and recorded: write the stored
+     * files the snapshot records, read from their plugins, and store them. Its failure is a failed row of
+     * the stored files alone, logged at error, and removes only its own file. A backup of the files that
+     * is stored and does not hold every file whole is kept at the destination, for the files it holds,
+     * and its row is failed and names the files it does not hold; {@see keepNewest()} counts it as no
+     * backup of the files. Where the temporary folder has no room for the archive, nothing is written or
+     * stored, and the row is failed saying so.
+     *
+     * @param  ChosenDestination  $destination  The destination.
+     * @param  BackupKey  $key  The backups' key.
+     * @param  list<RecordedFile>  $records  The files the snapshot records.
+     * @param  string  $batch  The run.
+     * @param  \DateTimeImmutable  $startedAt  When the run started.
+     * @param  ?PublicId  $forPerson  Who asked for it.
+     * @param  list<string>  $files  The run's temporary files, to remove; this step's is added.
+     * @return BackupRunRecord The stored files' row, as recorded.
+     */
+    private function backUpStoredFiles(ChosenDestination $destination, BackupKey $key, array $records, string $batch, \DateTimeImmutable $startedAt, ?PublicId $forPerson, array &$files): BackupRunRecord
+    {
+        // An archive the temporary folder has no room for would fill the disk the database writes to: that step alone is not made.
+        $noRoom = $this->room->shortfall(array_sum(array_map(static fn (RecordedFile $record): int => $record->entry->sizeBytes, $records)), 'the stored files');
+        if ($noRoom !== null) {
+            $this->log->error('The stored files of a backup were not backed up', ['batch' => $batch, 'reason' => $noRoom]);
+            $row = $this->storedFilesRow($batch, BackupOutcome::Failed, $startedAt, $destination->name, $forPerson, null, $noRoom);
+            $this->runs->record($row);
+
+            return $row;
+        }
+        $stored = null;
+        try {
+            $kept = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'storedFiles'), $key, BackupKind::StoredFiles, $startedAt, $this->code->commit());
+            try {
+                $written = $this->storedFiles->write($records, static function (string $bytes) use ($kept): void {
+                    $kept->write($bytes);
+                });
+                $keptFile = $kept->finish();
+            } finally {
+                $kept->abandon();
+            }
+            $stored = $this->store($destination, new BackupObject('storedFiles-'.self::stamp($startedAt)."-{$batch}.mhbk", BackupKind::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256']), $batch);
+            $detail = "{$written['files']} stored files, {$written['bytes']} bytes.";
+            if ($written['notWhole'] === []) {
+                $row = $this->succeeded($batch, BackupKind::StoredFiles, $startedAt, $this->now(), $stored, $destination->name, $forPerson, null, null, null, $detail);
+                $this->runs->record($row);
+
+                return $row;
+            }
+            $notWhole = count($written['notWhole']);
+            $named = array_map(static fn (RecordedFile $record): string => $record->named(), array_slice($written['notWhole'], 0, self::NAMED));
+            $this->log->error('Stored files are left out of a backup', ['batch' => $batch, 'files' => $written['files'], 'leftOut' => $notWhole]);
+            $row = $this->storedFilesRow($batch, BackupOutcome::Failed, $startedAt, $destination->name, $forPerson, $stored,
+                "{$detail} {$notWhole} of them could not be read whole and are not in it, so it is not a whole backup of the files: ".implode(', ', $named).($notWhole > self::NAMED ? ' and '.($notWhole - self::NAMED).' more' : '').'.');
+            $this->runs->record($row);
+
+            return $row;
+        } catch (\Throwable $unexpected) {
+            $reason = $unexpected instanceof BackupFailure ? $unexpected->getMessage() : 'The backup of the stored files stopped on an unexpected '.$unexpected::class.'.';
+            $this->log->error('A backup of the stored files failed', ['batch' => $batch, 'reason' => $reason, ...($unexpected instanceof BackupFailure ? [] : ['exception' => $unexpected])]);
+            if ($stored !== null && $destination->removes) {
+                $removed = $destination->destination->remove($stored);
+                if ($removed instanceof Refusal) {
+                    $this->log->warning('A file of a failed backup could not be removed from the destination', ['destination' => $destination->name, 'backup' => $stored->name, 'reason' => $removed->message]);
                 }
             }
-            $this->work->end();
+            $row = $this->storedFilesRow($batch, BackupOutcome::Failed, $startedAt, $destination->name, $forPerson, null, $reason);
+            try {
+                $this->runs->record($row);
+            } catch (\Throwable $notRecorded) {
+                $this->log->error('A failed backup could not be recorded', ['batch' => $batch, 'exception' => $notRecorded]);
+            }
+
+            return $row;
         }
     }
 
@@ -170,7 +286,7 @@ final readonly class BackupMaker
      * @param  EncryptedBackupWriter  $database  Where the dump goes.
      * @param  EncryptedBackupWriter  $audit  Where the copy of the trail goes.
      * @param  string  $destination  The destination, whose last good copy of the trail is compared.
-     * @return array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<array{0: int, 1: StorageEntry}>}
+     * @return array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<RecordedFile>}
      *
      * @throws BackupFailure When the connection is not PostgreSQL's, the trail no longer holds the last
      *                       entry of its last good copy, or a tool or a file fails.
@@ -186,7 +302,7 @@ final readonly class BackupMaker
         }
         $address = DatabaseAddress::of($connection);
 
-        /** @var array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<array{0: int, 1: StorageEntry}>} */
+        /** @var array{tableRows: array<string, int>, audit: array{entries: int, lastSequence: int, lastFingerprint: ?string}, storedFiles: list<RecordedFile>} */
         return $connection->transaction(function () use ($connection, $pgDump, $address, $database, $audit, $destination): array {
             $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
             $exported = $connection->selectOne('SELECT pg_export_snapshot() AS snapshot');
@@ -241,7 +357,10 @@ final readonly class BackupMaker
 
     /**
      * Remove what the destination holds beyond the newest of each kind it is to keep, when it lists and
-     * removes. The files of a run that is spared are neither counted nor removed. A removal that fails is
+     * removes. The files of a run that is spared are neither counted nor removed. A backup of the stored
+     * files counts only when this server recorded it as whole: one that is not whole takes no place, so
+     * the newest whole one is never removed for it, and is kept while it is newer than the last whole one
+     * kept and among the newest of its own sort, as many as the setting keeps. A removal that fails is
      * logged and does not fail the backup.
      *
      * @param  ChosenDestination  $destination  The destination.
@@ -260,13 +379,21 @@ final readonly class BackupMaker
             return;
         }
         $seen = [];
+        $notWhole = 0;
         foreach ($held as $backup) {
             if ($spared !== null && str_contains($backup->name, '-'.$spared.'.')) {
                 continue;
             }
-            $seen[$backup->kind->value] = ($seen[$backup->kind->value] ?? 0) + 1;
-            if ($seen[$backup->kind->value] <= $keep) {
-                continue;
+            $counted = $seen[$backup->kind->value] ?? 0;
+            if ($backup->kind === BackupKind::StoredFiles && $this->runs->backupNamed($backup->name, $destination->name) === null) {
+                if ($counted < $keep && ++$notWhole <= $keep) {
+                    continue;
+                }
+            } else {
+                $seen[$backup->kind->value] = ++$counted;
+                if ($counted <= $keep) {
+                    continue;
+                }
             }
             $removed = $destination->destination->remove($backup);
             if ($removed instanceof Refusal) {
@@ -284,7 +411,7 @@ final readonly class BackupMaker
     }
 
     /**
-     * Record a file that was stored.
+     * The row of a file that was stored whole, to be recorded.
      *
      * @param  string  $batch  The run.
      * @param  BackupKind  $contents  What it holds.
@@ -300,7 +427,7 @@ final readonly class BackupMaker
      */
     private function succeeded(string $batch, BackupKind $contents, \DateTimeImmutable $startedAt, \DateTimeImmutable $finishedAt, StoredBackup $stored, string $destination, ?PublicId $forPerson, ?array $tableRows, ?int $auditLastSequence, ?string $auditLastFingerprint, string $detail): BackupRunRecord
     {
-        $record = new BackupRunRecord(
+        return new BackupRunRecord(
             batch: $batch,
             kind: BackupRunKind::Backup,
             contents: $contents,
@@ -319,13 +446,44 @@ final readonly class BackupMaker
             forPersonId: $forPerson?->value,
             detail: $detail,
         );
-        $this->runs->record($record);
-
-        return $record;
     }
 
     /**
-     * Report and record a run that failed, after removing what it had stored. The report is logged first,
+     * The row of a backup of the stored files that did not succeed: one stored that does not hold every
+     * file whole, which names its file, or one that stored nothing.
+     *
+     * @param  string  $batch  The run.
+     * @param  BackupOutcome  $outcome  How it ended.
+     * @param  \DateTimeImmutable  $startedAt  When the run started.
+     * @param  string  $destination  The destination's name.
+     * @param  ?PublicId  $forPerson  Who asked for it.
+     * @param  ?StoredBackup  $stored  The file, as the destination holds it; null when none is kept.
+     * @param  string  $detail  What went wrong, for an admin.
+     */
+    private function storedFilesRow(string $batch, BackupOutcome $outcome, \DateTimeImmutable $startedAt, string $destination, ?PublicId $forPerson, ?StoredBackup $stored, string $detail): BackupRunRecord
+    {
+        return new BackupRunRecord(
+            batch: $batch,
+            kind: BackupRunKind::Backup,
+            contents: BackupKind::StoredFiles,
+            outcome: $outcome,
+            startedAt: $startedAt,
+            finishedAt: $this->now(),
+            name: $stored?->name,
+            sizeBytes: $stored?->sizeBytes,
+            sha256: $stored?->sha256,
+            destination: $destination,
+            location: $stored?->location,
+            storedAt: $stored?->storedAt,
+            forPersonId: $forPerson?->value,
+            detail: $detail,
+        );
+    }
+
+    /**
+     * Report and record a run that failed, after removing what it had stored and no succeeded row
+     * records: a file a row records as good is never removed, so the status never names a good backup the
+     * destination no longer holds, and one whose row cannot be read is left. The report is logged first,
      * so a fault of the database itself still reaches the system faults queue; a row that cannot then be
      * written is logged too, and the record is still answered.
      *
@@ -342,6 +500,15 @@ final readonly class BackupMaker
         $this->log->error('A backup failed', ['batch' => $batch, 'reason' => $reason, ...($unexpected === null ? [] : ['exception' => $unexpected])]);
         if ($destination instanceof ChosenDestination && $destination->removes) {
             foreach ($stored as $backup) {
+                try {
+                    if ($this->runs->backupNamed($backup->name, $destination->name) !== null) {
+                        continue;
+                    }
+                } catch (\Throwable $unread) {
+                    $this->log->warning('A file of a failed backup is left at the destination, since whether a row records it could not be read', ['destination' => $destination->name, 'backup' => $backup->name, 'exception' => $unread]);
+
+                    continue;
+                }
                 $removed = $destination->destination->remove($backup);
                 if ($removed instanceof Refusal) {
                     $this->log->warning('A file of a failed backup could not be removed from the destination', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $removed->message]);
@@ -366,6 +533,16 @@ final readonly class BackupMaker
         }
 
         return $record;
+    }
+
+    /**
+     * A run's start as its files' names carry it.
+     *
+     * @param  \DateTimeImmutable  $startedAt  When it started.
+     */
+    private static function stamp(\DateTimeImmutable $startedAt): string
+    {
+        return CarbonImmutable::instance($startedAt)->format('Ymd\THis\Z');
     }
 
     /**

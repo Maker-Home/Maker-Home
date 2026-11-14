@@ -53,14 +53,14 @@ final class RoleUsesTest extends PermissionsTestCase
         $grant = $this->give($holder, $role);
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
-        $this->freshUses()->stamp($holder->publicId(), [$role]);
+        $this->freshUses()->stamp($holder->publicId(), [$grant->id]);
 
         $this->travelTo($start->copy()->addMinutes(59));
-        $this->freshUses()->stamp($holder->publicId(), [$role]);
+        $this->freshUses()->stamp($holder->publicId(), [$grant->id]);
         $this->assertSame($start->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant), 'A process that never stamped it still leaves a stamp under an hour old.');
 
         $this->travelTo($start->copy()->addMinutes(61));
-        $this->freshUses()->stamp($holder->publicId(), [$role]);
+        $this->freshUses()->stamp($holder->publicId(), [$grant->id]);
         $this->assertSame($start->copy()->addMinutes(61)->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant));
     }
 
@@ -75,9 +75,9 @@ final class RoleUsesTest extends PermissionsTestCase
         $window = $this->app->make(MigrationWindow::class);
         $uses = $this->freshUses();
 
-        $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $role, $grant, $tag): AuditedThing {
+        $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $grant, $tag): AuditedThing {
             $window->during(static fn (): bool => DB::statement('ALTER TABLE role_grant_uses RENAME TO '.$aside));
-            $uses->stamp($holder->publicId(), [$role]);
+            $uses->stamp($holder->publicId(), [$grant->id]);
             $read = $uses->lastUsedAt([$grant->id]);
             $uses->carry($grant->id, $grant->id);
             $thing = Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]);

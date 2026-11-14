@@ -74,7 +74,7 @@ final readonly class RoleHolders implements PeopleSet
             return [];
         }
 
-        return array_values(Person::query()->whereIn('id', $this->holdings->current()->where('role_id', $role->id)->select('person_id'))->orderBy('id')->get()->all());
+        return array_values(Person::query()->whereIn('id', $this->holdings->wholeHoldings()->where('role_id', $role->id)->select('person_id'))->orderBy('id')->get()->all());
     }
 
     /**

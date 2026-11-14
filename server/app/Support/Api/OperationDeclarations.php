@@ -27,9 +27,13 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Requests\ApiRequest;
 use App\Models\People\Person;
 use App\Support\Contract\FieldPresence;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\SecretInput;
+use App\Support\Files\StoredFileDownload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
+use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rules\In;
 
 /**
  * Reads what an operation declares from its route (docs/design.md API-1, API-10).
@@ -69,7 +73,10 @@ use Illuminate\Routing\Route;
  * ({@see CountTarget}) is a problem on a rate limit class that counts no target, and where it names a field
  * the form request does not declare or a parameter the path does not have. An idempotency key the
  * operation is refused without ({@see RequireIdempotencyKey}) is a problem on an operation that does not
- * keep idempotency.
+ * keep idempotency, and keeping idempotency ({@see KeepIdempotency}) is a problem on an operation whose
+ * answer may be a stored file ({@see StoredFileDownload}), which is streamed and cannot be kept. A field a
+ * limit is counted by is one of one spelling at the top of the input, never a secret, and always has a
+ * value ({@see self::fieldTargetProblems()}).
  */
 final readonly class OperationDeclarations
 {
@@ -93,6 +100,12 @@ final readonly class OperationDeclarations
 
     /** How the name of a route file begins when every operation in it is first-party only. */
     public const string FIRST_PARTY_ROUTE_FILE = 'frontend';
+
+    /**
+     * The rule of a text with one spelling, such as a public id: letters, digits, `_` and `-` alone, of a
+     * length, from its start to its end.
+     */
+    public const string ONE_SPELLING_PATTERN = '#^regex:/\\^\\[(A-Z|a-z|0-9|_|-)+\\]\\{[0-9]+(,[0-9]+)?\\}\\$/$#';
 
     /**
      * Whether a route is an operation of the API.
@@ -185,6 +198,7 @@ final readonly class OperationDeclarations
             $found['keepsOwnTransactions'],
             $found['rateLimitTarget'],
             $found['requiresIdempotencyKey'],
+            $found['asksEachRecord'],
         );
     }
 
@@ -213,11 +227,11 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool}
      */
     private function parse(Route $route): array
     {
-        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'freshProof' => null,
+        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'freshProof' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -235,7 +249,7 @@ final readonly class OperationDeclarations
             }
             $seen[$name] = true;
             match ($name) {
-                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson']] = $this->readPermission($values, $found['problems']),
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord']] = $this->readPermission($values, $found['problems']),
                 RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
                 CheckFreshProof::class => $found['freshProof'] = $this->one(FreshProof::class, $values, 'fresh proof', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
@@ -275,6 +289,9 @@ final readonly class OperationDeclarations
         }
         if ($found['rateLimitTarget'] !== null) {
             $found['problems'] = [...$found['problems'], ...$this->targetProblems($route, $found['rateLimitTarget'], $found['rateLimitClass'])];
+        }
+        if ($found['takesIdempotencyKey'] && $this->answersFile($route)) {
+            $found['problems'][] = 'declares '.class_basename(KeepIdempotency::class).', and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat';
         }
 
         return $found;
@@ -322,14 +339,93 @@ final readonly class OperationDeclarations
             $problems[] = "counts its limit by the path's parameter {$target->name}, which its path does not have";
         }
         if ($target->kind === RateLimitTargetKind::Field || $target->kind === RateLimitTargetKind::TypedAddress) {
-            $request = $this->formRequestOf((string) $route->getControllerClass());
-            $fields = $request === null || ! is_a($request, ApiRequest::class, true) ? [] : array_map('strval', array_keys((new \ReflectionClass($request))->newInstance()->rules()));
-            if (! in_array($target->name, $fields, true)) {
-                $problems[] = "counts its limit by the field {$target->name}, which its form request does not declare";
-            }
+            $problems = [...$problems, ...$this->fieldTargetProblems($route, $target)];
         }
 
         return $problems;
+    }
+
+    /**
+     * Where a limit counted by a field breaks the rules (SEC-7, R181, LOG-3): a field the form request does
+     * not declare, or not at the top of its input, which the step for the target does not read; a secret
+     * input, which is never counted by its value; one that may be left out with no value declared for it
+     * ({@see InputDefault}), or sent as null, so every caller who leaves it out would share one count; and
+     * for a field counted by its value, one whose rules let one value be sent in two spellings, which would
+     * be counted apart: it is a public id (text of letters and digits alone, of a length), a list of
+     * values or a strict whole number. A typed address is text, and is counted in the one form an address
+     * is counted by.
+     *
+     * @param  Route  $route  The route.
+     * @param  CountedTarget  $target  The field it is counted by.
+     * @return list<string>
+     */
+    private function fieldTargetProblems(Route $route, CountedTarget $target): array
+    {
+        $field = (string) $target->name;
+        if (str_contains($field, '.')) {
+            return ["counts its limit by the field {$field}, which is not at the top of its input"];
+        }
+        $request = $this->formRequestOf((string) $route->getControllerClass());
+        $rules = $request === null || ! is_a($request, ApiRequest::class, true) ? [] : (new \ReflectionClass($request))->newInstance()->rules();
+        if ($request === null || ! array_key_exists($field, $rules)) {
+            return ["counts its limit by the field {$field}, which its form request does not declare"];
+        }
+        $problems = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(SecretInput::class) as $attribute) {
+            if ($attribute->newInstance()->field === $field) {
+                $problems[] = "counts its limit by the field {$field}, which is a secret input and is never counted by its value";
+            }
+        }
+        $fieldRules = is_string($rules[$field]) ? explode('|', $rules[$field]) : (is_array($rules[$field]) ? $rules[$field] : [$rules[$field]]);
+        $named = array_values(array_filter($fieldRules, 'is_string'));
+        $defaulted = false;
+        foreach ((new \ReflectionClass($request))->getAttributes(InputDefault::class) as $attribute) {
+            $defaulted = $defaulted || $attribute->newInstance()->field === $field;
+        }
+        if (array_intersect(['required', 'present'], $named) === [] && ! $defaulted) {
+            $problems[] = "counts its limit by the field {$field}, which may be left out and declares no value it is then taken to be";
+        }
+        if (in_array('nullable', $named, true)) {
+            $problems[] = "counts its limit by the field {$field}, which may be sent as null";
+        }
+        if ($target->kind === RateLimitTargetKind::TypedAddress) {
+            if (! in_array('string', $named, true)) {
+                $problems[] = "counts its limit by the address in the field {$field}, which is not text";
+            }
+
+            return $problems;
+        }
+        $text = in_array('string', $named, true);
+        $publicId = $text && array_filter($named, static fn (string $rule): bool => preg_match(self::ONE_SPELLING_PATTERN, $rule) === 1) !== [];
+        $listed = $text && (array_filter($named, static fn (string $rule): bool => str_starts_with($rule, 'in:')) !== []
+            || array_filter($fieldRules, static fn (mixed $rule): bool => $rule instanceof In || $rule instanceof Enum) !== []);
+        if (! $publicId && ! $listed && ! in_array('integer:strict', $named, true)) {
+            $problems[] = "counts its limit by the field {$field}, whose rules let one value be sent in more than one spelling: a field a limit is counted by is a public id, a list of values or integer:strict";
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Whether a controller's `__invoke` may answer with a stored file ({@see StoredFileDownload}), read
+     * from its return type.
+     *
+     * @param  Route  $route  The route.
+     */
+    private function answersFile(Route $route): bool
+    {
+        $controller = (string) $route->getControllerClass();
+        if (! class_exists($controller) || ! method_exists($controller, '__invoke')) {
+            return false;
+        }
+        $type = (new \ReflectionMethod($controller, '__invoke'))->getReturnType();
+        foreach ($type instanceof \ReflectionUnionType ? $type->getTypes() : [$type] as $one) {
+            if ($one instanceof \ReflectionNamedType && ! $one->isBuiltin() && is_a($one->getName(), StoredFileDownload::class, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -338,7 +434,7 @@ final readonly class OperationDeclarations
      * @param  string  $controller  The controller's class; one that is not a class takes none.
      * @return ?class-string<FormRequest>
      */
-    private function formRequestOf(string $controller): ?string
+    public function formRequestOf(string $controller): ?string
     {
         if (! class_exists($controller) || ! method_exists($controller, '__invoke')) {
             return null;
@@ -469,30 +565,37 @@ final readonly class OperationDeclarations
     /**
      * The permission declaration: one key, or `public`, and for an operation on the caller's own records
      * alone, or on the records given to the caller's roles, the audiences they are in or the subject of
-     * their token alone, `ownRecords` after the key, or for one about the person its path names,
-     * `namesPerson`.
+     * their token alone, `ownRecords` after the key, for one about the person its path names,
+     * `namesPerson`, or for one whose own code asks of each record its body names a permission that a
+     * holding may be limited for, `eachRecord`.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
-     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool} Whether it is declared, the permission (null
-     *                                                          for public), whether it is for own records
-     *                                                          alone, and whether it names its path's person.
+     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool} Whether it is declared, the
+     *                                                                   permission (null for public), whether
+     *                                                                   it is for own records alone, whether
+     *                                                                   it names its path's person, and
+     *                                                                   whether its own code asks each record.
      *
      * @param-out list<string> $problems
      */
     private function readPermission(array $values, array &$problems): array
     {
         if ($values === [CheckPermission::PUBLIC]) {
-            return [true, null, false, false];
+            return [true, null, false, false, false];
         }
         $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
         $namesPerson = count($values) === 2 && $values[1] === CheckPermission::NAMES_PERSON;
-        $permission = $this->one(Permission::class, $ownRecords || $namesPerson ? [$values[0]] : $values, 'permission', $problems);
+        $eachRecord = count($values) === 2 && $values[1] === CheckPermission::EACH_RECORD;
+        $permission = $this->one(Permission::class, $ownRecords || $namesPerson || $eachRecord ? [$values[0]] : $values, 'permission', $problems);
+        if ($eachRecord && $permission !== null && $permission->mayBeLimitedTo() === []) {
+            $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
+        }
         if ($ownRecords && $permission !== null && array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, CheckPermission::OWN_RECORD_RELATIONSHIPS), array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
             $problems[] = "declares {$permission->value} for own records alone, which none of the relationships own, queueRole, audience and scopeSubject gives";
         }
 
-        return [$permission !== null, $permission, $ownRecords, $namesPerson];
+        return [$permission !== null, $permission, $ownRecords, $namesPerson, $eachRecord];
     }
 
     /**

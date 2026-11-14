@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Ledger\LedgerInvoiceKind;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -46,9 +47,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['payer_person_id', 'kind', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'blocks_registrations', 'raised_by_person_id', 'brought_by_import'])]
 final class Invoice extends Model implements AuditedRecord, RecordOfPerson
 {
-    use AppendOnly, Audited {
-        AppendOnly::performUpdate insteadof Audited;
-        AppendOnly::performDeleteOnModel insteadof Audited;
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
     }
     use HasPublicId;
     use WritesMoments;

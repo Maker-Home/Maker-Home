@@ -6,10 +6,14 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialKind;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
@@ -22,11 +26,13 @@ use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Database\Eloquent\Model;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Permissions\FixedKeyPermissions;
 use Tests\Support\Permissions\FixedScopeSubjects;
 use Tests\Support\Permissions\ForAudience;
 use Tests\Support\Permissions\SwitchedRolePowers;
 use Tests\Support\Permissions\UnderSubject;
+use Tests\Unit\Api\Catalogue\Scopes;
 
 /**
  * What the permission function answers through standing, a set of people and a scoped token's subject
@@ -100,17 +106,50 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertRefused('audienceExcludes', $refused);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertStringContainsString('members in good standing', $refused->message);
+        $this->assertEquals(new PeopleSetChoice(PeopleSetKey::GoodStanding), $refused->audience, 'The refusal names the set in a field of its own.');
+        $toRole = $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, $forRole);
+        $this->assertInstanceOf(Refusal::class, $toRole);
+        $this->assertEquals(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id), $toRole->audience, 'A set that names a role carries the role\'s id.');
+        $this->assertStringContainsString($role->name, $toRole->message, 'The message names the role by its name.');
         $this->assertTrue($answers->forRecord($this->callerOf($holder), Permission::MessagesPageRead, $forRole));
         $this->assertRefused('audienceExcludes', $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, $forRole));
         $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, new \stdClass), 'A record for no set is reached by nobody.');
     }
 
-    public function test_a_scoped_caller_with_no_subject_reaches_nothing(): void
+    public function test_the_list_of_a_person_s_permissions_names_what_they_hold_by_standing(): void
+    {
+        $grace = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGrace()));
+        $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
+
+        $items = (array) $this->callOperation('GET', '/api/v1/people/'.$grace->public_id.'/permissions?limit=200', headers: $this->signedIn($grace))->assertStatus(200)->json('items');
+        $this->assertSame([['permission' => Permission::MembersDirectorySearch->value, 'roles' => [], 'limitedTo' => [], 'heldInGoodStanding' => true]], $items, 'A member in grace may search the directory, with no role.');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
+    }
+
+    /**
+     * The scopes of a token issued for one record, from the catalogue's table written by hand.
+     *
+     * @return array<string, array{TokenScope}>
+     */
+    public static function scopesForOneRecord(): array
+    {
+        $scopes = [];
+        foreach (Scopes::ROWS as $scope => $facts) {
+            if ($facts['issuedForOneRecord']) {
+                $scopes[$scope] = [TokenScope::from($scope)];
+            }
+        }
+
+        return $scopes;
+    }
+
+    #[DataProvider('scopesForOneRecord')]
+    public function test_a_scoped_caller_with_no_subject_reaches_nothing(TokenScope $scope): void
     {
         $answers = $this->answers();
         $membership = $this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding());
         $person = $this->holder($membership);
-        $scoped = $this->callerOf($person, TokenScope::PayLink);
+        $scoped = $this->callerOf($person, $scope);
 
         $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, $membership));
         $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, $person), 'Not even the person\'s own record.');
@@ -118,13 +157,14 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertSame([], $answers->visibleClasses($scoped, $person->publicId()));
     }
 
-    public function test_a_scoped_caller_reaches_its_subject_and_a_record_under_it_and_no_other(): void
+    #[DataProvider('scopesForOneRecord')]
+    public function test_a_scoped_caller_reaches_its_subject_and_a_record_under_it_and_no_other(TokenScope $scope): void
     {
         $answers = $this->answers();
         $membership = $this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding());
         $other = $this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding());
         $person = $this->holder($membership);
-        $scoped = $this->callerOf($person, TokenScope::PayLink);
+        $scoped = $this->callerOf($person, $scope);
         $this->subjects->issue($scoped, $membership);
         $this->app->make(RecordsUnderSubjects::class)->add(Membership::class, static fn (object $record, Model $subject): bool => $subject instanceof Membership && $record instanceof Plan && $record->id === $subject->plan_id);
         $plan = $this->stored(Plan::class)->findOrFail($membership->plan_id);
@@ -142,6 +182,30 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $full = $this->callerOf($person);
         $this->subjects->issue($full, $membership);
         $this->assertRefused('notFound', $answers->forRecord($full, Permission::MoneyInvoiceView, new UnderSubject($membership)), 'A token issued for no record never reaches through a subject.');
+
+        $own = [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::Money];
+        $otherPerson = $this->holder($other);
+        $this->assertSame($own, $answers->visibleClasses($scoped, $person->publicId()), 'Of the subject\'s own person it sees what that person sees of their own record.');
+        $this->assertSame([], $answers->visibleClasses($scoped, $otherPerson->publicId()), 'Of any other person it sees nothing.');
+        $many = $this->app->make(VisibleClassesOfMany::class)->visibleClassesOfMany($scoped, [$person, $otherPerson]);
+        $this->assertSame([$person->public_id => $own, $otherPerson->public_id => []], $many, 'Many people at once are answered alike.');
+    }
+
+    public function test_a_hand_over_s_token_sees_its_person_s_own_classes_and_nobody_else_s(): void
+    {
+        $answers = $this->answers();
+        $person = $this->person();
+        $guardian = $this->person();
+        $handOver = $this->callerOf($person, TokenScope::HandOver);
+        $this->subjects->issue($handOver, $person);
+
+        $this->assertTrue($answers->forRecord($handOver, Permission::MembersAgreementSign, $person));
+        $this->assertContains(VisibilityClass::Name, $answers->visibleClasses($handOver, $person->publicId()));
+        $this->assertContains(VisibilityClass::SignIn, $answers->visibleClasses($handOver, $person->publicId()));
+        $this->assertNotContains(VisibilityClass::Admin, $answers->visibleClasses($handOver, $person->publicId()), 'Only what own shows.');
+        $this->assertSame([], $answers->visibleClasses($handOver, $guardian->publicId()));
+        $this->assertSame([Relationship::ScopeSubject], $this->app->make(RecordReach::class)->reachedThrough($handOver, Permission::MembersAgreementSign, $person), 'It reached the person through its subject alone.');
+        $this->assertSame([Relationship::Own], $this->app->make(RecordReach::class)->reachedThrough($this->callerOf($person), Permission::MembersAgreementSign, $person));
     }
 
     /**

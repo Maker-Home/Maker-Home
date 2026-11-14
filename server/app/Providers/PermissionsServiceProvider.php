@@ -12,7 +12,9 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
@@ -101,6 +103,8 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(FieldsShownByRole::class, PermissionFunction::class);
         $this->app->singleton(VisibleClassesOfMany::class, PermissionFunction::class);
         $this->app->singleton(PathPersons::class, PermissionFunction::class);
+        $this->app->singleton(RecordReach::class, PermissionFunction::class);
+        $this->app->singleton(StandingPermissions::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
         $this->app->singletonIf(ScopeSubjects::class, NoScopeSubjects::class);
         $this->app->singleton(RecordsUnderSubjects::class);

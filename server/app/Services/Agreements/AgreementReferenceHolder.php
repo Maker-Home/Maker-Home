@@ -35,10 +35,9 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {
-        [$from, $to] = [$merge->from->id, $merge->to->id];
-        foreach (['person_id', 'guardian_person_id'] as $column) {
-            foreach (AgreementSignature::query()->where($column, $from)->orderBy('id')->get() as $signature) {
-                $signature->movePersonReference($column, $to);
+        foreach (AgreementSignature::personColumns() as $column) {
+            foreach (AgreementSignature::query()->where($column, $merge->from->id)->orderBy('id')->get() as $signature) {
+                $signature->movePersonReference($column, $merge);
             }
         }
     }

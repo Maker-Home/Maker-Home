@@ -31,6 +31,9 @@ final class FileArchiveWriter
     /** The plugin did not give the bytes. */
     public const string NOT_READ = 'U';
 
+    /** The most bytes read of a file at a time. */
+    private const int PART_BYTES = 65536;
+
     /** How many files are written. */
     private int $files = 0;
 
@@ -51,35 +54,42 @@ final class FileArchiveWriter
     }
 
     /**
-     * Write one file.
+     * Write one file, reading it from its start.
+     *
+     * Only the reading is guarded: whatever reading the file throws, a notice of a failing disk that
+     * Laravel throws as an `ErrorException` among them, ends the file as {@see NOT_AS_RECORDED} and the
+     * stream goes on with the next file. A write of the stream that fails is not caught.
      *
      * @param  int  $pluginRecordId  The record of the plugin that keeps it.
      * @param  string  $location  Where that plugin keeps it.
      * @param  int  $sizeBytes  The size of what is kept, as its record says.
      * @param  string  $sha256  The SHA-256 of what is kept, in hex, as its record says.
-     * @param  ?iterable<string>  $parts  What the plugin gave, a part at a time; null when it gave
-     *                                    nothing. A read that throws part way is written as not as
-     *                                    recorded.
+     * @param  ?\SplFileObject  $kept  What the plugin gave; null when it gave nothing.
      * @return string What was written of it: {@see WHOLE}, {@see NOT_AS_RECORDED} or {@see NOT_READ}.
      */
-    public function file(int $pluginRecordId, string $location, int $sizeBytes, string $sha256, ?iterable $parts): string
+    public function file(int $pluginRecordId, string $location, int $sizeBytes, string $sha256, ?\SplFileObject $kept): string
     {
         $description = json_encode(['plugin' => $pluginRecordId, 'location' => $location, 'sizeBytes' => $sizeBytes, 'sha256' => $sha256], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         ($this->write)('F'.pack('N', strlen($description)).$description);
         $digest = hash_init('sha256');
         $size = 0;
-        $status = $parts === null ? self::NOT_READ : null;
-        try {
-            foreach ($parts ?? [] as $part) {
-                if ($part === '') {
-                    continue;
-                }
-                ($this->write)(pack('N', strlen($part)).$part);
-                hash_update($digest, $part);
-                $size += strlen($part);
+        $status = $kept === null ? self::NOT_READ : null;
+        $first = true;
+        while ($status === null) {
+            try {
+                $part = self::nextPart($kept, $first);
+            } catch (\Throwable) {
+                $status = self::NOT_AS_RECORDED;
+
+                break;
             }
-        } catch (\RuntimeException) {
-            $status = self::NOT_AS_RECORDED;
+            $first = false;
+            if ($part === null) {
+                break;
+            }
+            ($this->write)(pack('N', strlen($part)).$part);
+            hash_update($digest, $part);
+            $size += strlen($part);
         }
         $status ??= $size === $sizeBytes && hash_equals($sha256, hash_final($digest)) ? self::WHOLE : self::NOT_AS_RECORDED;
         ($this->write)(pack('N', 0).$status);
@@ -103,5 +113,32 @@ final class FileArchiveWriter
         ($this->write)('Z');
 
         return ['files' => $this->files, 'whole' => $this->whole, 'bytes' => $this->bytes];
+    }
+
+    /**
+     * The next part of a kept file that holds bytes; null at its end.
+     *
+     * @param  ?\SplFileObject  $kept  The file, given.
+     * @param  bool  $first  Whether it is read from its start.
+     *
+     * @throws \RuntimeException When a read answers that it failed.
+     */
+    private static function nextPart(?\SplFileObject $kept, bool $first): ?string
+    {
+        if ($kept === null) {
+            return null;
+        }
+        if ($first) {
+            $kept->rewind();
+        }
+        if ($kept->eof()) {
+            return null;
+        }
+        $part = $kept->fread(self::PART_BYTES);
+        if ($part === false) {
+            throw new \RuntimeException('The stored file could not be read.');
+        }
+
+        return $part === '' ? null : $part;
     }
 }

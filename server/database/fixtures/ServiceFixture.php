@@ -45,7 +45,8 @@ final readonly class ServiceFixture
      * @param  ?int  $monthly  The price of a month; null for no monthly term.
      * @param  bool  $numbered  Whether it hands out numbered units.
      * @param  ServiceTakenBy  $takenBy  Who may take it.
-     * @param  ?string  $taxClassKey  The tax class its lines are set apart in; null for its kind's.
+     * @param  ?string  $taxClassKey  The tax class its lines are set apart in, through the tax table on a
+     *                                sample accountant's advice; null for its kind's.
      * @param  string  $currency  The currency of its prices: the organization's.
      */
     public function service(int $yearly = 6000, ?int $monthly = null, bool $numbered = true, ServiceTakenBy $takenBy = ServiceTakenBy::MembersInGoodStanding, ?string $taxClassKey = null, string $currency = 'USD'): Service
@@ -55,7 +56,9 @@ final readonly class ServiceFixture
             array_unshift($terms, new ServiceTermPrice(PlanTerm::Monthly, new Money($monthly, $currency)));
         }
 
-        return $this->accepted($this->services->create(new NewService('Sample service '.bin2hex($this->random->bytes(4)), $terms, $numbered, $takenBy, 1_209_600, $taxClassKey, true)));
+        $service = $this->accepted($this->services->create(new NewService('Sample service '.bin2hex($this->random->bytes(4)), $terms, $numbered, $takenBy, 1_209_600, true)));
+
+        return $taxClassKey === null ? $service : $this->accepted($this->services->setTaxClass($service, $taxClassKey, PricingFixture::ADVICE));
     }
 
     /**

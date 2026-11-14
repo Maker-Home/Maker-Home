@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementVersion;
 use App\Services\Memberships\MembershipDays;
@@ -14,11 +16,12 @@ use App\Support\Agreements\NewAgreement;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
+use App\Support\Memberships\MembershipFacts;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The agreements and their versions (docs/design.md AGR-1, AGR-3, MEM-6): the one place an agreement is
@@ -26,44 +29,66 @@ use Illuminate\Database\Eloquent\Model;
  * change is audited.
  *
  * An agreement is made with the text of its first version, so every agreement has a current version: the
- * newest. A version is published under a lock on its agreement, the one a signature takes too, so a
- * signature of the version that was current is never recorded after a newer one took effect. A version
- * takes effect when it is published and is never changed; its number is one more than the last.
+ * newest. A version is published under a lock on its agreement that shuts out every signer, and a
+ * signature takes a shared lock on it, so a signature of the version that was current is never recorded
+ * after a newer one took effect, while signers of one agreement pass each other and never wait on one
+ * another. A version takes effect when it is published and is never changed; its number is one more than
+ * the last.
  *
- * Whether an agreement holds memberships is kept as the first day it does: turned on, it is today, so a
- * membership whose cover began earlier is never held for it; turned off, it is cleared.
+ * Whether an agreement holds memberships is kept as the first day it does: turned on, it is tomorrow, so
+ * a membership whose cover began earlier, today included, is never held for it, and nobody already in
+ * good standing turns pending (the plan's decision 44); turned off, it is cleared. Turned on while on, it
+ * keeps its day. The day is kept as it is now and keeps no history, so a hold switched off and on again
+ * frees for good everyone it held before, past days read again included.
  */
 final readonly class AgreementBook
 {
+    /** The columns of a version read to know which it is and when it took effect, its text left out. */
+    public const array VERSION_FACTS = ['id', 'agreement_id', 'number', 'takes_effect_at'];
+
+    /** The named lock two makers of one key take in turn, followed by the key. */
+    private const string KEY_LOCK_PREFIX = 'agreements.key:';
+
+    /** How long a maker waits for another making the same key, in seconds. */
+    private const float KEY_LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The time now and today, in the organization's days.
      * @param  HookAnnouncer  $hooks  Announces a version published.
+     * @param  NamedLock  $locks  Puts two makers of one key one after the other.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private MembershipDays $days,
         private HookAnnouncer $hooks,
+        private NamedLock $locks,
     ) {}
 
     /**
      * Make an agreement with its first version.
      *
      * @param  NewAgreement  $agreement  Its facts and its first text.
-     * @return Agreement|Refusal A refusal with code `malformed` naming `key` for a key in use already.
+     * @return Agreement|Refusal A refusal with code `agreementKeyTaken` naming `key` for a key in use
+     *                           already, which two made at once with one key are told whichever goes second.
+     *
+     * @throws \RuntimeException When another request making the same key did not finish in time.
      */
     public function create(NewAgreement $agreement): Agreement|Refusal
     {
         return $this->database->transaction(function () use ($agreement): Agreement|Refusal {
+            if (! $this->locks->takeForTransaction(self::KEY_LOCK_PREFIX.$agreement->key, self::KEY_LOCK_WAIT_SECONDS, $this->database)) {
+                throw new \RuntimeException('Another request making an agreement with the same key did not finish in time.');
+            }
             if (Agreement::query()->where('key', $agreement->key)->exists()) {
-                return StandardRefusals::malformed(['key' => 'An agreement has this key already.']);
+                return new Refusal(RefusalCode::AgreementKeyTaken, 'There is an agreement with this key already. Choose another.', 'An agreement with this key exists.', ['key' => 'An agreement has this key already.']);
             }
             $record = new Agreement([
                 'key' => $agreement->key,
                 'name' => $agreement->name,
-                'holds_memberships_from' => $agreement->holdsMemberships ? $this->days->today() : null,
+                'holds_memberships_from' => $agreement->holdsMemberships ? $this->tomorrow() : null,
                 'signature_lifetime_days' => $agreement->signatureLifetimeDays,
             ]);
             $record->save();
@@ -88,7 +113,7 @@ final readonly class AgreementBook
                 $stored->name = $change->name;
             }
             if ($change->holdsMemberships === true && $stored->holds_memberships_from === null) {
-                $stored->holds_memberships_from = $this->days->today();
+                $stored->holds_memberships_from = $this->tomorrow();
             }
             if ($change->holdsMemberships === false) {
                 $stored->holds_memberships_from = null;
@@ -123,7 +148,8 @@ final readonly class AgreementBook
     }
 
     /**
-     * Take the lock on an agreement that publishing and signing take, until the transaction ends.
+     * Take the lock on an agreement that publishing takes, until the transaction ends: it waits for every
+     * signer of the agreement and shuts out new ones.
      *
      * @param  Agreement  $agreement  The agreement.
      *
@@ -135,6 +161,23 @@ final readonly class AgreementBook
             throw new \LogicException('An agreement is locked inside a transaction.');
         }
         Agreement::query()->whereKey($agreement->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Take the lock on an agreement that a signature takes, until the transaction ends: shared with every
+     * other signer, so none waits on another and two that sign two agreements in opposite orders never
+     * deadlock, and shut out by a version being published.
+     *
+     * @param  Agreement  $agreement  The agreement.
+     *
+     * @throws \LogicException When no transaction is open, where the lock would end at once.
+     */
+    public function lockToSign(Agreement $agreement): void
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('An agreement is locked inside a transaction.');
+        }
+        Agreement::query()->whereKey($agreement->id)->sharedLock()->firstOrFail();
     }
 
     /**
@@ -184,7 +227,9 @@ final readonly class AgreementBook
     }
 
     /**
-     * The current version of each of some agreements, the one with the highest number.
+     * The current version of each of some agreements, the one with the highest number, without its text:
+     * its row key, its agreement, its number and when it took effect. The text is read by
+     * {@see findVersion()}, or with {@see withText()}.
      *
      * @param  list<Agreement>  $agreements  The agreements.
      * @return array<int, AgreementVersion> By the agreements' row keys.
@@ -198,7 +243,12 @@ final readonly class AgreementBook
         }
         $ids = array_map(static fn (Agreement $agreement): int => $agreement->id, $agreements);
         $current = [];
-        foreach (AgreementVersion::query()->whereIn('agreement_id', $ids)->orderBy('number')->get() as $version) {
+        $newest = AgreementVersion::query()->whereIn('agreement_id', $ids)
+            ->whereNotExists(static function (QueryBuilder $newer): void {
+                $newer->from('agreement_versions as newer')->whereColumn('newer.agreement_id', 'agreement_versions.agreement_id')->whereColumn('newer.number', '>', 'agreement_versions.number');
+            })
+            ->get(self::VERSION_FACTS);
+        foreach ($newest as $version) {
             $current[$version->agreement_id] = $version;
         }
         foreach ($ids as $id) {
@@ -208,6 +258,31 @@ final readonly class AgreementBook
         }
 
         return $current;
+    }
+
+    /**
+     * The day after today, in the organization's days: the first day a hold switched on now holds a
+     * cover from.
+     */
+    private function tomorrow(): string
+    {
+        return MembershipFacts::addDays($this->days->today(), 1);
+    }
+
+    /**
+     * Some versions read again with their text, in the order given.
+     *
+     * @param  list<AgreementVersion>  $versions  The versions, as {@see currentVersions()} gives them.
+     * @return list<AgreementVersion>
+     */
+    public function withText(array $versions): array
+    {
+        if ($versions === []) {
+            return [];
+        }
+        $full = AgreementVersion::query()->whereKey(array_map(static fn (AgreementVersion $version): int => $version->id, $versions))->get()->keyBy('id');
+
+        return array_map(static fn (AgreementVersion $version): AgreementVersion => $full[$version->id] ?? throw new \LogicException('A version is never removed.'), $versions);
     }
 
     /**

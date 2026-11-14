@@ -15,10 +15,12 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
 use App\Contracts\Permissions\ScopedRecord;
 use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\TellsOfPerson;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
@@ -26,13 +28,17 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSets;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PersonHoldings;
 use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Permissions\ToldClasses;
@@ -68,7 +74,10 @@ use Psr\Clock\ClockInterface;
  *   of one of its adults, and no other person's record through it.
  * - A holding that carries a limit (PRM-5) gives each permission of its role that may be limited to the
  *   limit's kind only on a record under that limit ({@see LimitedRecord}), never for every record, and
- *   only while the role's powers are live; the role's other permissions it gives as any holding does.
+ *   only while the role's powers are live, and nothing else of its role: it never counts as the role
+ *   held, so a record given to the role is not reached through it. The record is asked once with every
+ *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
+ *   covers is answered `permissionMissing`, naming the permission, since such a record is no person's.
  * - A permission marked as held in good standing (DIR-2) is held by every person whose standing is good
  *   or in grace now ({@see MembershipStandings}), with a token that carries the person's roles: never by
  *   a key alone, a personal token or a link's. It needs no role, and so no second factor.
@@ -78,7 +87,15 @@ use Psr\Clock\ClockInterface;
  * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
  *   ({@see ScopeSubjects}), and a record under it: one that says so ({@see ScopedRecord}), or one the
  *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
- *   its person's own records, and with no subject it reaches nothing.
+ *   its person's own records, and with no subject it reaches nothing. Of a person's fields it sees what
+ *   the subject's own person sees of their own record, the classes `own` shows, and only of that person:
+ *   the subject's person is the subject where it is a person, or the person a record of one person
+ *   belongs to; of anyone else, and with no subject, it sees nothing. Which scopes are such is the
+ *   catalogue's fact ({@see TokenScope::issuedForOneRecord()}).
+ * - A token that names no person, such as a link issued for an address, holds no roles and no key's
+ *   grants, even with a key sent beside it: it reaches through `scopeSubject` alone. Whether a token came
+ *   is read from the caller's scopes, which a token always carries, and never from whether it names a
+ *   person.
  * - A key that calls alone holds what it was given ({@see KeyPermissions}), never a permission the
  *   catalogue marks for a person only (PRM-14). A key that comes beside a person's token calls for that
  *   person, who is asked about.
@@ -96,7 +113,7 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements FieldsShownByRole, PathPersons, PermissionAnswer, VisibleClassesOfMany
+final readonly class PermissionFunction implements FieldsShownByRole, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, VisibleClassesOfMany
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -112,6 +129,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      * @param  ScopeSubjects  $subjects  The record a scoped token was issued for.
      * @param  RecordsUnderSubjects  $underSubjects  What a later part says is under one of its subjects.
      * @param  ClockInterface  $clock  The time now, for standing and sets.
+     * @param  RecordNames  $names  The name of the plan or role a set names, for a refusal that names the set.
      */
     public function __construct(
         private PersonRecords $people,
@@ -127,6 +145,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
         private ScopeSubjects $subjects,
         private RecordsUnderSubjects $underSubjects,
         private ClockInterface $clock,
+        private RecordNames $names,
     ) {}
 
     /**
@@ -138,13 +157,16 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     #[\Override]
     public function forOperation(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($caller->personId === null) {
+        if (! self::cameWithToken($caller)) {
             return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        }
+        if ($caller->personId === null) {
+            return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, $permission->relationships(), true) ? true : StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
         $byRole = $held->gives($permission);
         if ($byRole && $this->powers->areLive($caller)) {
-            $this->uses->stamp($caller->personId, $held->rolesGiving($permission));
+            $this->uses->stamp($caller->personId, $held->holdingsGiving($permission));
 
             return true;
         }
@@ -155,7 +177,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
         if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value]) !== []) {
             return true;
         }
-        if (in_array(Relationship::QueueRole, $relationships, true) && $held->roles !== []) {
+        if (in_array(Relationship::QueueRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         if ($held->givesWithin($permission) !== []) {
@@ -202,63 +224,97 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
         if ($everyRecord === true) {
             return true;
         }
-        if ($caller->personId === null) {
+        if (! self::cameWithToken($caller)) {
             return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
         }
         $limited = $this->limitedReach($caller, $permission, $record);
         if ($limited === true) {
             return true;
         }
+        $lapsed = $everyRecord->code === RefusalCode::SecondFactorNeeded || $limited?->code === RefusalCode::SecondFactorNeeded;
         $through = $permission->relationships();
         if ($through === []) {
-            return $everyRecord->code === RefusalCode::SecondFactorNeeded || $limited !== null ? self::secondFactorNeeded($permission) : StandardRefusals::notFound();
+            return $lapsed ? self::secondFactorNeeded($permission) : ($limited ?? StandardRefusals::notFound());
         }
 
-        $reached = array_intersect(self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through))), self::values($through));
-        if (in_array(Relationship::QueueRole->value, $reached, true)) {
-            $this->uses->stamp($caller->personId, $this->sharedRoles($caller, $record));
+        $reached = $this->reachedThrough($caller, $permission, $record);
+        if (in_array(Relationship::QueueRole, $reached, true) && $caller->personId !== null) {
+            $this->uses->stamp($caller->personId, $this->held($caller)->holdingsOf($this->sharedRoles($caller, $record)));
         }
         if ($reached !== []) {
             return true;
         }
         $byQueueRole = in_array(Relationship::QueueRole, $through, true) && $this->sharedRoles($caller, $record) !== [];
-        if ($everyRecord->code === RefusalCode::SecondFactorNeeded || $byQueueRole || $limited !== null) {
+        if ($lapsed || $byQueueRole) {
             return self::secondFactorNeeded($permission);
         }
         if ($record instanceof AudienceRecord && in_array(Relationship::Audience, $through, true)) {
-            return self::audienceExcludes($record);
+            return $this->audienceExcludes($record);
         }
 
-        return StandardRefusals::notFound();
+        return $limited ?? StandardRefusals::notFound();
     }
 
     /**
-     * Whether a limited holding of the caller's reaches the record: true where one whose limit the record
-     * is under gives the permission, with the role's powers live; the refusal that the second factor is
-     * needed where only the powers are missing; null where no limited holding reaches it.
+     * The relationships through which the caller reaches a record by the permission: those the
+     * permission's catalogue row names that the caller holds to the record and their credential lets
+     * count. Empty where none does, as for a caller who reaches it only by a role or not at all. An
+     * operation that acts differently by how its record was reached, as signing on a handed-over screen
+     * does, reads it here and never from the token's scopes.
      *
-     * @param  Caller  $caller  A caller with a person's token.
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record.
+     * @return list<Relationship> In the catalogue row's order.
+     */
+    #[\Override]
+    public function reachedThrough(Caller $caller, Permission $permission, object $record): array
+    {
+        $through = $permission->relationships();
+        if (! self::cameWithToken($caller) || $through === []) {
+            return [];
+        }
+        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through)));
+
+        return array_values(array_filter($through, static fn (Relationship $relationship): bool => in_array($relationship->value, $found, true)));
+    }
+
+    /**
+     * Whether the caller's limited holdings reach the record: true where the record is under their limits
+     * taken together, with the role's powers live; the refusal that the second factor is needed where only
+     * the powers are missing; `permissionMissing`, naming the permission, where a limited holding gives it
+     * and the record is under none of its limits; null where no limited holding gives it, or the record is
+     * not one a limit can reach.
+     *
+     * A yes stamps only the holdings it needed: each limit is left out in turn and kept only where the
+     * record is not covered without it.
+     *
+     * @param  Caller  $caller  A caller with a token.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record.
      */
     private function limitedReach(Caller $caller, Permission $permission, object $record): true|Refusal|null
     {
-        if (! $record instanceof LimitedRecord || $caller->personId === null) {
+        $givings = $this->held($caller)->givesWithin($permission);
+        if (! $record instanceof LimitedRecord || $caller->personId === null || $givings === []) {
             return null;
         }
-        $roles = [];
-        foreach ($this->held($caller)->givesWithin($permission) as $giving) {
-            if ($record->isUnderLimit($giving->limit)) {
-                $roles[$giving->role->id] = $giving->role;
-            }
-        }
-        if ($roles === []) {
-            return null;
+        $limits = static fn (array $givings): array => array_values(array_map(static fn (LimitedGiving $giving): HoldingLimit => $giving->limit, $givings));
+        if (! $record->isUnderLimits($limits($givings))) {
+            return StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->areLive($caller)) {
             return self::secondFactorNeeded($permission);
         }
-        $this->uses->stamp($caller->personId, array_values($roles));
+        $needed = $givings;
+        foreach ($givings as $index => $giving) {
+            $without = $needed;
+            unset($without[$index]);
+            if ($without !== [] && $record->isUnderLimits($limits($without))) {
+                $needed = $without;
+            }
+        }
+        $this->uses->stamp($caller->personId, array_values(array_unique(array_map(static fn (LimitedGiving $giving): int => $giving->grantKey, $needed))));
 
         return true;
     }
@@ -272,12 +328,36 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      */
     private function inGoodStanding(Caller $caller, Permission $permission): bool
     {
-        if (! $permission->heldInGoodStanding() || $caller->personId === null || ! self::carriesRoles($caller)) {
+        if (! $permission->heldInGoodStanding() || $caller->personId === null || ! self::cameWithToken($caller) || ! self::carriesRoles($caller)) {
             return false;
         }
         $person = $this->people->find($caller->personId->value);
 
-        return $person !== null && ($this->standings->personNow($person)->standing?->isMember() ?? false);
+        return $person !== null && $this->isMemberNow($person);
+    }
+
+    /**
+     * The permissions held in good standing that the person holds now by their standing alone.
+     *
+     * @param  Person  $person  The person.
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function heldByStanding(Person $person): array
+    {
+        $marked = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->heldInGoodStanding()));
+
+        return $marked === [] || ! $this->isMemberNow($person) ? [] : $marked;
+    }
+
+    /**
+     * Whether the person is in good standing or in grace now, which gives each permission held so.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function isMemberNow(Person $person): bool
+    {
+        return $this->standings->personNow($person)->standing?->isMember() ?? false;
     }
 
     /**
@@ -337,6 +417,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      */
     private function classesSeen(Caller $caller, PublicId $personId, bool $asIfLive): array
     {
+        if (self::reachesItsSubjectAlone($caller)) {
+            return $this->seenBySubject($caller, [$personId->value])[$personId->value];
+        }
         $visible = [];
         $toPerson = null;
         foreach (VisibilityClass::cases() as $class) {
@@ -351,7 +434,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
             }
             if ($toPerson === null) {
                 $subject = $this->people->find($personId->value);
-                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, [...$this->relationships->between($caller->personId, $subject), ...$this->subjectRelationship($caller, $subject)]));
+                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, $this->relationships->between($caller->personId, $subject)));
             }
             if (array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
                 $visible[] = $class;
@@ -372,6 +455,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     #[\Override]
     public function visibleClassesOfMany(Caller $caller, array $people): array
     {
+        if (self::reachesItsSubjectAlone($caller)) {
+            return $this->seenBySubject($caller, array_map(static fn (Person $person): string => $person->public_id, $people));
+        }
         $everyone = [];
         foreach (VisibilityClass::cases() as $class) {
             $everyone[$class->value] = $this->holdsUnstamped($caller, $class->seenWith()) === true;
@@ -379,7 +465,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
         $through = $caller->personId === null || ! in_array(false, $everyone, true) ? [] : $this->relationships->betweenMany($caller->personId, $people);
         $answers = [];
         foreach ($people as $person) {
-            $toPerson = self::values(self::withinScope($caller, [...($through[$person->id] ?? []), ...($caller->personId === null ? [] : $this->subjectRelationship($caller, $person))]));
+            $toPerson = self::values(self::withinScope($caller, $through[$person->id] ?? []));
             $visible = [];
             foreach (VisibilityClass::cases() as $class) {
                 if ($everyone[$class->value] || array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
@@ -387,6 +473,28 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
                 }
             }
             $answers[$person->public_id] = $visible;
+        }
+
+        return $answers;
+    }
+
+    /**
+     * The classes a token issued for one record sees of each of some people's fields: what `own` shows,
+     * of the subject's own person alone (the subject where it is a person, or the person a record of one
+     * person belongs to), and nothing of anyone else or with no subject.
+     *
+     * @param  Caller  $caller  A caller whose token reaches its subject alone.
+     * @param  list<string>  $personIds  The people's public ids.
+     * @return array<string, list<VisibilityClass>> By each person's public id.
+     */
+    private function seenBySubject(Caller $caller, array $personIds): array
+    {
+        $subject = $this->subjects->subjectOf($caller);
+        $subjectPerson = $subject === null ? null : $this->personOf($subject);
+        $own = array_values(array_filter(VisibilityClass::cases(), static fn (VisibilityClass $class): bool => in_array(Relationship::Own, $class->seenThrough(), true)));
+        $answers = [];
+        foreach ($personIds as $personId) {
+            $answers[$personId] = $subjectPerson !== null && $subjectPerson->value === $personId ? $own : [];
         }
 
         return $answers;
@@ -405,7 +513,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     {
         $answer = $this->holdsUnstamped($caller, $permission);
         if ($answer === true && $caller->personId !== null) {
-            $this->uses->stamp($caller->personId, $this->held($caller)->rolesGiving($permission));
+            $this->uses->stamp($caller->personId, $this->held($caller)->holdingsGiving($permission));
         }
 
         return $answer;
@@ -428,16 +536,12 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
             return;
         }
         $held = $this->held($caller);
-        $roles = [];
+        $holdings = [];
         foreach ($classes as $class) {
-            if ($held->gives($class->seenWith())) {
-                foreach ($held->rolesGiving($class->seenWith()) as $role) {
-                    $roles[$role->id] = $role;
-                }
-            }
+            array_push($holdings, ...$held->holdingsGiving($class->seenWith()));
         }
-        if ($roles !== []) {
-            $this->uses->stamp($own, array_values($roles));
+        if ($holdings !== []) {
+            $this->uses->stamp($own, array_values(array_unique($holdings)));
         }
     }
 
@@ -450,8 +554,11 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      */
     private function holdsUnstamped(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($caller->personId === null) {
+        if (! self::cameWithToken($caller)) {
             return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        }
+        if ($caller->personId === null) {
+            return StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
         if (! $held->gives($permission)) {
@@ -486,7 +593,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     /**
      * Whether a key calling alone holds the permission: given to it, and not for a person only.
      *
-     * @param  Caller  $caller  A caller with no person.
+     * @param  Caller  $caller  A caller with no token.
      * @param  Permission  $permission  The permission.
      */
     private function keyHolds(Caller $caller, Permission $permission): bool
@@ -507,14 +614,19 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      * The relationships `audience` and `scopeSubject` are worked out only where the permission is given
      * through them, since each asks more of the records.
      *
+     * A token that names no person holds no relationship to anyone, and can reach only its subject.
+     *
      * @param  Caller  $caller  Who is calling.
-     * @param  PublicId  $personId  The caller's person.
+     * @param  ?PublicId  $personId  The caller's person; null for a token that names none.
      * @param  object  $record  The record.
      * @param  list<Relationship>  $through  The relationships the permission is given through.
      * @return list<Relationship>
      */
-    private function relationshipsTo(Caller $caller, PublicId $personId, object $record, array $through): array
+    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through): array
     {
+        if ($personId === null) {
+            return in_array(Relationship::ScopeSubject, $through, true) ? $this->subjectRelationship($caller, $record) : [];
+        }
         $found = [];
         if ($record instanceof Person) {
             $found = $this->relationships->between($personId, $record);
@@ -645,28 +757,18 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      */
     private static function reachesItsSubjectAlone(Caller $caller): bool
     {
-        return $caller->scopes !== [] && array_filter($caller->scopes, static fn (TokenScope $scope): bool => ! self::issuedForOneRecord($scope)) === [];
+        return $caller->scopes !== [] && array_filter($caller->scopes, static fn (TokenScope $scope): bool => ! $scope->issuedForOneRecord()) === [];
     }
 
     /**
-     * Whether a token of a scope was issued for one record, its subject, and reaches that record and what
-     * is under it alone, through `scopeSubject` (API-24, SEC-32, SEC-33): not even its person's own
-     * records through `own`. A link's token and a hand-over's are; a token of the scope everything and a
-     * personal token are issued for no record. Every scope has an arm, so a scope added to the catalogue
-     * is decided here before it reaches anything.
+     * Whether a token came: a token always carries its scopes, and nothing else does, so a token that
+     * names no person is a token all the same and never answered as a key alone.
      *
-     * @param  TokenScope  $scope  The scope.
+     * @param  Caller  $caller  Who is calling.
      */
-    private static function issuedForOneRecord(TokenScope $scope): bool
+    private static function cameWithToken(Caller $caller): bool
     {
-        return match ($scope) {
-            TokenScope::Everything, TokenScope::PersonalToken => false,
-            TokenScope::PayLink,
-            TokenScope::ConfirmSubscriptionLink,
-            TokenScope::SubscriptionsLink,
-            TokenScope::StopDonationLink,
-            TokenScope::HandOver => true,
-        };
+        return $caller->scopes !== [];
     }
 
     /**
@@ -691,7 +793,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     }
 
     /**
-     * The caller's roles that a record given to roles names.
+     * The caller's roles that a record given to roles names, held with no limit: a limited holding never
+     * counts as the role held.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
@@ -703,7 +806,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
             return [];
         }
 
-        return array_values(array_filter($this->held($caller)->roles, static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
+        return array_values(array_filter($this->held($caller)->rolesHeldWhole(), static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
     }
 
     /**
@@ -718,15 +821,22 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     }
 
     /**
-     * The answer to a caller outside the set of people a record is for, naming the set (CNT-2).
+     * The answer to a caller outside the set of people a record is for, naming the set (CNT-2, R168): the
+     * set and the plan or role it names in a field of their own, and the message names that plan or role
+     * by its name where its part names it.
      *
      * @param  AudienceRecord  $record  The record.
      */
-    private static function audienceExcludes(AudienceRecord $record): Refusal
+    private function audienceExcludes(AudienceRecord $record): Refusal
     {
-        $words = $record->audience()->key->words();
+        $audience = $record->audience();
+        $words = match ($audience->key) {
+            PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
+            PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace => $audience->key->words(),
+        };
 
-        return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$record->audience()->key->value}, and the caller is not in it.");
+        return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$audience->key->value}, and the caller is not in it.", audience: $audience);
     }
 
     /**

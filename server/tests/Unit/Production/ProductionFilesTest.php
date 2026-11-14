@@ -6,6 +6,7 @@ namespace Tests\Unit\Production;
 
 use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
+use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Support\Payments\PaymentsQueue;
 use PHPUnit\Framework\TestCase;
@@ -137,28 +138,58 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame(1, preg_match('/^    files:$/m', self::production()), 'The production file declares the volume, in its own project.');
     }
 
-    public function test_a_requests_body_is_written_to_memory_alone_by_the_web_server_and_by_the_servers_php_in_every_compose_file(): void
+    public function test_a_requests_body_is_written_to_memory_alone_by_the_web_server_and_by_both_apps_php_in_every_compose_file(): void
     {
-        $pool = (string) file_get_contents(self::root().'/dev/phpFpmServer.conf');
+        $pool = (string) file_get_contents(self::root().'/dev/phpFpmRequestTemp.conf');
         if (preg_match('/^php_admin_value\[sys_temp_dir\] = (\S+)$/m', $pool, $temp) !== 1) {
             $this->fail('PHP-FPM\'s temporary folder is not named.');
         }
         $this->assertStringContainsString("php_admin_value[upload_tmp_dir] = {$temp[1]}\n", $pool, 'Uploaded files go to the same folder.');
         $this->assertStringNotContainsString('sys_temp_dir', (string) file_get_contents(self::root().'/dev/phpIni.ini'), 'A command keeps the container\'s own temporary folder.');
         $memory = static fn (string $target): string => "            - type: tmpfs\n              target: {$target}\n              tmpfs:\n                  size: ";
+        $mount = '- ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro';
 
-        foreach (['compose.yml' => self::shared(), 'compose.override.yml' => (string) file_get_contents(self::root().'/compose.override.yml'), 'production/compose.yml' => self::production()] as $file => $compose) {
+        foreach (self::composeFiles() as $file => $compose) {
             $services = self::services($compose);
             $this->assertStringContainsString($memory('/var/cache/nginx/client_temp'), $services['mh-web'], "{$file}: nginx's body buffer is memory.");
-            $this->assertStringContainsString($memory($temp[1]), $services['mh-server'], "{$file}: PHP's temporary folder is memory.");
-            $this->assertStringContainsString('- ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro', $services['mh-server'], "{$file}: the server's pool takes the folder.");
-            $this->assertStringNotContainsString('phpFpmServer.conf', $services['mh-frontend'] ?? '', "{$file}: the frontend's pool keeps its own.");
-            if (preg_match('/^              target: \/var\/cache\/nginx\/client_temp\n              tmpfs:\n                  size: (\d+)$/m', $services['mh-web'], $size) !== 1) {
-                $this->fail("{$file}: nginx's body buffer has no size.");
+            foreach (['mh-server', 'mh-frontend'] as $service) {
+                $this->assertStringContainsString($memory($temp[1]), $services[$service], "{$file}: {$service}'s temporary folder is memory, the frontend's too, which sends and fetches files.");
+                $this->assertStringContainsString($mount, $services[$service], "{$file}: {$service}'s pool takes the folder.");
             }
-            $this->assertGreaterThanOrEqual(3 * 10 * 1024 * 1024, (int) $size[1], "{$file}: room for several bodies at the 10m limit.");
         }
-        $this->assertStringContainsString('client_max_body_size 10m;', (string) file_get_contents(self::root().'/production/site.conf.template'), 'The size is reckoned from the body limit.');
+    }
+
+    public function test_an_answer_too_large_for_nginxs_buffers_waits_for_its_caller_and_is_never_written_to_the_web_servers_disk(): void
+    {
+        foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
+            $text = (string) file_get_contents(self::root().'/'.$site);
+            $this->assertSame(1, preg_match_all('/fastcgi_max_temp_file_size/', $text), "{$site} sets it once, and no location sets it again.");
+            $this->assertSame(1, preg_match('/^fastcgi_max_temp_file_size 0;$/m', $text), "{$site}: for every app, at the top of the file.");
+        }
+    }
+
+    public function test_the_doors_size_limit_is_above_the_servers_and_the_memory_folders_are_sized_from_it_and_from_the_workers(): void
+    {
+        $limits = [];
+        foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
+            $this->assertSame(1, preg_match_all('/^client_max_body_size (\d+)m;$/m', (string) file_get_contents(self::root().'/'.$site), $found), "{$site} names its size limit once.");
+            $limits[] = (int) $found[1][0] * 1024 * 1024;
+        }
+        $this->assertSame($limits[0], $limits[1], 'Development and production take the same bodies.');
+        $body = $limits[0];
+        $this->assertGreaterThan(LimitRequestSize::DEFAULT_BYTES, $body, 'A request past the server\'s limit reaches the server, which refuses it in its own envelope, and not nginx\'s page.');
+        if (preg_match('/^pm\.max_children = (\d+)$/m', (string) file_get_contents(self::root().'/dev/phpFpmRequestTemp.conf'), $children) !== 1) {
+            $this->fail('The pool that writes to the memory folder names no number of workers.');
+        }
+        $workers = (int) $children[1];
+
+        foreach (self::composeFiles() as $file => $compose) {
+            $services = self::services($compose);
+            foreach (['mh-server', 'mh-frontend'] as $service) {
+                $this->assertGreaterThanOrEqual(($workers + 1) * 2 * $body, self::tmpfsSize($services[$service], '/var/lib/makerhome/requestTemp'), "{$file}: {$service}'s folder holds two bodies for each worker, its own and the copy it passes on, and a worker more.");
+            }
+            $this->assertGreaterThanOrEqual((2 * $workers + 2) * $body, self::tmpfsSize($services['mh-web'], '/var/cache/nginx/client_temp'), "{$file}: nginx's buffer holds a body for each worker of both apps and two more.");
+        }
     }
 
     public function test_the_frontend_reaches_the_web_server_alone_and_never_the_servers_php_or_the_database(): void
@@ -258,7 +289,7 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.bash_profile'), 'Where .bash_profile is made, bash reads it first, and the line goes there.');
     }
 
-    public function test_the_lost_server_and_going_back_put_the_stored_files_back_once_the_server_runs_on_the_restored_database(): void
+    public function test_the_lost_server_and_going_back_put_the_stored_files_back_once_the_server_alone_runs_on_the_restored_database_and_code(): void
     {
         $readme = (string) file_get_contents(self::root().'/production/README.md');
         $section = static function (string $heading) use ($readme): string {
@@ -283,6 +314,16 @@ final class ProductionFilesTest extends TestCase
             (int) strpos($lost, './mh backup restore-files <'),
             'On a lost server the files are back before the scheduler can make a backup that lacks them.',
         );
+        $this->assertLessThan(
+            (int) strpos($back, '9. Start everything on the old code'),
+            (int) strpos($back, './mh backup restore-files <'),
+            'Going back, too, the files are back before any service but the server starts.',
+        );
+        $this->assertLessThan((int) strpos($back, './mh backup restore-files <'), (int) strpos($back, 'up -d --build --force-recreate mh-server`'), 'Going back starts the server alone first.');
+        $checkout = (int) strpos($lost, 'git checkout <the commit the restore printed>');
+        $this->assertGreaterThan((int) strpos($lost, './mh backup restore <'), $checkout, 'A lost server puts the code at the version the restore printed.');
+        $this->assertLessThan((int) strpos($lost, './mh backup restore-files <'), $checkout, 'It does so before the stored files are put back.');
+        $this->assertMatchesRegularExpression('/storedFiles-\.\*-<its batch>/', $lost, 'Step 3 looks for the stored files of the same batch.');
         $this->assertStringContainsString('./mh files unrecorded', $back, 'Going back names the files kept since the backup, which no record names now.');
         $this->assertStringNotContainsString('not in the database\'s backup', $readme.self::production());
     }
@@ -379,6 +420,31 @@ final class ProductionFilesTest extends TestCase
 
         $this->assertNotSame([], $taking);
         $this->assertSame(self::sorted($taking), self::sorted($named[1]), 'Step 2 makes again every service that takes server.env, and no other, so none still encrypts under the old key.');
+    }
+
+    /**
+     * The three compose files, by name.
+     *
+     * @return array<string, string>
+     */
+    private static function composeFiles(): array
+    {
+        return ['compose.yml' => self::shared(), 'compose.override.yml' => (string) file_get_contents(self::root().'/compose.override.yml'), 'production/compose.yml' => self::production()];
+    }
+
+    /**
+     * The size of the memory folder a service mounts at a path.
+     *
+     * @param  string  $service  The service's lines.
+     * @param  string  $target  Where it is mounted.
+     */
+    private static function tmpfsSize(string $service, string $target): int
+    {
+        if (preg_match('/^              target: '.preg_quote($target, '/').'\n              tmpfs:\n                  size: (\d+)$/m', $service, $size) !== 1) {
+            self::fail("No memory folder with a size is mounted at {$target}.");
+        }
+
+        return (int) $size[1];
     }
 
     /**

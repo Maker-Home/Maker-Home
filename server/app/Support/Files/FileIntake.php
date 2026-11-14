@@ -12,7 +12,7 @@ use App\Enums\Files\StoredFileType;
  * form it is kept in, encrypted under its own key where its purpose asks, so nothing of such a file
  * reaches a disk unencrypted. Before it is read here it was a request's body, which the web server and
  * PHP write to their temporary folders; in every compose file those folders are memory
- * (dev/phpFpmServer.conf), so the claim holds from the request on, and not only from here.
+ * (dev/phpFpmRequestTemp.conf), so the claim holds from the request on, and not only from here.
  *
  * Its type is the first of its purpose's types its bytes are: a binary type by the bytes it begins with,
  * a text type only once every byte has been read as UTF-8 text with no control character but tab, line

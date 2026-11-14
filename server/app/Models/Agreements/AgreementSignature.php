@@ -11,6 +11,7 @@ use App\Enums\AuditClass;
 use App\Http\Resources\Agreements\AgreementSignature as AgreementSignatureAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Agreements\AgreementBook;

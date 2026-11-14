@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Backups;
 
 use App\Contracts\NamedLock;
+use App\Jobs\Files\RemoveKeptFile;
 
 /**
  * One piece of backup work at a time (docs/design.md OPS-3, OPS-35): a backup, a restore test, a restore
@@ -47,6 +48,16 @@ final readonly class BackupWork
         }
 
         return true;
+    }
+
+    /**
+     * Whether backup work runs now, anywhere. A removal of a stored file asks it, and holds back while it
+     * runs ({@see RemoveKeptFile}): the one use of the lock as a read, which is safe
+     * because a record removed before the work's snapshot is not in it.
+     */
+    public function isRunning(): bool
+    {
+        return $this->locks->isHeld(self::LOCK);
     }
 
     /**

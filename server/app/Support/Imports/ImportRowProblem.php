@@ -6,7 +6,6 @@ namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Support\Integrations\PaymentCardDigits;
-use App\Support\Integrations\PaymentFields;
 
 /**
  * Why a source's record of money cannot be brought (docs/design.md MIG-3): words for an admin that hold
@@ -34,24 +33,22 @@ final readonly class ImportRowProblem
     }
 
     /**
-     * Whether a record's id or any of its fields holds what could be a card's number, read as text that
-     * did not come from a payer ({@see PaymentCardDigits::otherText()}), each field alone. The fields
-     * named are left out: a payment company's own id is held to {@see PaymentFields::isCompanyRecordId()}
-     * instead, which numbers in a card network's range may be.
+     * Whether a record's id or any of its fields holds what could be a card's number, each read alone by
+     * the strict reading ({@see PaymentCardDigits::payerEntry()}): people typed what a source keeps, in a
+     * note, in a line's words or in what was mapped to the payment company's id, and a number typed after
+     * a word or with its security code run on is still a card's. Every field is read, whatever the import
+     * takes it as, so nothing of a card but the last digits is kept from any field. A row refused wrongly
+     * is only listed for an admin.
      *
      * @param  ImportedRecord  $record  The record.
-     * @param  list<string>  $except  The fields not read.
      */
-    public static function holdsCardNumber(ImportedRecord $record, array $except = []): bool
+    public static function holdsCardNumber(ImportedRecord $record): bool
     {
-        $check = PaymentCardDigits::otherText();
+        $check = PaymentCardDigits::payerEntry();
         if ($check->holds($record->outsideId)) {
             return true;
         }
-        foreach ($record->fields as $name => $value) {
-            if (in_array($name, $except, true)) {
-                continue;
-            }
+        foreach ($record->fields as $value) {
             if ((is_string($value) || is_int($value)) && $check->holds((string) $value)) {
                 return true;
             }

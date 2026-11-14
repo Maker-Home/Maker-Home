@@ -73,6 +73,25 @@ enum TokenScope: string
     }
 
     /**
+     * Whether a token of this scope was issued for one record, its subject, and reaches that record and
+     * what is under it alone, through `scopeSubject` (API-24, SEC-32, SEC-33): not even its person's own
+     * records through `own`. A link's token and a hand-over's are; a token of the scope everything and a
+     * personal token are issued for no record. Every scope has an arm, so a scope added to the catalogue
+     * is decided here before it reaches anything.
+     */
+    public function issuedForOneRecord(): bool
+    {
+        return match ($this) {
+            self::Everything, self::PersonalToken => false,
+            self::PayLink,
+            self::ConfirmSubscriptionLink,
+            self::SubscriptionsLink,
+            self::StopDonationLink,
+            self::HandOver => true,
+        };
+    }
+
+    /**
      * Whether a client may ask for this scope at the authorization address, which the address checks and
      * the contract's token flow lists: every other scope is given by the operation that issues its token.
      */

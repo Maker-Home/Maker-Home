@@ -64,7 +64,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "receivedOn": "DocumentDate",
             "paymentMethod": {"from": "Tender.Name", "values": {"Credit card": "plugin", "Check": "check"}},
             "cardLastDigits": "PaymentMethodID",
-            "note": "Comment"
+            "note": "Comment",
+            "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation"}}
           }
         }
         JSON;
@@ -237,7 +238,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::PAYMENT_METHOD => 'plugin',
             ImportFields::CARD_LAST_DIGITS => '4242',
             ImportFields::NOTE => null,
+            ImportFields::PAYMENT_KIND => null,
             ImportFields::paysField(0) => '900',
+            ImportFields::paysAmountField(0) => 4825,
         ], $byCard->fields);
         $this->assertArrayNotHasKey(ImportFields::CARD_LAST_DIGITS, $byCheck->fields, 'A check\'s number is no card\'s digits.');
         $this->assertSame('check', $byCheck->fields[ImportFields::PAYMENT_METHOD]);
@@ -287,6 +290,88 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
+     * More invoices than the import ever read before it called a source endless are read whole, many to a
+     * call from the account's list, each once.
+     */
+    public function test_more_invoices_than_the_old_page_cap_are_read_many_to_a_call(): void
+    {
+        $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
+        for ($id = 10_000; $id < 20_050; $id++) {
+            $this->account->holdInvoice($id, 101, $date, [['Value' => 1.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Locker', 'Taxes' => null]]);
+        }
+
+        $invoices = $this->readAll($this->source(), ImportKind::Invoices);
+
+        $this->assertCount(10_050 + self::INVOICES, $invoices);
+        $this->assertCount(10_050 + self::INVOICES, array_unique(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices)), 'Each is read once.');
+        $calls = array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), '/invoices'));
+        $this->assertLessThanOrEqual(2 + intdiv(10_050 + self::INVOICES, AccountApi::DOCUMENT_PAGE_MAXIMUM), count($calls), 'One call for the ids, then a hundred to a call.');
+    }
+
+    /**
+     * A page of payments makes at most twenty calls, however many of its payments carry allocations, and
+     * the read goes on from where it stopped until every payment is read.
+     */
+    public function test_a_page_of_payments_keeps_its_calls_inside_the_limit_on_one_call(): void
+    {
+        $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
+        for ($id = 1; $id <= 45; $id++) {
+            $this->account->holdPayment(2000 + $id, 101, $date, 1.0, 'Check', null, [501 => 1.0]);
+        }
+        $source = $this->source();
+        $records = [];
+        $cursor = null;
+        do {
+            $before = count($this->account->requests());
+            $page = $source->read(new ImportRequest(ImportKind::Payments, $cursor));
+            $this->assertInstanceOf(ImportPage::class, $page);
+            $this->assertLessThanOrEqual(20, count($this->account->requests()) - $before - 1, 'Besides a token, a page makes at most twenty calls.');
+            $records = [...$records, ...$page->records];
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        $this->assertCount(45 + self::PAYMENTS, $records);
+        $this->assertSame('501', $this->recordOf($records, '2045')->fields[ImportFields::paysField(0)]);
+    }
+
+    /**
+     * Asked for what changed since a moment, it answers only the payments the account says changed since,
+     * and reads the allocations of those alone; a voided invoice is read with the day it was voided.
+     */
+    public function test_only_what_changed_is_read_with_its_allocations_and_a_voided_invoice_says_so(): void
+    {
+        $since = $this->clock->now()->modify('-1 day');
+        $this->account->touchPayment(702, $this->clock->now()->format('Y-m-d\TH:i:s'));
+        $this->account->voidInvoice(503, $this->clock->now()->format('Y-m-d\TH:i:s'));
+        $source = $this->source();
+
+        $payments = $this->readAll($source, ImportKind::Payments, $since);
+        $invoices = $this->readAll($source, ImportKind::Invoices);
+
+        $this->assertSame(['702'], array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments));
+        $allocations = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), '/paymentAllocations')));
+        $this->assertCount(1, $allocations);
+        $this->assertStringContainsString('PaymentId=702', $allocations[0]->url());
+        $this->assertSame($this->clock->now()->format('Y-m-d'), $this->recordOf($invoices, '503')->fields[ImportFields::VOIDED_ON]);
+        $this->assertArrayNotHasKey(ImportFields::VOIDED_ON, $this->recordOf($invoices, '501')->fields);
+    }
+
+    /**
+     * A donation's payment says so by the map, and one allocated to nothing is read with no call for its
+     * allocations.
+     */
+    public function test_a_donations_payment_says_so_and_an_unallocated_payment_reads_no_allocations(): void
+    {
+        $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
+        $this->account->holdPayment(950, 101, $date, 25.0, 'Check', null, [], 'DonationPayment');
+
+        $payments = $this->readAll($this->source(), ImportKind::Payments);
+
+        $this->assertSame(ImportFields::DONATION, $this->recordOf($payments, '950')->fields[ImportFields::PAYMENT_KIND]);
+        $this->assertCount(0, array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), 'PaymentId=950')));
+    }
+
+    /**
      * The map of the people and memberships alone.
      */
     public static function peopleOnlyMap(): string
@@ -302,15 +387,16 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      *
      * @param  ImportSourceInterface  $source  The source.
      * @param  ImportKind  $kind  The kind.
+     * @param  ?\DateTimeImmutable  $changedSince  Only what changed since then; null for everything.
      * @return list<ImportedRecord>
      */
-    private function readAll(ImportSourceInterface $source, ImportKind $kind): array
+    private function readAll(ImportSourceInterface $source, ImportKind $kind, ?\DateTimeImmutable $changedSince = null): array
     {
         $records = [];
         $cursor = null;
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor));
-            $this->assertInstanceOf(ImportPage::class, $page);
+            $page = $source->read(new ImportRequest($kind, $cursor, $changedSince));
+            $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message.' '.$page->devMessage : '');
             foreach ($page->records as $record) {
                 $records[] = $record;
             }
