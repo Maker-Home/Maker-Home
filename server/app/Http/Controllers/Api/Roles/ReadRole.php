@@ -10,6 +10,9 @@ use App\Services\Permissions\RoleHoldings;
 
 /**
  * Read one role in use (docs/design.md PRM-3).
+ *
+ * A retired role is not found, like one that never was. Who holds it is listed by listGivenRoles, kept
+ * to the role.
  */
 final readonly class ReadRole
 {

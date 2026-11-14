@@ -32,7 +32,7 @@ use Illuminate\Database\ConnectionInterface;
  * the person's own change from the security page.
  *
  * Asking pushes the job that sends the confirming link to the new address, in the asking transaction,
- * so the link goes exactly when the request (and a volunteer's ID check) is kept. Confirming uses the
+ * so the link goes exactly when the request (and an admin's ID check) is kept. Confirming uses the
  * link up and makes the change through the people part in one transaction: for a change made for the
  * person, with the ID check the link names, which allows one change; for their own, naming the sign-in
  * session they asked in, which is kept when their other sessions end, and only while that session is

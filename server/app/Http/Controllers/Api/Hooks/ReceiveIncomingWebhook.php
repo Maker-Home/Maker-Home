@@ -27,6 +27,10 @@ use Psr\Clock\ClockInterface;
  * sender's address is shared by all its customers (R204). A call that cannot be proven is counted as a
  * refused credential is, against the caller's address; one from an address past the number a minute is
  * answered `overLimit` with `Retry-After`, and no row is stored for it ({@see IncomingWebhookDoor}).
+ *
+ * A proven call that arrived before under the sender's own id for it, a sender's retry or a call played
+ * again, is answered as taken and is neither stored nor worked again. The body's shape belongs to the
+ * provider, so the contract does not describe it.
  */
 final readonly class ReceiveIncomingWebhook
 {

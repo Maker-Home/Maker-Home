@@ -9,7 +9,7 @@ use App\Models\People\SignInAddressCheck;
 use App\Support\Refusal;
 
 /**
- * Asking a new sign-in address to confirm a change a volunteer made for a person (docs/design.md MEM-21,
+ * Asking a new sign-in address to confirm a change an admin made for a person (docs/design.md MEM-21,
  * D119, SEC-16): a message goes to the new address, and the change is made through
  * {@see SignInAddresses::changeForAnother()} with the ID check only once it is confirmed from there, on
  * the sign-in pages. An address another person signs in with is asked the same way as any other and its

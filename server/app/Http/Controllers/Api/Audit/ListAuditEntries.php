@@ -44,7 +44,7 @@ use Illuminate\Pagination\Cursor;
  * grant, and not as the person or through a relationship to them that shows that value's class
  * ({@see VisibilityClass::seenThrough()}), is another person's record opened, as readPerson is (AUD-2):
  * one sensitive read is recorded on each such person, in the request's transaction. A payer who also
- * holds a staff role and reads the person's addresses in the trail is recorded, though the payer sees
+ * holds a role and reads the person's addresses in the trail is recorded, though the payer sees
  * their name by the relationship. Such an entry is of the kind `sensitiveRead`, with the operation `listAuditEntries`, and
  * names the person's record and no field; a change is of the kind `change`.
  */

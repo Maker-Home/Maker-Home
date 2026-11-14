@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change another person's sign-in address (docs/design.md MEM-20, MEM-21, SEC-16, D119): a volunteer who
+ * Change another person's sign-in address (docs/design.md MEM-20, MEM-21, SEC-16, D119): an admin who
  * has checked a photo ID against the person in front of them records that it was seen, of what kind and
  * by whom, and enters the new address. A message asks the new address to confirm, and nothing changes
  * until it is confirmed from there; then the change is recorded with the address it replaced, a notice
@@ -32,7 +32,7 @@ final readonly class ChangeSignInAddressForPerson
     /**
      * @param  SignInAddresses  $signIns  Records the ID check.
      * @param  SignInAddressConfirmations  $confirmations  Asks the new address to confirm.
-     * @param  CallingPerson  $callers  The volunteer.
+     * @param  CallingPerson  $callers  The admin.
      * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(

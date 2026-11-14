@@ -9,7 +9,7 @@ use App\Support\Api\ServedDocument;
 
 /**
  * Read this specification (docs/design.md API-9): the API contract itself, as JSON, so a member writing
- * a script or a volunteer building a reader has everything in one place. A person reads it as a page at
+ * a script or an admin building a reader has everything in one place. A person reads it as a page at
  * `/specification`.
  */
 final readonly class ReadSpecification

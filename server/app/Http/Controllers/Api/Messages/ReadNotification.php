@@ -11,6 +11,9 @@ use App\Support\Notifications\NotificationEntry;
 
 /**
  * Read one notification of the catalogue (docs/design.md NTF-1).
+ *
+ * Its wording on each channel is the one an admin saved, or the default its part declares where none was
+ * saved. A key the catalogue does not declare is not found.
  */
 final readonly class ReadNotification
 {

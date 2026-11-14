@@ -39,7 +39,7 @@ use Psr\Clock\ClockInterface;
  * While the undo of a person's own change can still be pressed, their own further change of sign-in
  * address is refused, `undoPending`, both when it is asked and when its link is pressed (R241): so whoever
  * moved the address cannot move it again and use up the undo the owner of the old address holds. A
- * change a volunteer makes for the person after their own check is not held back, and once made it is
+ * change an admin makes for the person after their own check is not held back, and once made it is
  * the latest change, which the undo no longer puts back.
  */
 final readonly class SignInAddressUndos

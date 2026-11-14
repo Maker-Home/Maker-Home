@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * sends the old address a link of its own, naming nobody; pressed in any browser within the set time it
  * puts the old address back, as a change recorded as the undo, ends every session of the person, uses up
  * their links and announces the change; after the time, after a later change, while the old address is
- * somebody else's, or a second time, it does nothing; a change made for the person by a volunteer sends
+ * somebody else's, or a second time, it does nothing; a change made for the person by an admin sends
  * no undo.
  */
 final class UndoAddressTest extends SignInPagesTestCase
@@ -190,7 +190,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertNull($this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person), 'An undo has no undo, so nothing waits after it.');
     }
 
-    public function test_once_the_undos_time_ends_the_person_may_change_the_address_again_and_a_volunteer_may_at_any_time(): void
+    public function test_once_the_undos_time_ends_the_person_may_change_the_address_again_and_an_admin_may_at_any_time(): void
     {
         [$person] = $this->movedByThemselves();
         $undos = $this->app->make(SignInAddressUndos::class);
@@ -205,7 +205,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $given));
         $this->browse('POST', '/signIn/confirmAddress');
-        $this->assertSame($given, $this->addressOf($person), 'A volunteer\'s change after their check is made.');
+        $this->assertSame($given, $this->addressOf($person), 'An admin\'s change after their check is made.');
         $this->assertNull($undos->ownChangeRefusal($person));
 
         [$other] = $this->movedByThemselves();
@@ -233,7 +233,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertNotSame([], $this->openSessionsOf($person), 'The new password was set by the kept browser.');
     }
 
-    public function test_a_change_a_volunteer_made_for_the_person_sends_no_undo(): void
+    public function test_a_change_an_admin_made_for_the_person_sends_no_undo(): void
     {
         $person = $this->people->withSignIn();
         $old = $this->addressOf($person);

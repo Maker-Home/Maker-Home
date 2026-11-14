@@ -2,7 +2,7 @@
 
 /*
  * The operations of the signIn tag on a person's record that the sign-in pages answer (docs/design.md
- * MEM-21, D119, SEC-14): a volunteer changing another person's sign-in address after checking a photo
+ * MEM-21, D119, SEC-14): an admin changing another person's sign-in address after checking a photo
  * ID, and asking again for the link that confirms the address a person's messages go to. Loaded under
  * /api/v1 in the api group.
  */

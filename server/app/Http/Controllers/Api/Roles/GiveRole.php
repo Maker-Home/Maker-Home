@@ -16,7 +16,8 @@ use App\Support\Refusal;
 /**
  * Give a person a role (docs/design.md PRM-4, PRM-6, PRM-7, D127, D141). Only a holder of the global
  * admin permission gives a role, and can give any role, as the permission function answers. It takes
- * effect at once and is announced (`role.granted`). Nobody gives themselves a role. The role's powers count only once its holder has set up a second
+ * effect at once and is announced (`role.granted`), and giving a role that makes the person a system
+ * admin is told to the board afterwards. Nobody gives themselves a role. The role's powers count only once its holder has set up a second
  * factor (SEC-2). A role the person
  * holds already, with the end asked for, is answered as the holding they have; with another end it is
  * refused, and its end is changed by changeGivenRole. A person whose name the caller may not see is not

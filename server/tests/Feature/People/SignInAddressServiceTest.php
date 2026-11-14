@@ -157,18 +157,18 @@ final class SignInAddressServiceTest extends PeopleTestCase
     public function test_a_change_for_another_person_records_the_id_seen_and_by_whom(): void
     {
         $person = $this->fixture->withSignIn();
-        $volunteer = $this->fixture->person();
+        $checker = $this->fixture->person();
         $old = $this->signIns->of($person);
         $this->hooks->announced = [];
 
         $address = $this->address();
-        $check = $this->signIns->recordIdSeen($person, 'Government photo ID', $volunteer, $address, false);
+        $check = $this->signIns->recordIdSeen($person, 'Government photo ID', $checker, $address, false);
         $outcome = $this->signIns->changeForAnother($person, $address, $check);
 
         $this->assertSame(SignInAddressOutcome::Changed, $outcome);
         $stored = $this->stored(SignInAddressCheck::class)->whereKey($check->id)->firstOrFail();
         $this->assertSame('Government photo ID', $stored->id_kind_seen);
-        $this->assertSame($volunteer->id, $stored->seen_by_person_id);
+        $this->assertSame($checker->id, $stored->seen_by_person_id);
         $this->assertSame($person->id, $stored->person_id);
         $this->assertSame($address, $stored->new_address);
         $this->assertNotNull($stored->used_at);

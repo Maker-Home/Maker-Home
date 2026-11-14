@@ -15,6 +15,11 @@ use App\Support\Refusal;
  * Start an import run (docs/design.md MIG-2, MIG-3, MIG-22, MIG-23, MIG-25): taken, written as waiting
  * and handed to a worker, which reads the source and ends the run with its comparison. A dry run, the
  * default, writes nothing.
+ *
+ * A run can be started again at any time: it writes only what the source gives and differs, and nothing
+ * for a record it would not change. It never writes what this system is in charge of: the details of a
+ * person who signs in here, or a membership billed here. Nothing it writes is announced as a hook. A run
+ * is refused while another of the same source waits or runs.
  */
 final readonly class StartImportRun
 {

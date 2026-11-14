@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One change of a person's sign-in address (docs/design.md MEM-21, MSG-2, AUD-3): the address they
- * signed in with before, the one they sign in with after, and the ID check that allowed it when a
- * volunteer made it for them. Written in the change's own transaction by {@see SignInAddressService},
+ * signed in with before, the one they sign in with after, and the ID check that allowed it when an
+ * admin made it for them. Written in the change's own transaction by {@see SignInAddressService},
  * and never changed after but to follow a merge.
  *
  * It is what the notice to the old address and the undo read, since the contact point that held the
@@ -35,9 +35,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id The person whose sign-in address changed.
  * @property ?string $previous_address The address they signed in with before; null when they had none.
  * @property string $address The address they sign in with after.
- * @property ?int $sign_in_address_check_id The ID check a volunteer's change was made on; null for the person's own.
+ * @property ?int $sign_in_address_check_id The ID check an admin's change was made on; null for the person's own.
  * @property ?int $sign_in_session_id The sign-in session the person made their own change in, which stays
- *                                    when their others end; null for a volunteer's change and a merge's.
+ *                                    when their others end; null for an admin's change and a merge's.
  * @property bool $ends_other_sessions Whether the change ends the person's other browsers' sessions: true
  *                                     for a change of the address, false for one a merge records and for
  *                                     a first sign-in address, which replaces none.

@@ -42,7 +42,7 @@ use Psr\Clock\ClockInterface;
  * (R89): the sign-in part reads it from the record, and so does its check of whether a session is live.
  *
  * A change made for another person rests on an ID check, which allows one confirmation, of the address
- * the volunteer asked for, while it is younger than the setting `idCheckSeconds`; every outcome of a
+ * the admin asked for, while it is younger than the setting `idCheckSeconds`; every outcome of a
  * confirmation uses it, a change to an address someone else has and one that changes nothing among
  * them. A person who holds a role is changed only on a check made by a holder of the global admin
  * permission, and that is decided here, when the change is asked and again when it is confirmed, so a
@@ -143,10 +143,10 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
-     * Whether a volunteer may change a person's sign-in address.
+     * Whether an admin may change a person's sign-in address.
      *
      * @param  Person  $person  The person.
-     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission.
+     * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
      */
     #[\Override]
     public function refusalForAnother(Person $person, bool $bySystemAdmin): ?Refusal
@@ -167,9 +167,9 @@ final readonly class SignInAddressService implements SignInAddresses
      *
      * @param  Person  $person  The person.
      * @param  string  $idKindSeen  The kind of document.
-     * @param  Person  $seenBy  The volunteer.
+     * @param  Person  $seenBy  The admin.
      * @param  string  $newAddress  The address the check allows.
-     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission.
+     * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
      *
      * @throws RecordGone When either was merged into another person.
      */
@@ -353,7 +353,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  Person  $person  Whose sign-in address changed.
      * @param  ?string  $previous  The address before; null when they had none.
      * @param  string  $address  The address after.
-     * @param  ?SignInAddressCheck  $check  The ID check it was made on, if a volunteer made it.
+     * @param  ?SignInAddressCheck  $check  The ID check it was made on, if an admin made it.
      * @param  ?int  $sessionKey  The row key of the sign-in session the person made it in, if they did.
      * @param  bool  $endsOtherSessions  Whether it ends the person's other browsers' sessions.
      * @param  ?SignInAddressChange  $undoes  The change it undoes, for an undo.

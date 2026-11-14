@@ -22,7 +22,10 @@ use App\Support\Refusal;
  * second one (API-4, R64).
  *
  * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. The
- * operation is for a person only, so the caller always names the admin who assigns.
+ * operation is for a person only, so the caller always names the admin who assigns. On a family plan the
+ * person's household must fit: it is covered only by a plan that covers at least as many people as it
+ * holds, and is refused with `stillDependedOn` otherwise. An end before today is refused. A caller who
+ * may assign and may not see the person's name is answered not found, and nothing is kept (R129).
  */
 final readonly class AssignMembership
 {

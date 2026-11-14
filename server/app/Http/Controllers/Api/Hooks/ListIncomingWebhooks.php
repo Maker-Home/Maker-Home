@@ -14,7 +14,8 @@ use App\Support\Refusal;
 /**
  * Read the log of incoming webhooks (docs/design.md INT-9, OPS-13, ADM-5): every call a provider's
  * outside system made, the newest first, and where its processing stands, without the bodies. A provider
- * id that names no provider lists nothing.
+ * id that names no provider lists nothing. A call that is done with, refused or processed, is removed
+ * once it is older than a setting keeps calls; one that waits or has failed stays.
  */
 final readonly class ListIncomingWebhooks
 {

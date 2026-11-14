@@ -21,6 +21,11 @@ use App\Support\Refusal;
  * A subscription marked as carrying personal data needs the permission to export personal data, asked of
  * the permission function, and is refused with `exportPermissionNeeded` without it. An address the server
  * may not call now is refused with `addressRefused`; where it points is checked again at every delivery.
+ *
+ * A delivery carries the ids and the names of the fields that changed, and the hook's facts only on a
+ * subscription marked as carrying personal data. Each delivery on such a subscription is recorded as an
+ * export of the people it names, and the board is told when personal data starts to go to an address it
+ * did not go to before.
  */
 final readonly class AddWebhookSubscription
 {

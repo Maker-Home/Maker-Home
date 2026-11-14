@@ -16,6 +16,12 @@ use App\Support\Refusal;
  * with a fresh proof each time, since the source is then in charge of that person's details as a run's
  * link makes it (MIG-25, SEC-59). The next run brings the person up to date from the record. A person the
  * caller may not reach is answered as not found, as the record would be.
+ *
+ * Only a person's record that the newest finished run of the whole source listed as not placed, or one
+ * whose link was undone, and that is not linked since, is linked here, and only to a person no record of
+ * that source leads to yet; either is refused with `unknownReference`. Nothing is linked while a run of
+ * the source waits or runs (`runInProgress`). A person who signs in here keeps their own details, as
+ * from any link.
  */
 final readonly class LinkImportedRecord
 {

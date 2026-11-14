@@ -78,25 +78,25 @@ interface SignInAddresses
     public function undoOwn(Person $person, SignInAddressChange $change): SignInAddressOutcome|Refusal;
 
     /**
-     * Whether a volunteer may change a person's sign-in address for them now (MEM-21): the one answer,
+     * Whether an admin may change a person's sign-in address for them now (MEM-21): the one answer,
      * asked when the change is asked and again when it is confirmed.
      *
      * @param  Person  $person  The person.
-     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission.
-     * @return ?Refusal A refusal with code `roleHolder` when the person holds a role and the volunteer
+     * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
+     * @return ?Refusal A refusal with code `roleHolder` when the person holds a role and the admin
      *                  does not hold the global admin permission; null when they may.
      */
     public function refusalForAnother(Person $person, bool $bySystemAdmin): ?Refusal;
 
     /**
-     * Record that a volunteer checked a photo ID against the person in front of them (MEM-21, D119), for
+     * Record that an admin checked a photo ID against the person in front of them (MEM-21, D119), for
      * a change to one address.
      *
      * @param  Person  $person  The person whose ID was seen.
      * @param  string  $idKindSeen  What kind of document it was.
-     * @param  Person  $seenBy  The volunteer.
-     * @param  string  $newAddress  The address the volunteer asks for, the only one the check allows.
-     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission, which
+     * @param  Person  $seenBy  The admin.
+     * @param  string  $newAddress  The address the admin asks for, the only one the check allows.
+     * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission, which
      *                               decides at confirmation whether a role holder may be changed.
      *
      * @throws RecordGone When either was merged into another person.

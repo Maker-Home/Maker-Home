@@ -12,7 +12,8 @@ use App\Support\Refusal;
 
 /**
  * Search the stored log (docs/design.md LOG-1, LOG-2, LOG-4): by time, by request, by person and by
- * level, newest first, without access to the server.
+ * level, newest first, without access to the server. Lines are kept for as long as a setting keeps
+ * them.
  */
 final readonly class ListLogEntries
 {

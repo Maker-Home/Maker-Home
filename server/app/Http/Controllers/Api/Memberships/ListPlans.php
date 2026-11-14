@@ -12,6 +12,8 @@ use App\Support\Refusal;
 
 /**
  * List the plans (docs/design.md MEM-3), the oldest first.
+ *
+ * Every plan made, those the public cannot buy among them: a plan is never removed.
  */
 final readonly class ListPlans
 {

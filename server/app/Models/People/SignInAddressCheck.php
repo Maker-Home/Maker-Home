@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * That a photo ID was seen before a person's sign-in address was changed for them (docs/design.md
  * MEM-21, D119): whose, what kind of document, by whom, and when (`created_at`), with the one address it
- * allows that person to be given, whether the volunteer held the global admin permission, and when it
+ * allows that person to be given, whether the admin held the global admin permission, and when it
  * was used. No image and no number from the document is kept here. Made only through
  * {@see SignInAddressService}, which demands one for every change made for another person and lets each
  * allow one confirmation, of that address, while it is fresh.
@@ -26,10 +26,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The person whose ID was seen.
- * @property string $id_kind_seen The kind of document, as the volunteer named it.
- * @property int $seen_by_person_id The volunteer who checked it against the person in front of them.
+ * @property string $id_kind_seen The kind of document, as the admin named it.
+ * @property int $seen_by_person_id The admin who checked it against the person in front of them.
  * @property ?string $new_address The address it allows them to be given; null on a check made before checks named one, which allows nothing.
- * @property ?bool $by_system_admin Whether the volunteer held the global admin permission when they checked it.
+ * @property ?bool $by_system_admin Whether the admin held the global admin permission when they checked it.
  * @property ?CarbonImmutable $used_at When a confirmation used it, whatever came of it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

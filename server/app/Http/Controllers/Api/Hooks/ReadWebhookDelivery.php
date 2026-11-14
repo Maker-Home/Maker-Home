@@ -10,6 +10,10 @@ use App\Support\Hooks\WebhookDeliveryRecord;
 /**
  * Read one outgoing webhook delivery (docs/design.md INT-8), with what was sent, behind a recent fresh
  * proof, since a subscription that carries personal data sent it.
+ *
+ * A delivery is read whatever it stands at, one on a subscription since removed included. Deliveries are
+ * kept for as long as a setting keeps them and are then removed with what they sent; one that sent
+ * personal data stays recorded as an export in the audit trail.
  */
 final readonly class ReadWebhookDelivery
 {

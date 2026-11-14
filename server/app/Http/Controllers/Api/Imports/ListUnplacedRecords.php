@@ -14,6 +14,10 @@ use App\Support\Refusal;
 /**
  * List the records an import run could not place (docs/design.md MIG-3), in the order the run met them,
  * each with the source's reference for it and why, so a person settles each and nothing is guessed.
+ *
+ * Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a
+ * line has been settled since is worked out as it is read. A run's lines go with the run, which is
+ * removed once it is older than a setting keeps runs, the source's latest finished run excepted.
  */
 final readonly class ListUnplacedRecords
 {

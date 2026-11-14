@@ -13,7 +13,7 @@ final readonly class ChangeSignInAddressForPersonRequest
      * The fields, as the contract names them.
      *
      * @param  string  $newAddress  The new sign-in address. Nothing changes until it is confirmed from that address.
-     * @param  string  $idKindSeen  The kind of photo ID the volunteer checked against the person in front of them (D119).
+     * @param  string  $idKindSeen  The kind of photo ID the admin checked against the person in front of them (D119).
      */
     public function __construct(
         public string $newAddress,

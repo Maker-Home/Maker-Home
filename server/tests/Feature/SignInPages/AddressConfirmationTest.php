@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * A sign-in address changed for a person by a volunteer, confirmed from the new address (docs/design.md
+ * A sign-in address changed for a person by an admin, confirmed from the new address (docs/design.md
  * MEM-21, D119, SEC-16): the sign-in pages bind the people part's confirmations; asking sends a link to
  * the new address alone, in the asking transaction; nothing changes until the link is pressed there; the
  * press makes the change with the ID check, once; and an address another person signs in with is asked

@@ -14,8 +14,9 @@ use App\Support\Refusal;
 /**
  * Change a provider's keys and settings (docs/design.md INT-6, SEC-4, SEC-65): only the settings its
  * manifest declares, each of its declared type; a null takes a value away. A secret is stored encrypted
- * and never shown again. An address is checked as it is saved, and again at every call. The operation
- * asks for a fresh proof each time.
+ * and never shown again. An address is checked as it is saved, and again at every call. A change that
+ * gives, changes or takes away a secret is told to the board afterwards. The operation asks for a fresh
+ * proof each time.
  */
 final readonly class ChangeProviderSettings
 {

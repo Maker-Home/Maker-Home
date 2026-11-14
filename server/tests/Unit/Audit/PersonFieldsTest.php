@@ -28,7 +28,7 @@ final class PersonFieldsTest extends TestCase
     private const array READ_BY_NOBODY = [
         'App\Models\Notifications\Message' => ['parameters' => 'the values a notification was filled with, which no answer gives'],
         'App\Models\People\SignInAddressChange' => ['previous_address' => 'the sign-in part\'s record of a change, whose addresses the contact point\'s own history carries', 'address' => 'as the previous address'],
-        'App\Models\People\SignInAddressCheck' => ['new_address' => 'an address a volunteer checked against an ID before it was given, kept as the check\'s evidence'],
+        'App\Models\People\SignInAddressCheck' => ['new_address' => 'an address an admin checked against an ID before it was given, kept as the check\'s evidence'],
         'App\Models\SignInPages\SignInLink' => ['new_address' => 'the address a link was sent to confirm, which the contact point carries once confirmed'],
         'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
         'App\Models\Memberships\MembershipPause' => ['reason' => 'why an admin paused a membership, which no answer gives'],

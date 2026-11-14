@@ -9,6 +9,9 @@ use App\Models\SignIn\Client as ClientRecord;
 
 /**
  * Read one registered client (docs/design.md API-14).
+ *
+ * Its secret is never given: it is shown once, when the client is registered. A removed client is not
+ * found, and so is the server's own client that personal tokens are issued through.
  */
 final readonly class ReadClient
 {

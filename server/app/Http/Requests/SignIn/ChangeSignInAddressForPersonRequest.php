@@ -10,11 +10,11 @@ use App\Support\Contract\Example;
 
 /**
  * The input of changing another person's sign-in address (docs/design.md MEM-21, D119): the new address,
- * and the kind of photo ID the volunteer checked against the person in front of them. Without the kind of
+ * and the kind of photo ID the admin checked against the person in front of them. Without the kind of
  * ID seen the change is refused.
  */
 #[Describes('The new sign-in address. Nothing changes until it is confirmed from that address.', field: 'newAddress')]
-#[Describes('The kind of photo ID the volunteer checked against the person in front of them (D119).', field: 'idKindSeen')]
+#[Describes('The kind of photo ID the admin checked against the person in front of them (D119).', field: 'idKindSeen')]
 #[Example(['newAddress' => 'person@example.org', 'idKindSeen' => 'Government photo ID'])]
 final class ChangeSignInAddressForPersonRequest extends ApiRequest
 {

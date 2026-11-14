@@ -9,6 +9,8 @@ use App\Models\Memberships\Plan as PlanRecord;
 
 /**
  * Read one plan (docs/design.md MEM-3).
+ *
+ * A plan is never removed, so the plan a membership names can always be read.
  */
 final readonly class ReadPlan
 {
