@@ -11,7 +11,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | # | Workflow | Who |
 |---|---|---|
 | **Joining and membership** | | |
-| W-1 | A visitor takes the tour | Visitor, volunteer |
+| W-1 | A visitor takes the tour | Visitor, admin |
 | W-2 | Joining online | Visitor |
 | W-3 | Orientation, the access card and first entry | New member, instructor |
 | W-4 | Adding a person to a Family plan | Payer, new person |
@@ -53,7 +53,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-30 | A lost phone or a lost card | Member, admins |
 | W-31 | A broken device: reported, out of service, back in service | Member, shop steward |
 | W-32 | Putting a new reader into service | System admin |
-| W-89 | A volunteer builds a reader for the laser cutter | Volunteer, shop steward, system admin |
+| W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
 | W-34 | Setting up a certification, its course and what it unlocks | Events, shop steward |
@@ -83,7 +83,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-50 | Asking for a class | Member, nonmember |
 | W-51 | A class needs a teacher | Events, instructors |
 | W-52 | Proposing a new class (*Next*) | Member |
-| W-53 | Open Make Night | Visitors, volunteer |
+| W-53 | Open Make Night | Visitors, admin |
 | W-54 | Booking a room for a private event | Events |
 | W-55 | Declaring a closure | Board |
 | **Messages** | | |
@@ -97,21 +97,21 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-107 | Signing in | Member, admin |
 | W-108 | An action that asks for proof again | Member, admin |
 | W-109 | Setting up, losing and resetting a second factor | Member, admin, system admin |
-| W-110 | Changing a sign-in address | Member, volunteer |
+| W-110 | Changing a sign-in address | Member, admin |
 | W-111 | A member makes a personal token for a script | Member |
 | W-79 | Signing in to another tool through the member system (*Future*) | Member |
 | W-80 | Connecting a tool (*Future*) | System admin |
 | W-81 | The directory: being listed, and finding someone | Member |
 | W-82 | Publishing a members-only page | Admins |
 | **Admins** | | |
-| W-62 | A volunteer sits down to work | Any admin role |
+| W-62 | An admin sits down to work | Any admin role |
 | W-63 | The monthly board summary | Board |
 | W-64 | The voting roll | Board |
 | W-113 | The first system admin, and restoring access | System admin |
 | W-114 | The nightly backup, and testing a restore | System, system admin |
-| W-65 | Giving a volunteer a role | System admin |
+| W-65 | Giving a person a role | System admin |
 | W-88 | Changing what a role or an age band may do | System admin |
-| W-76 | Someone shows up on the night and fills in their own details | Volunteer, person |
+| W-76 | Someone shows up on the night and fills in their own details | Admin, person |
 | W-83 | Who is behind on what | Membership, treasurer |
 | W-84 | A member confirms their details (*Withdrawn*) | Member |
 | W-66 | Adding a provider | Volunteer developer, system admin |
@@ -125,7 +125,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-100 | A member writes an app against the API (*Later*) | Member, system admin |
 | W-106 | The treasurer sets what is taxed | Treasurer |
 | **Leaving Wild Apricot** | | |
-| W-77 | Proving the saved cards can be used | Treasurer, volunteers |
+| W-77 | Proving the saved cards can be used | Treasurer, two or three members |
 | W-85 | Taking an inventory of what is in Wild Apricot | System admin |
 | W-104 | Confirming the PayPal fields and replacing the legacy program | System admin, treasurer |
 | W-71 | An import run and its comparison | System admin |
@@ -141,10 +141,10 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 ## Joining and membership
 
 ### W-1 A visitor takes the tour
-**Who:** a visitor and a volunteer. **Starts when:** a visitor arrives at Open Make Night or a booked tour.
+**Who:** a visitor and an admin. **Starts when:** a visitor arrives at Open Make Night or a booked tour.
 1. The visitor signs the waiver on a tablet or their own phone. A nonmember record is created.
-2. The volunteer shows them round.
-3. The volunteer records the tour on their phone. The visitor now holds the "Tour" certification.
+2. The admin shows them round.
+3. The admin records the tour on their phone. The visitor now holds the "Tour" certification.
 4. The visitor gets an email with a link to join.
 
 Front desk mode (ADM-8) makes step 1 smoother later.
@@ -224,7 +224,7 @@ A legacy PayPal subscriber's payment is W-101.
 3. The member gets an email and sees a banner in the portal, each with a one-tap link.
 4. If nothing changes, the next step adds a Slack direct message and a text.
 5. Each time the member badges in, the reader's display says a payment is due.
-6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. A volunteer contacts the member and logs it (W-83).
+6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. An admin contacts the member and logs it (W-83).
 7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the provider's fields and pay.
 8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue on the account is tried on it at once, each case closing as its part is paid.
 9. Standing is **good** again. The case closes. Every pending message is dropped.
@@ -534,12 +534,12 @@ Building a reader is W-89.
 **Goes wrong:** the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential its key was not made for, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to set up something outside their own shop (refused).
 **Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60. **Open:** question 19.
 
-### W-89 A volunteer builds a reader for the laser cutter
-**Who:** a volunteer and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
-1. The volunteer gathers the parts listed in `design.md` section 10.7.
+### W-89 An admin builds a reader for the laser cutter
+**Who:** an admin, who builds the reader, and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
+1. The builder gathers the parts listed in `design.md` section 10.7.
 2. The shop steward sets up the laser as a device in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
-3. The shop steward creates the reader's key, with a fresh proof, and gives it to the volunteer once (W-32). The key guards that laser, and says that its reader reads badges.
-4. The volunteer sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program. The program checks the server's certificate, trusting the authority that issues it.
+3. The shop steward creates the reader's key, with a fresh proof, and gives it to the builder once (W-32). The key guards that laser, and says that its reader reads badges.
+4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program. The program checks the server's certificate, trusting the authority that issues it.
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
 6. The reader shows on the list of integration keys with when it was last heard from, and the laser's sessions start to appear on its record.
 
@@ -601,7 +601,7 @@ Building a reader is W-89.
 4. Set how people get in: the instructor opens the room and devices (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and devices it opens, how long before the start and after the end it works, and for each device whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
 5. The system refuses a room clash and warns if an instructor is already teaching then.
 6. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this kind of event. By default only free public events go to Meetup.
-7. Publish. It appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for a volunteer to post by hand. People who requested this course are told first.
+7. Publish. It appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
 **Needs:** EVT-1, EVT-5, EVT-11, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3.
 
@@ -921,17 +921,17 @@ A member who no longer wants theirs turns it off from the same page, with a fres
 **Needs:** SEC-2, SEC-61, SEC-59, SEC-21, API-13, POR-16, NTF-9, MSG-2, AUD-3, OPS-31.
 
 ### W-110 Changing a sign-in address
-**Who:** a member; or a volunteer who holds the permission, for a person standing in front of them. **Starts when:** a person's email address changes, or the address on file is dead or is shared with someone else.
+**Who:** a member; or an admin who holds the permission, for a person standing in front of them. **Starts when:** a person's email address changes, or the address on file is dead or is shared with someone else.
 1. By the member: signed in, they choose to change the address they sign in with. The portal sends them to the sign-in pages, where they give a fresh proof (W-108) and enter the new address.
-2. At the door, for a person who cannot do that: the volunteer checks a photo ID against the person in front of them, records the kind of ID seen, and enters the new address with a fresh proof of their own.
+2. At the door, for a person who cannot do that: the admin checks a photo ID against the person in front of them, records the kind of ID seen, and enters the new address with a fresh proof of their own.
 3. Either way a message goes to the new address, and nothing changes until the change is confirmed from there.
 4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends, and every link sent to them before stops working.
 5. Where the member made the change, a message to the old address carries a link that undoes it, for a set time. The page it opens says what it does. A press there puts the old address back and ends every sign-in session of the person.
 
-This is also how a person who cannot claim their record by email is given a sign-in (W-72), and how a volunteer is given a first sign-in before claiming is built.
+This is also how a person who cannot claim their record by email is given a sign-in (W-72), and how an admin is given a first sign-in before claiming is built.
 
 **Ends with:** one sign-in address for one person, and a record of who changed it and, at the door, of the ID that was seen.
-**Goes wrong:** the new address is already another record's sign-in address (refused, in a way that does not tell who else is on file); the person holds a role (the change at the door belongs to a system admin); it is tried from a link in a message, in a hand-over or with a personal token (it cannot be done there); the member did not make the change (the undo in the notice to the old address, which still works after whoever moved the address has changed the password); the address is to be changed again while the undo's time runs (the member's own change is refused, with words that say when it can be made, so the undo cannot be made void by a second move; a volunteer can still change it at the door).
+**Goes wrong:** the new address is already another record's sign-in address (refused, in a way that does not tell who else is on file); the person holds a role (the change at the door belongs to a system admin); it is tried from a link in a message, in a hand-over or with a personal token (it cannot be done there); the member did not make the change (the undo in the notice to the old address, which still works after whoever moved the address has changed the password); the address is to be changed again while the undo's time runs (the member's own change is refused, with words that say when it can be made, so the undo cannot be made void by a second move; an admin can still change it at the door).
 **Needs:** MEM-20, MEM-21, MIG-4, SEC-16, SEC-21, SEC-59, API-13, POR-16, NTF-9, AUD-3, PRM-3.
 
 ### W-111 A member makes a personal token for a script
@@ -981,7 +981,7 @@ An app that other people use is W-100.
 
 ## Admins
 
-### W-62 A volunteer sits down to work
+### W-62 An admin sits down to work
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
 2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
 3. The item leaves the queue when the fact behind it changes.
@@ -1035,12 +1035,12 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 **Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place).
 **Needs:** OPS-3, OPS-12, OPS-14, OPS-30, OPS-31, OPS-34 to OPS-36, AUD-6, QUE-3.
 
-### W-65 Giving a volunteer a role
+### W-65 Giving a person a role
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
 2. The screen shows what the role allows: its level in each area (view, work or manage).
 3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary.
 4. They give a fresh proof (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
-5. The volunteer sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
+5. The person sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
 
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
 
@@ -1060,16 +1060,16 @@ When a role ends or its holder is suspended, an integration key they made with c
 **Needs:** PRM-1 to PRM-3, PRM-7 to PRM-11, AGE-2, AGE-3, SEC-59. **Open:** question 52.
 
 ### W-76 Someone shows up on the night and fills in their own details
-**Who:** a volunteer and a person at the door. **Starts when:** someone arrives for a class or Open Make Night and their details are missing or out of date: no waiver, an old phone number, a card that failed.
-1. The volunteer, signed in on a tablet or laptop, finds the person or starts a new record, and chooses Hand over. They set a PIN for that device as they hand it over.
+**Who:** an admin and a person at the door. **Starts when:** someone arrives for a class or Open Make Night and their details are missing or out of date: no waiver, an old phone number, a card that failed.
+1. The admin, signed in on a tablet or laptop, finds the person or starts a new record, and chooses Hand over. They set a PIN for that device as they hand it over.
 2. The screen changes to that person's own forms and nothing else, and every form is empty: nothing already on file is shown. The forms are contact details, emergency contact, agreements to sign, a photo of their ID where the hackerspace keeps the image, a payment method in the provider's fields where none is saved, paying what is owed, and registration for tonight.
-3. The person types afresh what applies and presses Done. Or the volunteer shows a code instead, which works once and for a few minutes, and the person does the same on their own phone. The volunteer's screen shows when the code has been used and when the person is done.
-4. The screen locks. The volunteer brings their own sign-in back with their second factor or that PIN.
-5. The volunteer sees what the person entered beside what was on file, and accepts it.
+3. The person types afresh what applies and presses Done. Or the admin shows a code instead, which works once and for a few minutes, and the person does the same on their own phone. The admin's screen shows when the code has been used and when the person is done.
+4. The screen locks. The admin brings their own sign-in back with their second factor or that PIN.
+5. The admin sees what the person entered beside what was on file, and accepts it.
 6. The person is checked in (W-45).
 
-**Ends with:** a complete, current record entered by the person it belongs to, and a volunteer who never typed anyone's card or saw another member's data on a shared screen.
-**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the volunteer's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110).
+**Ends with:** a complete, current record entered by the person it belongs to, and an admin who never typed anyone's card or saw another member's data on a shared screen.
+**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the admin's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110).
 **Needs:** ADM-10, ADM-11, SEC-33, API-20, AUD-5, AGR-5, MEM-18, MEM-21, PAY-9, PAY-36, EVT-9.
 
 ### W-83 Who is behind on what
@@ -1168,7 +1168,7 @@ A key that has not been taken, and whose secret is to change, is replaced and no
    - **Disable a provider.** *Who:* a system admin, with a fresh proof each time. *Action:* on the admin screens, Providers, the provider's page, "Change the state", Off. *Ends:* everything the provider does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A provider that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A provider that does not fit is refused none of this, so a broken one can always be switched off (INT-15). *Not built yet:* that last rule, the check of settings for a state other than Off, and the step by which an admin gives up a failed call. *Does not end:* the keys the provider holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
    - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no fresh proof is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
    - **Pause public checkout.** *Not built.* There is no public checkout until payments are built in phase 2, and the pause, its alert and the step that resumes it are built with it (W-69, SEC-12).
-   - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet (question 69). *Ends:* every request from outside the building, calls from providers included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
+   - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet. *Ends:* every request from outside the building, calls from providers included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
 3. They read what was done with the credential while it was in the wrong hands, in the audit trail and the logs, and tell the board.
 4. They put back what the response took away: a new key in its program's settings, a frontend given its new key, people told to sign in again.
 
@@ -1229,15 +1229,15 @@ Two parts of this exist from launch and are not Later. A member's own script has
 3. Signed in, they confirm their details, sign any agreement not on file, and install the portal.
 4. Where the claimed record holds a saved payment method or a role, the person is told of the claim on every other channel on file.
 
-**Goes wrong:** two people share the address on file (only one of them can claim with it, and the other gives an address of their own); the address is dead or shared, or the person never claims (they keep their record, and a volunteer gives them a sign-in at the door after checking a photo ID, W-110); the person has not been seen for longer than a set time (no link is sent, since the address may now be someone else's, and they claim at the door).
+**Goes wrong:** two people share the address on file (only one of them can claim with it, and the other gives an address of their own); the address is dead or shared, or the person never claims (they keep their record, and an admin gives them a sign-in at the door after checking a photo ID, W-110); the person has not been seen for longer than a set time (no link is sent, since the address may now be someone else's, and they claim at the door).
 **Needs:** MIG-4, MIG-24, MEM-20, MEM-21, API-13, NTF-9, AGR-5, MSG-10.
 
 ### W-77 Proving the saved cards can be used
-**Who:** the treasurer, whoever writes the script, and two or three volunteers. **Starts when:** before any payment work begins.
+**Who:** the treasurer, whoever writes the script, and two or three members who agree. **Starts when:** before any payment work begins.
 1. Reading only: with the hackerspace's own AffiniPay credentials, list the saved payment methods and recurring charges on the account. Nothing is changed.
 2. Check that the ones Wild Apricot created are in the list, and whether AffiniPay holds a schedule for each member or Wild Apricot starts each charge.
-3. A volunteer on automatic renewal agrees to a test. A small amount is authorized on their saved card, not captured, and voided. No money moves.
-4. One real charge is taken on that card and refunded. The volunteer reports what their statement shows.
+3. A member on automatic renewal agrees to a test. A small amount is authorized on their saved card, not captured, and voided. No money moves.
+4. One real charge is taken on that card and refunded. The member reports what their statement shows.
 5. In parallel, AffiniPay is asked in writing what revoking Wild Apricot's authorization does to the saved cards.
 6. The result is written up and accepted by the treasurer and a second board member. It picks the path: adopt the cards as they are, have them reassigned, or ask members to re-enter them.
 
@@ -1272,7 +1272,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 **Who:** the treasurer and a system admin. **Starts when:** the cards are proven (W-77) and billing is built.
 1. Every member on automatic renewal is matched to exactly one saved card (MIG-13). Anything unmatched on either side is explained by a person. Members who pay by invoice, cash or check are listed as a group of their own. Legacy PayPal subscribers are W-104.
 2. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained.
-3. The first group, volunteers, is switched. In one step each membership's biller changes, its renewal in Wild Apricot is stopped, and any schedule at AffiniPay is canceled.
+3. The first group, admins, is switched. In one step each membership's biller changes, its renewal in Wild Apricot is stopped, and any schedule at AffiniPay is canceled.
 4. Their first charges are watched. Then a small group, then everyone else, each watched before the next.
 5. Each member is told before their group: nothing to do, and the charge on their statement looks the same.
 

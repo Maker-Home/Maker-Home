@@ -27,7 +27,7 @@ Section 17 gathers everything that is left into one table, and says for each wha
 |---|---|
 | A stranger | Anyone on the internet with no sign-in and no key. An automated tool is a stranger |
 | A member | A person signed in as themselves, with no role |
-| A volunteer | An admin: a person signed in with a role, who looks at or does more than the role is for |
+| An admin | A person signed in with a role, who looks at or does more than the role is for |
 | A stolen sign-in | Someone who holds another person's password, mailbox, phone or signed-in browser |
 | A stolen key | Someone who holds an integration key, a client's secret, a personal token or a link from a message |
 | An outside system | A provider, or a system the server calls or is called by, that is compromised or simply wrong |
@@ -66,7 +66,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 | Protection | What it does | How it is checked |
 |---|---|---|
-| SEC-1, API-10 | No operation exists without a declared permission, rate limit class, proof and scope | Test: `server/tests/Unit/Api` walks every route and fails one that lacks a declaration. Each part has a declarations test of its own under `server/tests/Feature` |
+| SEC-1, API-10 | No operation exists without a declared permission, rate limit class, proof and scope | Test: `server/tests/Unit/Api` walks every route and fails one that lacks a declaration. No test holds a declaration to a known value now: each part's own declarations test was removed when the contract became generated (row 44) |
 | SEC-7 | Every operation is limited by source and, where it matters, by target. An admin can block an address or a range | Test: `server/tests/Feature/RateLimits`, `server/tests/Unit/RateLimits` |
 | SEC-14 | A page that sends a message to an address a stranger typed is limited for each address | Test: `server/tests/Feature/SignInPages`, `server/tests/Feature/Notifications` |
 | SEC-16 | The pages answer the same way whether or not an address is on file | Test: `server/tests/Feature/SignInPages`, `tests/e2e/signIn`. They compare the answer and the work done. The time taken is not measured |
@@ -90,7 +90,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **At stake.** A person's account. Through an admin's account, everything that admin's roles may do.
 
-**Who, and from where.** A stranger who guesses passwords or asks for links. Anyone who knows a person's email address. A stolen sign-in: a password, a mailbox, or a browser left signed in. A volunteer who may change how another person signs in. The front's operator, who can read what is typed (section 16).
+**Who, and from where.** A stranger who guesses passwords or asks for links. Anyone who knows a person's email address. A stolen sign-in: a password, a mailbox, or a browser left signed in. An admin who may change how another person signs in. The front's operator, who can read what is typed (section 16).
 
 **Protections**
 
@@ -102,7 +102,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 | SEC-21 | A sign-in session ends when it sits idle too long, at a greatest age, on signing out and when it is ended from elsewhere. A role's powers are live only for a set time after the second factor | Test: `server/tests/Feature/SignIn`, `server/tests/Feature/SecondFactor` |
 | SEC-59 | A sensitive action asks the person to prove again who they are. The proof counts for that one action, and only the browser of the session that asked can give it | Test: `server/tests/Feature/SignIn`, `server/tests/Feature/SecondFactorPages`, `referenceFrontend/tests/Feature/Admin` |
 | SEC-61 | A lost second factor is reset by a system admin, with a fresh proof of their own. It is recorded, and the person and every system admin are told | Test: `server/tests/Feature/SecondFactor`, `referenceFrontend/tests/Feature/Admin` |
-| MEM-21 | A sign-in address is changed by the person with a fresh proof, or by a volunteer who first checks a photo ID. The old address is told | Test: `server/tests/Feature/People`, `server/tests/Feature/SignInPages` |
+| MEM-21 | A sign-in address is changed by the person with a fresh proof, or by an admin who first checks a photo ID. The old address is told | Test: `server/tests/Feature/People`, `server/tests/Feature/SignInPages` |
 | MEM-10, SEC-21 | A suspension ends every sign-in session of the person. A changed password, a changed address and a reset second factor end every other one | Test: `server/tests/Feature/SignIn`, `server/tests/Feature/People` |
 | NTF-9 | A change to how a person signs in is told to them on every channel they have | Test: `server/tests/Feature/Notifications` |
 | SEC-18 | The pages set one cookie, for their exact host and unreadable by scripts, carry a content security policy, and refuse a form that lacks the session's secret | Test: `server/tests/Feature/SignInPages`, `tests/e2e/signIn` |
@@ -118,7 +118,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 - **Closed.** Six things that a review reported, each with a test now. A person's unused links outlived a change of password or of sign-in address, and the command that signs everyone out (R94, R201). Guesses sent together were not slowed, for a password or for a second factor, and an authenticator's code could be guessed at a steady rate with no end (R97, R98, R202). A typed password was kept in the session the pages hold for that browser when a form failed its checks, and so was a link's secret. A sign-in or a proof that was refused left no record of any kind (AUD-3, SEC-28). A sign-in from a new device was not announced. A reset or a removal of a second factor could leave a short password as the only factor (R99).
 - **To confirm.** The check against known-breached passwords is in place and is asked when a password is chosen, through a stand-in that knows none (R119). Which source fills it is to confirm (row 16).
 - **Closed.** A person given a role was not led to set a second factor up. A role holder who has none is now led to the set-up page straight after signing in (R227).
-- **Closed.** The screen on which a volunteer gives a person a sign-in address after checking a photo ID is built, on the person's page, with a test.
+- **Closed.** The screen on which an admin gives a person a sign-in address after checking a photo ID is built, on the person's page, with a test.
 - **Closed.** The link that confirms an address a person typed for their own messages is built (R120, R224).
 - **Accepted.** A member who has no second factor is as safe as their mailbox, because a link sent by email signs them in (D110). An admin is not, because of SEC-2.
 - **Accepted.** The passkeys package the second factor is built on has not reached its first full version (OPS-18).
@@ -128,7 +128,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **At stake.** A token stands for a signed-in person at the API. A client's secret lets a program receive people's tokens. The key pair that signs tokens lets tokens be made.
 
-**Who, and from where.** A stolen key: a token or a renewal value copied from a frontend's session store, a client's secret, a member's personal token left in a script. A stranger at the token address. A volunteer or a stolen sign-in that registers a client of their own. The server or a backup.
+**Who, and from where.** A stolen key: a token or a renewal value copied from a frontend's session store, a client's secret, a member's personal token left in a script. A stranger at the token address. An admin or a stolen sign-in that registers a client of their own. The server or a backup.
 
 **Protections**
 
@@ -156,7 +156,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **At stake.** An integration key acts with no person present, from anywhere, for as long as it lives. The frontend's own key is believed when it states the address a person is calling from.
 
-**Who, and from where.** A stolen key, pasted somewhere public or taken with the program that holds it. A volunteer who makes a key that outlasts their role. A stolen admin sign-in that makes a key to keep a way in.
+**Who, and from where.** A stolen key, pasted somewhere public or taken with the program that holds it. An admin who makes a key that outlasts their role. A stolen admin sign-in that makes a key to keep a way in.
 
 **Protections**
 
@@ -184,9 +184,9 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 ## 7. Permissions and roles
 
-**At stake.** What each volunteer can see and do. One wrong grant of the system admin role gives a person the whole system.
+**At stake.** What each admin can see and do. One wrong grant of the system admin role gives a person the whole system.
 
-**Who, and from where.** A member who calls an operation meant for admins. A volunteer who tries to raise themselves. A stolen sign-in of an admin. A mistake by a system admin.
+**Who, and from where.** A member who calls an operation meant for admins. An admin who tries to raise themselves. A stolen sign-in of an admin. A mistake by a system admin.
 
 **Protections**
 
@@ -210,13 +210,13 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 - **Not built.** A screen that changes the age bands. They are shown on a page beside the permissions (R234), and are still changed as one setting, which invites a mistake.
 - **Not built.** Where the board's role is held by nobody but the person who did an act, the notice of that act reaches nobody independent. The rule that sends it on to the other system admins, and that refuses to retire the board's role, is R211. Where the person who did the act is the only one who could be told, the notice goes to that person and no alert is raised, so nobody independent is told then either (R248).
 - **Accepted.** No action waits for a second person (D127). A system admin, or whoever holds a system admin's password and second factor, can do everything at once. The board is told afterwards of five acts.
-- **Asked.** Which volunteers see which fields of a person is question 67. The proposal, R76, is what is built.
+- **Asked.** Which admins see which fields of a person is question 67. The proposal, R76, is what is built.
 
 ## 8. People's data and who sees which field
 
 **At stake.** The name, contact details, date of birth, emergency contact and guardians of every member and former member, people under 18 among them, and what admins have written about them.
 
-**Who, and from where.** A member who asks for another person's record. A volunteer who looks at more than their work needs. A stolen sign-in of an admin, which reads the roll a page at a time. A key or a webhook through which data leaves. A mistake: two records merged that are not one person.
+**Who, and from where.** A member who asks for another person's record. An admin who looks at more than their work needs. A stolen sign-in of an admin, which reads the roll a page at a time. A key or a webhook through which data leaves. A mistake: two records merged that are not one person.
 
 **Protections**
 
@@ -238,7 +238,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 - **Not built.** Stored identity documents, the access record and the member directory (SEC-35, SEC-8, SEC-9). They are later phases, and the first of them is the most sensitive thing the system will hold.
 - **Closed.** A list of people filtered by standing and sorted by when each was made could repeat or skip a row from page to page. A page's position is now kept to the full moment, with a test.
 - **Closed.** A queue's item about a person gave that person's id to a caller who may not see them, and a note on an item named its writer the same way. An item is given, and a writer named, only to a caller who may see the person (R106, R129), with tests.
-- **Accepted.** Every volunteer role can find any person by name (R76).
+- **Accepted.** Every admin role can find any person by name (R76).
 - **To confirm.** How long each kind of record is kept is written policy that does not exist yet (question 37).
 - **Independent test.** Reaching another person's record by every way an id travels: a path, a filter, a sort, a queue's item, a message's record, the audit trail.
 
@@ -246,7 +246,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **At stake.** The record of who did what, which is the evidence after a breach. The logs, which hold ids and addresses and must never hold a secret.
 
-**Who, and from where.** A volunteer who wants an act not to show. The server or a backup: someone with the database itself. A stolen sign-in of an admin, reading the logs. A mistake that writes a secret into a log.
+**Who, and from where.** An admin who wants an act not to show. The server or a backup: someone with the database itself. A stolen sign-in of an admin, reading the logs. A mistake that writes a secret into a log.
 
 **Protections**
 
@@ -416,7 +416,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Closed.** What runs the system on a real host is built, in `production/`: the arrangement, the environment it needs, and written steps to install from nothing (OPS-19, R110, R160). It has not been run on a real host (row 1), and the proposal is asked (question 69).
+- **Closed.** What runs the system on a real host is built, in `production/`: the arrangement, the environment it needs, and written steps to install from nothing (OPS-19, R110, R160). A live server runs the system in containers, and that is the one supported way to run it (D196). It has not been run on a real host (row 1).
 - **Closed.** The command line resets a lost second factor when it restores a system admin's access (SEC-61, OPS-31), with a test.
 - **Closed.** `mh update` records the version it left, and the written install says how to go back to it. The health address says that the server is failing when the database does not answer, or when the scheduler or a worker has stopped (R148), with tests. Something outside the building has to watch that address, which is a step of the written install.
 - **To confirm.** On the real host, that it is not named a development machine: signing in as the sample admin is refused, the fixture address does not exist, and errors show no detail.
@@ -483,11 +483,11 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 ## 17. What is left, and what must happen before the first import
 
-Every row is from a section above. The fourth column is what this review proposes must happen before real people's data is imported, and the sign-off is where each is agreed or changed. "Nothing" means the import need not wait for it. The last column says how the row stands in the code now: closed, and by what; open; or new, for a row added since this review was first written. No row is removed. Rows 29 to 43 are from the two reviews that have read the code since the one that the sections above call the latest. Each names the section it belongs to, and the sections' own lists do not hold them yet.
+Every row is from a section above. The fourth column is what this review proposes must happen before real people's data is imported, and the sign-off is where each is agreed or changed. "Nothing" means the import need not wait for it. The last column says how the row stands in the code now: closed, and by what; open; or new, for a row added since this review was first written. No row is removed. Rows 29 to 43 are from the two reviews that have read the code since the one that the sections above call the latest. Each names the section it belongs to, and the sections' own lists do not hold them yet. Row 44 is from the review of the contract generator.
 
 | # | What is left | Section | Before the first import of real people | How it stands now |
 |---|---|---|---|---|
-| 1 | No production arrangement and no written install. The tunnel has not been run or stopped on a real host | 14, 16 | Built, written down and tried on the real host. Question 69 answered | Open in part. Built and written down, in `production/`. Not run on a real host, and question 69 is not answered. Rows 25 and 26 are defects in it |
+| 1 | No production arrangement and no written install. The tunnel has not been run or stopped on a real host | 14, 16 | Built, written down and tried on the real host. Question 69 answered | Open in part. Built and written down, in `production/`. Question 69 is answered: a live server runs the system in containers (D196). Not run on a real host. Rows 25 and 26 are defects in it |
 | 2 | The first frontend's key cannot be made on a new install | 6 | Built. Question 70 answered | Closed in the code: `mh client add` makes it (R111, R223). Question 70 is not answered |
 | 3 | The restore test cannot run under the production database account | 13 | Built, and one restore tested on the real host with the sealed copies of the keys | Closed in the code: `mh db disk-probe`, and the install's step (R156). Open: the restore tested on the real host |
 | 4 | Replacing the master key cannot be finished | 13 | Built, and tried once before real data is there | Closed in the code (R158, R214). Open: it has not been tried, and row 27 can stop it on real data |
@@ -502,7 +502,7 @@ Every row is from a section above. The fourth column is what this review propose
 | 13 | Dependencies are not checked for known vulnerabilities, and nothing stops a development machine sending through a real provider | 10 | The check built and run clean. No real key is typed into a development machine, by procedure | Closed for both apps and for a development machine (R155, R151, R221). Open: the check of the browser tests' packages runs nowhere yet |
 | 14 | The board is not told of a changed provider key or a webhook that starts to carry personal data | 7, 10 | Built | Closed (R142, R143). Open beside it: the rules for a board held by nobody but the person who did the act are not built. Such a notice goes on to the other system admins (R211). Where that person is the only one who could be told, it goes to them and no alert is raised, so nobody independent is told (R248) |
 | 15 | Who has a shell on the server is recorded nowhere, and the report of who may do what is not complete | 6, 7, 14 | The list of shell holders written down and reviewed, by procedure. The report completed | Closed: the shell list is a setting, and the report shows it with the keys and the subscriptions (R130, R132). Keeping the list true is procedure |
-| 16 | The check for breached passwords knows none | 4 | Accepted for the import, while only volunteers sign in and each role needs a second factor. A source chosen before members claim their records | Open, as accepted. The check is in place and asks a stand-in (R119) |
+| 16 | The check for breached passwords knows none | 4 | Accepted for the import, while only admins sign in and each role needs a second factor. A source chosen before members claim their records | Open, as accepted. The check is in place and asks a stand-in (R119) |
 | 17 | The host, the keys and the outside accounts: the enclosure, the encrypted disk, the sealed copies, a backup folder on another disk, each account owned by a role | 13, 14, 16 | Done and written down as step 3.1 of `migrationPlan.md` | Open: procedure |
 | 18 | To confirm on the real host: it is not a development machine, the host names are chosen, and what the tunnel reads is known | 14, 16 | Confirmed. Questions 54 and 57 answered | Open |
 | 19 | Tests not written or not known to pass: a request forged from a sibling host name, each provider through the real HTTP client, the browser specs of the admin screens | 10, 15 | Written, and run green | Open in part. The chat and Wild Apricot providers have a test through the real HTTP client, and the mail provider has none. The forged request is not written. The browser specs ran green on earlier code, and none of the 35 files has been run on the code as it stands |
@@ -530,3 +530,4 @@ Every row is from a section above. The fourth column is what this review propose
 | 41 | Three moves at the source are still followed wrongly. A member who joins another person's bundle keeps their own old membership alive. A person who moves to a bundle that cannot be placed is taken out of their household and left in none. A refresh of a person merged from two source records ends the other record's membership | 12 | Fixed before a comparison is relied on. The first import may be made without it | New, and open. A review since rated them medium |
 | 42 | The written recovery of a lost server makes a new frontend's key and leaves the lost host's key live. Whoever holds that key states callers' addresses that the API believes | 6, 14 | Fixed: the command offers to revoke the old key, and the written recovery says so (API-17) | New, and open. A review since rated it medium |
 | 43 | The medium and low findings of the two reviews since, which this review did not check one by one. The two found 138 defects: 3 rated high, 67 medium and 68 low. Rows 29 to 42 are those that bear most on the first import | 2 | Each closed, or accepted in writing | New, and open. Their fixes are in the round in hand and have not been reviewed |
+| 44 | The tests that held each operation's permission and fresh proof to a known value were removed when the contract became generated from the code. A protection can be taken off an operation and no test fails | 3, 7 | Fixed: each operation's declarations held to a known value by a test in the default run (API-10, R255) | New, and open. The fix is in hand |

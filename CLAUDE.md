@@ -28,7 +28,7 @@ The status line at the top of `docs/design.md` says what stage the project is at
 | `proofOfConceptsToTestFirst/` | The tests to run first, each with a `README.md` | To run one, or to write its result into the design |
 | `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. `server/` and `referenceFrontend/` are two Laravel apps that share no code (`docs/design.md` D161). The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
 | `compose.yml`, `compose.override.yml`, `mh` | The containers, and the command line tool that fronts artisan (`docs/codingStandards.md`, Containers and The command line tool) | Before changing a service or adding a command |
-| `production/` | How the system runs on a real host: production's compose file and its written install, `production/README.md` (`docs/design.md` OPS-19, proposed under R110) | Before installing or updating a real host, or changing what production runs |
+| `production/` | How the system runs on a real host: production's compose file and its written install, `production/README.md` (`docs/design.md` D196, OPS-19) | Before installing or updating a real host, or changing what production runs |
 | `.claude/rules/code-standards.md` | A pointer to the coding standards that loads when code is touched. It holds no rules | It loads by itself |
 
 ## Commands and connections

@@ -34,7 +34,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 |
 | What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 |
-| Changing a sign-in address: by the person, proving again who they are, or by a volunteer who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 |
+| Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 |
 | Change plan, pause, cancel from the portal | Launch | WA | MEM-7 to MEM-9 |
 | Suspend a person at once | Launch | Hand | MEM-10 |
@@ -91,11 +91,11 @@ The last column gives the requirement, decision, section or question in `design.
 | One account page: membership, every service, method, history | Launch | Useful | PAY-32 |
 | One billing day for an account, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 |
 | The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 |
-| Updating payment and details in the portal, with a volunteer's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 |
+| Updating payment and details in the portal, with an admin's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 |
 | Automatic renewals on the system's own schedule, never the payment company's | Launch | Asked | PAY-6, PAY-7 |
 | A member moved from one payment provider to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 |
 | The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 |
-| Refunds, outside payments, one-off charges | Launch | WA | PAY-10, PAY-12, PAY-19 |
+| Refunds, outside payments, one-off charges | Launch | WA | PAY-10, PAY-12, PAY-19, D197 |
 | Plan changes prorated to the day, with the figures shown before confirming | Launch | Asked | PAY-38 to PAY-44 |
 | Disputes recorded and queued | Launch | Safe | PAY-11 |
 | Reconciliation against provider payouts | Launch | Hand | PAY-14 |
@@ -183,7 +183,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Drop-in events with no registration | Launch | WA | EVT-28 |
 | Categories, rooms and online events | Launch | WA | EVT-29 |
 | Room clashes refused; private room bookings | Launch | Hand | EVT-25, EVT-26 |
-| Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for a volunteer where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 |
+| Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for an admin where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 |
@@ -284,7 +284,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | The report catalogue, board summary first | Launch | Asked | REP-4 |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10, D150 |
 | Reports through the API | Launch | Asked | REP-6 |
-| Hand-over: a person fills in their own details on a volunteer's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address | Launch | Asked | ADM-10, SEC-33 |
+| Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address | Launch | Asked | ADM-10, SEC-33 |
 | The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 |
 | Front desk mode | Next | Useful | ADM-8 |
 
@@ -372,7 +372,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Cards matched to members by last digits, amount and day | Launch | Safe | MIG-13 |
 | Storage moved by a count of the racks, with one biller per unit | Launch | Hand | MIG-28 |
 | Every door rehearsed before it changes over | Launch | Safe | MIG-32 |
-| Members told, and volunteers shown, before each stage | Launch | Safe | MIG-31 |
+| Members told, and admins shown, before each stage | Launch | Safe | MIG-31 |
 | A written result accepted by two people at the end of each stage | Launch | Safe | MIG-20 |
 | Opt-outs and consent to texts brought across before the first blast | Launch | Safe | MSG-11 |
 | Saved cards taken over where they are; nobody re-enters a card | Launch | Asked | MIG-5, MIG-12 |
@@ -426,7 +426,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 - Nothing in Wild Apricot is switched off until its replacement has run beside it on real data.
 - Each membership is billed by one system at a time, so nobody can be charged twice.
 - Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
-- Billing moves first. Members are switched in groups, the volunteers who run things first, and each group is watched.
+- Billing moves first. Members are switched in groups, the admins first, and each group is watched.
 - While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot.
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
 - Members who pay through a PayPal subscription go on paying exactly as they do.
@@ -516,8 +516,8 @@ Ids, sections and questions are those of `design.md`.
 | The legacy PayPal program | Receives PayPal's notifications and tries to record each payment in Wild Apricot | Replaced by the member system. |
 | AffiniPay | The payment company Wild Apricot charges members' saved cards through, in an account the hackerspace owns | Stays, as the first payment provider. The saved cards are taken over where they are (section 16.1). |
 | QuickBooks Online | The treasurer's books | Stays. It gets a plain file export at launch and a direct export after (PAY-15). |
-| Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and a volunteer posts it, because the group's standard plan gives a program no way in (EVT-38). |
-| Slack | The main channel for members and volunteers | Stays, and becomes a first-class place the system reaches people (section 14.4). |
+| Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and an admin posts it, because the group's standard plan gives a program no way in (EVT-38). |
+| Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
 | Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningProvider` (CERT-14). Question 24. |
 | Wiki | Policies, tool pages, how-to | Stays. The member system links to tool pages from devices. |
 | Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
@@ -564,7 +564,7 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 - **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
 - **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
-- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows.
+- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows. The server runs MakerHome in containers, which are packaged copies of each part that run the same on any machine, and a developer's machine runs the same ones. That is the one supported way to run it (D196).
 - **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it. That hand-off is OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
 - **A key for each scanner.** Each scanner at a door or machine, and the card system, has a key of its own that it presents with every question. The key works only from inside the building and only for what it guards.
 - **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
