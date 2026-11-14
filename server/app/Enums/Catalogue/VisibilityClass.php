@@ -36,6 +36,14 @@ enum VisibilityClass: string
     /** What admins record about a person for their own work. */
     case Admin = 'admin';
 
+    // The ledger part.
+
+    /**
+     * Money: what a payer was invoiced and paid, what they owe, their credit and their saved method's
+     * hints (PAY-5, PAY-32). A person under 18 on the account sees none of it (D187).
+     */
+    case Money = 'money';
+
     /**
      * The relationships to the person through which a caller sees the class.
      *
@@ -52,6 +60,8 @@ enum VisibilityClass: string
             self::Roles => [Relationship::Own],
             self::Messages => [Relationship::Own],
             self::Admin => [],
+            // The ledger part.
+            self::Money => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
         };
     }
 
@@ -69,6 +79,8 @@ enum VisibilityClass: string
             self::Roles => Permission::SystemRoleView,
             self::Messages => Permission::MessagesRecordView,
             self::Admin => Permission::MembersPersonViewAdmin,
+            // The ledger part.
+            self::Money => Permission::MoneyAccountView,
         };
     }
 }

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Integrations;
 
+use App\Contracts\Capabilities\PaymentCheckoutHosts;
 use App\Contracts\Capabilities\ProviderAbility;
+use App\Contracts\Capabilities\ProviderNonsense;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PaymentPresentationKind;
 use App\Enums\Integrations\ProviderSettingType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 
@@ -29,6 +32,14 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "local": false
  *     }
  *
+ * A payment provider's manifest also says how its checkout is shown (docs/design.md section 8.2, PAY-2,
+ * SEC-18): `presents`, `fields` or `redirect`; for fields, `checkoutScript`, the file name of its own small
+ * script in its folder, which the frontend serves from its own origin (R179); and the outside hosts a
+ * checkout page must allow for it, by directive, `scriptHosts`, `frameHosts`, `connectHosts` and
+ * `imageHosts`, each a list of host names. A checkout of that provider never asks a page to allow more.
+ * A provider that sends the payer away names no script and no host, and no other capability names any of
+ * these.
+ *
  * `webhook` is null or left out for a provider that receives no calls, and its `headers` name the headers
  * the provider needs of a call after the door, which are kept with the stored call; `abilities` may hold
  * those of its capability and, for one that receives calls, those of the webhook receiver. `services`
@@ -38,7 +49,8 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * whatever library it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and
  * the registry still holds one that names a way out. Reading refuses a manifest whose fields are missing or of the wrong kind, whose name is not its
  * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
- * a key; one with a secret setting that states no least authority (INT-6); one that keeps a header that
+ * a key; a payment provider's that does not say how it presents, or whose script or hosts are not of
+ * their shape; one with a secret setting that states no least authority (INT-6); one that keeps a header that
  * carries a credential; and one that listens to hooks, since nothing yet hands a hook to a provider.
  * Whether its versions, its class and its services fit is a separate question the registry asks, so a
  * provider built for another version is listed and refused, never hidden.
@@ -63,6 +75,9 @@ final readonly class ProviderManifest
      * @param  list<string>  $services  The core services its classes take besides their context, by class or interface name.
      * @param  list<string>  $webhookHeaders  The headers of a call it needs after the door, by lower-case name.
      * @param  bool  $local  Whether it declares that it reaches nothing beyond this machine.
+     * @param  ?PaymentPresentationKind  $presents  How a payment provider's checkout is shown; null for any other.
+     * @param  ?string  $checkoutScript  The file name, in its folder, of a payment provider's own script for its fields.
+     * @param  PaymentCheckoutHosts  $checkoutHosts  The outside hosts a checkout page must allow for it.
      */
     public function __construct(
         public string $name,
@@ -78,6 +93,9 @@ final readonly class ProviderManifest
         public array $services = [],
         public array $webhookHeaders = [],
         public bool $local = false,
+        public ?PaymentPresentationKind $presents = null,
+        public ?string $checkoutScript = null,
+        public PaymentCheckoutHosts $checkoutHosts = new PaymentCheckoutHosts,
     ) {}
 
     /**
@@ -129,6 +147,7 @@ final readonly class ProviderManifest
         if ($listensTo !== []) {
             throw new ManifestRefused("The manifest of {$folder} listens to hooks, and nothing yet hands a hook to a provider.");
         }
+        [$presents, $checkoutScript, $checkoutHosts] = self::checkout($data, $capability, $folder);
 
         return new self(
             $name,
@@ -144,6 +163,9 @@ final readonly class ProviderManifest
             self::names($data['services'] ?? [], $folder, 'services'),
             $webhook === null ? [] : self::headers($webhook['headers'] ?? [], $folder),
             $local,
+            $presents,
+            $checkoutScript,
+            $checkoutHosts,
         );
     }
 
@@ -316,6 +338,62 @@ final readonly class ProviderManifest
         }
 
         return $headers;
+    }
+
+    /**
+     * How a payment provider's checkout is shown: what it presents, its own script and the hosts a page
+     * must allow. Any other capability names none of these.
+     *
+     * @param  array<array-key, mixed>  $data  The manifest as decoded.
+     * @param  Capability  $capability  Its capability.
+     * @param  string  $folder  The folder, for the message.
+     * @return array{0: ?PaymentPresentationKind, 1: ?string, 2: PaymentCheckoutHosts}
+     *
+     * @throws ManifestRefused When a payment provider does not say how it presents, a field is not of its
+     *                         shape, or another capability names any of them.
+     */
+    private static function checkout(array $data, Capability $capability, string $folder): array
+    {
+        $directives = ['scriptHosts', 'frameHosts', 'connectHosts', 'imageHosts'];
+        $named = array_intersect(['presents', 'checkoutScript', ...$directives], array_keys($data));
+        if ($capability !== Capability::PaymentProvider) {
+            if ($named !== []) {
+                throw new ManifestRefused("The manifest of {$folder} says how a checkout is shown, and it is not a payment provider.");
+            }
+
+            return [null, null, new PaymentCheckoutHosts];
+        }
+        $presents = is_string($data['presents'] ?? null) ? PaymentPresentationKind::tryFrom($data['presents']) : null;
+        if ($presents === null) {
+            throw new ManifestRefused("The manifest of {$folder} does not say how its checkout is shown: presents is fields or redirect.");
+        }
+        $script = $data['checkoutScript'] ?? null;
+        $hosts = [];
+        foreach ($directives as $directive) {
+            $list = $data[$directive] ?? [];
+            if (! is_array($list) || ! array_is_list($list) || array_filter($list, static fn (mixed $host): bool => ! is_string($host)) !== []) {
+                throw new ManifestRefused("The manifest of {$folder} gives its {$directive} as something other than a list of host names.");
+            }
+            /** @var list<string> $list */
+            $hosts[$directive] = $list;
+        }
+        try {
+            $checkoutHosts = new PaymentCheckoutHosts($hosts['scriptHosts'], $hosts['frameHosts'], $hosts['connectHosts'], $hosts['imageHosts']);
+        } catch (ProviderNonsense $nonsense) {
+            throw new ManifestRefused("The manifest of {$folder} names a checkout host that is not a host's name: {$nonsense->getMessage()}");
+        }
+        if ($presents === PaymentPresentationKind::Redirect) {
+            if ($script !== null || $hosts !== array_fill_keys($directives, [])) {
+                throw new ManifestRefused("The manifest of {$folder} sends the payer away, and so names no checkout script and no host.");
+            }
+
+            return [$presents, null, $checkoutHosts];
+        }
+        if (! is_string($script) || preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}\.js$/', $script) !== 1) {
+            throw new ManifestRefused("The manifest of {$folder} shows fields, and so names its own checkout script, a file name in its folder ending .js.");
+        }
+
+        return [$presents, $script, $checkoutHosts];
     }
 
     /**

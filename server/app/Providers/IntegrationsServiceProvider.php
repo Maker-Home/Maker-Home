@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\SettingsReader;
 use App\Enums\EnvironmentName;
@@ -23,6 +25,8 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\RefusingDeliveryReports;
+use App\Support\Integrations\RefusingPaymentReports;
+use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
@@ -33,29 +37,55 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The integrations part (docs/design.md section 6.1, INT-1 to INT-6, INT-11 to INT-13, INT-15): the
- * provider registry over the folders in `server/providers` (and, on a developer's machine, the
- * development providers' folder), the guard every provider call goes through, the faults it records and
- * their daily purge, the providers' settings and secrets, and what still depends on a provider.
+ * provider registry over the folders in `server/providers` (and, on a developer's machine and on the
+ * browser stage, the development providers' folder), the guard every provider call goes through, the
+ * faults it records and their daily purge, the providers' settings and secrets, what still depends on a
+ * provider, and the stand-ins for the core's takers of what providers report.
  */
 final class IntegrationsServiceProvider extends ServiceProvider
 {
     /**
      * The folder of the development providers, read after `server/providers` on a developer's machine and
-     * nowhere else (docs/design.md INT-5, OPS-6): fakes that reach nothing outside the machine, such as a
-     * message transport that writes each message to a folder.
+     * by the browser stage, and nowhere else (docs/design.md INT-5, OPS-6): fakes that reach nothing
+     * outside the machine, such as a message transport that writes each message to a folder and the
+     * payment provider whose test fields choose each outcome ({@see readsDevelopmentProviders()}).
      */
     public const string DEVELOPMENT_PROVIDERS = 'tests/Support/Integrations/DevelopmentProviders';
 
     /**
+     * Whether a process reads the development providers' folder: on a developer's machine, every process;
+     * in the testing environment, only the processes of the browser stage, which are its server (a process
+     * that serves requests, under PHP's built-in web server) and its queue worker, so the stage's specs pay
+     * through the development payment provider and are carried by its worker. A PHPUnit run is neither: it
+     * serves no request and is no worker, even when a test drives one in its own process, so the suites
+     * see the providers they always saw. Production never reads it.
+     *
+     * @param  EnvironmentName  $environment  The environment.
+     * @param  bool  $servesRequests  Whether the process serves requests rather than running in a console.
+     * @param  bool  $isQueueWorker  Whether the process was started as a queue worker.
+     */
+    public static function readsDevelopmentProviders(EnvironmentName $environment, bool $servesRequests, bool $isQueueWorker): bool
+    {
+        return match ($environment) {
+            EnvironmentName::Local => true,
+            EnvironmentName::Testing => $servesRequests || $isQueueWorker,
+            EnvironmentName::Production => false,
+        };
+    }
+
+    /**
      * Bind the registry and the folders it reads, the lists of what depends on a provider and of what
-     * goes on once it is handed out again, the mailers a provider may build, and the stand-in taker of
-     * delivery reports until the messages part binds its own.
+     * goes on once it is handed out again, the mailers a provider may build, and the stand-in takers of
+     * delivery reports, payment reports and subscription reports until the parts that take them bind
+     * their own.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(ProviderFolders::class, static function (Application $app): ProviderFolders {
-            $development = $app->make(RuntimeEnvironment::class)->name === EnvironmentName::Local ? [$app->basePath(self::DEVELOPMENT_PROVIDERS)] : [];
+            $development = self::readsDevelopmentProviders($app->make(RuntimeEnvironment::class)->name, ! $app->runningInConsole(), $app instanceof \Illuminate\Foundation\Application && $app->runningConsoleCommand('queue:work'))
+                ? [$app->basePath(self::DEVELOPMENT_PROVIDERS)]
+                : [];
 
             return new ProviderFolders([$app->basePath('providers'), ...$development], $app->make(LoggerInterface::class), $development);
         });
@@ -69,6 +99,12 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));
         if (! $this->app->bound(DeliveryReports::class)) {
             $this->app->singleton(DeliveryReports::class, RefusingDeliveryReports::class);
+        }
+        if (! $this->app->bound(PaymentReports::class)) {
+            $this->app->singleton(PaymentReports::class, RefusingPaymentReports::class);
+        }
+        if (! $this->app->bound(SubscriptionReports::class)) {
+            $this->app->singleton(SubscriptionReports::class, RefusingSubscriptionReports::class);
         }
     }
 

@@ -29,4 +29,4 @@ The others:
 | `x-freeForm` | A property of a request body | Its shape belongs to something else, such as one setting, and the server checks it against that |
 | `x-opaqueBody` | A request body | The body is stored as it arrives and is not JSON that this file describes. Only the incoming webhook has one |
 
-A permission's row in `x-catalogues` says how it is held: its area and level, the relationships on record that also give it on one record, whether it is for a person only, and whether it reads the personal data of more than one person.
+A permission's row in `x-catalogues` says how it is held: its area and level, the relationships on record that also give it on one record, whether it is for a person only, whether it reads the personal data of more than one person, whether a person holds it by being in good standing (`heldInGoodStanding`), and the kinds of record a holding of it may be limited to (`mayBeLimitedTo`).

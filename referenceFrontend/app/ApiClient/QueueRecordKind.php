@@ -19,4 +19,11 @@ enum QueueRecordKind: string
     case ProviderFault = 'providerFault';
     case LogEntry = 'logEntry';
     case SecurityEvent = 'securityEvent';
+    case RecoveryCase = 'recoveryCase';
+    case MethodRequest = 'methodRequest';
+    case Membership = 'membership';
+    case ServiceHolding = 'serviceHolding';
+    case Dispute = 'dispute';
+    case HeldPayment = 'heldPayment';
+    case Credit = 'credit';
 }

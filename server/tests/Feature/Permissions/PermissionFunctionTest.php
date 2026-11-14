@@ -137,7 +137,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $this->person()));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $this->give($this->person(), $this->role())));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonCorrect, $person), 'A permission no relationship gives is not given by being one\'s own.');
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages], $this->answers->visibleClasses($caller, $person->publicId()));
+        $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::Money], $this->answers->visibleClasses($caller, $person->publicId()));
     }
 
     public function test_the_payer_reaches_the_account_of_each_person_of_the_household_and_not_their_profile(): void
@@ -150,7 +150,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $adult));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $adult));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $this->person()));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($caller, $adult->publicId()));
+        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $adult->publicId()));
     }
 
     public function test_another_adult_of_the_household_sees_the_account_and_does_nothing_on_another_record(): void
@@ -161,7 +161,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $payer));
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $household));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $payer));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($caller, $payer->publicId()));
+        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $payer->publicId()));
     }
 
     public function test_a_young_person_on_a_household_sees_who_is_on_it_and_the_rest_of_the_account_from_18(): void
@@ -187,7 +187,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->travelTo($start->startOfDay()->addYear());
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $household));
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $payer));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
+        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
     }
 
     public function test_a_guardian_keeps_a_child_s_details_and_sees_no_account_and_the_reach_ends_on_the_eighteenth_birthday(): void

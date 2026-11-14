@@ -38,4 +38,18 @@ enum Relationship: string
 
     /** The caller holds a role the queue is given to (QUE-1). */
     case QueueRole = 'queueRole';
+
+    // The permissions part.
+
+    /**
+     * The caller is in the set of people the record is for, as a person in a page's audience is for that
+     * page (CNT-1, CNT-2).
+     */
+    case Audience = 'audience';
+
+    /**
+     * The caller's token was issued for one record, by a single-purpose link or a hand-over, and the
+     * record is that one or is under it (API-24, SEC-32, SEC-33).
+     */
+    case ScopeSubject = 'scopeSubject';
 }

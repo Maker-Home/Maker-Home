@@ -16,4 +16,6 @@ enum CredentialKind: string
     case IntegrationKey = 'integrationKey';
     case CommandLine = 'commandLine';
     case None = 'none';
+    case Link = 'link';
+    case HandOver = 'handOver';
 }

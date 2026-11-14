@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\BackupDestination;
 use App\Contracts\Capabilities\ChallengeProvider;
 use App\Contracts\Capabilities\ImportSource;
 use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\PaymentProvider;
 use App\Contracts\Capabilities\Provider;
 use App\Contracts\Capabilities\ProviderAbility;
 
@@ -42,6 +43,7 @@ enum Capability: string
     public function contract(): ?string
     {
         return match ($this) {
+            self::PaymentProvider => PaymentProvider::class,
             self::MessageTransport => MessageTransport::class,
             self::ImportSource => ImportSource::class,
             self::ChallengeProvider => ChallengeProvider::class,
@@ -56,6 +58,7 @@ enum Capability: string
     public function contractVersion(): ?string
     {
         return match ($this) {
+            self::PaymentProvider => PaymentProvider::VERSION,
             self::MessageTransport => MessageTransport::VERSION,
             self::ImportSource => ImportSource::VERSION,
             self::ChallengeProvider => ChallengeProvider::VERSION,
@@ -72,6 +75,7 @@ enum Capability: string
     public function abilities(): array
     {
         return match ($this) {
+            self::PaymentProvider => PaymentProviderAbility::cases(),
             self::MessageTransport => MessageTransportAbility::cases(),
             self::ImportSource => ImportSourceAbility::cases(),
             self::ChallengeProvider => ChallengeProviderAbility::cases(),

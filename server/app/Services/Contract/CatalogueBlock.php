@@ -7,6 +7,7 @@ namespace App\Services\Contract;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -42,8 +43,9 @@ final readonly class CatalogueBlock
     ];
 
     /**
-     * The permissions only a person may hold, never a key alone (PRM-12): signing in, a person's own
-     * second factor and suspension, and the powers over the system itself.
+     * The permissions only a person may hold, never a key alone (PRM-12, PRM-14): signing in, a person's
+     * own second factor and suspension, the powers over the system itself, and the acts that move money
+     * or read many people at once (R189).
      */
     private const array PERSON_ONLY = [
         Permission::MembersPersonMergeWithSignIn,
@@ -61,6 +63,11 @@ final readonly class CatalogueBlock
         Permission::SystemAddressBlock,
         Permission::SystemSettingManage,
         Permission::SystemQueueWork,
+        Permission::MembersDirectorySearch,
+        Permission::MoneyCreditPayOut,
+        Permission::MoneyPaymentRefund,
+        Permission::MoneyTaxTableManage,
+        Permission::MoneySwitchManage,
     ];
 
     /** The pattern every permission key keeps. */
@@ -154,7 +161,7 @@ final readonly class CatalogueBlock
     }
 
     /**
-     * The permissions, each with its area, level and what else holds it.
+     * The permissions, each with its area, level and what else holds it, and its marks (R190).
      *
      * @return array<string, array<string, mixed>>
      */
@@ -171,6 +178,13 @@ final readonly class CatalogueBlock
             }
             if ($permission->readsPersonalData()) {
                 $entry['readsPersonalData'] = true;
+            }
+            if ($permission->heldInGoodStanding()) {
+                $entry['heldInGoodStanding'] = true;
+            }
+            $limits = array_map(static fn (HoldingLimitKind $kind): string => $kind->value, $permission->mayBeLimitedTo());
+            if ($limits !== []) {
+                $entry['mayBeLimitedTo'] = $limits;
             }
 
             return $entry;

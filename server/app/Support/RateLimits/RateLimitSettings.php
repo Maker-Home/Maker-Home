@@ -173,6 +173,8 @@ final class RateLimitSettings
     {
         return match ($class) {
             RateLimitClass::AccessCheck => 60,
+            RateLimitClass::SignedInMember => 20,
+            RateLimitClass::Admin => 60,
             default => 5,
         };
     }

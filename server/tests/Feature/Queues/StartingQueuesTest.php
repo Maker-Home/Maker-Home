@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use App\Models\Permissions\Role;
@@ -17,10 +18,13 @@ use App\Services\Queues\StartingQueueSeeder;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Queues\ListedFacts;
 use Tests\TestCase;
 
 /**
@@ -32,7 +36,7 @@ final class StartingQueuesTest extends TestCase
 {
     public function test_every_declared_queue_has_a_record_made_at_install_and_making_them_again_makes_nothing(): void
     {
-        foreach (QueueKey::cases() as $queue) {
+        foreach ($this->declaredKeys() as $queue) {
             $record = DB::table('queues')->where('queue_key', $queue->value)->value('public_id');
             $this->assertIsString($record, $queue->value);
             $this->assertTrue(DB::table('roles')->where('name', $queue->startingRole())->exists(), "The starting role of {$queue->value} is a starting role.");
@@ -52,11 +56,11 @@ final class StartingQueuesTest extends TestCase
             $given[] = [$fields['queueId'] ?? null, $fields['roleId'] ?? null];
         }
 
-        foreach (QueueKey::cases() as $queue) {
+        foreach ($this->declaredKeys() as $queue) {
             $pair = [DB::table('queues')->where('queue_key', $queue->value)->value('public_id'), DB::table('roles')->where('name', $queue->startingRole())->value('public_id')];
             $this->assertContains($pair, $given, $queue->value);
         }
-        $this->assertCount(count(QueueKey::cases()), $given, 'Each was given its one starting role and no other.');
+        $this->assertCount(count($this->declaredKeys()), $given, 'Each was given its one starting role and no other.');
     }
 
     public function test_every_starting_role_was_made_with_its_key(): void
@@ -109,5 +113,42 @@ final class StartingQueuesTest extends TestCase
             DB::rollBack();
             $actors->forget();
         }
+    }
+
+    public function test_a_queue_of_the_catalogue_a_part_declares_later_is_made_with_its_starting_role_by_that_roles_key(): void
+    {
+        $declarations = $this->app->make(QueueDeclarations::class);
+        $undeclared = array_values(array_filter(QueueKey::cases(), static fn (QueueKey $key): bool => $declarations->find($key) === null));
+        $this->assertNotSame([], $undeclared, 'The catalogue holds queues whose parts come later.');
+        $this->app->forgetInstance(QueueSettings::class);
+        DB::beginTransaction();
+        try {
+            foreach ($undeclared as $queue) {
+                $this->assertFalse(DB::table('queues')->where('queue_key', $queue->value)->exists(), $queue->value);
+                $declarations->declare(new QueueDeclaration($queue, 'Sample '.$queue->value, [$queue->startingRole()], static fn (): QueueReader => new ListedFacts([])));
+            }
+
+            $this->assertSame(count($undeclared), $this->app->make(StartingQueueSeeder::class)->seed());
+
+            foreach ($undeclared as $queue) {
+                $key = StartingRoles::keyOf($queue->startingRole());
+                $this->assertNotNull($key, $queue->value);
+                $given = DB::table('queue_roles')->join('queues', 'queues.id', '=', 'queue_roles.queue_id')->join('roles', 'roles.id', '=', 'queue_roles.role_id')
+                    ->where('queues.queue_key', $queue->value)->pluck('roles.starting_key')->all();
+                $this->assertSame([$key], $given, $queue->value);
+            }
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    /**
+     * The queues the parts declare, in the catalogue's order.
+     *
+     * @return list<QueueKey>
+     */
+    private function declaredKeys(): array
+    {
+        return array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $this->app->make(QueueDeclarations::class)->all());
     }
 }

@@ -493,6 +493,29 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $listed->checkText('a probe or a word, a word or a probe', 'dev/sample.md'));
     }
 
+    public function test_a_products_name_is_found_under_either_apps_app_folder_and_nowhere_else(): void
+    {
+        $listed = new StandardsChecker('/nowhere', [], [hash('sha256', 'probeproduct')]);
+        $rules = static fn (array $findings): array => array_map(static fn (Finding $finding): string => $finding->file.'  '.$finding->function.'  '.$finding->rule, $findings);
+
+        $this->assertSame(['server/app/Services/Sample.php  line 2  productName'], $rules($listed->checkText("<?php\n// Charged through ProbeProduct.", 'server/app/Services/Sample.php')));
+        $this->assertSame(['referenceFrontend/app/Sample.php  line 1  productName'], $rules($listed->checkText('$probe_product = 1;', 'referenceFrontend/app/Sample.php')));
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/providers/ProbeProduct/manifest.json'), 'A provider\'s folder names its product.');
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/tests/Unit/SampleTest.php'));
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'dev/README.md'));
+        $this->assertSame([], $listed->checkText('a probe of the product', 'server/app/Services/Sample.php'));
+    }
+
+    public function test_the_list_of_products_names_nothing_and_is_not_the_organizations(): void
+    {
+        $this->assertNotSame([], StandardsChecker::PRODUCT_HASHES);
+        foreach (StandardsChecker::PRODUCT_HASHES as $hash) {
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
+            $this->assertNotContains($hash, StandardsChecker::WORD_HASHES);
+        }
+        $this->assertSame([], (new StandardsChecker('/nowhere'))->checkText('Charged through a payment provider, told by a message transport.', 'server/app/Services/Sample.php'));
+    }
+
     public function test_the_database_driver_is_reached_only_by_the_audit_path(): void
     {
         $code = <<<'PHP'

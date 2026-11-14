@@ -19,6 +19,26 @@ enum TokenScope: string
      */
     case PersonalToken = 'personalToken';
 
+    // The sign-in part: the scopes of a single-purpose link's token and of a hand-over's (SEC-32, SEC-33).
+
+    /** A link that pays what is overdue on one case of a failed payment, and reads its invoices. */
+    case PayLink = 'payLink';
+
+    /** A link that confirms one subscription to a mailing list. */
+    case ConfirmSubscriptionLink = 'confirmSubscriptionLink';
+
+    /** A link that manages the mailing list subscriptions of one address. */
+    case SubscriptionsLink = 'subscriptionsLink';
+
+    /** A link that stops one recurring donation. */
+    case StopDonationLink = 'stopDonationLink';
+
+    /**
+     * A hand-over: the person fills in their own forms on a volunteer's screen, and reaches nothing
+     * else (SEC-33).
+     */
+    case HandOver = 'handOver';
+
     /**
      * Whether a token of this scope carries its person's roles.
      */
@@ -27,6 +47,11 @@ enum TokenScope: string
         return match ($this) {
             self::Everything => true,
             self::PersonalToken => false,
+            self::PayLink,
+            self::ConfirmSubscriptionLink,
+            self::SubscriptionsLink,
+            self::StopDonationLink,
+            self::HandOver => false,
         };
     }
 
@@ -39,6 +64,11 @@ enum TokenScope: string
         return match ($this) {
             self::Everything => true,
             self::PersonalToken => false,
+            self::PayLink,
+            self::ConfirmSubscriptionLink,
+            self::SubscriptionsLink,
+            self::StopDonationLink,
+            self::HandOver => false,
         };
     }
 
@@ -50,6 +80,11 @@ enum TokenScope: string
         return match ($this) {
             self::Everything => true,
             self::PersonalToken => false,
+            self::PayLink,
+            self::ConfirmSubscriptionLink,
+            self::SubscriptionsLink,
+            self::StopDonationLink,
+            self::HandOver => false,
         };
     }
 }

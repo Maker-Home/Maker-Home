@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\BackupDestination;
 use App\Contracts\Capabilities\ChallengeProvider;
 use App\Contracts\Capabilities\ImportSource;
 use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\PaymentProvider;
 use App\Contracts\Capabilities\Provider;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -15,6 +16,7 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PaymentProviderAbility;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
 use App\Services\RateLimits\AfterTransactions;
@@ -211,6 +213,37 @@ final readonly class ProviderRegistry
         $made = $this->make($provider, Capability::BackupDestination, $work);
 
         return $made instanceof BackupDestination ? new GuardedBackupDestination($this->guard, $provider, $made) : $this->refusalOf($made);
+    }
+
+    /**
+     * A payment provider, guarded: the one wrapper the core is handed, which also carries the calls of
+     * every ability that adds some, each made only of a provider that declares it. Its type is the
+     * wrapper's, so the core reaches those calls after asking the provider what it declares, and never by
+     * the provider's own class. A provider that declares such an ability and does not implement its
+     * interface does not fit what it declares.
+     *
+     * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderWork  $work  What it is wanted for: a checkout and a newly saved method are new
+     *                              work, a charge on a saved method ongoing, a refund or a read of a
+     *                              charge the past.
+     * @return GuardedPaymentProvider|Refusal As {@see MessageTransport()}, and a refusal with code
+     *                                        `interfaceVersionMismatch` for one that does not implement
+     *                                        an ability it declares.
+     */
+    public function paymentProvider(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): GuardedPaymentProvider|Refusal
+    {
+        $made = $this->make($provider, Capability::PaymentProvider, $work);
+        if (! $made instanceof PaymentProvider) {
+            return $this->refusalOf($made);
+        }
+        foreach ($provider->manifest->abilities as $ability) {
+            $interface = $ability instanceof PaymentProviderAbility ? $ability->interface() : null;
+            if ($interface !== null && ! $made instanceof $interface) {
+                return new Refusal(RefusalCode::InterfaceVersionMismatch, 'That provider does not do all it says it does.', "The provider declares {$ability->value} and does not implement its calls.");
+            }
+        }
+
+        return new GuardedPaymentProvider($this->guard, $provider, $made);
     }
 
     /**

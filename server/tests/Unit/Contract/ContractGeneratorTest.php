@@ -80,8 +80,10 @@ final class ContractGeneratorTest extends TestCase
         $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), $catalogue->personOnly(...)))));
-        $this->assertCount(15, $personOnly);
+        $this->assertCount(20, $personOnly);
         $this->assertTrue($catalogue->personOnly(Permission::SystemAddressBlock));
+        $this->assertTrue($catalogue->personOnly(Permission::MoneyPaymentRefund), 'A refund is on PRM-14\'s own list.');
+        $this->assertTrue($catalogue->personOnly(Permission::MembersDirectorySearch));
         $this->assertTrue($catalogue->personOnly(Permission::MembersSecondFactorReset));
         $this->assertFalse($catalogue->personOnly(Permission::MembersPersonView));
     }
@@ -210,6 +212,22 @@ final class ContractGeneratorTest extends TestCase
         $sorted = $names;
         sort($sorted, SORT_STRING);
         $this->assertSame($sorted, $names);
+    }
+
+    public function test_each_tag_the_committed_contract_lists_is_one_of_the_frames_with_its_description_in_the_frames_order(): void
+    {
+        $committed = ContractFiles::decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'));
+        $tags = $committed['tags'];
+        $this->assertIsArray($tags);
+        $this->assertNotSame([], $tags);
+
+        $names = [];
+        foreach ($tags as $tag) {
+            $this->assertIsArray($tag);
+            $this->assertSame(ContractFrame::TAGS[$tag['name']] ?? null, $tag['description'], (string) $tag['name']);
+            $names[] = $tag['name'];
+        }
+        $this->assertSame(array_values(array_intersect(array_keys(ContractFrame::TAGS), $names)), $names, 'Only the tags an operation carries, in the frame\'s order.');
     }
 
     public function test_an_operation_whose_tag_the_frame_lacks_is_not_written(): void

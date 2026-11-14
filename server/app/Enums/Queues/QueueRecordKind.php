@@ -34,4 +34,37 @@ enum QueueRecordKind: string
 
     /** One count of the security events that reached its kind's number (SEC-28). */
     case SecurityEvent = 'securityEvent';
+
+    // The recovery part.
+
+    /** A case of a failed payment (PAY-22). */
+    case RecoveryCase = 'recoveryCase';
+
+    /** A request that a member save a payment method (PAY-49, MIG-5). */
+    case MethodRequest = 'methodRequest';
+
+    // The memberships part.
+
+    /** A membership. */
+    case Membership = 'membership';
+
+    // The services part.
+
+    /** A holding of an extra service (SVC-12). */
+    case ServiceHolding = 'serviceHolding';
+
+    // The payment reports part.
+
+    /** A dispute of a payment (PAY-11). */
+    case Dispute = 'dispute';
+
+    // The legacy subscriptions part.
+
+    /** A payment that arrived for no member on record (PAY-54). */
+    case HeldPayment = 'heldPayment';
+
+    // The ledger part.
+
+    /** A credit in a payer's favor, awaiting a decision. */
+    case Credit = 'credit';
 }

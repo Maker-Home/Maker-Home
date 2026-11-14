@@ -18,15 +18,32 @@ use Tests\TestCase;
  */
 final class QueueDeclarationsTest extends TestCase
 {
-    public function test_every_queue_of_the_catalogue_is_declared_by_its_part_with_a_name_and_the_role_it_starts_with(): void
+    public function test_the_declared_queues_are_of_the_catalogue_in_its_order_each_with_a_name_and_the_role_it_starts_with(): void
     {
         $declared = $this->app->make(QueueDeclarations::class)->all();
+        $keys = array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declared);
 
-        $this->assertSame(QueueKey::cases(), array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declared));
-        $this->assertSame(['Guardian missing', 'Unreachable', 'Gone quiet', 'System faults', 'Security events'], array_map(static fn (QueueDeclaration $declaration): string => $declaration->name, $declared));
+        $this->assertNotSame([], $declared);
+        $this->assertSame(array_values(array_filter(QueueKey::cases(), static fn (QueueKey $key): bool => in_array($key, $keys, true))), $keys);
+        $names = array_map(static fn (QueueDeclaration $declaration): string => $declaration->name, $declared);
+        $this->assertSame($names, array_values(array_unique($names)), 'No two queues share a name.');
         foreach ($declared as $declaration) {
-            $this->assertSame([$declaration->key->startingRole()], $declaration->startingRoles);
+            $this->assertSame([$declaration->key->startingRole()], $declaration->startingRoles, $declaration->key->value);
         }
+    }
+
+    public function test_a_queue_the_catalogue_holds_and_no_part_declares_yet_is_listed_in_its_place_once_one_does(): void
+    {
+        $declarations = $this->app->make(QueueDeclarations::class);
+        $undeclared = array_values(array_filter(QueueKey::cases(), static fn (QueueKey $key): bool => $declarations->find($key) === null));
+        $later = end($undeclared);
+        $this->assertInstanceOf(QueueKey::class, $later, 'The catalogue holds queues whose parts come later.');
+        $before = array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all());
+
+        $declarations->declare(self::declaration($later));
+
+        $after = array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all());
+        $this->assertSame(array_values(array_filter(QueueKey::cases(), static fn (QueueKey $key): bool => in_array($key, [...$before, $later], true))), $after);
     }
 
     public function test_declarations_are_given_in_the_catalogue_s_order_whatever_order_they_came_in(): void

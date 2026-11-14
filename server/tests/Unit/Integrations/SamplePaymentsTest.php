@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Integrations;
+
+use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentProvider;
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\ProviderSettings;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentProviderAbility;
+use App\Support\Integrations\MemoryProviderCache;
+use App\Support\Integrations\ProviderManifest;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use Tests\Support\Integrations\Conformance\PaymentProviderConformance;
+use Tests\Support\Integrations\DevelopmentProviders\SamplePayments\SamplePayments;
+use Tests\Support\Integrations\MemoryProviderStore;
+use Tests\Support\Integrations\MovingClock;
+
+/**
+ * The payment provider of a developer's machine and the browser stage (docs/design.md INT-5, OPS-6,
+ * PAY-1) passes its contract's conformance suite: its test fields choose each outcome, it remembers what
+ * it did in the memory every process shares, a pending charge settles once it has waited, and it takes
+ * no card. Its manifest is the one the suite is told of.
+ */
+final class SamplePaymentsTest extends PaymentProviderConformance
+{
+    private ProviderContext $context;
+
+    private MovingClock $clock;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->clock = new MovingClock(new \DateTimeImmutable('@1800000000'));
+        $this->context = new ProviderContext('SamplePayments', new ProviderSettings([]), new MemoryProviderStore, new MemoryProviderCache($this->clock));
+    }
+
+    public function test_its_manifest_says_what_the_suite_is_told(): void
+    {
+        $manifest = ProviderManifest::read((string) file_get_contents(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentProviders/SamplePayments/manifest.json'), 'SamplePayments');
+
+        $this->assertSame(SamplePayments::class, $manifest->class);
+        $this->assertSame($this->abilities(), $manifest->abilities);
+        $this->assertSame([PaymentPresentationKind::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
+        $this->assertSame([[], [], [], []], [$manifest->checkoutHosts->scriptHosts, $manifest->checkoutHosts->frameHosts, $manifest->checkoutHosts->connectHosts, $manifest->checkoutHosts->imageHosts], 'Its fields load nothing from outside.');
+        $this->assertFileExists(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentProviders/SamplePayments/checkout.js');
+    }
+
+    public function test_a_pending_charge_is_read_as_succeeded_once_it_has_waited_a_minute(): void
+    {
+        $provider = $this->provider();
+        $request = $this->checkout($this->reference('waits'), 900);
+        $start = $provider->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A wait', ['testOutcome' => 'pending']));
+
+        $this->clock->advance(59);
+        $waiting = $provider->readCharge($request->reference);
+        $this->clock->advance(1);
+        $settled = $provider->readCharge($request->reference);
+
+        $this->assertInstanceOf(PaymentCharge::class, $waiting);
+        $this->assertInstanceOf(PaymentCharge::class, $settled);
+        $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$waiting->outcome, $settled->outcome]);
+        $this->assertNotNull($settled->providerReference);
+    }
+
+    public function test_an_entry_that_holds_a_card_number_is_refused_and_charges_nothing(): void
+    {
+        $provider = $this->provider();
+        $request = $this->checkout($this->reference('card'), 900);
+
+        $answer = $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A card', ['testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242']));
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame(RefusalCode::Malformed, $answer->code);
+        $this->assertSame(0, $this->timesTaken($request->reference));
+    }
+
+    public function test_a_removed_method_is_charged_no_more(): void
+    {
+        $provider = $this->provider();
+        $request = $this->checkout($this->reference('removed'), 0, true);
+        $saved = $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, 'A save', ['testOutcome' => 'succeeded']));
+        $this->assertNotInstanceOf(Refusal::class, $saved);
+        $this->assertNotNull($saved->savedMethod);
+
+        $provider->removeMethod($saved->savedMethod->token);
+        $charge = $provider->chargeSavedMethod(new PaymentChargeRequest($this->reference('after'), 'key-after', $saved->savedMethod->token, new Money(100, self::CURRENCY), 'After'));
+
+        $this->assertInstanceOf(Refusal::class, $charge);
+        $this->assertSame(RefusalCode::NotFound, $charge->code);
+    }
+
+    /**
+     * The provider over the test's own memory, as each process of the machine makes it.
+     */
+    #[\Override]
+    protected function provider(): PaymentProvider
+    {
+        return new SamplePayments($this->context, $this->clock);
+    }
+
+    /**
+     * What its manifest declares.
+     *
+     * @return list<PaymentProviderAbility>
+     */
+    #[\Override]
+    protected function abilities(): array
+    {
+        return [PaymentProviderAbility::ChargesSavedMethod, PaymentProviderAbility::RefundsInPart];
+    }
+
+    /**
+     * It shows its own fields.
+     */
+    #[\Override]
+    protected function presents(): PaymentPresentationKind
+    {
+        return PaymentPresentationKind::Fields;
+    }
+
+    /**
+     * What its test field gives for an outcome.
+     *
+     * @param  PaymentCheckoutStart  $start  How the checkout began.
+     * @param  PaymentOutcome  $outcome  How it is to end.
+     * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
+     * @return array<string, mixed>
+     */
+    #[\Override]
+    protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    {
+        return ['testOutcome' => $reason->value ?? $outcome->value];
+    }
+
+    /**
+     * What its second test field gives for how later charges end.
+     *
+     * @param  PaymentOutcome  $outcome  How a later charge is to end.
+     * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
+     * @return array<string, mixed>
+     */
+    #[\Override]
+    protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    {
+        return ['laterOutcome' => $reason->value ?? $outcome->value];
+    }
+
+    /**
+     * What it took under a reference, as it counts.
+     *
+     * @param  string  $reference  The reference.
+     */
+    #[\Override]
+    protected function timesTaken(string $reference): int
+    {
+        return (new SamplePayments($this->context, $this->clock))->timesTaken($reference);
+    }
+
+    /**
+     * It receives no calls.
+     *
+     * @param  PaymentCharge  $charge  The charge.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When.
+     */
+    #[\Override]
+    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * It hands no reports.
+     *
+     * @return list<PaymentReport>
+     */
+    #[\Override]
+    protected function reportsHanded(): array
+    {
+        return [];
+    }
+}

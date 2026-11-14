@@ -6,7 +6,9 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Support\Backups\ApplicationFolders;
@@ -48,6 +50,8 @@ final class ProviderFolders
         ApplicationFolders::class,
         DeliveryReports::class,
         Mailers::class,
+        PaymentReports::class,
+        SubscriptionReports::class,
     ];
 
     /**

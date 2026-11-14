@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\ApiClient\QueueKey;
 
 /**
  * A queue's settings (docs/design.md QUE-3, QUE-4, D155): the roles that work it and where it posts,
@@ -24,14 +25,14 @@ final class QueueSettingsTest extends AdminTestCase
     public function test_a_manager_is_offered_every_queues_settings_from_the_menu(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);
-        foreach (['guardianMissing', 'unreachable', 'goneQuiet', 'systemFaults', 'securityEvents'] as $key) {
+        foreach (self::queueKeys() as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
         }
 
         $page = $this->get('/admin/queues')->assertOk();
 
         $page->assertSee('<span class="nav-link-title">Queues</span>', false);
-        foreach (['guardianMissing', 'unreachable', 'goneQuiet', 'systemFaults', 'securityEvents'] as $key) {
+        foreach (self::queueKeys() as $key) {
             $page->assertSee('href="http://localhost/admin/queues/'.$key.'/settings"', false);
         }
         self::assertNothingInline($page);
@@ -127,6 +128,16 @@ final class QueueSettingsTest extends AdminTestCase
         $this->get('/admin/queues/securityEvents/settings')->assertForbidden()->assertSee('You may not manage queues.');
         $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
         $this->post('/admin/queues/noSuchQueue/settings', ['mode' => 'none'])->assertNotFound();
+    }
+
+    /**
+     * Every queue's key, from the client's catalogue, since the list page reads each one.
+     *
+     * @return list<string>
+     */
+    private static function queueKeys(): array
+    {
+        return array_map(static fn (QueueKey $key): string => $key->value, QueueKey::cases());
     }
 
     /**

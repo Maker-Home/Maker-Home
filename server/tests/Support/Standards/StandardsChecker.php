@@ -55,6 +55,12 @@ use PhpParser\ParserFactory;
  *   `probe_word`) is found as well; each is tried with a plural ending (`-s`, `-es`) taken off too.
  *   The hashes are plain SHA-256, so the list does not spell the words out but a reader who guesses a
  *   word can confirm it: it keeps them out of sight, not secret.
+ * - `productName`: no product's name in a file under either app's `app/` (P3, INT-4): the names held as
+ *   hashes in {@see PRODUCT_HASHES}, found as the organization's words are. The core names a capability
+ *   and never a product, so a product's name is in its provider's folder, its settings and the documents.
+ *   The list holds the payment companies' names and those of the chat, email and import products, but
+ *   for two that are ordinary words the code uses as words: the register's company and the email
+ *   product's company.
  * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
  * - `databaseDriver`: nothing under the server's `app/` or `providers/` but the audit path's own services
  *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
@@ -73,6 +79,18 @@ final class StandardsChecker
         '9c95695b470eb722bf708e608a9e2c35ddd310db076fe0cbd07ca3af9b92749f',
     ];
 
+    /** The SHA-256 of each product's name that must not appear under either app's `app/`. */
+    public const array PRODUCT_HASHES = [
+        '2343accbe3e9f8c707beb0d6b05070aab15678cd9d6cc5fb077fbc23cc6831fa',
+        'afe4d16f403a383f07814bbe04a5e7c5a7dc62ba5ce4040fc85514c29e0e88ae',
+        '877c3aec832cd41012590679bdb84ebe25e5ebbd71b6b81722b48b129feb76ae',
+        '7d3af7203e8d568a5b08c159c4c7e6f9db92f3c84e87d6625fa7e3854ca365d3',
+        '6f237f0c9b6fb74ddec8466117375fe9d57a7b3565f6ce46c44889afb3dfdb66',
+    ];
+
+    /** The folders, from the repository's root, where no product's name may appear. */
+    private const array PRODUCT_FREE = ['server/app/', 'referenceFrontend/app/'];
+
     /** The two Laravel apps, whose folders are classified alike. */
     private const array APPS = ['server/', 'referenceFrontend/'];
 
@@ -89,10 +107,13 @@ final class StandardsChecker
      * @param  string  $root  The repository's root.
      * @param  list<string>  $wordHashes  The SHA-256 of each word that must not appear: the organization's
      *                                    own, unless a test gives others.
+     * @param  list<string>  $productHashes  The SHA-256 of each product's name that must not appear under an
+     *                                       app's `app/`: {@see PRODUCT_HASHES}, unless a test gives others.
      */
     public function __construct(
         private readonly string $root,
         private readonly array $wordHashes = self::WORD_HASHES,
+        private readonly array $productHashes = self::PRODUCT_HASHES,
     ) {}
 
     /**
@@ -243,7 +264,8 @@ final class StandardsChecker
     }
 
     /**
-     * Check one file's text for the words and, under `referenceFrontend/`, for a reach into the server.
+     * Check one file's text for the words, under an app's `app/` for the products' names, and under
+     * `referenceFrontend/` for a reach into the server.
      *
      * @param  string  $text  The file's contents.
      * @param  string  $relative  Its path from the repository's root.
@@ -253,14 +275,19 @@ final class StandardsChecker
     {
         $findings = [];
         $lineNumber = 0;
+        $productFree = array_filter(self::PRODUCT_FREE, static fn (string $folder): bool => str_starts_with($relative, $folder)) !== [];
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
             $words = self::words($line);
             foreach ($words as $index => $word) {
                 $candidates = isset($words[$index + 1]) ? [$word, $word.$words[$index + 1]] : [$word];
                 foreach (array_unique(array_merge(...array_map(self::spellings(...), $candidates))) as $candidate) {
-                    if (in_array(hash('sha256', $candidate), $this->wordHashes, true)) {
+                    $hash = hash('sha256', $candidate);
+                    if (in_array($hash, $this->wordHashes, true)) {
                         $findings[] = new Finding($relative, 'line '.$lineNumber, 'organizationWord', 'a word on the list');
+                    }
+                    if ($productFree && in_array($hash, $this->productHashes, true)) {
+                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'productName', 'a product\'s name, which only its provider\'s folder holds');
                     }
                 }
             }

@@ -59,7 +59,7 @@ final class ProviderRegistryTest extends IntegrationsTestCase
     {
         $oldWebhook = $this->placeProvider(['webhook' => ['contractVersion' => '0']]);
         $noClass = $this->placeProvider(['class' => 'Providers\\Nowhere\\Missing']);
-        $noContract = $this->placeProvider(['capability' => 'paymentProvider', 'abilities' => []]);
+        $noContract = $this->placeProvider(['capability' => 'eventPublisher', 'abilities' => []]);
 
         $this->assertStringContainsString('webhook receiver contract', (string) $this->provider($oldWebhook)->unfit);
         $this->assertSame('Its class cannot be found.', $this->provider($noClass)->unfit);

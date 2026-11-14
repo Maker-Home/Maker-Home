@@ -81,6 +81,6 @@ final class ContractValuesTest extends TestCase
         }
         $this->assertSame(ListedCapability::BackupDestination, Capability::BackupDestination->listed());
         $this->assertSame('1', Capability::BackupDestination->contractVersion());
-        $this->assertNull(Capability::PaymentProvider->contract());
+        $this->assertNull(Capability::EventPublisher->contract());
     }
 }

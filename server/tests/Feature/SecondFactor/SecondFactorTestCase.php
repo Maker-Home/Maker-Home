@@ -220,7 +220,9 @@ abstract class SecondFactorTestCase extends ApiTestCase
 
     /**
      * Fail if any stored row a secret could leak into, any log line or any of the answers holds one of
-     * the values.
+     * the values. A value is looked for as a whole word, not inside a longer run of letters and digits: a
+     * six-digit code is otherwise found by chance inside the hex of an audit entry's fingerprint, the
+     * audit table holding every row the run has written.
      *
      * @param  list<string>  $values  The secrets and codes.
      * @param  list<string>  $answers  Bodies of answers.
@@ -232,8 +234,9 @@ abstract class SecondFactorTestCase extends ApiTestCase
             $everything[] = (string) json_encode(DB::table($table)->get());
         }
         foreach ($values as $value) {
+            $word = '/(?<![A-Za-z0-9])'.preg_quote($value, '/').'(?![A-Za-z0-9])/';
             foreach ($everything as $text) {
-                $this->assertStringNotContainsString($value, $text);
+                $this->assertDoesNotMatchRegularExpression($word, $text, "The value {$value} is stored or shown.");
             }
         }
     }

@@ -26,6 +26,36 @@ enum QueueKey: string
     /** A security event counted past the number its kind's setting gives, or a key calling from a new address (SEC-28). */
     case SecurityEvents = 'securityEvents';
 
+    // The recovery part.
+
+    /** A case of a failed payment, or a request to save a method, that has come to the admins (PAY-23, PAY-26). */
+    case PaymentsToRecover = 'paymentsToRecover';
+
+    // The membership changes part.
+
+    /** A member who asked to leave, or whose membership ends soon with nothing to renew it (MEM-9, MEM-19). */
+    case Leaving = 'leaving';
+
+    // The billing switch part.
+
+    /** A membership whose status at the import source no longer agrees with its standing here (MIG-42). */
+    case SourceOutOfStep = 'sourceOutOfStep';
+
+    // The services part.
+
+    /** A holding of an extra service that has expired with its unit still held (SVC-4, SVC-6). */
+    case ExpiredServices = 'expiredServices';
+
+    // The payment reports part.
+
+    /** A dispute a payment company reported, waiting for an answer (PAY-11). */
+    case Disputes = 'disputes';
+
+    // The legacy subscriptions part.
+
+    /** A payment that arrived for no member on record (PAY-54). */
+    case PaymentsWithNoMember = 'paymentsWithNoMember';
+
     /**
      * The visibility classes of a person's fields that an item of the queue tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
@@ -39,6 +69,18 @@ enum QueueKey: string
             self::GuardianMissing => [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age],
             self::Unreachable => [VisibilityClass::Name, VisibilityClass::Profile],
             self::GoneQuiet, self::SystemFaults, self::SecurityEvents => [],
+            // The recovery part.
+            self::PaymentsToRecover => [VisibilityClass::Name, VisibilityClass::Money],
+            // The membership changes part.
+            self::Leaving => [VisibilityClass::Name, VisibilityClass::Account],
+            // The billing switch part.
+            self::SourceOutOfStep => [VisibilityClass::Name, VisibilityClass::Account],
+            // The services part.
+            self::ExpiredServices => [VisibilityClass::Name, VisibilityClass::Account],
+            // The payment reports part.
+            self::Disputes => [VisibilityClass::Name, VisibilityClass::Money],
+            // The legacy subscriptions part.
+            self::PaymentsWithNoMember => [VisibilityClass::Name, VisibilityClass::Money],
         };
     }
 
@@ -53,6 +95,18 @@ enum QueueKey: string
             self::GoneQuiet => 'System admin',
             self::SystemFaults => 'System admin',
             self::SecurityEvents => 'System admin',
+            // The recovery part.
+            self::PaymentsToRecover => 'Membership',
+            // The membership changes part.
+            self::Leaving => 'Membership',
+            // The billing switch part.
+            self::SourceOutOfStep => 'Membership',
+            // The services part.
+            self::ExpiredServices => 'Membership',
+            // The payment reports part.
+            self::Disputes => 'Treasurer',
+            // The legacy subscriptions part.
+            self::PaymentsWithNoMember => 'Treasurer',
         };
     }
 }

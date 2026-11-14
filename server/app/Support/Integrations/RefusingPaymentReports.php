@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Integrations;
+
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PaymentReports;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+
+/**
+ * The stand-in for the core's taker of payment reports until the part that takes them binds its own
+ * (docs/design.md section 8.2): it takes none, so a payment provider's incoming call that carries one
+ * fails and holds its record on the webhook queue, to be replayed once reports are taken.
+ */
+final readonly class RefusingPaymentReports implements PaymentReports
+{
+    /**
+     * Take none.
+     *
+     * @param  PaymentReport  $report  The report.
+     */
+    #[\Override]
+    public function record(PaymentReport $report): Refusal
+    {
+        return new Refusal(RefusalCode::Unavailable, 'Payment reports cannot be taken yet.', 'Nothing takes payment reports in this server yet.');
+    }
+}

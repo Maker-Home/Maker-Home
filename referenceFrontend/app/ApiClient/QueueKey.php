@@ -16,4 +16,10 @@ enum QueueKey: string
     case GoneQuiet = 'goneQuiet';
     case SystemFaults = 'systemFaults';
     case SecurityEvents = 'securityEvents';
+    case PaymentsToRecover = 'paymentsToRecover';
+    case Leaving = 'leaving';
+    case SourceOutOfStep = 'sourceOutOfStep';
+    case ExpiredServices = 'expiredServices';
+    case Disputes = 'disputes';
+    case PaymentsWithNoMember = 'paymentsWithNoMember';
 }

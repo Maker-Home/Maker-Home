@@ -51,6 +51,46 @@ enum WorkingTable: string
     case ImportUnplacedRecords = 'import_unplaced_records';
     case ImportComparisonRows = 'import_comparison_rows';
 
+    // The notifications part.
+    case NotificationStepSends = 'notification_step_sends';
+
+    // The checkout guard part.
+    case CheckoutAttemptCounts = 'checkout_attempt_counts';
+
+    // The reports part.
+    case ReportRuns = 'report_runs';
+
+    // The billing part.
+    case BillingRunRows = 'billing_run_rows';
+    case ComingChargeAnnouncements = 'coming_charge_announcements';
+
+    // The recovery part.
+    case RecoveryAnnouncements = 'recovery_announcements';
+
+    // The services part.
+    case ServiceAnnouncements = 'service_announcements';
+
+    // The joining part.
+    case JoiningDrafts = 'joining_drafts';
+
+    // The legacy subscriptions part.
+    case LegacyShadowRows = 'legacy_shadow_rows';
+
+    // The read-in part.
+    case ReadInMarks = 'read_in_marks';
+
+    // The blasts part.
+    case BlastRecipients = 'blast_recipients';
+
+    // The channels part.
+    case ChannelSyncMarks = 'channel_sync_marks';
+
+    // The shadow billing part.
+    case ShadowCharges = 'shadow_charges';
+
+    // The payment reports part.
+    case UnmatchedPaymentReports = 'unmatched_payment_reports';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -86,6 +126,33 @@ enum WorkingTable: string
             self::ImportRuns => 'Each run of an import, where it stands and what it did; what it writes to records is audited apart (MIG-3, R88).',
             self::ImportUnplacedRecords => 'The records an import run could not place and why, purged with their run (MIG-3, R88).',
             self::ImportComparisonRows => 'The lines of an import run\'s comparison with its source, purged with their run (MIG-3, R88).',
+            // The notifications part.
+            self::NotificationStepSends => 'The claim that a step of a sequence was sent for its reason, so each step is sent once (NTF-4).',
+            // The checkout guard part.
+            self::CheckoutAttemptCounts => 'The counts of checkout attempts and how each ended, by source and window, which the guard reads (SEC-12).',
+            // The reports part.
+            self::ReportRuns => 'A report\'s kept result, run on a schedule or asked for, purged by age (REP-5).',
+            // The billing part.
+            self::BillingRunRows => 'The rows of a billing run: each payer asked about on a day and what it led to (PAY-33).',
+            self::ComingChargeAnnouncements => 'Which coming renewal or soon expiring card was announced, so each is announced once (PAY-20).',
+            // The recovery part.
+            self::RecoveryAnnouncements => 'Which moment of a case of a failed payment was announced, so each is announced once (PAY-23).',
+            // The services part.
+            self::ServiceAnnouncements => 'Which moment of a holding of an extra service was announced, so each is announced once (SVC-6).',
+            // The joining part.
+            self::JoiningDrafts => 'A joining not yet paid, as it was typed, purged by age: it becomes a record only when paid (MEM-4).',
+            // The legacy subscriptions part.
+            self::LegacyShadowRows => 'What a legacy subscription\'s notification would have recorded while the source bills, for the comparison (MIG-37).',
+            // The read-in part.
+            self::ReadInMarks => 'How far each read of a payment company\'s reports has come, so the next read goes on from there (SEC-45).',
+            // The blasts part.
+            self::BlastRecipients => 'A blast\'s recipients as worked out when it was sent, and whether each was handed over (MSG-4).',
+            // The channels part.
+            self::ChannelSyncMarks => 'When each automatic channel was last checked against its set of people (SLK-4).',
+            // The shadow billing part.
+            self::ShadowCharges => 'What would have been charged on a day for what the import source bills, while nothing is charged (MIG-15).',
+            // The payment reports part.
+            self::UnmatchedPaymentReports => 'A payment company\'s report that matched no charge yet, in the system\'s terms and never the call\'s body (INT-16).',
         };
     }
 

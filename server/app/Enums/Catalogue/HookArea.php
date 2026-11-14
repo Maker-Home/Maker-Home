@@ -14,4 +14,14 @@ enum HookArea: string
     case Integrations = 'integrations';
     case Messages = 'messages';
     case SignInAndSecurity = 'signInAndSecurity';
+
+    // The services part.
+
+    /** An extra service a member holds: started, renewed, expiring, expired, ended (SVC-6). */
+    case Services = 'services';
+
+    // The payments part.
+
+    /** Money taken, refunded or disputed, a saved method running out, and the cases of failed payments (PAY-21). */
+    case Payments = 'payments';
 }

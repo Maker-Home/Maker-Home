@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Ledger;
+
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Support\Memberships\Money;
+
+/**
+ * A thing to bill, before it is priced (docs/design.md PAY-5, INT-10): what kind of line it becomes, what
+ * it is for, its words, its amount at its list price and the term it pays for. A part that bills
+ * something answers these, the price quote prices them into {@see PricedLine}s, and only a priced line is
+ * ever invoiced. It holds no person: who pays is the payer the invoice is raised for.
+ */
+final readonly class DueItem
+{
+    /**
+     * @param  InvoiceLineKind  $kind  The kind of line it becomes.
+     * @param  string  $forId  The public id of what it is for: the membership, the holding, the donation.
+     * @param  string  $words  What the line says, for the payer.
+     * @param  Money  $amount  Its amount at its list price, before any rule and before tax: below nothing for
+     *                         what is given back, such as the unused part of a term when a plan changes.
+     * @param  ?LineTerm  $term  The days it pays for, where it pays for days.
+     *
+     * @throws \InvalidArgumentException When the words are empty.
+     */
+    public function __construct(
+        public InvoiceLineKind $kind,
+        public string $forId,
+        public string $words,
+        public Money $amount,
+        public ?LineTerm $term = null,
+    ) {
+        if (trim($words) === '') {
+            throw new \InvalidArgumentException('A thing to bill says what it is.');
+        }
+    }
+}

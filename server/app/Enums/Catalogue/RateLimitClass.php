@@ -30,11 +30,12 @@ enum RateLimitClass: string
 
     /**
      * A signed-in person on their own records. A personal token is counted as a source of its own
-     * (API-18).
+     * (API-18). Counted also by a target where the operation names one, such as a search of the directory
+     * or an address a message would go to (DIR-2, SEC-14).
      */
     case SignedInMember = 'signedInMember';
 
-    /** Work done under a role's permission. */
+    /** Work done under a role's permission. Counted also by a target where the operation names one (SEC-14). */
     case Admin = 'admin';
 
     /** Operations made for integrations. No operation in this file uses it. */
@@ -59,8 +60,8 @@ enum RateLimitClass: string
             self::PublicWriting,
             self::SignIn,
             self::Checkout => [CountedBy::Address, CountedBy::Target],
-            self::SignedInMember => [CountedBy::Person, CountedBy::Token],
-            self::Admin => [CountedBy::Person, CountedBy::Key],
+            self::SignedInMember => [CountedBy::Person, CountedBy::Token, CountedBy::Target],
+            self::Admin => [CountedBy::Person, CountedBy::Key, CountedBy::Target],
             self::Integration => [CountedBy::Key],
             self::AccessCheck => [CountedBy::Key, CountedBy::Target],
         };

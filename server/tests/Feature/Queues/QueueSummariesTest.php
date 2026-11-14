@@ -40,10 +40,8 @@ final class QueueSummariesTest extends QueuesTestCase
         $place = 'placeholderChannel'.$this->ids->next()->value;
         $quiet = 'otherPlaceholderChannel'.$this->ids->next()->value;
         $settings = $this->app->make(QueueSettings::class);
-        $declarations = $this->app->make(QueueDeclarations::class);
-        foreach (QueueKey::cases() as $queue) {
-            $declaration = $declarations->find($queue);
-            $this->assertNotNull($declaration);
+        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
+            $queue = $declaration->key;
             $posting = match ($queue) {
                 QueueKey::GuardianMissing => new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]),
                 QueueKey::Unreachable => new QueuePosting(PostingMode::None, [new SharedPlace($transport->id, $quiet)]),
@@ -123,9 +121,8 @@ final class QueueSummariesTest extends QueuesTestCase
         $before = $this->minorWithoutGuardian();
         $this->travel(1)->minutes();
         $settings = $this->app->make(QueueSettings::class);
-        foreach (QueueKey::cases() as $queue) {
-            $declaration = $this->app->make(QueueDeclarations::class)->find($queue);
-            $this->assertNotNull($declaration);
+        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
+            $queue = $declaration->key;
             $posting = $queue === QueueKey::GuardianMissing ? new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]) : QueuePosting::none();
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
         }
@@ -160,9 +157,8 @@ final class QueueSummariesTest extends QueuesTestCase
         $transport = $this->transport();
         $place = 'placeholderChannel'.$this->ids->next()->value;
         $queues = $this->app->make(QueueSettings::class);
-        foreach (QueueKey::cases() as $queue) {
-            $declaration = $this->app->make(QueueDeclarations::class)->find($queue);
-            $this->assertNotNull($declaration);
+        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
+            $queue = $declaration->key;
             $posting = $queue === QueueKey::GuardianMissing ? new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]) : QueuePosting::none();
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $queues->change($queues->of($declaration), null, $posting)));
         }
@@ -196,9 +192,8 @@ final class QueueSummariesTest extends QueuesTestCase
     private function postAs(QueueKey $posting, QueuePosting $how): void
     {
         $settings = $this->app->make(QueueSettings::class);
-        foreach (QueueKey::cases() as $queue) {
-            $declaration = $this->app->make(QueueDeclarations::class)->find($queue);
-            $this->assertNotNull($declaration);
+        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
+            $queue = $declaration->key;
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $queue === $posting ? $how : QueuePosting::none())));
         }
     }

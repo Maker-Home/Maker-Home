@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Catalogue;
+
+use App\Contracts\SettingsReader;
+use App\Enums\ActorKind;
+use App\Enums\Catalogue\CountedBy;
+use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HookArea;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\CredentialKind;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Queues\QueueRecordKind;
+use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\WorkingTable;
+use App\Enums\WorkingTableWriter;
+use App\Services\Contract\CatalogueBlock;
+use App\Services\RateLimits\SourceLimiter;
+use App\Support\Api\AddressFacts;
+use App\Support\Api\Caller;
+use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Permissions\StartingRoles;
+use App\Support\PublicId;
+use App\Support\RateLimits\RateLimitSettings;
+use App\Support\RateLimits\RateLimitTarget;
+use App\Support\SettingDeclarations;
+use Illuminate\Http\Request;
+use Tests\Support\StaticSettings;
+use Tests\TestCase;
+
+/**
+ * What every catalogue value holds, so that one a part adds is whole (docs/design.md API-10, PRM-2,
+ * PRM-14, R190): each has a meaning, each permission sits at a level or stands apart and is reachable, the
+ * two marks reach the contract, each scope of a link or a hand-over carries nothing of its person's, each
+ * queue starts with a starting role, and the two classes now counted by target are counted so.
+ */
+final class CatalogueAdditionsTest extends TestCase
+{
+    public function test_every_value_of_every_catalogue_that_carries_meanings_has_one(): void
+    {
+        $block = $this->app->make(CatalogueBlock::class)->block();
+        foreach (['relationships', 'permissions', 'rateLimitClasses', 'freshProof', 'scopes', 'visibilityClasses', 'queues', 'refusalCodes'] as $name) {
+            $catalogue = $block[$name];
+            $this->assertIsArray($catalogue);
+            foreach ($catalogue as $value => $entry) {
+                $this->assertIsArray($entry);
+                $meaning = $entry['meaning'] ?? $entry['item'] ?? '';
+                $this->assertIsString($meaning);
+                $this->assertNotSame('', trim($meaning), "{$name}.{$value}");
+            }
+        }
+    }
+
+    public function test_every_case_of_the_kinds_the_contract_does_not_carry_says_what_it_is(): void
+    {
+        $enums = [HoldingLimitKind::class, CredentialKind::class, ActorKind::class, QueueRecordKind::class, InvoiceLineKind::class, SinglePurposeLinkKind::class, SinglePurposeLinkSubject::class];
+        foreach ($enums as $enum) {
+            foreach ((new \ReflectionEnum($enum))->getCases() as $case) {
+                $this->assertNotFalse($case->getDocComment(), $enum.'::'.$case->getName());
+            }
+        }
+        $hooks = HookName::cases();
+        foreach (array_slice($hooks, (int) array_search(HookName::WebhookSubscriptionChanged, $hooks, true) + 1) as $hook) {
+            $this->assertNotFalse((new \ReflectionEnumBackedCase(HookName::class, $hook->name))->getDocComment(), $hook->value);
+        }
+        $areas = HookArea::cases();
+        foreach (array_slice($areas, (int) array_search(HookArea::SignInAndSecurity, $areas, true) + 1) as $area) {
+            $this->assertNotFalse((new \ReflectionEnumBackedCase(HookArea::class, $area->name))->getDocComment(), $area->value);
+        }
+        foreach (WorkingTable::cases() as $table) {
+            $this->assertStringEndsWith('.', $table->reason(), $table->value);
+        }
+    }
+
+    public function test_every_permission_sits_at_a_level_or_stands_apart_and_one_at_none_is_reached_another_way(): void
+    {
+        foreach (Permission::cases() as $permission) {
+            $this->assertTrue($permission->level() !== null || LevelPermissions::standsApart($permission), $permission->value);
+            if ($permission->level() === Level::None) {
+                $this->assertTrue($permission->relationships() !== [] || $permission->heldInGoodStanding(), "{$permission->value} is at none, so a relationship or good standing gives it.");
+            }
+        }
+        $this->assertSame(Level::Work, Permission::MoneyInvoicePay->level(), 'An admin who raises an invoice can charge it.');
+        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships());
+    }
+
+    public function test_the_two_new_marks_reach_the_contracts_catalogue_and_good_standing_is_for_a_person_only(): void
+    {
+        $catalogue = $this->app->make(CatalogueBlock::class);
+        /** @var array<string, array<string, mixed>> $permissions */
+        $permissions = $catalogue->block()['permissions'];
+
+        foreach (Permission::cases() as $permission) {
+            $entry = $permissions[$permission->value];
+            $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
+            $this->assertSame(array_map(static fn (HoldingLimitKind $kind): string => $kind->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
+            if ($permission->heldInGoodStanding()) {
+                $this->assertTrue($catalogue->personOnly($permission), "{$permission->value} cannot be harvested by a key.");
+            }
+        }
+        $this->assertTrue($permissions[Permission::MembersDirectorySearch->value]['heldInGoodStanding'] ?? false);
+        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBlastSend->value]['mayBeLimitedTo'] ?? null);
+    }
+
+    public function test_money_is_seen_by_its_payer_and_the_adults_of_the_account_and_never_by_a_child(): void
+    {
+        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult], VisibilityClass::Money->seenThrough());
+        $this->assertNotContains(Relationship::HouseholdUnder18, VisibilityClass::Money->seenThrough());
+        $this->assertNotContains(Relationship::Child, VisibilityClass::Money->seenThrough());
+        $this->assertSame(Permission::MoneyAccountView, VisibilityClass::Money->seenWith());
+    }
+
+    public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_fresh_proof(): void
+    {
+        $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::StopDonationLink, TokenScope::HandOver];
+        foreach ($narrow as $scope) {
+            $this->assertFalse($scope->carriesRoles(), $scope->value);
+            $this->assertFalse($scope->reachesOthers(), $scope->value);
+            $this->assertFalse($scope->canGiveFreshProof(), $scope->value);
+        }
+        $scopes = array_map(static fn (SinglePurposeLinkKind $kind): TokenScope => $kind->scope(), SinglePurposeLinkKind::cases());
+        $this->assertSame($scopes, array_values(array_unique($scopes, SORT_REGULAR)), 'Each kind of link has a scope of its own.');
+        foreach ($scopes as $scope) {
+            $this->assertContains($scope, $narrow);
+            $this->assertNotSame(TokenScope::HandOver, $scope, 'A hand-over is no link.');
+        }
+        $this->assertSame(SinglePurposeLinkSubject::RecoveryCase, SinglePurposeLinkKind::PayOverdue->subject());
+    }
+
+    public function test_each_queue_starts_with_a_starting_role_found_by_its_key_and_tells_the_name_of_its_person(): void
+    {
+        $names = array_map(static fn (RoleDefinition $definition): string => $definition->name, StartingRoles::all());
+        foreach (QueueKey::cases() as $queue) {
+            $this->assertContains($queue->startingRole(), $names, $queue->value);
+            $this->assertNotNull(StartingRoles::keyOf($queue->startingRole()), $queue->value);
+            $tells = $queue->tells();
+            $this->assertTrue($tells === [] || $tells[0] === VisibilityClass::Name, $queue->value);
+        }
+        $this->assertSame([VisibilityClass::Name, VisibilityClass::Money], QueueKey::Disputes->tells());
+        $this->assertSame('Treasurer', QueueKey::Disputes->startingRole());
+    }
+
+    public function test_every_working_table_added_is_written_through_the_store(): void
+    {
+        foreach ([WorkingTable::NotificationStepSends, WorkingTable::UnmatchedPaymentReports, WorkingTable::JoiningDrafts] as $table) {
+            $this->assertSame(WorkingTableWriter::Store, $table->writer(), $table->value);
+        }
+    }
+
+    public function test_a_signed_in_member_and_an_admin_are_also_counted_by_the_target_a_call_names(): void
+    {
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $settings = new StaticSettings($values);
+        $this->app->instance(SettingsReader::class, $settings);
+        $person = PublicId::fromBits(str_repeat(chr(7), 16));
+        $caller = new Caller(CredentialKind::Token, $person, PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
+
+        foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
+            $this->assertContains(CountedBy::Target, $class->countedBy(), $class->value);
+            $request = Request::create('/api/v1/anything');
+            (new AddressFacts('203.0.113.9'))->keepOn($request);
+            $caller->keepOn($request);
+            (new RateLimitTarget('sampleTarget'))->keepOn($request);
+
+            $counts = $this->app->make(SourceLimiter::class)->countsFor($class, $request);
+
+            $this->assertSame([CountedBy::Person, $person->value], array_slice($counts[0], 0, 2), $class->value);
+            $this->assertSame([CountedBy::Target, 'sampleTarget', $settings->integer(RateLimitSettings::perTarget($class))], $counts[1] ?? null, $class->value);
+        }
+        $this->assertSame(20, $settings->integer(RateLimitSettings::perTarget(RateLimitClass::SignedInMember)));
+        $this->assertSame(60, $settings->integer(RateLimitSettings::perTarget(RateLimitClass::Admin)));
+    }
+}

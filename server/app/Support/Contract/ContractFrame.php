@@ -10,8 +10,9 @@ namespace App\Support\Contract;
  * and schemas that every operation shares. The generator writes the operations, the schemas they
  * declare, and the catalogues around these; nothing here is inferred from code.
  *
- * An operation's tag is the folder of its controller, and a tag must be one of {@see TAGS}, so a new
- * part adds its tag here with what it covers.
+ * An operation's tag is the folder of its controller, and a tag must be one of {@see TAGS}, which holds
+ * every tag with what it covers, those no operation carries yet included. The contract lists only the
+ * tags an operation carries, in this order.
  */
 final readonly class ContractFrame
 {
@@ -173,6 +174,35 @@ TEXT;
         'settings' => 'System settings (OPS-9, OPS-16).',
         'imports' => 'Import runs and their comparisons (MIG-2, MIG-3).',
         'system' => 'Health, the published specification and what the organization calls itself (OPS-4, API-9, OPS-9).',
+        'ledger' => 'Invoices, their lines, payments, credits and the corrections of each (PAY-5, PAY-12).',
+        'pricing' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).',
+        'agreements' => 'Agreements, their versions and who has signed which (AGR-1 to AGR-3, AGR-5, AGR-8).',
+        'payments' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).',
+        'checkouts' => 'Paying with a payment provider\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
+        'checkoutGuard' => 'The guard in front of public payment forms: attempts counted, a challenge, a pause (SEC-12, SEC-15).',
+        'links' => 'Single-purpose links exchanged for a token of one scope (SEC-32, API-19, API-20).',
+        'mailingLists' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).',
+        'directory' => 'The member directory and the profile fields a member fills in (DIR-1 to DIR-5, POR-9).',
+        'pages' => 'Pages for an audience, and their files (CNT-1 to CNT-6).',
+        'reports' => 'The catalogue of reports, running them for any date, saved views and schedules (REP-1 to REP-9).',
+        'claims' => 'Claiming a record the move brought, and the invitations to (MIG-4).',
+        'services' => 'Extra services and their units (SVC-1, SVC-12).',
+        'serviceHoldings' => 'Who holds an extra service, taking one and ending one (SVC-2 to SVC-8).',
+        'serviceWaits' => 'Waiting for a unit of an extra service, offers and included units (SVC-10, SVC-11).',
+        'billing' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).',
+        'membershipChanges' => 'Changing a plan, pausing, resuming, canceling and the people a membership covers (MEM-2, MEM-7 to MEM-9).',
+        'recovery' => 'Cases of failed payments and requests to save a method, as a member reads them (PAY-21 to PAY-31).',
+        'recoveryWork' => 'The admins\' work on cases of failed payments and the steps of the sequence (PAY-26, ADM-12).',
+        'paymentReports' => 'Refunds, disputes and what the payment companies report (PAY-10, PAY-11, PAY-14).',
+        'donations' => 'Donations, one-off and recurring (PAY-18).',
+        'joining' => 'Joining online, paid at once, and approving a joining (MEM-4, MEM-5).',
+        'legacySubscriptions' => 'Subscriptions a payment company runs itself, the payments they bring and the move to a saved method (PAY-52 to PAY-60).',
+        'readIn' => 'Sales and payments read in from outside, reconciliation and the plain file for the books (PAY-14, PAY-15, PAY-61 to PAY-63).',
+        'blasts' => 'Blasts to mailing lists, by email, text or a shared place (MSG-4, MSG-7).',
+        'channels' => 'Automatic channels at a chat transport, which follow a set of people (SLK-3, SLK-4).',
+        'handOvers' => 'A hand-over, in which a person fills in their own forms on a volunteer\'s screen (ADM-10, SEC-33).',
+        'shadowBilling' => 'What this system would charge while the import source bills, and how it compares (MIG-15).',
+        'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
     ];
 
     /** How a caller proves who it is. */

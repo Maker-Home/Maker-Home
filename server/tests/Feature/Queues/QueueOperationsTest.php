@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Enums\Catalogue\QueueKey;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,16 +50,19 @@ final class QueueOperationsTest extends QueuesTestCase
     {
         $manager = $this->manager();
         $worker = $this->signedIn();
-        foreach (QueueKey::cases() as $queue) {
+        $declared = $this->declaredKeys();
+        $this->assertGreaterThan(3, count($declared));
+        foreach ($declared as $queue) {
             $this->giveQueue($queue, [$worker['role']], $manager['headers']);
         }
 
         $first = $this->callOperation('GET', '/api/v1/queues?limit=3', headers: $worker['headers']);
-        $rest = $this->callOperation('GET', '/api/v1/queues?limit=3&cursor='.urlencode((string) $first->json('nextCursor')), headers: $worker['headers']);
+        $rest = $this->callOperation('GET', '/api/v1/queues?limit=200&cursor='.urlencode((string) $first->json('nextCursor')), headers: $worker['headers']);
 
-        $this->assertSame(['guardianMissing', 'unreachable', 'goneQuiet'], array_column((array) $first->json('items'), 'key'));
+        $values = array_map(static fn (QueueKey $queue): string => $queue->value, $declared);
+        $this->assertSame(array_slice($values, 0, 3), array_column((array) $first->json('items'), 'key'));
         $rest->assertStatus(200);
-        $this->assertSame(['systemFaults', 'securityEvents'], array_column((array) $rest->json('items'), 'key'));
+        $this->assertSame(array_slice($values, 3), array_column((array) $rest->json('items'), 'key'));
         $this->assertNull($rest->json('nextCursor'));
         $this->callOperation('GET', '/api/v1/queues?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
@@ -66,17 +71,19 @@ final class QueueOperationsTest extends QueuesTestCase
     {
         $manager = $this->manager();
         $worker = $this->signedIn();
-        foreach (QueueKey::cases() as $queue) {
+        $declared = $this->declaredKeys();
+        $this->assertGreaterThan(3, count($declared));
+        foreach ($declared as $queue) {
             $this->giveQueue($queue, [$worker['role']], $manager['headers']);
         }
         $first = $this->callOperation('GET', '/api/v1/queues?limit=2', headers: $worker['headers']);
-        $this->assertSame(QueueKey::Unreachable->value, $first->json('nextCursor'));
+        $this->assertSame($declared[1]->value, $first->json('nextCursor'));
 
-        $this->giveQueue(QueueKey::Unreachable, [], $manager['headers']);
+        $this->giveQueue($declared[1], [], $manager['headers']);
         $rest = $this->callOperation('GET', '/api/v1/queues?limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $worker['headers']);
 
         $rest->assertStatus(200);
-        $this->assertSame(['goneQuiet', 'systemFaults'], array_column((array) $rest->json('items'), 'key'));
+        $this->assertSame([$declared[2]->value, $declared[3]->value], array_column((array) $rest->json('items'), 'key'));
     }
 
     public function test_listing_queues_refuses_what_its_declarations_refuse(): void
@@ -155,5 +162,15 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->callOperation('PATCH', '/api/v1/queues/systemFaults', ['roleIds' => []], $worker['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/queues/notAQueue', headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/queues/systemFaults?expand=roles', headers: $manager['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expand']]]);
+    }
+
+    /**
+     * The queues the parts declare, in the catalogue's order: the ones a list can hold.
+     *
+     * @return list<QueueKey>
+     */
+    private function declaredKeys(): array
+    {
+        return array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $this->app->make(QueueDeclarations::class)->all());
     }
 }

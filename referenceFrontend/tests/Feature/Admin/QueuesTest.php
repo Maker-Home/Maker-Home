@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\ApiClient\QueueKey;
 
 /**
  * A queue's items (docs/design.md QUE-2): what each is about and where it leads, who took it and its
@@ -218,7 +219,7 @@ final class QueuesTest extends AdminTestCase
     public function test_every_queues_settings_are_listed_from_the_catalogue_for_a_holder_who_works_none(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);
-        foreach (['guardianMissing', 'unreachable', 'goneQuiet', 'systemFaults'] as $key) {
+        foreach (array_diff(array_map(static fn (QueueKey $key): string => $key->value, QueueKey::cases()), ['securityEvents']) as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         }
         $this->api->answer('GET', '/api/v1/queues/securityEvents', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));

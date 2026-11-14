@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Donations\DonationOffers;
+use App\Contracts\Memberships\GraceExtensions;
+use App\Contracts\Memberships\TermPlans;
+use App\Contracts\Payments\CheckoutGuard;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Services\Seams\PlanOnRecordTermPlans;
+use App\Support\Seams\DueItemSources;
+use App\Support\Seams\NoGraceExtensions;
+use App\Support\Seams\OpenCheckoutGuard;
+use App\Support\Seams\RefusingDonationOffers;
+use App\Support\Seams\RefusingPriceQuotes;
+use App\Support\Seams\RefusingRecoveryCases;
+use App\Support\Seams\RefusingSinglePurposeLinks;
+use App\Support\Seams\RenewalHolds;
+use App\Support\Seams\SinglePurposeLinkKinds;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The seams that later parts fulfil, each bound to its default so that the application is whole without
+ * them, and the registries that parts add to at boot.
+ *
+ * Each default is bound with `singletonIf()`, and the part that fulfils a seam binds its own class with
+ * `singleton()` in its own service provider's `register()`. Service providers are registered in name order,
+ * and either order gives the fulfilling class: `singleton()` replaces a default bound before it, and
+ * `singletonIf()` leaves a class bound before it alone. Nothing is bound in `boot()`, and no part that
+ * only asks a seam binds it. The registries are singletons, so each part's entry, added in its own
+ * `boot()`, is there for every caller.
+ */
+final class SeamsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind each seam's default and the registries.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singletonIf(CheckoutGuard::class, OpenCheckoutGuard::class);
+        $this->app->singletonIf(SinglePurposeLinks::class, RefusingSinglePurposeLinks::class);
+        $this->app->singletonIf(PriceQuotes::class, RefusingPriceQuotes::class);
+        $this->app->singletonIf(RecoveryCases::class, RefusingRecoveryCases::class);
+        $this->app->singletonIf(GraceExtensions::class, NoGraceExtensions::class);
+        $this->app->singletonIf(TermPlans::class, PlanOnRecordTermPlans::class);
+        $this->app->singletonIf(DonationOffers::class, RefusingDonationOffers::class);
+        $this->app->singleton(DueItemSources::class);
+        $this->app->singleton(RenewalHolds::class);
+        $this->app->singleton(SinglePurposeLinkKinds::class);
+    }
+}

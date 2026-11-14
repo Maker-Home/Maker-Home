@@ -190,6 +190,116 @@ enum RefusalCode: string
     /** A membership's end moves earlier, never later: it ended already, or the day asked is after the end it has (MEM-11). */
     case EndOnlyEarlier = 'endOnlyEarlier';
 
+    // The checkout guard part.
+
+    /** Checkout is paused for now, while too many attempts are failing. Try again later (SEC-12). */
+    case CheckoutPaused = 'checkoutPaused';
+
+    /** A challenge must be answered before this checkout can start (SEC-15). */
+    case ChallengeNeeded = 'challengeNeeded';
+
+    // The pricing part.
+
+    /** The price cannot be worked out now, so nothing is charged. Try again shortly (INT-10). */
+    case PriceUnavailable = 'priceUnavailable';
+
+    /** The discount code is unknown, used up, over or not for this caller (PAY-17). */
+    case CodeRefused = 'codeRefused';
+
+    /** The amount is not in the currency the organization charges in. */
+    case CurrencyRefused = 'currencyRefused';
+
+    // The payments part.
+
+    /** A payment method is saved already: it is replaced, not added to (PAY-46). */
+    case MethodAlreadySaved = 'methodAlreadySaved';
+
+    /** There is no saved payment method to charge (PAY-3). */
+    case NoSavedMethod = 'noSavedMethod';
+
+    /** That payment provider is not offered for this (PAY-4, INT-15). */
+    case ProviderNotOffered = 'providerNotOffered';
+
+    /** Nothing is owed on this, so there is nothing to pay. */
+    case NothingOwed = 'nothingOwed';
+
+    // The payment reports part.
+
+    /** The refund is more than what is left of the payment to refund (PAY-10). */
+    case RefundTooLarge = 'refundTooLarge';
+
+    /** The payment provider cannot refund part of this payment, only the whole of it (PAY-10). */
+    case PartRefundNotOffered = 'partRefundNotOffered';
+
+    // The sign-in part.
+
+    /** The link is unknown, used or run out, or what it was for no longer stands (SEC-32). */
+    case LinkRefused = 'linkRefused';
+
+    // The agreements part.
+
+    /** That version of the agreement is no longer the current one: sign the current one (AGR-1). */
+    case VersionNotCurrent = 'versionNotCurrent';
+
+    /** A person under 18 signs with a guardian on record (AGR-8). */
+    case GuardianNeeded = 'guardianNeeded';
+
+    /** An agreement this needs has not been signed (MEM-4, MEM-12). */
+    case AgreementNeeded = 'agreementNeeded';
+
+    // The services part.
+
+    /** No unit of the service is free. A place in the wait for one can be taken (SVC-10). */
+    case NoUnitFree = 'noUnitFree';
+
+    /** The offer of a unit ran out, and it was passed on (SVC-10). */
+    case OfferRanOut = 'offerRanOut';
+
+    // The membership changes part.
+
+    /** This is for a person in good standing (SVC-5, DIR-2). */
+    case NotInGoodStanding = 'notInGoodStanding';
+
+    /** The plan covers no more people (MEM-2, MEM-3). */
+    case HouseholdFull = 'householdFull';
+
+    /** A change of plan is waiting to take effect already (MEM-7). */
+    case PlanChangeWaiting = 'planChangeWaiting';
+
+    /** It is assigned already: to this person, or to another (SVC-12). */
+    case AlreadyAssigned = 'alreadyAssigned';
+
+    // The pages part.
+
+    /** The page is for an audience the caller is not in (CNT-2). */
+    case AudienceExcludes = 'audienceExcludes';
+
+    /** The file is of a kind or a size that is not taken (CNT-3). */
+    case FileRefused = 'fileRefused';
+
+    // The notifications part.
+
+    /** The person has no channel this can be sent by (NTF-6). */
+    case ChannelNeeded = 'channelNeeded';
+
+    /** The person has not given consent to be sent this by text (MSG-9). */
+    case ConsentNeeded = 'consentNeeded';
+
+    // The blasts part.
+
+    /** The blast was sent already, so it is no longer changed (MSG-4). */
+    case AlreadySent = 'alreadySent';
+
+    // The permissions part.
+
+    /** A holding of this role cannot be limited to that record (PRM-5). */
+    case LimitNotAllowed = 'limitNotAllowed';
+
+    // The hand-overs part.
+
+    /** The hand-over has ended: the volunteer took the screen back, or it ran out (SEC-33). */
+    case HandOverEnded = 'handOverEnded';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -248,6 +358,47 @@ enum RefusalCode: string
             self::AlreadySuspended,
             self::ChatAccountTaken,
             self::NoSecondFactor => RefusalKind::Conflict,
+            // The checkout guard part.
+            self::CheckoutPaused => RefusalKind::Unavailable,
+            self::ChallengeNeeded => RefusalKind::Rule,
+            // The pricing part.
+            self::PriceUnavailable => RefusalKind::Unavailable,
+            self::CodeRefused,
+            self::CurrencyRefused => RefusalKind::Rule,
+            // The payments part.
+            self::MethodAlreadySaved,
+            self::NothingOwed => RefusalKind::Conflict,
+            self::NoSavedMethod,
+            self::ProviderNotOffered => RefusalKind::Rule,
+            // The payment reports part.
+            self::RefundTooLarge,
+            self::PartRefundNotOffered => RefusalKind::Rule,
+            // The sign-in part.
+            self::LinkRefused => RefusalKind::NoCredential,
+            // The agreements part.
+            self::VersionNotCurrent => RefusalKind::Conflict,
+            self::GuardianNeeded,
+            self::AgreementNeeded => RefusalKind::Rule,
+            // The services part.
+            self::NoUnitFree,
+            self::OfferRanOut => RefusalKind::Conflict,
+            // The membership changes part.
+            self::NotInGoodStanding => RefusalKind::Rule,
+            self::HouseholdFull,
+            self::PlanChangeWaiting,
+            self::AlreadyAssigned => RefusalKind::Conflict,
+            // The pages part.
+            self::AudienceExcludes => RefusalKind::Forbidden,
+            self::FileRefused => RefusalKind::Rule,
+            // The notifications part.
+            self::ChannelNeeded,
+            self::ConsentNeeded => RefusalKind::Rule,
+            // The blasts part.
+            self::AlreadySent => RefusalKind::Conflict,
+            // The permissions part.
+            self::LimitNotAllowed => RefusalKind::Rule,
+            // The hand-overs part.
+            self::HandOverEnded => RefusalKind::Conflict,
         };
     }
 }

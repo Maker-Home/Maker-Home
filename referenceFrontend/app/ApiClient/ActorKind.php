@@ -15,4 +15,5 @@ enum ActorKind: string
     case IntegrationKey = 'integrationKey';
     case System = 'system';
     case CommandLine = 'commandLine';
+    case Link = 'link';
 }

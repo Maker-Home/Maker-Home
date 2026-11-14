@@ -212,6 +212,300 @@ enum Permission: string
      */
     case SystemCallerAddressState = 'system.callerAddress.state';
 
+    // The agreements part.
+
+    /** Read the agreements a person has signed and which of them are current (AGR-2, AGR-3). */
+    case MembersAgreementView = 'members.agreement.view';
+
+    /** Sign an agreement for oneself, or for a child as their guardian (AGR-2, AGR-8). */
+    case MembersAgreementSign = 'members.agreement.sign';
+
+    /** Write an agreement, publish a new version of it and say who must sign it (AGR-1, MEM-12). */
+    case MembersAgreementManage = 'members.agreement.manage';
+
+    // The membership changes part.
+
+    /** Change a membership's plan, pause, resume or cancel it (MEM-7, MEM-8, MEM-9). */
+    case MembersMembershipChange = 'members.membership.change';
+
+    /** Add a person to a household's membership, or take one off (MEM-2). */
+    case MembersHouseholdManage = 'members.household.manage';
+
+    // The joining part.
+
+    /** Join as oneself while signed in, and read one's own joining (MEM-4). */
+    case MembersJoiningOwn = 'members.joining.own';
+
+    /** Read the joinings made online, paid and waiting (MEM-4). */
+    case MembersJoiningView = 'members.joining.view';
+
+    /** Approve or turn down a joining on a plan that needs approval (MEM-4). */
+    case MembersJoiningApprove = 'members.joining.approve';
+
+    // The claims part.
+
+    /** Read who has claimed the record the move brought, and who has not (MIG-4). */
+    case MembersClaimView = 'members.claim.view';
+
+    /** Send a person the link that claims the record the move brought (MIG-4). */
+    case MembersClaimInvite = 'members.claim.invite';
+
+    // The hand-overs part.
+
+    /** Start a hand-over, in which a person fills in their own forms on a volunteer's screen (ADM-10, SEC-33). */
+    case MembersHandOverStart = 'members.handOver.start';
+
+    /** Fill in one's own forms in a hand-over (ADM-10, SEC-33). */
+    case MembersHandOverUse = 'members.handOver.use';
+
+    // The directory part.
+
+    /** Define the fields a member may fill in on their profile and their directory entry (POR-9, DIR-1). */
+    case MembersProfileFieldManage = 'members.profileField.manage';
+
+    /** Choose whether one is in the directory and what it shows of one (DIR-1). */
+    case MembersDirectoryOwn = 'members.directory.own';
+
+    /** Search the member directory. Held by every person in good standing or grace, and by no key (DIR-2). */
+    case MembersDirectorySearch = 'members.directory.search';
+
+    // The services part.
+
+    /** Read a person's holdings of extra services (SVC-2, SVC-12). */
+    case MembersServiceHoldingView = 'members.serviceHolding.view';
+
+    /** List and search the holdings of extra services (SVC-7). */
+    case MembersServiceHoldingList = 'members.serviceHolding.list';
+
+    /** Take an extra service, or keep an included unit by paying for it (SVC-2, SVC-11). */
+    case MembersServiceHoldingTake = 'members.serviceHolding.take';
+
+    /** Give a person a unit of an extra service, end a holding or move it (SVC-8, SVC-12). */
+    case MembersServiceHoldingAssign = 'members.serviceHolding.assign';
+
+    /** Read the units of the extra services and who holds each (SVC-12). */
+    case MembersServiceUnitView = 'members.serviceUnit.view';
+
+    /** Add, change or retire a unit of an extra service (SVC-1). */
+    case MembersServiceUnitManage = 'members.serviceUnit.manage';
+
+    /** Define an extra service and its price, change it or retire it (SVC-1). */
+    case MoneyServiceManage = 'money.service.manage';
+
+    // The ledger part.
+
+    /** List and search the invoices (PAY-5). */
+    case MoneyInvoiceList = 'money.invoice.list';
+
+    /** Read an invoice and its lines (PAY-5). */
+    case MoneyInvoiceView = 'money.invoice.view';
+
+    /** Raise an invoice by hand (PAY-5). */
+    case MoneyInvoiceRaise = 'money.invoice.raise';
+
+    /** Void or waive a line of an invoice, by a new row that names it (PAY-5). */
+    case MoneyInvoiceAdjust = 'money.invoice.adjust';
+
+    /** Pay an invoice with a saved method, one's own, or a member's after raising it (PAY-5). */
+    case MoneyInvoicePay = 'money.invoice.pay';
+
+    /** List and search the payments (PAY-5). */
+    case MoneyPaymentList = 'money.payment.list';
+
+    /** Read a payment and what it paid (PAY-5). */
+    case MoneyPaymentView = 'money.payment.view';
+
+    /** Record a payment made outside the system, by cash or check (PAY-12). */
+    case MoneyPaymentRecordOutside = 'money.payment.recordOutside';
+
+    /** Pay a payer's credit back to them (PAY-5). */
+    case MoneyCreditPayOut = 'money.credit.payOut';
+
+    // The payments part.
+
+    /** Read a payer's saved method, by its hints (PAY-3). */
+    case MoneyPaymentMethodView = 'money.paymentMethod.view';
+
+    /** Save a payment method, replace it or remove it (PAY-3, PAY-46). */
+    case MoneyPaymentMethodChange = 'money.paymentMethod.change';
+
+    // The billing part.
+
+    /** Read a payer's account: what is billed, when, and what is owed (PAY-32). */
+    case MoneyAccountView = 'money.account.view';
+
+    /** Read the billing runs and what each charged (PAY-33). */
+    case MoneyBillingView = 'money.billing.view';
+
+    /** Run the billing of one account now (PAY-33). */
+    case MoneyBillingRun = 'money.billing.run';
+
+    // The recovery part.
+
+    /** List the cases of failed payments and the requests to save a method (PAY-22). */
+    case MoneyRecoveryList = 'money.recovery.list';
+
+    /** Read a case of a failed payment and where it stands (PAY-22). */
+    case MoneyRecoveryView = 'money.recovery.view';
+
+    /** Work a case of a failed payment: note it, try the charge again, extend its grace (PAY-26). */
+    case MoneyRecoveryWork = 'money.recovery.work';
+
+    /** Close a case of a failed payment, and change the steps of the sequence (PAY-23). */
+    case MoneyRecoveryManage = 'money.recovery.manage';
+
+    // The payment reports part.
+
+    /** Refund a payment, in whole or in part (PAY-10, PRM-14). */
+    case MoneyPaymentRefund = 'money.payment.refund';
+
+    /** Read the disputes a payment company reported (PAY-11). */
+    case MoneyDisputeView = 'money.dispute.view';
+
+    /** Answer a dispute and note it (PAY-11). */
+    case MoneyDisputeWork = 'money.dispute.work';
+
+    // The pricing part.
+
+    /** Read the tax table: each tax, its rate and what it applies to (PAY-66). */
+    case MoneyTaxTableView = 'money.taxTable.view';
+
+    /** Add a tax or a rate to the tax table, or say what it applies to (PAY-66). */
+    case MoneyTaxTableManage = 'money.taxTable.manage';
+
+    /** Read the discount codes and their uses (PAY-17). */
+    case MoneyDiscountCodeView = 'money.discountCode.view';
+
+    /** Make a discount code, change its limits and its end (PAY-17). */
+    case MoneyDiscountCodeManage = 'money.discountCode.manage';
+
+    // The donations part.
+
+    /** List and search the donations (PAY-18). */
+    case MoneyDonationList = 'money.donation.list';
+
+    /** Read a donation, a recurring one included (PAY-18). */
+    case MoneyDonationView = 'money.donation.view';
+
+    /** Stop one's own recurring donation (PAY-18). */
+    case MoneyDonationStop = 'money.donation.stop';
+
+    // The legacy subscriptions part.
+
+    /** Read a legacy subscription a payment company runs for a member (PAY-52). */
+    case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
+
+    /** Move one's own membership from a legacy subscription to a saved method (PAY-59). */
+    case MoneyLegacySubscriptionMove = 'money.legacySubscription.move';
+
+    /** Tie a legacy subscription to its member, or end it (PAY-52, PAY-58). */
+    case MoneyLegacySubscriptionManage = 'money.legacySubscription.manage';
+
+    /** Read the payments that arrived for no member on record (PAY-54). */
+    case MoneyHeldPaymentView = 'money.heldPayment.view';
+
+    /** Give a payment that arrived for no member to the member it was for (PAY-54). */
+    case MoneyHeldPaymentAssign = 'money.heldPayment.assign';
+
+    // The read-in part.
+
+    /** Read the sales a register or a payment company took outside the system (PAY-61). */
+    case MoneyOutsideSaleView = 'money.outsideSale.view';
+
+    /** Read how what the payment companies report agrees with the ledger (PAY-14). */
+    case MoneyReconciliationView = 'money.reconciliation.view';
+
+    /** Read a payment company's reports now, and settle a difference (PAY-14). */
+    case MoneyReconciliationRun = 'money.reconciliation.run';
+
+    /** Export the ledger as a plain file for the books (PAY-15). */
+    case MoneyAccountingExport = 'money.accounting.export';
+
+    // The billing switch part.
+
+    /** Read shadow billing, the matching of saved cards and which memberships are switched (MIG-15, MIG-13). */
+    case MoneySwitchView = 'money.switch.view';
+
+    /** Switch a membership's biller, or hand it back (MIG-14, MIG-16). */
+    case MoneySwitchManage = 'money.switch.manage';
+
+    // The notifications part.
+
+    /** Read a person's choices of how they are told what (NTF-3). */
+    case MessagesPreferenceView = 'messages.preference.view';
+
+    /** Change one's own choices of how one is told what (NTF-3). */
+    case MessagesPreferenceChange = 'messages.preference.change';
+
+    /** Give one's consent to be sent texts (MSG-9). */
+    case MessagesTextConsentGive = 'messages.textConsent.give';
+
+    /** Withdraw a person's consent to be sent texts, one's own or, at a person's word, theirs (MSG-9). */
+    case MessagesTextConsentWithdraw = 'messages.textConsent.withdraw';
+
+    // The mailing lists part.
+
+    /** Subscribe to a mailing list, or unsubscribe from one (MSG-5). */
+    case MessagesSubscriptionOwn = 'messages.subscription.own';
+
+    /** Read the mailing lists (MSG-3). */
+    case MessagesListView = 'messages.list.view';
+
+    /** Read who is on a mailing list (MSG-3). */
+    case MessagesListViewMembers = 'messages.list.viewMembers';
+
+    /** Make, change or retire a mailing list (MSG-3). */
+    case MessagesListManage = 'messages.list.manage';
+
+    // The blasts part.
+
+    /** Read the blasts, written and sent (MSG-4). */
+    case MessagesBlastView = 'messages.blast.view';
+
+    /** Write a blast, preview it and send it to oneself as a test (MSG-4). */
+    case MessagesBlastWrite = 'messages.blast.write';
+
+    /** Send a blast. A holding can limit it to one mailing list (MSG-4, MSG-7, PRM-5). */
+    case MessagesBlastSend = 'messages.blast.send';
+
+    // The channels part.
+
+    /** Read the automatic channels and who they hold (SLK-4). */
+    case MessagesChannelView = 'messages.channel.view';
+
+    /** Make, change or retire an automatic channel (SLK-4). */
+    case MessagesChannelManage = 'messages.channel.manage';
+
+    // The pages part.
+
+    /** Read a page made for an audience one is in (CNT-1, CNT-2). */
+    case MessagesPageRead = 'messages.page.read';
+
+    /** Read every page, whatever its audience (CNT-1). */
+    case MessagesPageViewAll = 'messages.page.viewAll';
+
+    /** Write a page, give it its audience and its files, and retire it (CNT-1, CNT-4). */
+    case MessagesPageManage = 'messages.page.manage';
+
+    // The reports part.
+
+    /** Run a report of the catalogue (REP-4). */
+    case ReportsReportRun = 'reports.report.run';
+
+    /** Keep one's own saved views of a report (REP-3). */
+    case ReportsSavedViewOwn = 'reports.savedView.own';
+
+    /** Schedule a report to be sent, and stop a schedule (REP-5). */
+    case ReportsScheduleManage = 'reports.schedule.manage';
+
+    // The checkout guard part.
+
+    /** Read how the checkout guard stands: attempts counted, whether checkout is paused (SEC-12). */
+    case SystemCheckoutView = 'system.checkout.view';
+
+    /** Pause or restart checkout, and set when a challenge is asked (SEC-12, SEC-15). */
+    case SystemCheckoutManage = 'system.checkout.manage';
+
     /**
      * The area the permission belongs to.
      */
@@ -275,6 +569,112 @@ enum Permission: string
             self::SystemQueueWork,
             self::SystemQueueManage,
             self::SystemCallerAddressState => Area::System,
+            // The agreements part.
+            self::MembersAgreementView,
+            self::MembersAgreementSign,
+            self::MembersAgreementManage => Area::Members,
+            // The membership changes part.
+            self::MembersMembershipChange,
+            self::MembersHouseholdManage => Area::Members,
+            // The joining part.
+            self::MembersJoiningOwn,
+            self::MembersJoiningView,
+            self::MembersJoiningApprove => Area::Members,
+            // The claims part.
+            self::MembersClaimView,
+            self::MembersClaimInvite => Area::Members,
+            // The hand-overs part.
+            self::MembersHandOverStart,
+            self::MembersHandOverUse => Area::Members,
+            // The directory part.
+            self::MembersProfileFieldManage,
+            self::MembersDirectoryOwn,
+            self::MembersDirectorySearch => Area::Members,
+            // The services part.
+            self::MembersServiceHoldingView,
+            self::MembersServiceHoldingList,
+            self::MembersServiceHoldingTake,
+            self::MembersServiceHoldingAssign,
+            self::MembersServiceUnitView,
+            self::MembersServiceUnitManage => Area::Members,
+            self::MoneyServiceManage => Area::Money,
+            // The ledger part.
+            self::MoneyInvoiceList,
+            self::MoneyInvoiceView,
+            self::MoneyInvoiceRaise,
+            self::MoneyInvoiceAdjust,
+            self::MoneyInvoicePay,
+            self::MoneyPaymentList,
+            self::MoneyPaymentView,
+            self::MoneyPaymentRecordOutside,
+            self::MoneyCreditPayOut => Area::Money,
+            // The payments part.
+            self::MoneyPaymentMethodView,
+            self::MoneyPaymentMethodChange => Area::Money,
+            // The billing part.
+            self::MoneyAccountView,
+            self::MoneyBillingView,
+            self::MoneyBillingRun => Area::Money,
+            // The recovery part.
+            self::MoneyRecoveryList,
+            self::MoneyRecoveryView,
+            self::MoneyRecoveryWork,
+            self::MoneyRecoveryManage => Area::Money,
+            // The payment reports part.
+            self::MoneyPaymentRefund,
+            self::MoneyDisputeView,
+            self::MoneyDisputeWork => Area::Money,
+            // The pricing part.
+            self::MoneyTaxTableView,
+            self::MoneyTaxTableManage,
+            self::MoneyDiscountCodeView,
+            self::MoneyDiscountCodeManage => Area::Money,
+            // The donations part.
+            self::MoneyDonationList,
+            self::MoneyDonationView,
+            self::MoneyDonationStop => Area::Money,
+            // The legacy subscriptions part.
+            self::MoneyLegacySubscriptionView,
+            self::MoneyLegacySubscriptionMove,
+            self::MoneyLegacySubscriptionManage,
+            self::MoneyHeldPaymentView,
+            self::MoneyHeldPaymentAssign => Area::Money,
+            // The read-in part.
+            self::MoneyOutsideSaleView,
+            self::MoneyReconciliationView,
+            self::MoneyReconciliationRun,
+            self::MoneyAccountingExport => Area::Money,
+            // The billing switch part.
+            self::MoneySwitchView,
+            self::MoneySwitchManage => Area::Money,
+            // The notifications part.
+            self::MessagesPreferenceView,
+            self::MessagesPreferenceChange,
+            self::MessagesTextConsentGive,
+            self::MessagesTextConsentWithdraw => Area::Messages,
+            // The mailing lists part.
+            self::MessagesSubscriptionOwn,
+            self::MessagesListView,
+            self::MessagesListViewMembers,
+            self::MessagesListManage => Area::Messages,
+            // The blasts part.
+            self::MessagesBlastView,
+            self::MessagesBlastWrite,
+            self::MessagesBlastSend => Area::Messages,
+            // The channels part.
+            self::MessagesChannelView,
+            self::MessagesChannelManage => Area::Messages,
+            // The pages part.
+            self::MessagesPageRead,
+            self::MessagesPageViewAll,
+            self::MessagesPageManage => Area::Messages,
+            // The reports part.
+            self::ReportsReportRun,
+            self::ReportsSavedViewOwn,
+            self::ReportsScheduleManage => Area::Reports,
+            // The checkout guard part.
+            self::SystemCheckoutView,
+            self::SystemCheckoutManage => Area::System,
         };
     }
 
@@ -341,6 +741,112 @@ enum Permission: string
             self::SystemCallerAddressState => null,
             self::MembersSignInOwn,
             self::SystemQueueWork => Level::None,
+            // The agreements part.
+            self::MembersAgreementView => Level::View,
+            self::MembersAgreementSign => Level::None,
+            self::MembersAgreementManage => Level::Manage,
+            // The membership changes part.
+            self::MembersMembershipChange,
+            self::MembersHouseholdManage => Level::Work,
+            // The joining part.
+            self::MembersJoiningOwn => Level::None,
+            self::MembersJoiningView => Level::View,
+            self::MembersJoiningApprove => Level::Manage,
+            // The claims part.
+            self::MembersClaimView => Level::View,
+            self::MembersClaimInvite => Level::Work,
+            // The hand-overs part.
+            self::MembersHandOverStart => Level::Work,
+            self::MembersHandOverUse => Level::None,
+            // The directory part.
+            self::MembersProfileFieldManage => Level::Manage,
+            self::MembersDirectoryOwn,
+            self::MembersDirectorySearch => Level::None,
+            // The services part.
+            self::MembersServiceHoldingView,
+            self::MembersServiceHoldingList,
+            self::MembersServiceUnitView => Level::View,
+            self::MembersServiceHoldingTake => Level::None,
+            self::MembersServiceHoldingAssign,
+            self::MembersServiceUnitManage => Level::Work,
+            self::MoneyServiceManage => Level::Manage,
+            // The ledger part.
+            self::MoneyInvoiceList,
+            self::MoneyInvoiceView,
+            self::MoneyPaymentList,
+            self::MoneyPaymentView => Level::View,
+            self::MoneyInvoiceRaise,
+            self::MoneyInvoicePay,
+            self::MoneyPaymentRecordOutside => Level::Work,
+            self::MoneyInvoiceAdjust,
+            self::MoneyCreditPayOut => Level::Manage,
+            // The payments part.
+            self::MoneyPaymentMethodView => Level::View,
+            self::MoneyPaymentMethodChange => Level::None,
+            // The billing part.
+            self::MoneyAccountView,
+            self::MoneyBillingView => Level::View,
+            self::MoneyBillingRun => Level::Manage,
+            // The recovery part.
+            self::MoneyRecoveryList,
+            self::MoneyRecoveryView => Level::View,
+            self::MoneyRecoveryWork => Level::Work,
+            self::MoneyRecoveryManage => Level::Manage,
+            // The payment reports part.
+            self::MoneyPaymentRefund => Level::Manage,
+            self::MoneyDisputeView => Level::View,
+            self::MoneyDisputeWork => Level::Work,
+            // The pricing part.
+            self::MoneyTaxTableView,
+            self::MoneyDiscountCodeView => Level::View,
+            self::MoneyTaxTableManage,
+            self::MoneyDiscountCodeManage => Level::Manage,
+            // The donations part.
+            self::MoneyDonationList,
+            self::MoneyDonationView => Level::View,
+            self::MoneyDonationStop => Level::None,
+            // The legacy subscriptions part.
+            self::MoneyLegacySubscriptionView,
+            self::MoneyHeldPaymentView => Level::View,
+            self::MoneyLegacySubscriptionMove => Level::None,
+            self::MoneyLegacySubscriptionManage => Level::Manage,
+            self::MoneyHeldPaymentAssign => Level::Work,
+            // The read-in part.
+            self::MoneyOutsideSaleView,
+            self::MoneyReconciliationView => Level::View,
+            self::MoneyReconciliationRun => Level::Work,
+            self::MoneyAccountingExport => Level::Manage,
+            // The billing switch part.
+            self::MoneySwitchView => Level::View,
+            self::MoneySwitchManage => Level::Manage,
+            // The notifications part.
+            self::MessagesPreferenceView => Level::View,
+            self::MessagesPreferenceChange,
+            self::MessagesTextConsentGive => Level::None,
+            self::MessagesTextConsentWithdraw => Level::Work,
+            // The mailing lists part.
+            self::MessagesSubscriptionOwn => Level::None,
+            self::MessagesListView => Level::View,
+            self::MessagesListViewMembers => Level::Work,
+            self::MessagesListManage => Level::Manage,
+            // The blasts part.
+            self::MessagesBlastView => Level::View,
+            self::MessagesBlastWrite,
+            self::MessagesBlastSend => Level::Work,
+            // The channels part.
+            self::MessagesChannelView => Level::View,
+            self::MessagesChannelManage => Level::Manage,
+            // The pages part.
+            self::MessagesPageRead => Level::None,
+            self::MessagesPageViewAll => Level::View,
+            self::MessagesPageManage => Level::Manage,
+            // The reports part.
+            self::ReportsReportRun => Level::View,
+            self::ReportsSavedViewOwn => Level::None,
+            self::ReportsScheduleManage => Level::Manage,
+            // The checkout guard part.
+            self::SystemCheckoutView => Level::View,
+            self::SystemCheckoutManage => Level::Manage,
         };
     }
 
@@ -359,6 +865,49 @@ enum Permission: string
             self::MembersMembershipView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             self::MembersPersonView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian],
             self::SystemQueueWork => [Relationship::QueueRole],
+            // The agreements part.
+            self::MembersAgreementView => [Relationship::Own, Relationship::Guardian],
+            self::MembersAgreementSign => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
+            // The membership changes part.
+            self::MembersMembershipChange => [Relationship::Own, Relationship::Payer],
+            self::MembersHouseholdManage => [Relationship::Payer],
+            // The joining part.
+            self::MembersJoiningOwn => [Relationship::Own],
+            // The hand-overs part.
+            self::MembersHandOverUse => [Relationship::ScopeSubject],
+            // The directory part.
+            self::MembersDirectoryOwn => [Relationship::Own],
+            // The services part.
+            self::MembersServiceHoldingView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            self::MembersServiceHoldingTake => [Relationship::Own, Relationship::Payer],
+            // The ledger part.
+            self::MoneyInvoiceView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
+            self::MoneyInvoicePay => [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject],
+            self::MoneyPaymentView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            // The payments part.
+            self::MoneyPaymentMethodView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            self::MoneyPaymentMethodChange => [Relationship::Own, Relationship::ScopeSubject],
+            // The billing part.
+            self::MoneyAccountView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            // The recovery part.
+            self::MoneyRecoveryView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
+            // The donations part.
+            self::MoneyDonationView,
+            self::MoneyDonationStop => [Relationship::Own, Relationship::ScopeSubject],
+            // The legacy subscriptions part.
+            self::MoneyLegacySubscriptionView,
+            self::MoneyLegacySubscriptionMove => [Relationship::Own, Relationship::Payer],
+            // The notifications part.
+            self::MessagesPreferenceView,
+            self::MessagesPreferenceChange,
+            self::MessagesTextConsentWithdraw => [Relationship::Own],
+            self::MessagesTextConsentGive => [Relationship::Own, Relationship::ScopeSubject],
+            // The mailing lists part.
+            self::MessagesSubscriptionOwn => [Relationship::Own, Relationship::ScopeSubject],
+            // The pages part.
+            self::MessagesPageRead => [Relationship::Audience],
+            // The reports part.
+            self::ReportsSavedViewOwn => [Relationship::Own],
             default => [],
         };
     }
@@ -383,7 +932,75 @@ enum Permission: string
             self::SystemIncomingWebhookView,
             self::SystemAuditView,
             self::SystemLogView => true,
+            // The agreements part.
+            self::MembersAgreementView => true,
+            // The joining part.
+            self::MembersJoiningView => true,
+            // The claims part.
+            self::MembersClaimView => true,
+            // The directory part.
+            self::MembersDirectorySearch => true,
+            // The services part.
+            self::MembersServiceHoldingView,
+            self::MembersServiceHoldingList,
+            self::MembersServiceUnitView => true,
+            // The ledger part.
+            self::MoneyInvoiceList,
+            self::MoneyInvoiceView,
+            self::MoneyPaymentList,
+            self::MoneyPaymentView => true,
+            // The payments part.
+            self::MoneyPaymentMethodView => true,
+            // The billing part.
+            self::MoneyAccountView,
+            self::MoneyBillingView => true,
+            // The recovery part.
+            self::MoneyRecoveryList,
+            self::MoneyRecoveryView => true,
+            // The payment reports part.
+            self::MoneyDisputeView => true,
+            // The donations part.
+            self::MoneyDonationList,
+            self::MoneyDonationView => true,
+            // The legacy subscriptions part.
+            self::MoneyLegacySubscriptionView,
+            self::MoneyHeldPaymentView => true,
+            // The read-in part.
+            self::MoneyOutsideSaleView => true,
+            // The billing switch part.
+            self::MoneySwitchView => true,
+            // The mailing lists part.
+            self::MessagesListViewMembers => true,
+            // The channels part.
+            self::MessagesChannelView => true,
             default => false,
+        };
+    }
+
+    /**
+     * Whether a person holds the permission by being in good standing or in grace, with no role and no
+     * relationship to a record (DIR-2, R190). A key holds none of these: each is for a person only.
+     */
+    public function heldInGoodStanding(): bool
+    {
+        return match ($this) {
+            self::MembersDirectorySearch => true,
+            default => false,
+        };
+    }
+
+    /**
+     * The kinds of record a holding of the permission may be limited to, so that the holder has it only
+     * for that one record (PRM-5, R190): sending may be limited to one mailing list. Empty where a
+     * holding of it is never limited.
+     *
+     * @return list<HoldingLimitKind>
+     */
+    public function mayBeLimitedTo(): array
+    {
+        return match ($this) {
+            self::MessagesBlastSend => [HoldingLimitKind::MailingList],
+            default => [],
         };
     }
 }

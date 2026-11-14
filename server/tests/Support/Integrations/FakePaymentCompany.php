@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations;
+
+use App\Contracts\Capabilities\PaymentAdoptableMethod;
+use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentCheckoutRequest;
+use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\PaymentRefund;
+use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\PaymentSettlement;
+use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentProviderAbility;
+
+/**
+ * The payment company behind {@see FakePaymentProvider}, in memory (docs/design.md INT-5): what it has
+ * taken, given back, saved and been asked, kept apart from the provider, which the registry makes afresh
+ * for each hand-out. A test binds one in the container, so every fake provider it is handed sees the same
+ * company, and reads what the company did.
+ *
+ * A word chooses an outcome: `succeeded`, `pending`, or a reason of {@see PaymentFailureReason}. A payer's
+ * entry gives it as `testOutcome`, and a saved method's token carries the word it was saved with, so a
+ * charge to it later ends the same way.
+ */
+final class FakePaymentCompany
+{
+    /** The host its scripts load from and its fields are framed from. */
+    public const string FIELDS_HOST = 'fields.fake-payments.example';
+
+    /** The host its fields call. */
+    public const string API_HOST = 'api.fake-payments.example';
+
+    /** The host of its own page, which a payer is sent to. */
+    public const string PAGE_HOST = 'pay.fake-payments.example';
+
+    /** @var list<PaymentProviderAbility> The abilities its provider has; all of them unless a test says otherwise. */
+    public array $declared;
+
+    /** How its provider shows a checkout. */
+    public PaymentPresentationKind $presents = PaymentPresentationKind::Fields;
+
+    /** @var array<string, PaymentCharge> Every charge it holds, by the system's own reference. */
+    public array $charges = [];
+
+    /** @var array<string, int> How many times it took money, or held it, under each reference. */
+    public array $taken = [];
+
+    /** @var array<string, PaymentRefund> Every refund it made, by the system's own reference. */
+    public array $refunds = [];
+
+    /** @var array<string, int> How many times it gave money back under each reference. */
+    public array $givenBack = [];
+
+    /** @var array<string, PaymentSavedMethod> Every method it holds, by its token. */
+    public array $methods = [];
+
+    /** @var array<string, PaymentCheckoutRequest> Every checkout begun, by its reference. */
+    public array $checkouts = [];
+
+    /** @var list<string> The subscriptions it was told to end, each once. */
+    public array $endedSubscriptions = [];
+
+    /** @var list<PaymentAdoptableMethod> The methods already in its account, to be adopted. */
+    public array $adoptable = [];
+
+    /** @var array<string, PaymentSavedMethod> The methods another company handed over, by their token here. */
+    public array $handedOver = [];
+
+    /** @var list<PaymentSettlement> Its payouts. */
+    public array $settlements = [];
+
+    /** @var list<PaymentOutsidePayment> The payments taken at it outside this system. */
+    public array $outside = [];
+
+    /**
+     * @param  ?list<PaymentProviderAbility>  $declared  The abilities its provider has; null for all.
+     */
+    public function __construct(?array $declared = null)
+    {
+        $this->declared = $declared ?? PaymentProviderAbility::cases();
+    }
+
+    /**
+     * Whether its provider has an ability.
+     *
+     * @param  PaymentProviderAbility  $ability  The ability.
+     */
+    public function has(PaymentProviderAbility $ability): bool
+    {
+        return in_array($ability, $this->declared, true);
+    }
+
+    /**
+     * The outcome a word chooses; null for a word that chooses none.
+     *
+     * @param  string  $word  The word.
+     * @return ?array{0: PaymentOutcome, 1: ?PaymentFailureReason}
+     */
+    public static function outcomeOf(string $word): ?array
+    {
+        if ($word === PaymentOutcome::Succeeded->value || $word === PaymentOutcome::Pending->value) {
+            return [PaymentOutcome::from($word), null];
+        }
+        $reason = PaymentFailureReason::tryFrom($word);
+
+        return $reason === null ? null : [PaymentOutcome::Failed, $reason];
+    }
+
+    /**
+     * The word that chooses an outcome.
+     *
+     * @param  PaymentOutcome  $outcome  The outcome.
+     * @param  ?PaymentFailureReason  $reason  Its reason, when it fails.
+     */
+    public static function wordFor(PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): string
+    {
+        return $reason->value ?? $outcome->value;
+    }
+
+    /**
+     * Settle a charge that is pending, as the company does later by itself.
+     *
+     * @param  string  $reference  The charge's reference.
+     * @param  \DateTimeImmutable  $at  When.
+     */
+    public function settle(string $reference, \DateTimeImmutable $at): void
+    {
+        $pending = $this->charges[$reference] ?? null;
+        if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
+            $this->charges[$reference] = new PaymentCharge($reference, $pending->providerReference ?? 'fake-ch-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+        }
+    }
+}

@@ -42,4 +42,21 @@ enum HookName: string
     case IntegrationKeyRevoked = 'integrationKey.revoked';
     case IntegrationKeyReplaced = 'integrationKey.replaced';
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
+    case AgreementSigned = 'agreement.signed';
+    case AgreementVersionPublished = 'agreement.versionPublished';
+    case ServiceStarted = 'service.started';
+    case ServiceRenewed = 'service.renewed';
+    case ServiceExpiring = 'service.expiring';
+    case ServiceExpired = 'service.expired';
+    case ServiceEnded = 'service.ended';
+    case PaymentSucceeded = 'payment.succeeded';
+    case PaymentFailed = 'payment.failed';
+    case PaymentRefunded = 'payment.refunded';
+    case PaymentDisputed = 'payment.disputed';
+    case PaymentMethodExpiring = 'paymentMethod.expiring';
+    case RecoveryCaseOpened = 'recoveryCase.opened';
+    case RecoveryCaseNeedsContact = 'recoveryCase.needsContact';
+    case RecoveryCaseClosed = 'recoveryCase.closed';
+    case MailingListSubscribed = 'mailingList.subscribed';
+    case MailingListUnsubscribed = 'mailingList.unsubscribed';
 }

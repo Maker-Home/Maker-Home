@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\SignIn;
+
+/**
+ * The kinds of record a single-purpose link is issued for (docs/design.md SEC-32): the subject its token
+ * reaches, with what answers that it is under it (API-24).
+ */
+enum SinglePurposeLinkSubject: string
+{
+    /** A case of a failed payment. */
+    case RecoveryCase = 'recoveryCase';
+
+    /** A request to subscribe an address to a mailing list. */
+    case SubscriptionRequest = 'subscriptionRequest';
+
+    /** An address messages go to, with no person needed (R56). */
+    case MessageAddress = 'messageAddress';
+
+    /** A recurring donation. */
+    case Donation = 'donation';
+}
