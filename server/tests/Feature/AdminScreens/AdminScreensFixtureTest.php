@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\AdminScreens;
 
 use App\Models\Memberships\Plan;
+use App\Services\SecondFactor\SecondFactorService;
 use Database\Fixtures\AdminScreensFixture;
 use Tests\Feature\Queues\QueuesTestCase;
 
 /**
- * The fixture the admin screens' browser specs build with: its admin may do what the screens offer
+ * The fixture the admin screens' browser specs build with: its admin has an authenticator app and may do what the screens offer
  * through the real API, sees the young person it makes in the guardian missing queue, and finds the two
  * lookalikes as each other's possible duplicates.
  */
@@ -35,6 +36,8 @@ final class AdminScreensFixtureTest extends QueuesTestCase
         $this->assertContains($minor->public_id, $queue);
         $this->assertSame([$pair['merged']->public_id], $duplicates);
         $this->assertStringContainsString('@', $admin['address']);
+        $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));
+        $this->assertCount(10, $admin['recoveryCodes']);
         $this->assertInstanceOf(Plan::class, $fixture->plan());
         $this->assertSame('Named Sample', $fixture->personNamed('Named Sample')->name);
     }

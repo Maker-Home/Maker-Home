@@ -17,13 +17,11 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\BlockedAddresses;
-use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\RateLimits\IpRange;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
-use PragmaRX\Google2FA\Google2FA;
 
 /**
  * What the browser specs of the admin screens for roles, keys, clients, sign-in sessions and rate
@@ -32,22 +30,18 @@ use PragmaRX\Google2FA\Google2FA;
  * a blocked address, each made through the services an operation calls. A client is the sign-in part's
  * own fixture's ({@see CallerFixture::client()}).
  *
- * The admin's app secret is answered so the spec can type the code the app would show, as the person's
- * phone works it out; it is a fixture's sample secret and never one a person holds. Every name and range
+ * The admin's app secret and recovery codes are answered so the spec can type the code the app would
+ * show, as the person's phone works it out; they are a fixture's samples and never ones a person holds. Every name and range
  * carries a random tail, so what one spec makes never meets what another made. The caller sets who is
  * acting, as with {@see PersonFixture}.
  */
 final readonly class SecurityScreensFixture
 {
-    /** What the admin's authenticator app is called. */
-    public const string AUTHENTICATOR_NAME = 'Sample phone';
-
     /**
      * @param  SignInPagesFixture  $signIns  People who sign in with a password.
      * @param  PersonFixture  $people  People who do not sign in.
      * @param  SystemAdmins  $systemAdmins  Gives the system admin role.
-     * @param  SecondFactorService  $factors  Sets an authenticator app up.
-     * @param  Google2FA  $codes  The code an app shows now.
+     * @param  SecondFactorPagesFixture  $secondFactors  Sets an authenticator app up.
      * @param  RoleService  $roles  Makes a role.
      * @param  RoleGrantService  $grants  Gives one.
      * @param  IntegrationKeyService  $keys  Makes a key.
@@ -59,8 +53,7 @@ final readonly class SecurityScreensFixture
         private SignInPagesFixture $signIns,
         private PersonFixture $people,
         private SystemAdmins $systemAdmins,
-        private SecondFactorService $factors,
-        private Google2FA $codes,
+        private SecondFactorPagesFixture $secondFactors,
         private RoleService $roles,
         private RoleGrantService $grants,
         private IntegrationKeyService $keys,
@@ -71,23 +64,18 @@ final readonly class SecurityScreensFixture
 
     /**
      * A system admin who signs in with a password and proves a second factor with an authenticator app.
+     * Their name is answered too, which is what an admin finds them by.
      *
      * @param  string  $password  Their password, long enough for any account.
-     * @return array{person: Person, address: string, authenticatorSecret: string}
-     *
-     * @throws \LogicException When the app is refused.
+     * @return array{person: Person, name: string, address: string, authenticatorSecret: string, recoveryCodes: list<string>}
      */
     public function systemAdmin(string $password): array
     {
         $made = $this->signIns->withPassword($password);
         $this->systemAdmins->make($made['person']);
-        $secret = $this->factors->newAuthenticator($made['person'])->secret;
-        $setUp = $this->factors->setUpAuthenticator($made['person'], self::AUTHENTICATOR_NAME, $secret, $this->codes->oathTotp($secret, (int) $this->codes->getTimestamp()));
-        if ($setUp instanceof Refusal) {
-            throw new \LogicException('The fixture\'s authenticator app was refused: '.$setUp->devMessage);
-        }
+        $app = $this->secondFactors->authenticatorFor($made['person']);
 
-        return ['person' => $made['person'], 'address' => $made['address'], 'authenticatorSecret' => $secret];
+        return ['person' => $made['person'], 'name' => $made['person']->name, 'address' => $made['address'], 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
     }
 
     /**

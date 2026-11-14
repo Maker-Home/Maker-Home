@@ -3,13 +3,16 @@
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsSystemAdmin } from '../settings/systemAdmin.js';
+import { giveFreshProofToRead, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: a system admin, as mh admin add makes one. */
+const AS_SYSTEM_ADMIN = { fixture: 'systemScreens', method: 'admin' };
 
 test('the log is read after a fresh proof, at the level asked for', async ({ page, request }) => {
-    await signInAsSystemAdmin(page, request, '/admin');
+    const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin' });
 
     await page.goto('/admin/log?level=info');
-    await giveFreshProof(page);
+    await giveFreshProofToRead(page, admin);
 
     await expect(page).toHaveURL(/\/admin\/log\?level=info$/);
     await expect(page.getByTestId('logEntries')).toBeVisible();

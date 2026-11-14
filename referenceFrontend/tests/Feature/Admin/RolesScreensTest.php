@@ -147,6 +147,16 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId, 'Someone still holds this role. End each holding first.');
     }
 
+    public function test_retiring_a_role_someone_holds_after_a_fresh_proof_goes_back_to_the_role_with_the_apis_refusal(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $roleId = A::id('front');
+
+        $answer = $this->sendThroughFreshProof('DELETE', '/api/v1/roles/'.$roleId, 409, A::refusal('roleStillHeld', 'Someone still holds this role. End each holding first.'), '/admin/roles/'.$roleId, 'DELETE', '/admin/roles/'.$roleId, [], 'retireRole', ['roleId' => $roleId]);
+
+        $answer->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminAnswers::REFUSAL);
+    }
+
     public function test_retiring_a_role_goes_on_to_the_roles(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);

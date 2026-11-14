@@ -53,13 +53,30 @@ final readonly class SecondFactorPagesFixture
     public function withAuthenticator(string $password): array
     {
         $made = $this->signInPages->withPassword($password);
-        $secret = $this->factors->newAuthenticator($made['person'])->secret;
-        $setUp = $this->factors->setUpAuthenticator($made['person'], 'Sample phone', $secret, (new Google2FA)->getCurrentOtp($secret));
+        $app = $this->authenticatorFor($made['person']);
+
+        return [...$made, 'secret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
+    }
+
+    /**
+     * An authenticator app set up for a person who has a password, with its secret and the person's
+     * recovery codes, as the pages show them once. The app's code of the time step now is used up by the
+     * set-up, so a spec types the next one, or a recovery code.
+     *
+     * @param  Person  $person  The person.
+     * @return array{secret: string, recoveryCodes: list<string>}
+     *
+     * @throws \LogicException When the app cannot be set up.
+     */
+    public function authenticatorFor(Person $person): array
+    {
+        $secret = $this->factors->newAuthenticator($person)->secret;
+        $setUp = $this->factors->setUpAuthenticator($person, 'Sample phone', $secret, (new Google2FA)->getCurrentOtp($secret));
         if ($setUp instanceof Refusal) {
-            throw new \LogicException('The sample authenticator app is set up.');
+            throw new \LogicException('The sample authenticator app is set up: '.$setUp->devMessage);
         }
 
-        return [...$made, 'secret' => $secret, 'recoveryCodes' => $setUp->recoveryCodes];
+        return ['secret' => $secret, 'recoveryCodes' => $setUp->recoveryCodes];
     }
 
     /**

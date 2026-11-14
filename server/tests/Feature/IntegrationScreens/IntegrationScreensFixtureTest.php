@@ -9,6 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
 use Database\Fixtures\IntegrationScreensFixture;
 use Tests\Support\FakeActorContext;
@@ -16,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * The fixture the browser specs of the providers, hooks, notifications and imports screens build with
- * (docs/codingStandards.md, Tests): its admin signs in with the password given and holds the global admin
+ * (docs/codingStandards.md, Tests): its admin signs in with the password given and an authenticator app, holds the global admin
  * permission with no end, and its subscription is stored at an address of its own, sent one hook and no
  * personal data.
  */
@@ -31,6 +32,9 @@ final class IntegrationScreensFixtureTest extends TestCase
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));
         $this->assertStringContainsString('@', $made['address']);
         $this->assertContains($made['person']->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($made['person']));
+        $this->assertNotSame('', $made['authenticatorSecret']);
+        $this->assertCount(10, $made['recoveryCodes']);
     }
 
     public function test_its_subscriptions_are_stored_each_at_an_address_of_its_own(): void

@@ -4,10 +4,13 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../home/adminSession.js';
+import { ownWord, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: one who holds a role at the top level of every area. */
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
 test('an item is taken, given a note and let go', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Young');
     await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name });
 

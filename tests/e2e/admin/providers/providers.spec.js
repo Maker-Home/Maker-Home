@@ -5,10 +5,13 @@
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { signInAsAdmin } from '../integrationScreens.js';
+import { signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: a system admin. */
+const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
 
 test('the providers are listed and one opens with its manifest and its settings', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
 
     await openPage(page, '/admin/providers');
     const rows = page.getByTestId('provider');
@@ -23,7 +26,7 @@ test('the providers are listed and one opens with its manifest and its settings'
 });
 
 test('a provider\'s self-test says what it found', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/providers');
     await page.getByTestId('provider').first().getByRole('link').click();
 
@@ -34,7 +37,7 @@ test('a provider\'s self-test says what it found', async ({ page, request }) => 
 });
 
 test('the list filters by capability as the operation takes it', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/providers');
 
     await page.getByLabel('Capability').selectOption('backupDestination');

@@ -96,6 +96,15 @@ main:focus {
     overflow-wrap: anywhere;
 }
 
+/*
+ * A table that scrolls sideways holds what is positioned inside it. Text only a screen reader reads is
+ * positioned absolutely, and without this it stands where the table runs on past the screen, outside the
+ * scrolling box, and makes the page itself scroll sideways.
+ */
+.table-responsive {
+    position: relative;
+}
+
 /* The portal is made for a phone first: its buttons are big enough to press with a thumb. */
 .mh-portal .btn {
     min-height: 2.75rem;

@@ -10,12 +10,54 @@
 //
 // A spec that needs a second context, an admin beside a member, makes it with the newContext fixture,
 // which applies the same watch and the project's own options, and closes it when the test ends.
+//
+// A page that refuses answers with its true status, and the browser logs that as a console error of its
+// own. A spec about such a page says so first, with expectErrorStatus(page, address, status): the watch
+// then lets that one message through, for that one address and that one status, and nothing else.
 
 import { test as base, expect } from '@playwright/test';
-import { stageHosts } from './stage.js';
+import { stage, stageHosts } from './stage.js';
 
 /** The schemes of a request that leaves the browser; data: and blob: never do. */
 const NETWORK_SCHEMES = new Set(['http:', 'https:', 'ws:', 'wss:']);
+
+/**
+ * The error statuses each watched context's specs said a page would answer with.
+ *
+ * @type {WeakMap<import('@playwright/test').BrowserContext, { url: string, status: number }[]>}
+ */
+const expectedStatuses = new WeakMap();
+
+/**
+ * Whether a console message is the browser's own report that an address answered with a status a spec
+ * said it would.
+ *
+ * @param {import('@playwright/test').ConsoleMessage} message The message.
+ * @param {{ url: string, status: number }[]} expected What the specs said.
+ * @returns {boolean} Whether it is.
+ */
+function isExpectedStatus(message, expected) {
+    const url = message.location().url;
+    return expected.some((one) => one.url === url
+        && message.text().startsWith(`Failed to load resource: the server responded with a status of ${one.status} (`));
+}
+
+/**
+ * Say that the page about to be opened at an address answers with an error status, so the browser's own
+ * console message for it is not a problem. Any other status, any other address and every other message
+ * are still caught.
+ *
+ * @param {import('@playwright/test').Page} page A page of a watched context.
+ * @param {string} address The address, on the frontend when it is a path.
+ * @param {number} status The status it answers with.
+ */
+export function expectErrorStatus(page, address, status) {
+    const expected = expectedStatuses.get(page.context());
+    if (expected === undefined) {
+        throw new Error('expectErrorStatus() is for a page of a context the watch is on.');
+    }
+    expected.push({ url: new URL(address, stage.frontendUrl).href, status });
+}
 
 /**
  * Watch a browser context: every page it has or opens, and its service workers' requests.
@@ -25,9 +67,11 @@ const NETWORK_SCHEMES = new Set(['http:', 'https:', 'ws:', 'wss:']);
  */
 export async function watchContext(context, problems) {
     const hosts = stageHosts();
+    const expected = [];
+    expectedStatuses.set(context, expected);
     context.on('weberror', (webError) => problems.push(`Page error: ${webError.error().message}`));
     context.on('console', (message) => {
-        if (message.type() === 'error') {
+        if (message.type() === 'error' && !isExpectedStatus(message, expected)) {
             problems.push(`Console error: ${message.text()}`);
         }
     });

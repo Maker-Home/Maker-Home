@@ -86,7 +86,8 @@ final readonly class AdminAnswers
     }
 
     /**
-     * Back to the form the request came from, with a refusal and the fields as they were typed.
+     * Back to the form the request came from, with a refusal and the fields as they were typed: for a
+     * form sent again after a fresh proof, the page it was first sent from.
      *
      * @param  ShownRefusal  $refusal  What to show.
      * @param  Request  $request  The form the person sent.
@@ -95,8 +96,9 @@ final readonly class AdminAnswers
     {
         $input = $request->request->all();
         unset($input['_token'], $input['_method']);
+        $from = FreshProofs::resumedFrom($request);
 
-        return $this->redirect->back()->withInput($input)->with(self::REFUSAL, $refusal);
+        return ($from === null ? $this->redirect->back() : $this->redirect->to($from))->withInput($input)->with(self::REFUSAL, $refusal);
     }
 
     /**

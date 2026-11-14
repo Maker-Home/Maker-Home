@@ -15,7 +15,7 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * What the browser specs of the system's admin screens need (settings, jobs, audit trail, log and
  * backups), built through production services as the command line and the operations build it: a
- * system admin who signs in with a password, and a job a person put on the schedule.
+ * system admin who signs in with a password and an authenticator app, and a job a person put on the schedule.
  *
  * The caller sets who is acting, as with {@see PersonFixture}.
  */
@@ -26,29 +26,33 @@ final readonly class SystemScreensFixture
 
     /**
      * @param  SignInPagesFixture  $signInPages  Makes a person who signs in with a password.
+     * @param  SecondFactorPagesFixture  $secondFactors  Sets their authenticator app up.
      * @param  SystemAdmins  $systemAdmins  Makes them a system admin, as `mh admin add` does.
      * @param  ScheduledJobs  $scheduledJobs  Puts a job on the schedule, as scheduleJob does.
      * @param  ConnectionInterface  $database  The transaction a scheduled job is made in.
      */
     public function __construct(
         private SignInPagesFixture $signInPages,
+        private SecondFactorPagesFixture $secondFactors,
         private SystemAdmins $systemAdmins,
         private ScheduledJobs $scheduledJobs,
         private ConnectionInterface $database,
     ) {}
 
     /**
-     * A system admin with a sign-in address and a password.
+     * A system admin with a sign-in address, a password and an authenticator app, whose secret and
+     * recovery codes are answered so a spec can give the second factor.
      *
      * @param  string  $password  Their password, long enough for any account.
-     * @return array{person: Person, address: string}
+     * @return array{person: Person, address: string, authenticatorSecret: string, recoveryCodes: list<string>}
      */
     public function admin(string $password): array
     {
         $made = $this->signInPages->withPassword($password);
         $this->systemAdmins->make($made['person']);
+        $app = $this->secondFactors->authenticatorFor($made['person']);
 
-        return $made;
+        return [...$made, 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
     }
 
     /**

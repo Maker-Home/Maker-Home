@@ -14,7 +14,9 @@ namespace App\Console\Front;
  * is there; a named suite runs without one. Arguments after the suite go to PHPUnit unchanged. It brings
  * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call providers' sandboxes,
  * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
- * which no other run includes either. `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
+ * which no other run includes either. The server's suites handed to its container are told the host and
+ * the account at the terminal as an artisan command is, since a test runs commands that record them
+ * (OPS-31). `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
  * browser tests, stopping at the first failure.
  */
 final readonly class TestCommand
@@ -92,7 +94,7 @@ final readonly class TestCommand
                 continue;
             }
             $matched = true;
-            $environment = [];
+            $environment = $project === 'server' ? $this->workplace->operator() : [];
             $report = [];
             if ($coverage && ($this->workplace->usesContainerFor($project) || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
                 $environment['XDEBUG_MODE'] = 'coverage';

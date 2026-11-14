@@ -31,12 +31,13 @@ final readonly class SettingFixture
      * Set one setting to a value.
      *
      * @param  string  $name  The setting's name, as its part declares it.
-     * @param  string|int|bool  $value  Its new value, of the setting's type.
-     * @return array{name: string, value: string|int|bool}
+     * @param  string|int|bool|array<array-key, mixed>  $value  Its new value, of the setting's type: a list or
+     *                                                          an object for a structured one.
+     * @return array{name: string, value: string|int|bool|array<array-key, mixed>}
      *
      * @throws \InvalidArgumentException For a setting nobody declares, or a value its check refuses.
      */
-    public function set(string $name, string|int|bool $value): array
+    public function set(string $name, string|int|bool|array $value): array
     {
         $declaration = $this->settings->declared($name);
         if ($declaration === null) {

@@ -5,17 +5,17 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, signInAsAdmin } from '../roles/adminScreens.js';
+import { giveFreshProof, openAdminPage, signInAsAdmin } from '../adminSession.js';
 
 test('a key is made through a fresh proof and its value is shown once', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, '/admin/keys');
+    const admin = await signInAsAdmin(page, request, { path: '/admin/keys' });
     const name = `Door reader ${Date.now()}`;
 
     await openAdminPage(page, '/admin/keys/new');
-    await page.getByLabel('Name').fill(name);
+    await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByRole('checkbox', { name: /system\.role\.view/ }).check();
     await page.getByRole('button', { name: 'Make the key' }).click();
-    await giveFreshProof(page, admin.authenticatorSecret);
+    await giveFreshProof(page, admin);
 
     const value = await page.getByLabel('The key').inputValue();
     expect(value).toMatch(/^mhk_/);
@@ -27,7 +27,7 @@ test('a key is made through a fresh proof and its value is shown once', async ({
 });
 
 test('a key is changed, replaced with a value shown once, and revoked', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, '/admin/keys');
+    const admin = await signInAsAdmin(page, request, { path: '/admin/keys' });
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
@@ -38,7 +38,7 @@ test('a key is changed, replaced with a value shown once, and revoked', async ({
 
     await page.getByRole('button', { name: 'Replace the key' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click();
-    await giveFreshProof(page, admin.authenticatorSecret);
+    await giveFreshProof(page, admin);
     await expect(page.getByTestId('shownOnce')).toBeVisible();
     await expect(page.getByLabel('The key')).toHaveValue(/^mhk_/);
 
@@ -48,7 +48,7 @@ test('a key is changed, replaced with a value shown once, and revoked', async ({
     // Revoking asks for a recent proof, and the replacement just gave one; a slower run is asked again.
     await page.waitForLoadState();
     if (page.url().startsWith(`${stage.frontendUrl}/freshProof/`)) {
-        await giveFreshProof(page, admin.authenticatorSecret);
+        await giveFreshProof(page, admin);
     }
     await expect(page.getByTestId('keyFacts')).toContainText('Revoked');
 });

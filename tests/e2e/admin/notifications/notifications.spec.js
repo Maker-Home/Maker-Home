@@ -4,10 +4,13 @@
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { signInAsAdmin } from '../integrationScreens.js';
+import { signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: a system admin. */
+const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
 
 test('the catalogue opens and a notification previews wording that is not saved', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
     await openPage(page, new URL(page.url()).pathname);
@@ -25,7 +28,7 @@ test('the catalogue opens and a notification previews wording that is not saved'
 });
 
 test('a test asked for is answered as sent or as the API\'s refusal, never both', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
 

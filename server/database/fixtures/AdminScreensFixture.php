@@ -24,8 +24,8 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * What the browser specs of the admin screens' home, queues, people and memberships build with
  * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
- * admin who signs in with a password and holds a role of their own at the top level of every area with
- * every permission that stands apart, given the guardian missing queue; people to find, merge, suspend
+ * admin who signs in with a password and an authenticator app and holds a role of their own at the top level of every
+ * area with every permission that stands apart, given the guardian missing queue; people to find, merge, suspend
  * and tie a guardian to; and plans. Names carry a random tail through the fixtures it stands on, so
  * what one spec makes never meets what another made.
  *
@@ -35,6 +35,7 @@ final readonly class AdminScreensFixture
 {
     /**
      * @param  SignInPagesFixture  $signIns  Makes a person who signs in with a password.
+     * @param  SecondFactorPagesFixture  $secondFactors  Sets their authenticator app up.
      * @param  PersonFixture  $people  Makes the people.
      * @param  MembershipFixture  $memberships  Makes the plans and memberships.
      * @param  RoleService  $roles  Makes the admin's role.
@@ -45,6 +46,7 @@ final readonly class AdminScreensFixture
      */
     public function __construct(
         private SignInPagesFixture $signIns,
+        private SecondFactorPagesFixture $secondFactors,
         private PersonFixture $people,
         private MembershipFixture $memberships,
         private RoleService $roles,
@@ -55,11 +57,12 @@ final readonly class AdminScreensFixture
     ) {}
 
     /**
-     * An admin who signs in with a password, holding a role of their own that gives every permission,
-     * with the guardian missing queue given to that role beside the roles it had.
+     * An admin who signs in with a password and an authenticator app, holding a role of their own that
+     * gives every permission, with the guardian missing queue given to that role beside the roles it had.
+     * The app's secret and the recovery codes are answered so a spec can give the second factor.
      *
      * @param  string  $password  Their password, long enough for any account.
-     * @return array{person: Person, address: string, role: Role}
+     * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
      * @throws \LogicException When the role cannot be given or the queue changed, which only a broken install can cause.
      */
@@ -76,8 +79,9 @@ final readonly class AdminScreensFixture
             throw new \LogicException('A new role is given to a new person.');
         }
         $this->giveQueue(QueueKey::GuardianMissing, $role);
+        $app = $this->secondFactors->authenticatorFor($signIn['person']);
 
-        return ['person' => $signIn['person'], 'address' => $signIn['address'], 'role' => $role];
+        return ['person' => $signIn['person'], 'address' => $signIn['address'], 'role' => $role, 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
     }
 
     /**

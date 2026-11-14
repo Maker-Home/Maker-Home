@@ -5,10 +5,13 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../home/adminSession.js';
+import { ownWord, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: one who holds a role at the top level of every area. */
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
 test('a plan is made, and a number that cannot be sent is marked on its field', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Plan');
 
     await openPage(page, '/admin/plans/new');
@@ -28,7 +31,7 @@ test('a plan is made, and a number that cannot be sent is marked on its field', 
 });
 
 test('a plan is changed, and the memberships on it are listed', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const plan = await runFixture(request, 'adminScreens', 'plan');
 
     await openPage(page, `/admin/plans/${plan.publicId}`);

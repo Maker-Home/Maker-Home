@@ -20,6 +20,8 @@ final readonly class PendingProof
      * @param  string  $proofAddress  The server's proof page the API named, where the person gives the proof.
      * @param  ?int  $expiresAt  When the API stops holding the request for the proof open, as a Unix time;
      *                           null when it named no end.
+     * @param  ?string  $from  The frontend's page the form was sent from, its path and query, which a refusal
+     *                         of the second sending goes back to; null when the browser did not say.
      */
     public function __construct(
         public string $operationId,
@@ -28,16 +30,17 @@ final readonly class PendingProof
         public array $input,
         public string $proofAddress,
         public ?int $expiresAt = null,
+        public ?string $from = null,
     ) {}
 
     /**
      * The pending proof as the session store keeps it.
      *
-     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofAddress: string, expiresAt: ?int}
+     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofAddress: string, expiresAt: ?int, from: ?string}
      */
     public function toArray(): array
     {
-        return ['operationId' => $this->operationId, 'method' => $this->method, 'path' => $this->path, 'input' => $this->input, 'proofAddress' => $this->proofAddress, 'expiresAt' => $this->expiresAt];
+        return ['operationId' => $this->operationId, 'method' => $this->method, 'path' => $this->path, 'input' => $this->input, 'proofAddress' => $this->proofAddress, 'expiresAt' => $this->expiresAt, 'from' => $this->from];
     }
 
     /**
@@ -64,11 +67,22 @@ final readonly class PendingProof
         $input = $stored['input'] ?? null;
         $proofAddress = $stored['proofAddress'] ?? null;
         $expiresAt = $stored['expiresAt'] ?? null;
+        $from = $stored['from'] ?? null;
         if (! is_string($operationId) || ! is_string($method) || ! is_string($path) || ! is_array($input) || ! is_string($proofAddress)
-            || ! ($expiresAt === null || is_int($expiresAt)) || ! str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            || ! ($expiresAt === null || is_int($expiresAt)) || ! self::isLocalPath($path) || ! ($from === null || (is_string($from) && self::isLocalPath($from)))) {
             return null;
         }
 
-        return new self($operationId, $method, $path, $input, $proofAddress, $expiresAt);
+        return new self($operationId, $method, $path, $input, $proofAddress, $expiresAt, $from);
+    }
+
+    /**
+     * Whether an address is a path on the frontend's own host, and not one that leads to another.
+     *
+     * @param  string  $address  The address.
+     */
+    private static function isLocalPath(string $address): bool
+    {
+        return str_starts_with($address, '/') && ! str_starts_with($address, '//');
     }
 }

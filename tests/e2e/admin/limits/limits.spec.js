@@ -3,10 +3,10 @@
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
-import { openAdminPage, signInAsAdmin } from '../roles/adminScreens.js';
+import { openAdminPage, signInAsAdmin } from '../adminSession.js';
 
 test('the rate limits open, and an address is blocked and lifted', async ({ page, request }) => {
-    await signInAsAdmin(page, request, '/admin/limits');
+    await signInAsAdmin(page, request, { path: '/admin/limits' });
     const reason = `Guessing passwords ${Date.now()}`;
 
     await openAdminPage(page, '/admin/limits');
@@ -25,7 +25,7 @@ test('the rate limits open, and an address is blocked and lifted', async ({ page
 });
 
 test('a block made elsewhere is listed and lifted', async ({ page, request }) => {
-    await signInAsAdmin(page, request, '/admin/limits/blocked');
+    await signInAsAdmin(page, request, { path: '/admin/limits/blocked' });
     const block = await runFixture(request, 'securityScreens', 'blockedAddress');
 
     await openAdminPage(page, '/admin/limits/blocked');

@@ -6,6 +6,8 @@ namespace Tests\Feature\Stage;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonRecords;
+use App\Services\Settings\SettingsStore;
+use App\Support\Hooks\OutboundHttpSettings;
 use Illuminate\Database\ConnectionInterface;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\TestCase;
@@ -29,6 +31,19 @@ final class RunFixtureTest extends TestCase
         $this->postJson('/stage/fixtures/nothing/person', ['arguments' => []])
             ->assertNotFound()
             ->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_the_setting_fixture_sets_a_structured_setting_to_a_list(): void
+    {
+        $this->postJson('/stage/fixtures/setting/set', ['arguments' => ['name' => OutboundHttpSettings::PRIVATE_HOSTS, 'value' => ['listener.localhost']]])
+            ->assertOk()
+            ->assertJsonPath('made.value', ['listener.localhost']);
+
+        $store = $this->app->make(SettingsStore::class);
+        $declaration = $store->declared(OutboundHttpSettings::PRIVATE_HOSTS);
+        $this->assertNotNull($declaration);
+        $this->assertSame(['listener.localhost'], $store->view($declaration)->value);
+        $this->postJson('/stage/fixtures/setting/set', ['arguments' => ['name' => OutboundHttpSettings::PRIVATE_HOSTS, 'value' => []]])->assertOk();
     }
 
     public function test_arguments_that_do_not_fit_and_a_body_of_another_shape_are_malformed(): void

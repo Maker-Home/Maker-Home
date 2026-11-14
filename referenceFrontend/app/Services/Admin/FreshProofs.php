@@ -51,6 +51,9 @@ final readonly class FreshProofs
     /** The request attribute that marks a form sent again after a proof. */
     public const string RESUMED = 'freshProofs.resumed';
 
+    /** The request attribute that holds the page a form sent again after a proof was first sent from. */
+    public const string RESUMED_FROM = 'freshProofs.resumedFrom';
+
     /** How many forms may wait at once. */
     public const int MOST_WAITING = 5;
 
@@ -95,7 +98,7 @@ final readonly class FreshProofs
         $input = $request->isMethod('GET') ? $request->query->all() : $request->request->all();
         unset($input['_token'], $input['_method']);
         $waiting = $this->waiting();
-        $waiting[$state] = (new PendingProof($operationId, $request->method(), $request->getPathInfo(), $input, $asked->proofAddress, $asked->expiresAt->getTimestamp()))->toArray();
+        $waiting[$state] = (new PendingProof($operationId, $request->method(), $request->getPathInfo(), $input, $asked->proofAddress, $asked->expiresAt->getTimestamp(), $this->formPage()))->toArray();
         $this->session->put(self::SESSION_KEY, array_slice($waiting, -self::MOST_WAITING, null, true));
 
         return $state;
@@ -181,8 +184,24 @@ final readonly class FreshProofs
         }
         $request->request->replace($pending->input);
         $request->attributes->set(self::RESUMED, true);
+        $request->attributes->set(self::RESUMED_FROM, $pending->from);
 
         return true;
+    }
+
+    /**
+     * The page a form sent again after a proof was first sent from, which a refusal goes back to: the
+     * browser's previous page is by then the frontend's finish page, which offers nothing a second time.
+     *
+     * @param  Request  $request  The request.
+     * @return ?string Its path and query; null for a request that is not a form sent again, or whose page
+     *                 the browser did not say.
+     */
+    public static function resumedFrom(Request $request): ?string
+    {
+        $from = $request->attributes->get(self::RESUMED_FROM);
+
+        return is_string($from) ? $from : null;
     }
 
     /**
@@ -194,6 +213,23 @@ final readonly class FreshProofs
     public static function wasResumed(Request $request): bool
     {
         return $request->attributes->get(self::RESUMED) === true;
+    }
+
+    /**
+     * The page the form being sent now was sent from, as its path and query on the frontend.
+     *
+     * @return ?string Null when it is not a path on the frontend; Laravel's own fallback is its home.
+     */
+    private function formPage(): ?string
+    {
+        $previous = $this->urls->previous();
+        $path = parse_url($previous, PHP_URL_PATH);
+        if (! is_string($path) || ! str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            return null;
+        }
+        $query = parse_url($previous, PHP_URL_QUERY);
+
+        return is_string($query) && $query !== '' ? $path.'?'.$query : $path;
     }
 
     /**

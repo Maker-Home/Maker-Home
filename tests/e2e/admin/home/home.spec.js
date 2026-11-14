@@ -4,10 +4,13 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from './adminSession.js';
+import { ownWord, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: one who holds a role at the top level of every area. */
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
 test('the home lists the admin\'s queues with a count, and a young person without a guardian is counted', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin');
     const before = Number(await page.getByTestId('queue-guardianMissing').getByTestId('count').innerText().then((text) => text.replace(/\D/g, '')));
 

@@ -63,7 +63,7 @@ test('a recovery code signs in once', async ({ page, request }) => {
     const made = await runFixture(request, 'secondFactorPages', 'withAuthenticator', { password: PASSWORD });
     const useRecoveryCode = async () => {
         await givePassword(page, made.address);
-        await page.getByLabel('Recovery code').fill(made.recoveryCodes[0]);
+        await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
         await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Go on' }).click();
     };
 

@@ -4,10 +4,13 @@
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { signInAsAdmin } from '../integrationScreens.js';
+import { signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: a system admin. */
+const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
 
 test('the start form is a dry run unless a real one is chosen', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
 
     await openPage(page, '/admin/imports');
 
@@ -16,7 +19,7 @@ test('the start form is a dry run unless a real one is chosen', async ({ page, r
 });
 
 test('a dry run started from the form opens its page, or the API says why not', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/imports');
 
     await page.getByRole('button', { name: 'Start the run' }).click();

@@ -4,17 +4,17 @@
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, PASSWORD, signInAsAdmin } from '../roles/adminScreens.js';
+import { giveFreshProof, openAdminPage, PASSWORD, signInAsAdmin } from '../adminSession.js';
 
 test('this browser is listed, a token is made and shown once, and revoked', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, '/admin/sessions');
+    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
     const name = `Calendar script ${Date.now()}`;
 
     await openAdminPage(page, '/admin/sessions');
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
     await page.getByLabel('What it is for').fill(name);
     await page.getByRole('button', { name: 'Make the token' }).click();
-    await giveFreshProof(page, admin.authenticatorSecret);
+    await giveFreshProof(page, admin);
 
     const token = await page.getByLabel('The token').inputValue();
     expect(token.length).toBeGreaterThan(20);
@@ -26,19 +26,19 @@ test('this browser is listed, a token is made and shown once, and revoked', asyn
 });
 
 test('an admin resets another person\'s second factor through a fresh proof', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, '/admin/sessions/secondFactorResets');
+    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions/secondFactorResets' });
     const other = await runFixture(request, 'securityScreens', 'systemAdmin', { password: PASSWORD });
 
-    await openAdminPage(page, `/admin/sessions/secondFactorResets?search=${encodeURIComponent(other.address)}`);
+    await openAdminPage(page, `/admin/sessions/secondFactorResets?search=${encodeURIComponent(other.name)}`);
     await page.getByTestId('peopleFound').getByRole('button', { name: /Reset the second factor/ }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
-    await giveFreshProof(page, admin.authenticatorSecret);
+    await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('done')).toContainText('The second factor was reset.');
 });
 
 test('signing out everywhere signs this browser out', async ({ page, request }) => {
-    await signInAsAdmin(page, request, '/admin/sessions');
+    await signInAsAdmin(page, request, { path: '/admin/sessions' });
 
     await page.getByRole('button', { name: 'Sign out everywhere' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();

@@ -5,10 +5,13 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../home/adminSession.js';
+import { ownWord, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: one who holds a role at the top level of every area. */
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
 test('a person is found on the roll and their details are changed', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Findable');
     await runFixture(request, 'adminScreens', 'personNamed', { name });
 
@@ -28,13 +31,14 @@ test('a person is found on the roll and their details are changed', async ({ pag
 });
 
 test('a new person is made, and a refused address is marked on its field', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Newcomer');
 
     await openPage(page, '/admin/people/new');
     const form = page.getByTestId('createPerson');
     await form.getByLabel('Name', { exact: true }).fill(name);
-    await form.getByLabel('Email for messages').fill('not an address');
+    // The browser itself holds back what is not an address at all; this one it sends, and the API refuses.
+    await form.getByLabel('Email for messages').fill('two..dots@example.org');
     await form.getByRole('button', { name: 'Add the person' }).click();
     await expect(page.getByTestId('refusal')).toBeVisible();
     await expect(form.getByLabel('Email for messages')).toHaveAttribute('aria-invalid', 'true');
@@ -46,7 +50,7 @@ test('a new person is made, and a refused address is marked on its field', async
 });
 
 test('an adult found on the roll is added as a young person\'s guardian, and the queue lets them go', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const young = ownWord('Young');
     const adult = ownWord('Guardian');
     const minor = await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: young });
@@ -62,7 +66,7 @@ test('an adult found on the roll is added as a young person\'s guardian, and the
 });
 
 test('two lookalikes are merged from the possible duplicates', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Twin');
     const pair = await runFixture(request, 'adminScreens', 'lookalikes', { name });
 

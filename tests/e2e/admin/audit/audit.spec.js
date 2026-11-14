@@ -2,19 +2,22 @@
 // the person who acted, after a change they made, and a time that is not one marked on its field.
 
 import { openPage } from '../../helpers/pages.js';
-import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsSystemAdmin } from '../settings/systemAdmin.js';
+import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
+import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: a system admin, as mh admin add makes one. */
+const AS_SYSTEM_ADMIN = { fixture: 'systemScreens', method: 'admin' };
 
 /** A whole-number setting the spec changes and puts back. */
 const SETTING = 'backupStaleAfterHours';
 
 test('a change an admin made is found in the trail by who made it', async ({ page, request }) => {
-    const admin = await signInAsSystemAdmin(page, request, `/admin/settings/${SETTING}`);
+    const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${SETTING}` });
     const before = await page.getByLabel('New value').inputValue();
     for (const value of [String(Number(before) + 1), before]) {
         await page.getByLabel('New value').fill(value);
         await page.getByRole('button', { name: 'Save the value' }).click();
-        await giveFreshProof(page);
+        await giveFreshProof(page, admin);
         await expect(page.getByTestId('done')).toBeVisible();
     }
 
@@ -28,10 +31,11 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
 });
 
 test('a time that cannot be read is marked on its field and nothing is searched', async ({ page, request }) => {
-    await signInAsSystemAdmin(page, request, '/admin/audit');
+    await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/audit' });
 
+    expectErrorStatus(page, '/admin/audit?to=not+a+time', 400);
     await page.goto('/admin/audit?to=not+a+time');
 
-    await expect(page.getByText('This is not a date and time.')).toBeVisible();
+    await expect(page.getByTestId('auditSearch').getByText('This is not a date and time.')).toBeVisible();
     await expect(page.getByTestId('auditEntry')).toHaveCount(0);
 });

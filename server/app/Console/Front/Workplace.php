@@ -133,17 +133,24 @@ final readonly class Workplace
      */
     public function artisan(array $arguments): int
     {
-        return $this->run(['php', 'artisan', ...$arguments], 'server', $this->usesContainer() ? $this->operator() : []);
+        return $this->run(['php', 'artisan', ...$arguments], 'server', $this->operator());
     }
 
     /**
-     * The host and the account at the terminal, as the container is told them; only what the platform
-     * can say.
+     * The host and the account at the terminal, as a server command handed to the container is told
+     * them, the test suites' as an artisan command's; only what the platform can say, and nothing where
+     * the command runs here, which knows them itself.
      *
      * @return array<string, string>
+     *
+     * @throws \RuntimeException When this is already the server container and it lacks the driver.
      */
-    private function operator(): array
+    public function operator(): array
     {
+        if (! $this->usesContainer()) {
+            return [];
+        }
+
         return array_filter(
             ['MH_OPERATOR_HOST' => $this->host->hostName(), 'MH_OPERATOR_ACCOUNT' => $this->host->accountName()],
             static fn (?string $fact): bool => $fact !== null,

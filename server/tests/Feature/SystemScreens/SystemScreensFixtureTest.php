@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Scheduling\ScheduledJobs;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
 use Database\Fixtures\SystemScreensFixture;
 use Tests\TestCase;
@@ -15,7 +16,7 @@ use Tests\TestCase;
 /**
  * The fixture the browser specs of the system's admin screens build with, called through the stage's
  * fixture address as a spec calls it (docs/codingStandards.md, Tests): its admin holds the system's
- * powers and signs in with the password given, and its job stands on the schedule.
+ * powers and signs in with the password given and an authenticator app, and its job stands on the schedule.
  */
 final class SystemScreensFixtureTest extends TestCase
 {
@@ -35,6 +36,9 @@ final class SystemScreensFixtureTest extends TestCase
             $this->assertArrayHasKey($permission->value, $given);
         }
         $this->assertTrue($this->app->make(Passwords::class)->has($person));
+        $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($person));
+        $this->assertIsString($answer->json('made.authenticatorSecret'));
+        $this->assertCount(10, $answer->json('made.recoveryCodes'));
     }
 
     public function test_its_job_stands_on_the_schedule(): void

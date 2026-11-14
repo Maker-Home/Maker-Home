@@ -87,6 +87,29 @@ final class TestCommandTest extends TestCase
         );
     }
 
+    public function test_the_servers_suites_in_its_container_are_told_the_host_and_the_account_at_the_terminal(): void
+    {
+        mkdir($this->checkout.'/referenceFrontend');
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        $processes = new RecordingProcessRunner;
+
+        $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'integration']);
+
+        $this->assertSame([
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php vendor/bin/phpunit --testsuite Feature',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --testsuite Feature',
+        ], $processes->commandLines());
+    }
+
+    public function test_the_servers_suites_run_here_are_told_nothing_of_the_terminal(): void
+    {
+        $processes = new RecordingProcessRunner;
+
+        $this->command($processes, new FixedHostFacts(['pdo_pgsql'], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'unit']);
+
+        $this->assertSame([], $processes->runs()[0]['environment']);
+    }
+
     public function test_a_frontend_lock_file_newer_than_its_packages_installs_them_where_its_suites_run(): void
     {
         mkdir($this->checkout.'/referenceFrontend/vendor/composer', 0700, true);

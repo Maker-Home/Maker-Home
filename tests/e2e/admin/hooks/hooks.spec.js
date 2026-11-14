@@ -6,17 +6,31 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsAdmin } from '../integrationScreens.js';
+import { giveFreshProof, giveFreshProofToRead, signInAsAdmin } from '../adminSession.js';
+
+/** The admin these screens are for: a system admin. */
+const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
+
+/** The setting that names the hosts a call out may reach on a private or loopback address. */
+const PRIVATE_HOSTS = 'outboundHttpPrivateHosts';
+
+test.afterEach(async ({ request }) => {
+    await runFixture(request, 'setting', 'set', { name: PRIVATE_HOSTS, value: [] });
+});
 
 test('adding a subscription asks for a fresh proof and shows its signing secret once', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
-    const address = `https://hooks-added-${Date.now()}.example.org/in`;
+    // A name under .localhost is the machine itself, and nothing listens on port 9, so the address
+    // passes the API's check once its host is named as allowed and no delivery leaves the machine.
+    const host = `hooks-added-${Date.now().toString(36)}.localhost`;
+    await runFixture(request, 'setting', 'set', { name: PRIVATE_HOSTS, value: [host] });
+    const admin = await signInAsAdmin(page, request, AS_ADMIN);
+    const address = `https://${host}:9/in`;
     await openPage(page, '/admin/webhooks/new');
 
-    await page.getByLabel('Address').fill(address);
+    await page.getByLabel('Address', { exact: true }).fill(address);
     await page.getByLabel('person.created').check();
     await page.getByRole('button', { name: 'Add the subscription' }).click();
-    await giveFreshProof(page);
+    await giveFreshProof(page, admin);
 
     const secret = page.getByTestId('signingSecret');
     await expect(secret).toBeVisible();
@@ -28,7 +42,7 @@ test('adding a subscription asks for a fresh proof and shows its signing secret 
 
 test('a subscription is removed behind its confirm and leaves the list', async ({ page, request }) => {
     const made = await runFixture(request, 'integrationScreens', 'subscription');
-    await signInAsAdmin(page, request);
+    await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/webhooks');
     await page.getByRole('link', { name: made.address }).click();
 
@@ -42,10 +56,10 @@ test('a subscription is removed behind its confirm and leaves the list', async (
 });
 
 test('the delivery log and the incoming log open after a recent proof', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    const admin = await signInAsAdmin(page, request, AS_ADMIN);
 
     await page.goto('/admin/webhookDeliveries');
-    await giveFreshProof(page);
+    await giveFreshProofToRead(page, admin);
     await expect(page.getByRole('heading', { name: 'Webhook deliveries' })).toBeVisible();
     await openPage(page, '/admin/webhookDeliveries');
 
