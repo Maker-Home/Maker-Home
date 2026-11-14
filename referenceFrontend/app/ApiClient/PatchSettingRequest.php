@@ -12,10 +12,10 @@ final readonly class PatchSettingRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  \stdClass  $patch  The parts of the structured value to change. A property set to null is removed. The rest of the value is left as it is. The server checks the result against that setting's own definition.
+     * @param  string|int|float|bool|list<mixed>|\stdClass|null  $patch  The parts of the structured value to change. A property set to null is removed. The rest of the value is left as it is. The server checks the result against that setting's own definition.
      */
     public function __construct(
-        public \stdClass $patch,
+        public string|int|float|bool|array|\stdClass|null $patch,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class PatchSettingRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            patch: Decode::asTreeObject(Decode::field($data, 'patch')),
+            patch: Decode::asTree(Decode::field($data, 'patch')),
         );
     }
 

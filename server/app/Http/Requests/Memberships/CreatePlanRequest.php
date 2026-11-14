@@ -6,6 +6,7 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  * many people it covers, its grace period in seconds, whether it needs approval, whether its
  * memberships may be paused and whether the public can buy it. Numbers and flags are taken only as JSON numbers and booleans.
  */
+#[NamedInput('price', 'moneyInput')]
 final class CreatePlanRequest extends ApiRequest
 {
     /**

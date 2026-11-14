@@ -7,12 +7,15 @@ namespace App\Http\Requests\Jobs;
 use App\Enums\JobQueue\JobQueueItemState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the items of the job queue: only one state's or one kind's, if wanted, and the
  * page.
  */
+#[Describes('Only items in this state.', field: 'state')]
+#[Describes('Only items of this kind of work.', field: 'kind')]
 final class ListJobQueueItemsRequest extends ApiRequest
 {
     use PagedRequest;

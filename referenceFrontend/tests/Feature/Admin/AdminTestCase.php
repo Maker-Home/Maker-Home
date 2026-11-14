@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and
- * the API faked by answers shaped as the designed contract describes them, by method and path. What the
+ * the API faked by answers shaped as the contract describes them, by method and path. What the
  * person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted by
  * {@see holding()}, which also scripts the organization, whose time zone ({@see ZONE}) times are shown in.
  */

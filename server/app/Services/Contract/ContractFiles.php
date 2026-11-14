@@ -8,9 +8,9 @@ namespace App\Services\Contract;
  * Where the contract's files are, and how a contract is written as bytes: the same document always gives
  * the same bytes, so a committed file can be compared with what the code would write.
  *
- * `api/openapi.json` is the contract: until the phase gate it is the designed file, and nobody writes it
- * but `mh api generate --write`. `api/openapi.released.json` is the last released contract, written only
- * by `mh api release`. The reference frontend's client is generated into `referenceFrontend/app/ApiClient`.
+ * `api/openapi.json` is the contract, written from the code by `mh api generate` and by nothing else.
+ * `api/openapi.released.json` is the last released contract, written only by `mh api release`. The
+ * reference frontend's client is generated from the contract into `referenceFrontend/app/ApiClient`.
  */
 final readonly class ContractFiles
 {

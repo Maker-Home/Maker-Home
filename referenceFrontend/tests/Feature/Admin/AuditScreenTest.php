@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * The audit trail's screen (docs/design.md AUD-7, AUD-2) through the whole frontend, the API answering
- * as the designed contract describes listAuditEntries.
+ * as the contract describes listAuditEntries.
  */
 final class AuditScreenTest extends SystemScreenTestCase
 {

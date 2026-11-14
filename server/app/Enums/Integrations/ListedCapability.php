@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * The capabilities as the API names them (the contract's `capability`): the designed contract's list,
- * which names every {@see Capability}, each by the same value.
+ * A kind of provider, defined by one capability contract, as the API names it.
+ *
+ * It names every {@see Capability}, each by the same value, so the API's list is the code's.
  */
 enum ListedCapability: string
 {

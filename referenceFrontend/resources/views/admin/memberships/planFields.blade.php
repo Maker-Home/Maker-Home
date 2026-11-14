@@ -5,7 +5,7 @@
     value the page was drawn with, so that only what was typed otherwise is sent
     (App\Http\Controllers\Admin\Memberships\PlanInput::toChange()).
 --}}
-@use('App\ApiClient\ChangePlanRequestTerm')
+@use('App\ApiClient\PlanTerm')
 @use('App\Support\Admin\Words')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Admin\Memberships\PlanInput')
@@ -38,7 +38,7 @@
 </div>
 <fieldset class="mb-3">
     <legend class="form-label required">Term</legend>
-    @foreach (ChangePlanRequestTerm::cases() as $case)
+    @foreach (PlanTerm::cases() as $case)
         <label class="form-check form-check-inline">
             <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'term') !== null]) type="radio" name="term" value="{{ $case->value }}" required @checked($chosenTerm === $case->value)>
             <span class="form-check-label">{{ Words::of($case) }}</span>

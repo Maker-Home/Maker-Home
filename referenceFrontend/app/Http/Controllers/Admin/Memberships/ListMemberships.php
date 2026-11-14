@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ListMembershipsSort;
+use App\ApiClient\MembershipSort;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
@@ -60,7 +60,7 @@ final readonly class ListMemberships
             $filters['standing'] = $standing->value;
         }
         $sort = $request->query('sort');
-        $sort = is_string($sort) ? ListMembershipsSort::tryFrom($sort) : null;
+        $sort = is_string($sort) ? MembershipSort::tryFrom($sort) : null;
         if ($sort !== null) {
             $filters['sort'] = $sort->value;
         }

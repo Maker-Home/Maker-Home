@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Profile;
 
-use App\ApiClient\EmergencyContact;
+use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
-use App\ApiClient\PostalAddress;
+use App\ApiClient\PostalAddressInput;
 use App\ApiClient\UpdatePersonDetailsRequest;
 use Illuminate\Http\Request;
 
@@ -69,9 +69,9 @@ final readonly class DetailsInput
     /**
      * The postal address.
      *
-     * @return ?PostalAddress Null when every part of it was left empty.
+     * @return ?PostalAddressInput Null when every part of it was left empty.
      */
-    private function postalAddress(): ?PostalAddress
+    private function postalAddress(): ?PostalAddressInput
     {
         $lines = [];
         for ($line = 0; $line < self::ADDRESS_LINES; $line++) {
@@ -85,15 +85,15 @@ final readonly class DetailsInput
             return null;
         }
 
-        return new PostalAddress($lines, ...$parts);
+        return new PostalAddressInput($lines, ...$parts);
     }
 
     /**
      * The emergency contact.
      *
-     * @return ?EmergencyContact Null when every part of it was left empty.
+     * @return ?EmergencyContactInput Null when every part of it was left empty.
      */
-    private function emergencyContact(): ?EmergencyContact
+    private function emergencyContact(): ?EmergencyContactInput
     {
         $name = $this->text('emergencyContact.name');
         $phone = $this->text('emergencyContact.phone');
@@ -102,6 +102,6 @@ final readonly class DetailsInput
             return null;
         }
 
-        return new EmergencyContact($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
+        return new EmergencyContactInput($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
     }
 }

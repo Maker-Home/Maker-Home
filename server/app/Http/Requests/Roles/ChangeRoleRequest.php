@@ -6,7 +6,9 @@ namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use Illuminate\Validation\Rule;
 
 /**
@@ -14,6 +16,8 @@ use Illuminate\Validation\Rule;
  * are sent whole, and its permissions apart. Only what is sent is changed, and something must be.
  */
 #[MinimumFields(1)]
+#[Describes('Only the properties sent are changed.')]
+#[NamedInput('levels', 'roleLevelsInput')]
 final class ChangeRoleRequest extends ApiRequest
 {
     use ReadsRole;

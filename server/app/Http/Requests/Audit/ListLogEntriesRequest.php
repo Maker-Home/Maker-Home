@@ -7,6 +7,7 @@ namespace App\Http\Requests\Audit;
 use App\Enums\System\LogLevel;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use App\Support\System\LogFilter;
 use Carbon\CarbonImmutable;
 
@@ -14,6 +15,12 @@ use Carbon\CarbonImmutable;
  * The input of searching the stored log (docs/design.md LOG-4, R107): a span of time, a request, a
  * person, the lowest level and one line's id, each optional, and the page.
  */
+#[Describes('Only lines at or after this time.', field: 'from')]
+#[Describes('Only lines before this time.', field: 'to')]
+#[Describes('Only lines of this request.', field: 'requestId')]
+#[Describes('Only lines about what this person did.', field: 'personId')]
+#[Describes('Only the line of this id.', field: 'id')]
+#[Describes('Only lines at this level or above.', field: 'level')]
 final class ListLogEntriesRequest extends ApiRequest
 {
     use PagedRequest;

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Notifications;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\Capability;
+use App\ApiClient\Audience;
+use App\ApiClient\ListedCapability;
 use App\ApiClient\Notification;
-use App\ApiClient\NotificationAudience;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\ProviderList;
 use App\Contracts\RandomSource;
@@ -68,9 +68,9 @@ final readonly class ShowNotification
             return $this->answers->unreadable($notification, 'readNotification', 'Notification');
         }
 
-        $showPlaces = $notification->audience === NotificationAudience::Channel || $notification->sharedPlaces !== [];
+        $showPlaces = $notification->audience === Audience::Channel || $notification->sharedPlaces !== [];
         $transports = $showPlaces && $this->permissions->holds(PermissionKey::SystemProviderView)
-            ? $this->api->listProviders(Capability::MessageTransport, null, null, self::MOST_TRANSPORTS)
+            ? $this->api->listProviders(ListedCapability::MessageTransport, null, null, self::MOST_TRANSPORTS)
             : null;
 
         return $this->views->make('admin.notifications.show', [

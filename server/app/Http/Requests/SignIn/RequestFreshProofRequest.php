@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\SignIn;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 
 /**
  * The input of asking for a fresh proof (docs/design.md SEC-59, API-13): the operation and the record it
@@ -12,6 +13,10 @@ use App\Http\Requests\ApiRequest;
  * value to send back with it. Whether the operation asks for a proof, and whether the address is the
  * client's, are the operation's to answer.
  */
+#[Describes('The operationId of the operation the proof is for.', field: 'operationId')]
+#[Describes('The record the proof is for, as the path parameters of that operation, by name. Empty where the operation has none.', field: 'pathParameters')]
+#[Describes('Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no proof given when it was not signed in to the session that asked.', field: 'returnAddress')]
+#[Describes('A random value of the client\'s, sent back with the browser.', field: 'state')]
 final class RequestFreshProofRequest extends ApiRequest
 {
     /**

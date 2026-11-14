@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\NamedInput;
 use App\Support\People\NewPerson;
 
 /**
  * The input of starting a new person's record (docs/design.md MEM-1, MEM-13): the name, and each of the
  * details and the date of birth where they are known, which is never after today.
  */
+#[NamedInput('postalAddress', 'postalAddressInput')]
+#[NamedInput('emergencyContact', 'emergencyContactInput')]
 final class CreatePersonRequest extends ApiRequest
 {
     use PersonFields;

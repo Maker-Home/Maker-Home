@@ -8,7 +8,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Queues\PostingMode;
 use App\Http\Requests\ApiRequest;
 use App\Services\Queues\QueueSettings;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\Notifications\SharedPlace;
 use App\Support\PublicId;
 use App\Support\Queues\QueuePosting;
@@ -20,6 +22,9 @@ use Illuminate\Validation\Rule;
  * where it posts, whole. Only what is sent is changed, and something must be.
  */
 #[MinimumFields(1)]
+#[Describes('Only the properties sent are changed.')]
+#[NamedInput('posting', 'queuePostingInput')]
+#[NamedInput('posting.sharedPlaces.*', 'sharedPlaceInput')]
 final class ChangeQueueRequest extends ApiRequest
 {
     /** The most roles one queue is given to. */

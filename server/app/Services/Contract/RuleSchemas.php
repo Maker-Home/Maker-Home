@@ -7,7 +7,9 @@ namespace App\Services\Contract;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\DeclaresSchema;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\SchemaRegistry;
@@ -36,6 +38,10 @@ use Illuminate\Validation\Rules\Enum;
  * - Values: `in` (and `Rule::in`), `email`, `url`, `regex:/.../` without flags, `distinct` on a list's
  *   items and nowhere else, `date_format:Y-m-d` (a day) and the ISO 8601 formats of a moment. Each but
  *   `distinct` is kept by text alone, so it names the type where no other rule does.
+ * - Words: what a field means, which no rule can say, is {@see Describes} on the form request, for a
+ *   field at the top of the query or the body, or for the body as a whole.
+ * - Names: an object the request names with {@see NamedInput} is written once as a named schema, and
+ *   referred to wherever an operation takes it.
  */
 final readonly class RuleSchemas
 {
@@ -65,8 +71,8 @@ final readonly class RuleSchemas
      * @param  ?class-string<ApiRequest>  $request  Its form request; null when it takes none.
      * @param  string  $method  Its HTTP method.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{query: list<array{name: string, required: bool, schema: array<string, mixed>}>, body: ?array{required: bool, properties: array<string, array<string, mixed>>, names: list<string>, minProperties?: int}, opaque: bool}
-     *                                                                                                                                                                                                                                      The query parameters, or the body's fields (with the names of those required), and whether the body is opaque.
+     * @return array{query: list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>, body: ?array{required: bool, properties: array<string, array<string, mixed>>, names: list<string>, minProperties?: int, description?: string}, opaque: bool}
+     *                                                                                                                                                                                                                                                                                  The query parameters, or the body's fields (with the names of those required), and whether the body is opaque.
      *
      * @throws ContractError When a rule has no translation.
      */
@@ -76,7 +82,13 @@ final readonly class RuleSchemas
             return ['query' => [], 'body' => null, 'opaque' => false];
         }
         $opaque = is_a($request, OpaqueBodyRequest::class, true);
-        $tree = $this->tree($this->rulesOf($request), $request);
+        $rules = $this->rulesOf($request);
+        foreach (array_keys(self::inputNames($request)) as $named) {
+            if (! array_key_exists($named, $rules)) {
+                throw new ContractError(["{$request}: NamedInput names {$named}, which its rules do not declare"]);
+            }
+        }
+        $tree = $this->tree($rules, $request);
         $isQuery = in_array($method, ['GET', 'HEAD', 'DELETE'], true);
         $fields = [];
         $required = [];
@@ -101,6 +113,8 @@ final readonly class RuleSchemas
             }
         }
         $least = $this->leastFields($request, count($fields), $isQuery || $opaque);
+        [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), $isQuery || $opaque || $fields === []);
+        $problems = [...$problems, ...$misplaced];
         if ($problems !== []) {
             throw new ContractError($problems);
         }
@@ -110,7 +124,11 @@ final readonly class RuleSchemas
                 if (in_array($schema['type'] ?? null, ['object', 'array'], true)) {
                     throw new ContractError(["{$request} field {$field}: a query takes no list and no nested field"]);
                 }
-                $query[] = ['name' => (string) $field, 'required' => in_array((string) $field, $required, true), 'schema' => $schema];
+                $parameter = ['name' => (string) $field, 'required' => in_array((string) $field, $required, true)];
+                if (isset($words[$field])) {
+                    $parameter['description'] = $words[$field];
+                }
+                $query[] = [...$parameter, 'schema' => $schema];
             }
 
             return ['query' => $query, 'body' => null, 'opaque' => false];
@@ -121,9 +139,15 @@ final readonly class RuleSchemas
         if ($fields === []) {
             return ['query' => [], 'body' => null, 'opaque' => $opaque];
         }
+        foreach ($words as $field => $text) {
+            $fields[$field]['description'] = $text;
+        }
         $body = ['required' => true, 'properties' => $fields, 'names' => $required];
         if ($least !== null && $least > count($required)) {
             $body['minProperties'] = $least;
+        }
+        if ($bodyWords !== null) {
+            $body['description'] = $bodyWords;
         }
 
         return ['query' => [], 'body' => $body, 'opaque' => false];
@@ -144,6 +168,41 @@ final readonly class RuleSchemas
         } catch (\Throwable $exception) {
             throw new ContractError(["{$request}: its rules cannot be read without a request: ".$exception->getMessage()]);
         }
+    }
+
+    /**
+     * What the form request says its fields mean ({@see Describes}), each said once and of a field its
+     * rules declare.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @param  list<string>  $fields  The fields at the top of its query or body.
+     * @param  bool  $noBody  Whether there is no JSON body to describe as a whole: a query, an opaque body or none.
+     * @return array{0: array<string, string>, 1: ?string, 2: list<string>} The words by field, the body's own,
+     *                                                                      and a problem for each description out of place.
+     */
+    private function descriptions(string $request, array $fields, bool $noBody): array
+    {
+        $words = [];
+        $bodyWords = null;
+        $problems = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(Describes::class) as $attribute) {
+            $described = $attribute->newInstance();
+            if (trim($described->text) === '') {
+                $problems[] = "{$request}: a description says nothing";
+            } elseif ($described->field === null && ($noBody || $bodyWords !== null)) {
+                $problems[] = "{$request}: a description of the body as a whole is said once, of a JSON body with fields";
+            } elseif ($described->field === null) {
+                $bodyWords = $described->text;
+            } elseif (! in_array($described->field, $fields, true)) {
+                $problems[] = "{$request}: a description names {$described->field}, which is not a field its rules declare at the top of the input";
+            } elseif (isset($words[$described->field])) {
+                $problems[] = "{$request}: the field {$described->field} is described twice";
+            } else {
+                $words[$described->field] = $described->text;
+            }
+        }
+
+        return [$words, $bodyWords, $problems];
     }
 
     /**
@@ -216,7 +275,7 @@ final readonly class RuleSchemas
      * must be there when its parent is says `required_with:<parent>`.
      *
      * @param  array{rules: list<mixed>, children: array<string, mixed>}  $node  The field.
-     * @param  string  $request  The form request, for an error.
+     * @param  class-string<ApiRequest>  $request  The form request, whose names it may carry, and for an error.
      * @param  string  $path  The field's key as the rules write it, such as `place.room` or `labels.*`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @param  bool  $parentPresent  Whether the field's parent is surely there whenever the field is checked.
@@ -302,11 +361,56 @@ final readonly class RuleSchemas
             // The fields it requires already say it has at least that many.
             unset($schema['minProperties']);
         }
+        $name = self::inputNames($request)[$path] ?? null;
+        if ($name !== null) {
+            $schema = $this->named($name, $schema, $where, $registry);
+        }
         if ($nullable) {
             $schema = TypeSchemas::nullable($schema);
         }
 
         return ['schema' => $schema, 'required' => $required, 'requiredInParent' => $requiredWith !== null, 'distinct' => $distinct, 'plainBoolean' => $plainBoolean];
+    }
+
+    /**
+     * The schemas a form request names ({@see NamedInput}), by the field's key.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @return array<string, string>
+     */
+    private static function inputNames(string $request): array
+    {
+        $names = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(NamedInput::class) as $attribute) {
+            $named = $attribute->newInstance();
+            $names[$named->field] = $named->schema;
+        }
+
+        return $names;
+    }
+
+    /**
+     * A reference to an object written as a named schema: the same object under one name is written
+     * once, and another object under that name stops the generator.
+     *
+     * @param  string  $name  The schema's name.
+     * @param  array<string, mixed>  $schema  The object's schema.
+     * @param  string  $where  The field, for an error.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When the field is not an object of named fields, or the name is another's.
+     */
+    private function named(string $name, array $schema, string $where, SchemaRegistry $registry): array
+    {
+        if (($schema['type'] ?? null) !== 'object' || ! isset($schema['properties'])) {
+            throw new ContractError(["{$where}: NamedInput names an object of named fields, and nothing else"]);
+        }
+        try {
+            return $registry->reference($name, 'an input object '.json_encode($schema, JSON_UNESCAPED_SLASHES), static fn (): array => $schema);
+        } catch (ContractError) {
+            throw new ContractError(["{$where}: the schema {$name} is already another object's"]);
+        }
     }
 
     /**
@@ -336,7 +440,7 @@ final readonly class RuleSchemas
      *
      * @param  array<string, mixed>  $schema  The field's schema so far.
      * @param  array<string, mixed>  $children  Its children's nodes.
-     * @param  string  $request  The form request, for an error.
+     * @param  class-string<ApiRequest>  $request  The form request, for an error.
      * @param  string  $path  The field's key.
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @param  bool  $present  Whether the field is surely there whenever its children are checked.

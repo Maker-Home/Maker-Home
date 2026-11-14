@@ -5,7 +5,7 @@
     the message transports a shared place can be at, the same. A role or a transport the queue names and
     the lists do not is shown by its id and kept. The form also carries the values it was drawn with.
 --}}
-@use('App\ApiClient\QueuePostingMode')
+@use('App\ApiClient\PostingMode')
 @use('App\Http\Controllers\Admin\Queues\ChangeQueue')
 @use('App\Http\Controllers\Admin\Queues\ShowQueueSettings')
 @use('App\Support\Admin\Words')
@@ -90,10 +90,10 @@
                 </fieldset>
                 <fieldset class="mb-3">
                     <legend class="form-label required">Posting</legend>
-                    @foreach (QueuePostingMode::cases() as $case)
+                    @foreach (PostingMode::cases() as $case)
                         <label class="form-check">
                             <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'posting.mode') !== null]) type="radio" name="mode" value="{{ $case->value }}" required @checked($mode === $case->value)>
-                            <span class="form-check-label">{{ match ($case) { QueuePostingMode::None => 'Posts nothing', QueuePostingMode::DailySummary => 'Posts a daily summary', QueuePostingMode::EachItem => 'Posts each new item' } }}</span>
+                            <span class="form-check-label">{{ match ($case) { PostingMode::None => 'Posts nothing', PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item' } }}</span>
                         </label>
                     @endforeach
                     @if ($faults->fieldFor($form, 'posting.mode') !== null)

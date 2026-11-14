@@ -7,12 +7,12 @@ namespace App\Http\Controllers\Admin\Queues;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeQueueRequest;
 use App\ApiClient\Omitted;
-use App\ApiClient\QueuePosting;
-use App\ApiClient\QueuePostingMode;
+use App\ApiClient\PostingMode;
+use App\ApiClient\QueuePostingInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\SharedPlace;
+use App\ApiClient\SharedPlaceInput;
 use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -58,18 +58,18 @@ final readonly class ChangeQueue
     {
         $queue = $this->forms->queue($queueKey);
         $backTo = $this->urls->route('admin.queues.settings', ['queueKey' => $queue->value]);
-        $mode = QueuePostingMode::tryFrom($request->string('mode')->toString());
+        $mode = PostingMode::tryFrom($request->string('mode')->toString());
         if ($mode === null) {
             $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a posting that is not in the list.', ['posting.mode' => 'Choose whether and how the queue posts.']));
 
             return $this->outcome->refused($request, $refusal, 'changeQueue', self::FORM, $backTo);
         }
         $roleIds = self::roleIds($request->array('roleIds'));
-        $posting = new QueuePosting($mode, self::places($request->array('places')));
+        $posting = new QueuePostingInput($mode, self::places($request->array('places')));
         if ($request->has(self::DRAWN)) {
-            $drawnMode = QueuePostingMode::tryFrom($request->string(self::DRAWN.'.mode')->toString());
+            $drawnMode = PostingMode::tryFrom($request->string(self::DRAWN.'.mode')->toString());
             $sameRoles = self::roleIds($request->array(self::DRAWN.'.roleIds')) === $roleIds;
-            $samePosting = $drawnMode !== null && (new QueuePosting($drawnMode, self::places($request->array(self::DRAWN.'.places'))))->toArray() === $posting->toArray();
+            $samePosting = $drawnMode !== null && (new QueuePostingInput($drawnMode, self::places($request->array(self::DRAWN.'.places'))))->toArray() === $posting->toArray();
             $change = new ChangeQueueRequest($sameRoles ? Omitted::Field : $roleIds, $samePosting ? Omitted::Field : $posting);
         } else {
             $change = new ChangeQueueRequest($roleIds, $posting);
@@ -103,7 +103,7 @@ final readonly class ChangeQueue
      * The shared places of the rows that name both a transport and a place, in the order of the rows.
      *
      * @param  array<array-key, mixed>  $rows  The field as sent: rows with `providerId` and `place`.
-     * @return list<SharedPlace>
+     * @return list<SharedPlaceInput>
      */
     private static function places(array $rows): array
     {
@@ -112,7 +112,7 @@ final readonly class ChangeQueue
             $providerId = is_array($row) && is_string($row['providerId'] ?? null) ? $row['providerId'] : '';
             $place = is_array($row) && is_string($row['place'] ?? null) ? $row['place'] : '';
             if ($providerId !== '' || $place !== '') {
-                $places[] = new SharedPlace($providerId, $place);
+                $places[] = new SharedPlaceInput($providerId, $place);
             }
         }
 

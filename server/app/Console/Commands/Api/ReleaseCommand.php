@@ -50,7 +50,7 @@ final class ReleaseCommand extends Command
         }
         $committed = is_file($files->contractPath()) ? file_get_contents($files->contractPath()) : false;
         if ($committed !== $contract) {
-            $this->error('api/openapi.json is not what the code generates: write it with mh api generate --write, commit it, then release.');
+            $this->error('api/openapi.json is not what the code generates: write it with mh api generate, commit it, then release.');
 
             return self::FAILURE;
         }

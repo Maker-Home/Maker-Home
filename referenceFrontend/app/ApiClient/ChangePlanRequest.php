@@ -16,8 +16,8 @@ final readonly class ChangePlanRequest
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
-        public Money|Omitted $price = Omitted::Field,
-        public ChangePlanRequestTerm|Omitted $term = Omitted::Field,
+        public MoneyInput|Omitted $price = Omitted::Field,
+        public PlanTerm|Omitted $term = Omitted::Field,
         public int|Omitted $peopleCovered = Omitted::Field,
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
         public bool|Omitted $needsApproval = Omitted::Field,
@@ -36,8 +36,8 @@ final readonly class ChangePlanRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            price: array_key_exists('price', $data) ? (Money::fromArray(Decode::asObject($data['price']))) : Omitted::Field,
-            term: array_key_exists('term', $data) ? (Decode::case(ChangePlanRequestTerm::class, Decode::asString($data['term']))) : Omitted::Field,
+            price: array_key_exists('price', $data) ? (MoneyInput::fromArray(Decode::asObject($data['price']))) : Omitted::Field,
+            term: array_key_exists('term', $data) ? (Decode::case(PlanTerm::class, Decode::asString($data['term']))) : Omitted::Field,
             peopleCovered: array_key_exists('peopleCovered', $data) ? (Decode::asInt($data['peopleCovered'])) : Omitted::Field,
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
             needsApproval: array_key_exists('needsApproval', $data) ? (Decode::asBool($data['needsApproval'])) : Omitted::Field,

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ListPeopleSort;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\PersonSort;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
 use App\ApiClient\Standing;
@@ -63,7 +63,7 @@ final readonly class ListPeople
             $choice('suspended'),
             $choice('hasSignIn'),
             $choice('hasChatAccount'),
-            isset($filters['sort']) ? ListPeopleSort::from($filters['sort']) : null,
+            isset($filters['sort']) ? PersonSort::from($filters['sort']) : null,
             $filters['cursor'] ?? null,
         );
         $plans = $this->access->holds(PermissionKey::MembersPlanView) ? $this->api->listPlans(null, self::PLANS) : null;
@@ -98,7 +98,7 @@ final readonly class ListPeople
             $filters['standing'] = $standing;
         }
         $sort = $request->query('sort');
-        if (is_string($sort) && ListPeopleSort::tryFrom($sort) !== null) {
+        if (is_string($sort) && PersonSort::tryFrom($sort) !== null) {
             $filters['sort'] = $sort;
         }
         foreach (self::YES_OR_NO as $name) {

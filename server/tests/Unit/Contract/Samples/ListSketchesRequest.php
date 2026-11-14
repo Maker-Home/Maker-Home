@@ -6,12 +6,14 @@ namespace Tests\Unit\Contract\Samples;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
  * The query of listing sketches: three filters and the page.
  */
+#[Describes('Words to find in a title.', field: 'search')]
 final class ListSketchesRequest extends ApiRequest
 {
     use PagedRequest;

@@ -10,12 +10,12 @@ use Tests\Support\Api\RouteWalk;
 use Tests\TestCase;
 
 /**
- * Every operation of the server declares itself whole and as the designed contract has it, and every
- * route on the server is one this plan accounts for (docs/design.md SEC-1, SEC-7, API-10).
+ * Every operation of the server declares itself whole, and every route on the server is one this plan
+ * accounts for (docs/design.md SEC-1, SEC-7, API-10).
  *
- * The census accounts for: the operations of the designed contract, under `/api/v1`; Passport's two
- * addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the sign-in pages under `/signIn`, each
- * named.
+ * The census accounts for: the operations, under `/api/v1`, each of which the walk holds to its
+ * declarations; Passport's two addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the
+ * sign-in pages under `/signIn`, each named.
  */
 final class RouteWalkTest extends TestCase
 {
@@ -93,35 +93,22 @@ final class RouteWalkTest extends TestCase
         'POST signIn/security/secondFactor/passkeys/{passkeyId}/remove',
     ];
 
-    /** @var array<string, mixed> */
-    private array $contract;
-
-    #[\Override]
-    protected function setUp(): void
+    public function test_every_operation_in_the_route_files_declares_itself_whole(): void
     {
-        parent::setUp();
-        $decoded = json_decode((string) file_get_contents(dirname(base_path()).'/api/openapi.json'), true, 512, JSON_THROW_ON_ERROR);
-        $this->contract = is_array($decoded) ? $decoded : [];
-    }
-
-    public function test_every_operation_in_the_route_files_declares_itself_whole_and_as_the_contract_has_it(): void
-    {
-        $walk = new RouteWalk($this->app, $this->contract);
+        $walk = new RouteWalk($this->app);
 
         $this->assertSame([], $walk->findings($walk->load(base_path('routes/api'))));
     }
 
-    public function test_the_walk_finds_an_operation_declared_twice_a_missing_declaration_an_unresolved_parameter_and_one_not_in_the_contract(): void
+    public function test_the_walk_finds_an_operation_declared_twice_a_missing_declaration_a_misnamed_controller_and_an_unresolved_parameter(): void
     {
-        $walk = new RouteWalk($this->app, $this->contract);
+        $walk = new RouteWalk($this->app);
 
         $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
 
         $this->assertContains('GET|HEAD api/v1/health: is declared twice', $findings);
         $this->assertContains('GET|HEAD api/v1/health: declares no fresh proof', $findings);
         $this->assertContains('GET|HEAD api/v1/unplanned/{unplannedId}: nothing resolves the path parameter unplannedId', $findings);
-        $this->assertContains('GET|HEAD api/v1/unplanned/{unplannedId}: is not an operation of the designed contract', $findings);
-        $this->assertContains('GET|HEAD api/v1/health: the contract\'s operation is App\\Http\\Controllers\\Api\\System\\ReadHealth', $findings);
         $this->assertContains('GET|HEAD api/v1/health: names the controller Tests\\Support\\Api\\Operations\\ReadSampleStatus, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>', $findings);
     }
 
@@ -134,7 +121,7 @@ final class RouteWalkTest extends TestCase
             $method = $route->methods()[0];
             $uri = $route->uri();
             $accounted = match (true) {
-                $operations->isOperation($route) => isset($this->contract['paths']['/'.$uri][strtolower($method)]),
+                $operations->isOperation($route) => str_starts_with($uri, 'api/v1/'),
                 $uri === 'oauth/authorize' => $method === 'GET',
                 $uri === 'oauth/token' => $method === 'POST',
                 $uri === 'specification' => $method === 'GET',

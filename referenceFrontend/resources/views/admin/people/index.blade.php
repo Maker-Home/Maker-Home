@@ -5,7 +5,7 @@
 --}}
 @use('App\Support\Admin\Words')
 @use('App\ApiClient\Standing')
-@use('App\ApiClient\ListPeopleSort')
+@use('App\ApiClient\PersonSort')
 @php
     $kept = array_diff_key($filters, ['cursor' => true]);
     $yesNo = ['suspended' => 'Suspended', 'hasSignIn' => 'Has a sign-in', 'hasChatAccount' => 'Has a chat account'];
@@ -42,7 +42,7 @@
                         <label class="form-label" for="sort">Sort by</label>
                         <select class="form-select" id="sort" name="sort">
                             <option value="">As the list comes</option>
-                            @foreach (ListPeopleSort::cases() as $sort)
+                            @foreach (PersonSort::cases() as $sort)
                                 <option value="{{ $sort->value }}" @selected(($filters['sort'] ?? '') === $sort->value)>{{ Words::of($sort) }}{{ str_starts_with($sort->value, '-') ? ', last first' : '' }}</option>
                             @endforeach
                         </select>

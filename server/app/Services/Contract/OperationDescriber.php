@@ -176,6 +176,9 @@ final readonly class OperationDescriber
                 if (isset($body['minProperties'])) {
                     $schema['minProperties'] = $body['minProperties'];
                 }
+                if (isset($body['description'])) {
+                    $schema['description'] = $body['description'];
+                }
 
                 return [...$schema, 'properties' => $body['properties']];
             });
@@ -291,7 +294,7 @@ final readonly class OperationDescriber
      * system calling in with an opaque body comes with no key, so it states no address.
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
-     * @param  list<array{name: string, required: bool, schema: array<string, mixed>}>  $query  Its query's fields.
+     * @param  list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>  $query  Its query's fields.
      * @param  bool  $opaque  Whether its body is opaque.
      * @return list<array<string, mixed>>
      */
@@ -307,12 +310,16 @@ final readonly class OperationDescriber
         foreach ($query as $field) {
             $shared = ContractFrame::PARAMETERS[$field['name']] ?? null;
             if ($shared !== null && in_array($field['name'], ContractFrame::PAGE_PARAMETERS, true)
-                && ! $field['required'] && array_diff_key($shared['schema'], ['default' => true]) === $field['schema']) {
+                && ! $field['required'] && ! isset($field['description']) && array_diff_key($shared['schema'], ['default' => true]) === $field['schema']) {
                 $parameters[] = ['$ref' => '#/components/parameters/'.$field['name']];
 
                 continue;
             }
-            $parameters[] = ['name' => $field['name'], 'in' => 'query', 'required' => $field['required'], 'schema' => $field['schema']];
+            $parameter = ['name' => $field['name'], 'in' => 'query', 'required' => $field['required']];
+            if (isset($field['description'])) {
+                $parameter['description'] = $field['description'];
+            }
+            $parameters[] = [...$parameter, 'schema' => $field['schema']];
         }
 
         return $parameters;

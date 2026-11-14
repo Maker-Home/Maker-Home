@@ -7,12 +7,15 @@ namespace App\Http\Requests\Hooks;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of reading the log of incoming webhooks (docs/design.md OPS-13, INT-9): one provider's calls,
  * or the calls in one state, a page at a time.
  */
+#[Describes('Only calls to this provider.', field: 'providerId')]
+#[Describes('Only calls in this state.', field: 'state')]
 final class ListIncomingWebhooksRequest extends ApiRequest
 {
     use PagedRequest;

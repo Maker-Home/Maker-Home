@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CatalogueLevel;
 use App\ApiClient\Permission;
-use App\ApiClient\PermissionLevel;
 use App\ApiClient\Refusal;
 
 /**
@@ -60,7 +60,7 @@ final readonly class PermissionCatalogue
      */
     public static function apart(array $permissions): array
     {
-        return array_values(array_filter($permissions, static fn (Permission $permission): bool => $permission->level === PermissionLevel::Apart));
+        return array_values(array_filter($permissions, static fn (Permission $permission): bool => $permission->level === CatalogueLevel::Apart));
     }
 
     /**

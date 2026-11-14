@@ -18,7 +18,7 @@ final readonly class ChangeQueueRequest
      */
     public function __construct(
         public array|Omitted $roleIds = Omitted::Field,
-        public QueuePosting|Omitted $posting = Omitted::Field,
+        public QueuePostingInput|Omitted $posting = Omitted::Field,
     ) {}
 
     /**
@@ -32,7 +32,7 @@ final readonly class ChangeQueueRequest
     {
         return new self(
             roleIds: array_key_exists('roleIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['roleIds']))) : Omitted::Field,
-            posting: array_key_exists('posting', $data) ? (QueuePosting::fromArray(Decode::asObject($data['posting']))) : Omitted::Field,
+            posting: array_key_exists('posting', $data) ? (QueuePostingInput::fromArray(Decode::asObject($data['posting']))) : Omitted::Field,
         );
     }
 

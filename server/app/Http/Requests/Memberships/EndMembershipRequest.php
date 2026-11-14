@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\Memberships;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 
 /**
  * The input of ending an assigned membership early (docs/design.md MEM-11): the admin's reason, and the
  * new last day where it is not yesterday. Whether that day is one the membership can end on is the
  * operation's to answer; the input is well formed either way.
  */
+#[Describes('The new last day it runs, from yesterday on and no later than the end it has. Left out or null, yesterday, so it ends at once.', field: 'endsOn')]
 final class EndMembershipRequest extends ApiRequest
 {
     /**

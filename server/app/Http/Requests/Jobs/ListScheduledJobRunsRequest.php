@@ -7,12 +7,16 @@ namespace App\Http\Requests\Jobs;
 use App\Enums\Scheduling\ScheduledJobRunStatus;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the runs of scheduled jobs: only one job's, one row's or one status's, if wanted,
  * and the page.
  */
+#[Describes('Only runs of the job with this key.', field: 'job')]
+#[Describes('Only runs of this job a person scheduled.', field: 'scheduledJobId')]
+#[Describes('Only runs with this status.', field: 'status')]
 final class ListScheduledJobRunsRequest extends ApiRequest
 {
     use PagedRequest;

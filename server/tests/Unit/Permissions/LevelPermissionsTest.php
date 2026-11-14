@@ -13,7 +13,7 @@ use App\Support\Permissions\LevelPermissions;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a level includes is what the designed contract's catalogue says (docs/design.md PRM-2, D58):
+ * What a level includes is what the contract's catalogue says (docs/design.md PRM-2, D58):
  * each area's level includes exactly the permissions of that area at that level or below, a permission
  * that stands apart is held only by name, and one at none is held by no role.
  */

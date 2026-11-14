@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
-use App\ApiClient\QueueItemRecordKind;
+use App\ApiClient\QueueRecordKind;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -50,7 +50,7 @@ final readonly class RecordLinks
      */
     public function for(QueueItem $item): ?array
     {
-        $kind = $item->record->kind instanceof QueueItemRecordKind ? $item->record->kind->value : $item->record->kind;
+        $kind = $item->record->kind instanceof QueueRecordKind ? $item->record->kind->value : $item->record->kind;
         $screen = self::SCREENS[$kind] ?? null;
         if ($screen === null || ! $this->access->holds($screen[1])) {
             return null;

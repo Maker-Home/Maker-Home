@@ -431,6 +431,16 @@ final readonly class BreakingChanges
      */
     private function change(BreakingKind $kind, string $label, string $where, mixed $released, mixed $generated): BreakingChange
     {
-        return new BreakingChange($kind, $label, $where, ContractComparison::show($released, $released !== null), ContractComparison::show($generated, $generated !== null));
+        return new BreakingChange($kind, $label, $where, self::show($released), self::show($generated));
+    }
+
+    /**
+     * A value as a change shows it: as JSON, or `(none)` where there is nothing.
+     *
+     * @param  array<mixed>|scalar|null  $value  The value; null for nothing.
+     */
+    private static function show(mixed $value): string
+    {
+        return $value === null ? '(none)' : (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 }

@@ -6,10 +6,12 @@ namespace App\Http\Requests\RateLimits;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 
 /**
  * The input of listing what is being limited: one class's hits only, if wanted, and the page.
  */
+#[Describes('Only hits of this rate limit class.', field: 'rateLimitClass')]
 final class ListRateLimitHitsRequest extends ApiRequest
 {
     use PagedRequest;

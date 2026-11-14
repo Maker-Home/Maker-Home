@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\IntegrationKeys;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\IntegrationKeys\IntegrationKeyFields;
 use Illuminate\Validation\Validator;
@@ -18,6 +19,7 @@ use Illuminate\Validation\Validator;
  * check of its own after them.
  */
 #[MinimumFields(1)]
+#[Describes('Only the properties sent are changed. A key\'s permissions are not changed. A key with other permissions is a new key.')]
 final class ChangeIntegrationKeyRequest extends ApiRequest
 {
     /**

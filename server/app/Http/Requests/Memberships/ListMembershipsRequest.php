@@ -8,6 +8,7 @@ use App\Enums\Memberships\MembershipSort;
 use App\Enums\Memberships\Standing;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use App\Support\Memberships\MembershipFilter;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,10 @@ use Illuminate\Validation\Rule;
  * The input of listing memberships (docs/design.md ADM-1, API-5): the plan, the standing and the
  * household to keep to, each optional, the order, and the page.
  */
+#[Describes('Only memberships on this plan.', field: 'planId')]
+#[Describes('Only memberships of this standing.', field: 'standing')]
+#[Describes('Only memberships of this household.', field: 'householdId')]
+#[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 final class ListMembershipsRequest extends ApiRequest
 {
     use PagedRequest;

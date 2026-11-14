@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests\Messages;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
@@ -16,6 +18,9 @@ use App\Support\Refusal;
  * channels, and its shared places, sent whole. Only what is sent is changed, and something must be.
  */
 #[MinimumFields(1)]
+#[Describes('Only the properties sent are changed.')]
+#[NamedInput('wording.*', 'notificationWordingInput')]
+#[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
 final class ChangeNotificationRequest extends ApiRequest
 {
     use ReadsWording;

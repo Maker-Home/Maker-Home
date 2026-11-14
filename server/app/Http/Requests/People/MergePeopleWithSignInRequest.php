@@ -6,11 +6,14 @@ namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Contract\Describes;
 
 /**
  * The input of merging two records where either has a sign-in (docs/design.md MEM-14): the record merged
  * into the one in the path, and which of the two keeps its sign-in.
  */
+#[Describes('The record that is merged into the one in the path. Both histories are kept.', field: 'mergedPersonId')]
+#[Describes('Which of the two records\' sign-ins is kept. Exactly one is.', field: 'keepSignInOfPersonId')]
 final class MergePeopleWithSignInRequest extends ApiRequest
 {
     /**

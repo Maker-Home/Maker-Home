@@ -6,6 +6,8 @@ namespace App\Http\Requests\Messages;
 
 use App\Enums\Notifications\Channel;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\NamedInput;
 use App\Support\Notifications\Wording;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +15,8 @@ use Illuminate\Validation\Rule;
  * The input of previewing a notification (docs/design.md NTF-1): the channel, and wording not yet saved
  * to preview in place of the saved wording.
  */
+#[Describes('Wording not yet saved, to preview in place of the saved wording.', field: 'wording')]
+#[NamedInput('wording', 'notificationWordingInput')]
 final class PreviewNotificationRequest extends ApiRequest
 {
     use ReadsWording;

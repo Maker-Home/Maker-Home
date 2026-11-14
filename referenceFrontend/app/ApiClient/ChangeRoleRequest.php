@@ -18,7 +18,7 @@ final readonly class ChangeRoleRequest
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
-        public RoleLevels|Omitted $levels = Omitted::Field,
+        public RoleLevelsInput|Omitted $levels = Omitted::Field,
         public array|Omitted $permissionsApart = Omitted::Field,
     ) {}
 
@@ -33,7 +33,7 @@ final readonly class ChangeRoleRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            levels: array_key_exists('levels', $data) ? (RoleLevels::fromArray(Decode::asObject($data['levels']))) : Omitted::Field,
+            levels: array_key_exists('levels', $data) ? (RoleLevelsInput::fromArray(Decode::asObject($data['levels']))) : Omitted::Field,
             permissionsApart: array_key_exists('permissionsApart', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['permissionsApart']))) : Omitted::Field,
         );
     }

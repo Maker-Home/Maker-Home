@@ -16,7 +16,7 @@ final readonly class CreateRoleRequest
      */
     public function __construct(
         public string $name,
-        public RoleLevels $levels,
+        public RoleLevelsInput $levels,
         public array $permissionsApart,
     ) {}
 
@@ -31,7 +31,7 @@ final readonly class CreateRoleRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            levels: RoleLevels::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
+            levels: RoleLevelsInput::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
             permissionsApart: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsApart'))),
         );
     }

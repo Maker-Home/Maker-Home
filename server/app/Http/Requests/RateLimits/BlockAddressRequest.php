@@ -6,6 +6,7 @@ namespace App\Http\Requests\RateLimits;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\AddressFacts;
+use App\Support\Contract\Describes;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\IpRange;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,9 @@ use Psr\Clock\ClockInterface;
  * Whether the range holds the caller's own address is a fact for the operation to answer, with
  * `ownAddress` unless the caller confirms it: the input is well formed either way.
  */
+#[Describes('An address, or a range in CIDR form.', field: 'range')]
+#[Describes('When the block lifts by itself, where it should.', field: 'endsAt')]
+#[Describes('True to block a range that holds the caller\'s own address.', field: 'confirmOwnAddress')]
 final class BlockAddressRequest extends ApiRequest
 {
     /**

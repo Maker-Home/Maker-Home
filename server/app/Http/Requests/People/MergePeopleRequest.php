@@ -6,12 +6,14 @@ namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Contract\Describes;
 
 /**
  * The input of merging two records where neither has a sign-in (docs/design.md MEM-14): the record
  * merged into the one in the path. Whether it exists is the operation's to answer, with
  * `unknownReference`.
  */
+#[Describes('The record that is merged into the one in the path. Both histories are kept.', field: 'mergedPersonId')]
 final class MergePeopleRequest extends ApiRequest
 {
     /**

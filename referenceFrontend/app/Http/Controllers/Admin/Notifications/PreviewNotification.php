@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Notifications;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Channel;
 use App\ApiClient\NotificationPreview;
-use App\ApiClient\NotificationWording;
+use App\ApiClient\NotificationWordingInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PreviewNotificationRequest;
 use App\ApiClient\RefusalCode;
@@ -58,7 +58,7 @@ final readonly class PreviewNotification
         $typed = $wording[$channel->value] ?? null;
         $answer = $this->api->previewNotification($notificationKey, new PreviewNotificationRequest(
             $channel,
-            $typed === null ? Omitted::Field : new NotificationWording($channel, $typed['subject'], $typed['body']),
+            $typed === null ? Omitted::Field : new NotificationWordingInput($channel, $typed['subject'], $typed['body']),
         ));
         $kept = ['wording' => array_map(static fn (array $text): array => array_filter($text, is_string(...)), $wording)];
         if (! $answer instanceof NotificationPreview) {

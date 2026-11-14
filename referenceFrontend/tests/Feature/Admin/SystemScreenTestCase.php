@@ -18,8 +18,8 @@ use Tests\Support\ContractAnswers;
 use Tests\TestCase;
 
 /**
- * The base of the admin screens' tests: a person signed in, and the API answering as the designed
- * contract describes, each operation by its method and path. The calls go through the whole frontend
+ * The base of the admin screens' tests: a person signed in, and the API answering as the contract
+ * describes, each operation by its method and path. The calls go through the whole frontend
  * and its real transport, and only Laravel's HTTP client is faked, so the key, the token and the stated
  * address travel as in production and every call is recorded with its query and body.
  *

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AuditEntryKind;
-use App\ApiClient\Capability;
+use App\ApiClient\ListedCapability;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonSummary;
@@ -190,7 +190,7 @@ final readonly class ShowPerson
         if (! $this->access->holds(PermissionKey::SystemProviderView)) {
             return [];
         }
-        $listed = $this->part($this->api->listProviders(Capability::MessageTransport, ProviderState::InUse), 'listProviders');
+        $listed = $this->part($this->api->listProviders(ListedCapability::MessageTransport, ProviderState::InUse), 'listProviders');
         if (! $listed instanceof ProviderList) {
             return $listed;
         }

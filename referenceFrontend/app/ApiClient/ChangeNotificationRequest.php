@@ -14,8 +14,8 @@ final readonly class ChangeNotificationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<NotificationWording>|Omitted  $wording
-     * @param  list<SharedPlace>|Omitted  $sharedPlaces
+     * @param  list<NotificationWordingInput>|Omitted  $wording
+     * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces
      */
     public function __construct(
         public array|Omitted $wording = Omitted::Field,
@@ -32,8 +32,8 @@ final readonly class ChangeNotificationRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            wording: array_key_exists('wording', $data) ? (array_map(static fn (mixed $item): NotificationWording => NotificationWording::fromArray(Decode::asObject($item)), Decode::asList($data['wording']))) : Omitted::Field,
-            sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlace => SharedPlace::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
+            wording: array_key_exists('wording', $data) ? (array_map(static fn (mixed $item): NotificationWordingInput => NotificationWordingInput::fromArray(Decode::asObject($item)), Decode::asList($data['wording']))) : Omitted::Field,
+            sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
         );
     }
 
@@ -46,10 +46,10 @@ final readonly class ChangeNotificationRequest
     {
         $fields = [];
         if ($this->wording !== Omitted::Field) {
-            $fields['wording'] = array_map(static fn (NotificationWording $item): array => $item->toArray(), $this->wording);
+            $fields['wording'] = array_map(static fn (NotificationWordingInput $item): array => $item->toArray(), $this->wording);
         }
         if ($this->sharedPlaces !== Omitted::Field) {
-            $fields['sharedPlaces'] = array_map(static fn (SharedPlace $item): array => $item->toArray(), $this->sharedPlaces);
+            $fields['sharedPlaces'] = array_map(static fn (SharedPlaceInput $item): array => $item->toArray(), $this->sharedPlaces);
         }
 
         return $fields;

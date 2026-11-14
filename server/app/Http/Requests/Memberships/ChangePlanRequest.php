@@ -6,7 +6,9 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChange;
 use Illuminate\Validation\Rule;
@@ -17,6 +19,8 @@ use Illuminate\Validation\Rule;
  * currency.
  */
 #[MinimumFields(1)]
+#[Describes('Only the properties sent are changed.')]
+#[NamedInput('price', 'moneyInput')]
 final class ChangePlanRequest extends ApiRequest
 {
     /**

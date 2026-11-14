@@ -9,7 +9,7 @@ use App\Services\Admin\FreshProofs;
 
 /**
  * The stored log's screen (docs/design.md LOG-4, SEC-59) through the whole frontend, the API answering
- * as the designed contract describes listLogEntries, which asks for a recent fresh proof.
+ * as the contract describes listLogEntries, which asks for a recent fresh proof.
  */
 final class LogScreenTest extends SystemScreenTestCase
 {

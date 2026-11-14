@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * The base of the admin screens' tests: the frontend whole, through its kernel, with the API transport
- * faked by the answers the designed contract describes ({@see A}), and a person signed in who holds the
+ * faked by the answers the contract describes ({@see A}), and a person signed in who holds the
  * permissions a test names. The menu asks the API what the person may do on every page, and the clock of
  * the pages is the organization's, so both are scripted here.
  */

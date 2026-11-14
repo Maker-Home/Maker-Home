@@ -28,7 +28,7 @@ final class ClientGeneratorTest extends TestCase
 
         $generated = $this->texts($folder);
         $committed = $this->texts($files->clientFolder());
-        $this->assertSame(array_keys($generated), array_keys($committed), 'mh api generate --client writes the client again.');
+        $this->assertSame(array_keys($generated), array_keys($committed), 'mh api generate writes the client again.');
         foreach ($generated as $name => $text) {
             $this->assertSame($text, $committed[$name], "{$name} is as generated.");
         }
@@ -65,7 +65,8 @@ final class ClientGeneratorTest extends TestCase
         $this->assertStringContainsString('public function listSketches(?SketchKind $kind = null, ?string $search = null, ?bool $shared = null, ?string $cursor = null, ?int $limit = null): SketchAnswerList|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public function receiveSketchNotice(string $body, string $contentType): true|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public string|null|Omitted $note = Omitted::Field,', $client['MakeSketchRequest.php']);
-        $this->assertStringContainsString('public MakeSketchRequestPlace|Omitted $place = Omitted::Field,', $client['MakeSketchRequest.php']);
+        $this->assertStringContainsString('public SketchPlaceInput|Omitted $place = Omitted::Field,', $client['MakeSketchRequest.php'], 'A named input is one class wherever it is sent.');
+        $this->assertArrayNotHasKey('MakeSketchRequestPlace.php', $client);
         $this->assertStringContainsString('public ?SketchOwner $owner,', $client['SketchAnswer.php']);
         $this->assertStringContainsString("case Draft = 'draft';", $client['SketchKind.php']);
         $this->assertStringContainsString("\$query['shared'] = \$shared ? 'true' : 'false';", $client['ApiClient.php'], 'A query boolean as the contract writes it.');
@@ -91,7 +92,7 @@ final class ClientGeneratorTest extends TestCase
             'unblock' => ['DELETE', '/api/v1/blockedAddresses/Kq7mZx2NvR9tLb4WpY8sHd', [], null],
             'unblockAnswer' => true,
             'refusal' => ['App\\ApiClient\\Refusal', 'notFound', 'notFound'],
-            'knownValues' => ['App\\ApiClient\\Channel', 'App\\ApiClient\\MessageRecordState'],
+            'knownValues' => ['App\\ApiClient\\Channel', 'App\\ApiClient\\MessageState'],
             'unknownValues' => ['carrierPigeon', 'lost'],
             'unknownWrittenBack' => ['carrierPigeon', 'lost'],
         ], json_decode($result->output(), true), 'A value an answer\'s enum does not know is kept as it came, and the rest is read as before.');

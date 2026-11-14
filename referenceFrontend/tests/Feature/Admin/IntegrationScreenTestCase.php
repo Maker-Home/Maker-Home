@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and
- * the API faked by answers shaped as the designed contract describes them (api/openapi.json), each
+ * the API faked by answers shaped as the contract describes them (api/openapi.json), each
  * scripted by its operation's method and path ({@see ScriptedApiTransport}).
  *
  * What the person may do is the API's answer: {@see holding()} scripts `readCurrentToken` and

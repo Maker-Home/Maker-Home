@@ -16,24 +16,24 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\RefusalResponse;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
- * Each catalogue enum holds exactly the designed contract's catalogue, `x-catalogues`, with the facts of
- * each entry. Until the phase gate the contract is the designed file; from it, the file is written from
- * these enums.
+ * The contract's catalogues, `x-catalogues`, are written from the catalogue enums (docs/design.md API-10):
+ * each holds every case of its enum, in its order, with the facts the enum gives each entry.
  */
 final class CatalogueTest extends TestCase
 {
     /** @var array<string, mixed> */
-    private static array $contract;
+    private array $catalogues;
 
     #[\Override]
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
-        $decoded = json_decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'), true, 512, JSON_THROW_ON_ERROR);
-        self::$contract = is_array($decoded) ? $decoded : [];
+        parent::setUp();
+        $this->catalogues = $this->app->make(CatalogueBlock::class)->block();
     }
 
     public function test_the_permissions_are_the_contracts_with_their_area_level_relationships_and_personal_data(): void
@@ -52,7 +52,6 @@ final class CatalogueTest extends TestCase
     public function test_the_areas_levels_and_relationships_are_the_contracts(): void
     {
         $this->assertSame($this->catalogue('areas'), $this->values(Area::cases()));
-        $this->assertSame(self::$contract['components']['schemas']['level']['enum'], $this->values(Level::cases()));
         $this->assertSame(array_keys($this->catalogue('relationships')), $this->values(Relationship::cases()));
         $this->assertTrue(Level::Manage->includes(Level::View));
         $this->assertFalse(Level::View->includes(Level::Work));
@@ -114,14 +113,14 @@ final class CatalogueTest extends TestCase
     }
 
     /**
-     * One catalogue of the contract.
+     * One catalogue as the contract writes it.
      *
      * @param  string  $name  Its key under `x-catalogues`.
      * @return array<mixed>
      */
     private function catalogue(string $name): array
     {
-        $catalogue = self::$contract['x-catalogues'][$name] ?? null;
+        $catalogue = $this->catalogues[$name] ?? null;
         $this->assertIsArray($catalogue, "The contract has the catalogue {$name}.");
 
         return $catalogue;

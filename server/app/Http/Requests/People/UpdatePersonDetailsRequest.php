@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\People\DetailsChange;
 
 /**
@@ -13,6 +15,9 @@ use App\Support\People\DetailsChange;
  * the fields sent are changed, a field sent as null is removed, and at least one is sent.
  */
 #[MinimumFields(1)]
+#[Describes('Only the properties sent are changed.')]
+#[NamedInput('postalAddress', 'postalAddressInput')]
+#[NamedInput('emergencyContact', 'emergencyContactInput')]
 final class UpdatePersonDetailsRequest extends ApiRequest
 {
     use PersonFields;

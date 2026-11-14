@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ChangePlanRequest;
-use App\ApiClient\ChangePlanRequestTerm;
 use App\ApiClient\CreatePlanRequest;
-use App\ApiClient\Money;
+use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
+use App\ApiClient\PlanTerm;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -88,8 +88,8 @@ final readonly class PlanInput
     /**
      * The fields read, with each one that was typed as the page was drawn with left out.
      *
-     * @param  array{name: string, price: Money, term: ChangePlanRequestTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, allowsPause: bool, publicCanBuy: bool}  $read  Every field as typed.
-     * @return array{name: string|Omitted, price: Money|Omitted, term: ChangePlanRequestTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, allowsPause: bool|Omitted, publicCanBuy: bool|Omitted}
+     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, allowsPause: bool, publicCanBuy: bool}  $read  Every field as typed.
+     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, allowsPause: bool|Omitted, publicCanBuy: bool|Omitted}
      */
     private function changedOnly(array $read): array
     {
@@ -113,7 +113,7 @@ final readonly class PlanInput
     /**
      * Every field, as the operations name them.
      *
-     * @return array{name: string, price: Money, term: ChangePlanRequestTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, allowsPause: bool, publicCanBuy: bool}|Refusal
+     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, allowsPause: bool, publicCanBuy: bool}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -129,7 +129,7 @@ final readonly class PlanInput
         if (abs($graceDays) > self::MOST_DAYS) {
             $faults['gracePeriodSeconds'] = 'Enter at most '.self::MOST_DAYS.' days.';
         }
-        $term = ChangePlanRequestTerm::tryFrom($this->text('term'));
+        $term = PlanTerm::tryFrom($this->text('term'));
         if ($term === null) {
             $faults['term'] = 'Choose monthly or yearly.';
         }
@@ -139,7 +139,7 @@ final readonly class PlanInput
 
         return [
             'name' => $this->text('name'),
-            'price' => new Money($amount, $currency),
+            'price' => new MoneyInput($amount, $currency),
             'term' => $term,
             'peopleCovered' => $peopleCovered,
             'gracePeriodSeconds' => $graceDays * self::DAY,

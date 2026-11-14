@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\EmergencyContact;
+use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
-use App\ApiClient\PostalAddress;
+use App\ApiClient\PostalAddressInput;
 use App\ApiClient\UpdatePersonDetailsRequest;
 use Illuminate\Http\Request;
 
@@ -100,9 +100,9 @@ final readonly class PersonInput
      * The postal address.
      *
      * @param  string  $prefix  Where its fields are: empty for what was typed, the drawn field's name and a dot for what the page was drawn with.
-     * @return ?PostalAddress Null when every part of it was left empty.
+     * @return ?PostalAddressInput Null when every part of it was left empty.
      */
-    public function postalAddress(string $prefix = ''): ?PostalAddress
+    public function postalAddress(string $prefix = ''): ?PostalAddressInput
     {
         $lines = [];
         for ($line = 0; $line < self::ADDRESS_LINES; $line++) {
@@ -116,16 +116,16 @@ final readonly class PersonInput
             return null;
         }
 
-        return new PostalAddress($lines, ...$parts);
+        return new PostalAddressInput($lines, ...$parts);
     }
 
     /**
      * The emergency contact.
      *
      * @param  string  $prefix  Where its fields are: empty for what was typed, the drawn field's name and a dot for what the page was drawn with.
-     * @return ?EmergencyContact Null when every part of it was left empty.
+     * @return ?EmergencyContactInput Null when every part of it was left empty.
      */
-    public function emergencyContact(string $prefix = ''): ?EmergencyContact
+    public function emergencyContact(string $prefix = ''): ?EmergencyContactInput
     {
         $name = $this->text($prefix.'emergencyContact.name');
         $phone = $this->text($prefix.'emergencyContact.phone');
@@ -134,7 +134,7 @@ final readonly class PersonInput
             return null;
         }
 
-        return new EmergencyContact($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
+        return new EmergencyContactInput($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
     }
 
     /**

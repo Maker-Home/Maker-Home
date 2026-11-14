@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AssignMembershipRequest;
-use App\ApiClient\AssignMembershipRequestKind;
+use App\ApiClient\AssignmentKind;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -49,7 +49,7 @@ final readonly class AssignMembership
             $input[$field] = is_string($value) ? $value : '';
         }
         $backTo = $this->urls->route('admin.people.memberships.create', ['personId' => $personId]);
-        $kind = AssignMembershipRequestKind::tryFrom($input['kind']);
+        $kind = AssignmentKind::tryFrom($input['kind']);
         if ($kind === null) {
             $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a kind that is not in the list.', ['kind' => 'Choose what kind of membership it is.']));
 

@@ -17,8 +17,11 @@ use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\ListSketchesRequest;
 use Tests\Unit\Contract\Samples\MakeSketchRequest;
+use Tests\Unit\Contract\Samples\MisdescribedRequest;
+use Tests\Unit\Contract\Samples\MisnamedRequest;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
+use Tests\Unit\Contract\Samples\UnknownNamedRequest;
 
 /**
  * The contract says what the validator checks, no less and no more (docs/design.md API-1, SEC-17): the
@@ -197,6 +200,47 @@ final class RuleSchemasTest extends TestCase
         $request = $this->requestWith($rules);
 
         return $this->app->make(RuleSchemas::class)->input($request::class, $method, new SchemaRegistry(ContractFrame::SCHEMAS));
+    }
+
+    public function test_a_description_is_said_once_of_a_field_at_the_top_of_the_input_or_of_a_body(): void
+    {
+        $problems = static function (string $method): array {
+            try {
+                app(RuleSchemas::class)->input(MisdescribedRequest::class, $method, new SchemaRegistry(ContractFrame::SCHEMAS));
+            } catch (ContractError $error) {
+                return array_map(static fn (string $problem): string => str_replace(MisdescribedRequest::class, '%s', $problem), $error->problems);
+            }
+
+            return [];
+        };
+
+        $this->assertSame([
+            '%s: a description names nothing, which is not a field its rules declare at the top of the input',
+            '%s: a description names place.room, which is not a field its rules declare at the top of the input',
+            '%s: the field title is described twice',
+            '%s: a description of the body as a whole is said once, of a JSON body with fields',
+            '%s: a description says nothing',
+        ], $problems('POST'));
+        $this->assertContains('%s: a description of the body as a whole is said once, of a JSON body with fields', $problems('GET'), 'A query is no body.');
+    }
+
+    public function test_a_named_input_is_an_object_and_one_name_is_one_object(): void
+    {
+        $problems = [];
+        try {
+            $this->app->make(RuleSchemas::class)->input(MisnamedRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+        } catch (ContractError $error) {
+            $problems = $error->problems;
+        }
+
+        $this->assertSame([
+            MisnamedRequest::class.' field title: NamedInput names an object of named fields, and nothing else',
+            MisnamedRequest::class.' field spot: the schema sketchPlaceInput is already another object\'s',
+        ], $problems);
+
+        $this->expectException(ContractError::class);
+        $this->expectExceptionMessage(UnknownNamedRequest::class.': NamedInput names nowhere, which its rules do not declare');
+        $this->app->make(RuleSchemas::class)->input(UnknownNamedRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
     }
 
     /**

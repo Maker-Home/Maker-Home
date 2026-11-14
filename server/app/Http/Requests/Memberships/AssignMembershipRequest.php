@@ -6,6 +6,7 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\AssignmentKind;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
@@ -13,6 +14,7 @@ use Illuminate\Validation\Rule;
  * kind, the reason, and an end date where there is one. Whether the person and the plan exist is the
  * operation's to answer, with `unknownReference`; the input is well formed either way.
  */
+#[Describes('An end date, where there is one.', field: 'endsOn')]
 final class AssignMembershipRequest extends ApiRequest
 {
     /**

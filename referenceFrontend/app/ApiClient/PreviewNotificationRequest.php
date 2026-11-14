@@ -12,11 +12,11 @@ final readonly class PreviewNotificationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  NotificationWording|Omitted  $wording  Wording not yet saved, to preview in place of the saved wording.
+     * @param  NotificationWordingInput|Omitted  $wording  Wording not yet saved, to preview in place of the saved wording.
      */
     public function __construct(
         public Channel $channel,
-        public NotificationWording|Omitted $wording = Omitted::Field,
+        public NotificationWordingInput|Omitted $wording = Omitted::Field,
     ) {}
 
     /**
@@ -30,7 +30,7 @@ final readonly class PreviewNotificationRequest
     {
         return new self(
             channel: Decode::case(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
-            wording: array_key_exists('wording', $data) ? (NotificationWording::fromArray(Decode::asObject($data['wording']))) : Omitted::Field,
+            wording: array_key_exists('wording', $data) ? (NotificationWordingInput::fromArray(Decode::asObject($data['wording']))) : Omitted::Field,
         );
     }
 

@@ -8,11 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeNotificationRequest;
 use App\ApiClient\Channel;
 use App\ApiClient\Notification;
-use App\ApiClient\NotificationWording;
+use App\ApiClient\NotificationWordingInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SharedPlace;
+use App\ApiClient\SharedPlaceInput;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
@@ -93,7 +94,7 @@ final readonly class ChangeNotification
      */
     public static function fieldsOfTheForm(Refusal $refusal, ChangeNotificationRequest $body, array $rows): Refusal
     {
-        $channels = $body->wording instanceof Omitted ? [] : array_map(static fn (NotificationWording $wording): string => $wording->channel->value, $body->wording);
+        $channels = $body->wording instanceof Omitted ? [] : array_map(static fn (NotificationWordingInput $wording): string => $wording->channel->value, $body->wording);
         $fields = [];
         foreach ($refusal->error->fields as $field => $message) {
             $field = (string) $field;
@@ -122,7 +123,8 @@ final readonly class ChangeNotification
     {
         $saved = [];
         foreach ($notification->wording as $channelWording) {
-            $saved[$channelWording->channel->value] = ['subject' => $channelWording->subject, 'body' => $channelWording->body];
+            $channelName = $channelWording->channel instanceof Channel ? $channelWording->channel->value : $channelWording->channel;
+            $saved[$channelName] = ['subject' => $channelWording->subject, 'body' => $channelWording->body];
         }
         $sentWording = [];
         $wordingChanged = false;
@@ -131,7 +133,7 @@ final readonly class ChangeNotification
             if ($channel === null) {
                 continue;
             }
-            $sentWording[] = new NotificationWording($channel, $text['subject'], $text['body']);
+            $sentWording[] = new NotificationWordingInput($channel, $text['subject'], $text['body']);
             $wordingChanged = $wordingChanged || ($saved[$channelName] ?? null) !== $text;
         }
         $savedPlaces = array_map(static fn (SharedPlace $place): array => ['providerId' => $place->providerId, 'place' => $place->place], $notification->sharedPlaces);
@@ -142,7 +144,7 @@ final readonly class ChangeNotification
 
         return new ChangeNotificationRequest(
             $wordingChanged ? $sentWording : Omitted::Field,
-            $placesChanged ? array_map(static fn (array $place): SharedPlace => new SharedPlace($place['providerId'], $place['place']), $places) : Omitted::Field,
+            $placesChanged ? array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['providerId'], $place['place']), $places) : Omitted::Field,
         );
     }
 

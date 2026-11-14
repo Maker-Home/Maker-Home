@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * The jobs screens (docs/design.md OPS-12, section 5.5, SEC-59) through the whole frontend, the API
- * answering as the designed contract describes listScheduledJobs, listSchedulableJobs, scheduleJob,
+ * answering as the contract describes listScheduledJobs, listSchedulableJobs, scheduleJob,
  * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem.
  */
 final class JobsScreensTest extends SystemScreenTestCase

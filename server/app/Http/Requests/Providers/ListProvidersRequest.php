@@ -8,12 +8,15 @@ use App\Enums\Integrations\ListedCapability;
 use App\Enums\Integrations\ProviderState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the installed providers (docs/design.md INT-2, ADM-4): one capability's, or one
  * state's, a page at a time.
  */
+#[Describes('Only providers of this capability.', field: 'capability')]
+#[Describes('Only providers in this state.', field: 'state')]
 final class ListProvidersRequest extends ApiRequest
 {
     use PagedRequest;

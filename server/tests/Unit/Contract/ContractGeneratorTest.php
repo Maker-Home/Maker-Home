@@ -75,8 +75,9 @@ final class ContractGeneratorTest extends TestCase
     public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void
     {
         $catalogue = $this->app->make(CatalogueBlock::class);
-        $designed = ContractFiles::read(dirname(base_path()).'/api/openapi.json')['x-catalogues']['permissions'];
-        $personOnly = array_keys(array_filter($designed, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
+        /** @var array<string, array{personOnly?: bool}> $permissions */
+        $permissions = $catalogue->block()['permissions'];
+        $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), $catalogue->personOnly(...)))));
         $this->assertCount(15, $personOnly);
@@ -92,15 +93,13 @@ final class ContractGeneratorTest extends TestCase
             'additionalProperties' => false,
             'required' => ['title', 'kind'],
             'minProperties' => 3,
+            'description' => 'A new sketch.',
             'properties' => [
-                'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100],
+                'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100, 'description' => 'What the sketch is called.'],
                 'note' => ['type' => ['string', 'null'], 'maxLength' => 500],
                 'kind' => ['$ref' => '#/components/schemas/sketchKind'],
                 'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string'], 'maxItems' => 5],
-                'place' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['room'], 'properties' => [
-                    'room' => ['type' => 'string', 'maxLength' => 40],
-                    'row' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99],
-                ]],
+                'place' => ['$ref' => '#/components/schemas/sketchPlaceInput'],
                 'dueOn' => ['type' => 'string', 'format' => 'date'],
                 'link' => ['type' => 'string', 'format' => 'uri'],
                 'contact' => ['type' => 'string', 'format' => 'email'],
@@ -111,6 +110,10 @@ final class ContractGeneratorTest extends TestCase
                 'level' => ['type' => 'string', 'enum' => ['low', 'high']],
             ],
         ], $this->contract()['components']['schemas']['makeSketchRequest']);
+        $this->assertSame(['type' => 'object', 'additionalProperties' => false, 'required' => ['room'], 'properties' => [
+            'room' => ['type' => 'string', 'maxLength' => 40],
+            'row' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99],
+        ]], $this->contract()['components']['schemas']['sketchPlaceInput'], 'A named input is written once, as its rules say.');
     }
 
     public function test_a_query_is_parameters_and_the_page_fields_are_the_shared_ones(): void
@@ -118,7 +121,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([
             ['$ref' => '#/components/parameters/callerAddress'],
             ['name' => 'kind', 'in' => 'query', 'required' => false, 'schema' => ['$ref' => '#/components/schemas/sketchKind']],
-            ['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 100]],
+            ['name' => 'search', 'in' => 'query', 'required' => false, 'description' => 'Words to find in a title.', 'schema' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 100]],
             ['name' => 'shared', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'boolean']],
             ['$ref' => '#/components/parameters/cursor'],
             ['$ref' => '#/components/parameters/limit'],
@@ -133,6 +136,7 @@ final class ContractGeneratorTest extends TestCase
             'type' => 'object',
             'additionalProperties' => false,
             'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
+            'description' => 'A sketch as an answer: a field of every kind an answer can carry.',
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
                 'title' => ['type' => 'string', 'description' => 'Its title.'],
@@ -152,8 +156,8 @@ final class ContractGeneratorTest extends TestCase
                 'setting' => ['type' => ['string', 'number', 'boolean', 'null'], 'description' => 'The value its drawer chose.'],
                 'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
             ],
-        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, and a field that may be left out.');
-        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final']], $schemas['sketchKind']);
+        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, and the class\'s first sentence.');
+        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => 'How far a sketch is, for the contract\'s tests.'], $schemas['sketchKind']);
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
@@ -172,6 +176,7 @@ final class ContractGeneratorTest extends TestCase
             'additionalProperties' => false,
             'x-personRecord' => true,
             'required' => ['id', 'name'],
+            'description' => 'The person who drew a sketch: a person\'s record, every field with its visibility class, and the id and the name, which every caller of a sketch sees, always there.',
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.', 'x-visibility' => 'name'],
                 'name' => ['type' => 'string', 'description' => 'The person\'s name.', 'x-visibility' => 'name'],
@@ -205,27 +210,6 @@ final class ContractGeneratorTest extends TestCase
         $sorted = $names;
         sort($sorted, SORT_STRING);
         $this->assertSame($sorted, $names);
-    }
-
-    public function test_the_frame_and_the_sign_in_pages_are_the_designed_contracts(): void
-    {
-        $contract = $this->contract();
-        $designed = ContractFiles::read(dirname(base_path()).'/api/openapi.json');
-
-        $this->assertSame($designed['info'], $contract['info']);
-        $this->assertSame($designed['servers'], $contract['servers']);
-        $this->assertSame($designed['x-signInPages'], $contract['x-signInPages']);
-        $this->assertEquals($designed['components']['securitySchemes'], $contract['components']['securitySchemes']);
-        $this->assertEquals($designed['components']['headers'], $contract['components']['headers']);
-        $this->assertEquals($designed['components']['responses'], $contract['components']['responses']);
-        $this->assertSame(array_column($designed['tags'], 'description', 'name'), ContractFrame::TAGS);
-    }
-
-    public function test_the_catalogues_are_written_from_the_enums_as_the_designed_contract_has_them(): void
-    {
-        $designed = ContractFiles::read(dirname(base_path()).'/api/openapi.json')['x-catalogues'];
-
-        $this->assertEquals($designed, $this->app->make(CatalogueBlock::class)->block(), 'Every catalogue, value for value, meaning for meaning, personOnly among them.');
     }
 
     public function test_an_operation_whose_tag_the_frame_lacks_is_not_written(): void

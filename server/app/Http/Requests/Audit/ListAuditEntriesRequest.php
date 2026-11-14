@@ -8,6 +8,7 @@ use App\Enums\AuditEntryKind;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Audit\AuditFilter;
+use App\Support\Contract\Describes;
 use Carbon\CarbonImmutable;
 
 /**
@@ -15,6 +16,16 @@ use Carbon\CarbonImmutable;
  * the kind of entry, the operation, the request and the person the entries are about, each optional,
  * and the page.
  */
+#[Describes('Only entries at or after this time.', field: 'from')]
+#[Describes('Only entries before this time.', field: 'to')]
+#[Describes('Only what this person did.', field: 'actorPersonId')]
+#[Describes('Only what was done with this integration key.', field: 'integrationKeyId')]
+#[Describes('Only entries about this kind of record. Used with recordId.', field: 'recordKind')]
+#[Describes('Only entries about this record.', field: 'recordId')]
+#[Describes('Only entries of this kind.', field: 'kind')]
+#[Describes('Only entries made through this operation.', field: 'operationId')]
+#[Describes('Only entries this request led to (LOG-2).', field: 'requestId')]
+#[Describes('Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.', field: 'aboutPersonId')]
 final class ListAuditEntriesRequest extends ApiRequest
 {
     use PagedRequest;

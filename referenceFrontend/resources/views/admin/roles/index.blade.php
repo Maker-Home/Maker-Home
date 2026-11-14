@@ -35,7 +35,7 @@
                         <tr>
                             <td><a href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">{{ $role->name }}</a></td>
                             @foreach (\App\ApiClient\Area::cases() as $area)
-                                <td>{{ ucfirst(\App\Support\Admin\Roles\RoleForm::levelIn($role->levels, $area)->value) }}</td>
+                                <td>{{ ucfirst(\App\Support\Admin\Roles\RoleForm::levelIn($role->levels, $area)) }}</td>
                             @endforeach
                             <td>{{ count($role->permissionsApart) }}</td>
                         </tr>

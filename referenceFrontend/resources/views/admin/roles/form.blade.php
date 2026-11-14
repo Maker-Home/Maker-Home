@@ -28,7 +28,7 @@
         <legend class="form-label">Level in each area</legend>
         <div class="row g-2">
             @foreach (\App\ApiClient\Area::cases() as $area)
-                @php($current = old('levels.'.$area->value, $role === null ? 'none' : \App\Support\Admin\Roles\RoleForm::levelIn($role->levels, $area)->value))
+                @php($current = old('levels.'.$area->value, $role === null ? 'none' : \App\Support\Admin\Roles\RoleForm::levelIn($role->levels, $area)))
                 <div class="col-12 col-sm-6 col-lg-3">
                     <label class="form-label" for="level-{{ $area->value }}">{{ ucfirst($area->value) }}</label>
                     <select @class(['form-select', 'is-invalid' => $refused?->concerns('levels.'.$area->value)]) id="level-{{ $area->value }}" name="levels[{{ $area->value }}]" aria-describedby="level-{{ $area->value }}-error">

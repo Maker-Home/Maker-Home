@@ -17,8 +17,8 @@ final readonly class UpdatePersonDetailsRequest
     public function __construct(
         public string|null|Omitted $email = Omitted::Field,
         public string|null|Omitted $phone = Omitted::Field,
-        public PostalAddress|null|Omitted $postalAddress = Omitted::Field,
-        public EmergencyContact|null|Omitted $emergencyContact = Omitted::Field,
+        public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
+        public EmergencyContactInput|null|Omitted $emergencyContact = Omitted::Field,
     ) {}
 
     /**
@@ -33,8 +33,8 @@ final readonly class UpdatePersonDetailsRequest
         return new self(
             email: array_key_exists('email', $data) ? (($data['email']) === null ? null : Decode::asString($data['email'])) : Omitted::Field,
             phone: array_key_exists('phone', $data) ? (($data['phone']) === null ? null : Decode::asString($data['phone'])) : Omitted::Field,
-            postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddress::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
-            emergencyContact: array_key_exists('emergencyContact', $data) ? (($data['emergencyContact']) === null ? null : EmergencyContact::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
+            postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
+            emergencyContact: array_key_exists('emergencyContact', $data) ? (($data['emergencyContact']) === null ? null : EmergencyContactInput::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
         );
     }
 

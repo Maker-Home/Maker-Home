@@ -10,6 +10,7 @@ use App\Enums\People\PersonSort;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\QueryBoolean;
 use App\Support\People\PersonFilter;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,13 @@ use Illuminate\Validation\Rule;
  * and the page, each optional. Each filter and the order is on a field of a person, whose visibility class
  * {@see asked()} names, so the operation can refuse one the caller may not see.
  */
+#[Describes('Words to find in a name or an email address.', field: 'search')]
+#[Describes('Only people with a membership of this standing.', field: 'standing')]
+#[Describes('Only people with a membership on this plan.', field: 'planId')]
+#[Describes('Only people who are, or are not, suspended.', field: 'suspended')]
+#[Describes('Only people who have, or have not, a sign-in.', field: 'hasSignIn')]
+#[Describes('Only people who have, or have not, an account tied at a chat transport (SLK-2).', field: 'hasChatAccount')]
+#[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 final class ListPeopleRequest extends ApiRequest
 {
     use PagedRequest;

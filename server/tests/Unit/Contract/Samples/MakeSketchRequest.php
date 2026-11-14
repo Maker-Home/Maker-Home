@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract\Samples;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use Illuminate\Validation\Rule;
 
 /**
  * The body of making a sketch: a rule of every kind the generator translates. The place may be left
- * out, and when it is given it names its room; the body carries at least three of its fields.
+ * out, and when it is given it names its room, and it is a named input; the body carries at least three
+ * of its fields.
  */
 #[MinimumFields(3)]
+#[Describes('A new sketch.')]
+#[Describes('What the sketch is called.', field: 'title')]
+#[NamedInput('place', 'sketchPlaceInput')]
 final class MakeSketchRequest extends ApiRequest
 {
     /**

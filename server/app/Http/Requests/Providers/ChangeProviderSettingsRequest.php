@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Providers;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Integrations\PlainSettingValue;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Integrations\PlainSettingValue;
  * value or null. The keys are the provider's: which ones it takes, and of which type, is checked against
  * its manifest by the operation.
  */
+#[Describes('The settings to change, by key. Only keys the provider\'s manifest declares are accepted. A secret is stored encrypted and never shown again.', field: 'settings')]
 final class ChangeProviderSettingsRequest extends ApiRequest
 {
     /**

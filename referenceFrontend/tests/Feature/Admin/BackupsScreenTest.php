@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 
 /**
  * The status and backups screen (docs/design.md OPS-4, OPS-36) through the whole frontend, the API
- * answering as the designed contract describes readHealth and readBackupStatus.
+ * answering as the contract describes readHealth and readBackupStatus.
  */
 final class BackupsScreenTest extends SystemScreenTestCase
 {

@@ -6,6 +6,7 @@ namespace App\Http\Requests\IntegrationKeys;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -13,6 +14,10 @@ use App\Support\Contract\QueryBoolean;
  * not, gone quiet, only keys that are, or are not, revoked, only keys that do, or do not, read personal
  * data, only keys that have, or have not, outlived their maker, each if wanted, and the page.
  */
+#[Describes('Only keys that have, or have not, gone quiet.', field: 'quiet')]
+#[Describes('Only keys that are, or are not, revoked.', field: 'revoked')]
+#[Describes('Only keys that do, or do not, read personal data.', field: 'readsPersonalData')]
+#[Describes('Only keys that have, or have not, outlived their maker.', field: 'outlivesMaker')]
 final class ListIntegrationKeysRequest extends ApiRequest
 {
     use PagedRequest;

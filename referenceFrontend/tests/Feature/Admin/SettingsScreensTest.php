@@ -9,7 +9,7 @@ use App\Services\Admin\FreshProofs;
 
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
- * answering as the designed contract describes listSettings, readSetting, setSetting, patchSetting,
+ * answering as the contract describes listSettings, readSetting, setSetting, patchSetting,
  * readOrganization and requestFreshProof.
  */
 final class SettingsScreensTest extends SystemScreenTestCase

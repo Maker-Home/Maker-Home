@@ -7,6 +7,7 @@ namespace App\Support\Admin\Roles;
 use App\ApiClient\Area;
 use App\ApiClient\Level;
 use App\ApiClient\RoleLevels;
+use App\ApiClient\RoleLevelsInput;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final class RoleForm
      *
      * @param  Request  $request  The form.
      */
-    public static function levels(Request $request): RoleLevels|ShownRefusal
+    public static function levels(Request $request): RoleLevelsInput|ShownRefusal
     {
         $sent = FormInput::named($request, self::LEVELS);
         $levels = [];
@@ -41,7 +42,7 @@ final class RoleForm
             $levels[$area->value] = $level;
         }
 
-        return new RoleLevels(
+        return new RoleLevelsInput(
             members: $levels[Area::Members->value],
             money: $levels[Area::Money->value],
             events: $levels[Area::Events->value],
@@ -58,10 +59,11 @@ final class RoleForm
      *
      * @param  RoleLevels  $levels  The role's levels.
      * @param  Area  $area  The area.
+     * @return string The level's value, or the value as the API gave it where the client does not know it.
      */
-    public static function levelIn(RoleLevels $levels, Area $area): Level
+    public static function levelIn(RoleLevels $levels, Area $area): string
     {
-        return match ($area) {
+        $level = match ($area) {
             Area::Members => $levels->members,
             Area::Money => $levels->money,
             Area::Events => $levels->events,
@@ -71,5 +73,7 @@ final class RoleForm
             Area::Reports => $levels->reports,
             Area::System => $levels->system,
         };
+
+        return $level instanceof Level ? $level->value : $level;
     }
 }

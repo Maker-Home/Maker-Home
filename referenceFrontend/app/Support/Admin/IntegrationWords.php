@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\Capability;
+use App\ApiClient\Audience;
 use App\ApiClient\Channel;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
-use App\ApiClient\NotificationAudience;
-use App\ApiClient\NotificationTiming;
+use App\ApiClient\ListedCapability;
 use App\ApiClient\ProviderFaultKind;
 use App\ApiClient\ProviderState;
+use App\ApiClient\Timing;
 use App\ApiClient\WebhookDeliveryState;
 
 /**
@@ -24,22 +24,22 @@ final readonly class IntegrationWords
     /**
      * A capability.
      *
-     * @param  Capability|string  $capability  The capability, or a value the client does not know.
+     * @param  ListedCapability|string  $capability  The capability, or a value the client does not know.
      */
-    public static function capability(Capability|string $capability): string
+    public static function capability(ListedCapability|string $capability): string
     {
         return match ($capability) {
-            Capability::PaymentProvider => 'Payments',
-            Capability::MessageTransport => 'Messages',
-            Capability::EventPublisher => 'Event publishing',
-            Capability::ImportSource => 'Import source',
-            Capability::StorageProvider => 'File storage',
-            Capability::ChallengeProvider => 'Challenges',
-            Capability::BackupDestination => 'Backup destination',
-            Capability::LearningProvider => 'Learning',
-            Capability::AccessController => 'Access control',
-            Capability::AccountingExporter => 'Accounting export',
-            Capability::AgreementSigner => 'Agreement signing',
+            ListedCapability::PaymentProvider => 'Payments',
+            ListedCapability::MessageTransport => 'Messages',
+            ListedCapability::EventPublisher => 'Event publishing',
+            ListedCapability::ImportSource => 'Import source',
+            ListedCapability::StorageProvider => 'File storage',
+            ListedCapability::ChallengeProvider => 'Challenges',
+            ListedCapability::BackupDestination => 'Backup destination',
+            ListedCapability::LearningProvider => 'Learning',
+            ListedCapability::AccessController => 'Access control',
+            ListedCapability::AccountingExporter => 'Accounting export',
+            ListedCapability::AgreementSigner => 'Agreement signing',
             default => $capability,
         };
     }
@@ -183,15 +183,15 @@ final readonly class IntegrationWords
     /**
      * Who a notification tells.
      *
-     * @param  NotificationAudience|string  $audience  The audience.
+     * @param  Audience|string  $audience  The audience.
      */
-    public static function audience(NotificationAudience|string $audience): string
+    public static function audience(Audience|string $audience): string
     {
         return match ($audience) {
-            NotificationAudience::Person => 'The person concerned',
-            NotificationAudience::Payer => 'The payer',
-            NotificationAudience::Role => 'A role',
-            NotificationAudience::Channel => 'A shared channel',
+            Audience::Person => 'The person concerned',
+            Audience::Payer => 'The payer',
+            Audience::Role => 'A role',
+            Audience::Channel => 'A shared channel',
             default => $audience,
         };
     }
@@ -199,14 +199,14 @@ final readonly class IntegrationWords
     /**
      * When a notification goes.
      *
-     * @param  NotificationTiming|string  $timing  The timing.
+     * @param  Timing|string  $timing  The timing.
      */
-    public static function timing(NotificationTiming|string $timing): string
+    public static function timing(Timing|string $timing): string
     {
         return match ($timing) {
-            NotificationTiming::AtOnce => 'At once',
-            NotificationTiming::DecentHour => 'At a decent hour',
-            NotificationTiming::DailySummary => 'In a daily summary',
+            Timing::AtOnce => 'At once',
+            Timing::DecentHour => 'At a decent hour',
+            Timing::DailySummary => 'In a daily summary',
             default => $timing,
         };
     }

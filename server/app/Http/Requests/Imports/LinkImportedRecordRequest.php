@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Requests\Imports;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 
 /**
  * The input of linking a source's record to a person by hand (docs/design.md MIG-3): the import source
  * and the source's own id for the record. Whether the source is one in use, and the record one its latest
  * run could not place, is the operation's to answer, with `unknownReference`.
  */
+#[Describes('The import source.', field: 'providerId')]
+#[Describes('The source\'s own id for the record, as the run listed it.', field: 'sourceReference')]
 final class LinkImportedRecordRequest extends ApiRequest
 {
     /**

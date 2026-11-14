@@ -6,10 +6,12 @@ namespace App\Http\Requests\Roles;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
 
 /**
  * The input of listing every holding of a role: only one role's, if wanted, and the page.
  */
+#[Describes('Only holdings of this role.', field: 'roleId')]
 final class ListGivenRolesRequest extends ApiRequest
 {
     use PagedRequest;

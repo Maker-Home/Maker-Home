@@ -2,7 +2,7 @@
     Assigning a membership (App\Http\Controllers\Admin\Memberships\ShowAssignMembership, MEM-11): $person
     is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused.
 --}}
-@use('App\ApiClient\AssignMembershipRequestKind')
+@use('App\ApiClient\AssignmentKind')
 @use('App\Support\Admin\Words')
 <x-layouts.admin title="Assign a membership">
     <div class="page-header d-print-none">
@@ -33,7 +33,7 @@
                 </div>
                 <fieldset class="mb-3">
                     <legend class="form-label required">What kind</legend>
-                    @foreach (AssignMembershipRequestKind::cases() as $kind)
+                    @foreach (AssignmentKind::cases() as $kind)
                         <label class="form-check">
                             <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor('assign', 'kind') !== null]) type="radio" name="kind" value="{{ $kind->value }}" required @checked(old('kind') === $kind->value)>
                             <span class="form-check-label">{{ Words::of($kind) }}</span>

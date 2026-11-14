@@ -2,7 +2,7 @@
 
 /*
  * Routes that break the rules, for the route walk's own test: an operation declared twice, one that
- * lacks its fresh proof, a path parameter nothing resolves, and one the designed contract does not have.
+ * lacks its fresh proof, a controller not named for its operation, and a path parameter nothing resolves.
  */
 
 declare(strict_types=1);

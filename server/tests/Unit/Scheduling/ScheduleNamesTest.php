@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScheduleNamesTest extends TestCase
 {
-    public function test_the_schedule_names_are_the_designed_eight_and_fire_as_the_standards_say(): void
+    public function test_the_schedule_names_are_the_contract_s_eight_and_fire_as_the_standards_say(): void
     {
         $contract = json_decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($contract);

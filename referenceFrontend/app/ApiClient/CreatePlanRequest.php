@@ -14,8 +14,8 @@ final readonly class CreatePlanRequest
      */
     public function __construct(
         public string $name,
-        public Money $price,
-        public ChangePlanRequestTerm $term,
+        public MoneyInput $price,
+        public PlanTerm $term,
         public int $peopleCovered,
         public int $gracePeriodSeconds,
         public bool $needsApproval,
@@ -34,8 +34,8 @@ final readonly class CreatePlanRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            price: Money::fromArray(Decode::asObject(Decode::field($data, 'price'))),
-            term: Decode::case(ChangePlanRequestTerm::class, Decode::asString(Decode::field($data, 'term'))),
+            price: MoneyInput::fromArray(Decode::asObject(Decode::field($data, 'price'))),
+            term: Decode::case(PlanTerm::class, Decode::asString(Decode::field($data, 'term'))),
             peopleCovered: Decode::asInt(Decode::field($data, 'peopleCovered')),
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             needsApproval: Decode::asBool(Decode::field($data, 'needsApproval')),

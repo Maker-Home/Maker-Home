@@ -34,7 +34,8 @@ use Illuminate\Http\JsonResponse;
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. Each class is one named schema, named for the
- * class; a {@see Page} of a class is the schema `<name>List`.
+ * class, and described by its doc comment's first sentence, as is each enum's; a {@see Page} of a class
+ * is the schema `<name>List`.
  *
  * Nothing is guessed: a property with no type, an array with no declared items, or a type an answer
  * cannot carry stops the generator with the class and the property.
@@ -141,7 +142,15 @@ final readonly class TypeSchemas
      */
     public function enum(string $enum, SchemaRegistry $registry): array
     {
-        return $registry->reference($this->catalogues->schemaName($enum), $enum, fn (): array => $this->catalogues->schemaOf($enum));
+        return $registry->reference($this->catalogues->schemaName($enum), $enum, function () use ($enum): array {
+            $schema = $this->catalogues->schemaOf($enum);
+            $description = $this->types->firstSentence(new \ReflectionEnum($enum));
+            if (! isset($schema['description']) && $description !== null) {
+                $schema['description'] = $description;
+            }
+
+            return $schema;
+        });
     }
 
     /**
@@ -266,6 +275,10 @@ final readonly class TypeSchemas
         }
         if ($required !== []) {
             $schema['required'] = $required;
+        }
+        $description = $this->types->firstSentence($class);
+        if ($description !== null) {
+            $schema['description'] = $description;
         }
         $schema['properties'] = $properties === [] ? new \stdClass : $properties;
 

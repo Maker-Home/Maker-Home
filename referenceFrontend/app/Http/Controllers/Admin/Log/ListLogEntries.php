@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Log;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\LogEntryLevel;
 use App\ApiClient\LogEntryList;
+use App\ApiClient\LogLevel;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
@@ -67,7 +67,7 @@ final readonly class ListLogEntries
             $filters['requestId'] ?? null,
             $filters['personId'] ?? null,
             $filters['id'] ?? null,
-            LogEntryLevel::tryFrom($filters['level'] ?? ''),
+            LogLevel::tryFrom($filters['level'] ?? ''),
             $cursor,
         );
         $refused = match (true) {
@@ -86,7 +86,7 @@ final readonly class ListLogEntries
         return new Response($this->views->make('admin.log.index', [
             'entries' => $list instanceof LogEntryList ? $list->items : [],
             'filters' => $filters,
-            'levels' => LogEntryLevel::cases(),
+            'levels' => LogLevel::cases(),
             'listRefusal' => $refused,
             'next' => $list instanceof LogEntryList && $list->nextCursor !== null ? $this->urls->route('admin.log', [...$filters, 'cursor' => $list->nextCursor]) : null,
             'first' => $cursor === null ? null : $this->urls->route('admin.log', $filters),

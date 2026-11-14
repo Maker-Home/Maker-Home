@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Admin;
 
 /**
- * Answers of the API as the designed contract describes them (api/openapi.json), for the admin screens'
+ * Answers of the API as the contract describes them (api/openapi.json), for the admin screens'
  * tests to script into the fake transport: each a schema with every field it requires, and the values a
  * test cares about given by name. Ids are of the contract's shape, 22 letters and digits.
  */

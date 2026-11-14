@@ -77,14 +77,30 @@ final class DeclaredTypes
      */
     public function summary(\ReflectionClass $class): ?string
     {
+        $sentence = $this->firstSentence($class);
+
+        return $sentence === null ? null : rtrim($sentence, '.');
+    }
+
+    /**
+     * The first sentence of a class's doc comment, as it is written: the description of the schema a
+     * resource class or an enum is.
+     *
+     * @param  \ReflectionClass<covariant object>  $class  The class.
+     */
+    public function firstSentence(\ReflectionClass $class): ?string
+    {
         $text = trim(implode(' ', $this->prose((string) $class->getDocComment())));
         if ($text === '') {
             return null;
         }
         $sentence = preg_match('/^(.+?[.!?])(?:\s|$)/s', $text, $match) === 1 ? $match[1] : $text;
 
-        // A reference into the project's own documents means nothing to a caller.
-        return rtrim((string) preg_replace('#\s*\(docs/[^)]*\)#', '', $sentence), '.');
+        // A reference into the project's own documents means nothing to a caller, and a class is named
+        // by its short name.
+        $sentence = (string) preg_replace('#\s*\(docs/[^)]*\)#', '', $sentence);
+
+        return (string) preg_replace('#\{@see (?:[A-Za-z0-9_]+\\\\)*([A-Za-z0-9_]+)(?:::[^}]*)?\}#', '$1', $sentence);
     }
 
     /**

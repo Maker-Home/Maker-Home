@@ -6,6 +6,7 @@ namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\NamedInput;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +14,7 @@ use Illuminate\Validation\Rule;
  * The input of creating a role (docs/design.md PRM-3): its name, its level in every area, and the
  * permissions apart it carries.
  */
+#[NamedInput('levels', 'roleLevelsInput')]
 final class CreateRoleRequest extends ApiRequest
 {
     use ReadsRole;

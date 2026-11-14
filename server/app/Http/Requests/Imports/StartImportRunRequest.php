@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Requests\Imports;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 
 /**
  * The input of starting an import run (docs/design.md MIG-3): the import source, and whether the run is
  * a dry run, which it is unless the caller says otherwise. Whether the source is one in use is the
  * operation's to answer, with `unknownReference`; the input is well formed either way.
  */
+#[Describes('The import source to read.', field: 'providerId')]
+#[Describes('A dry run writes nothing. It is the default (MIG-3).', field: 'dryRun')]
 final class StartImportRunRequest extends ApiRequest
 {
     /**

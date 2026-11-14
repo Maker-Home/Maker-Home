@@ -6,6 +6,7 @@ namespace App\Http\Requests\Jobs;
 
 use App\Enums\Scheduling\Schedule;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Scheduling\JobParameterValue;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  * one-off job, and its parameters. Whether the job declares itself schedulable and takes those
  * parameters is the scheduled jobs' own check, answered as `notSchedulable`.
  */
+#[Describes('The key of a schedulable job.', field: 'job')]
+#[Describes('When to run, where the schedule is once.', field: 'runAt')]
 final class ScheduleJobRequest extends ApiRequest
 {
     /**
