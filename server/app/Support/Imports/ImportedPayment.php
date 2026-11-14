@@ -64,7 +64,7 @@ final readonly class ImportedPayment
             return ImportRowProblem::cardDetails();
         }
         $company = ImportFields::text($fields, ImportFields::COMPANY_REFERENCE);
-        if ($company !== null && ! PaymentFields::isProviderRecordId($company)) {
+        if ($company !== null && ! PaymentFields::isCompanyRecordId($company)) {
             return new ImportRowProblem('The payment company\'s id for it is not one.');
         }
         $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);

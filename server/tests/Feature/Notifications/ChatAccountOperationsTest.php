@@ -8,15 +8,15 @@ use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\RecordGone;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\ChatAccountTie;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * Tying a person to their account at a chat transport by hand, and untying it (docs/design.md SLK-2,
- * D149, R78): the answer is the person, whose contact points carry the account; a provider that does
+ * D149, R78): the answer is the person, whose contact points carry the account; a plugin that does
  * not carry chat, a person the caller does not reach and an account not tied are not found; an account
  * another person holds is refused, and nothing is tied to a record a merge took away.
  */
@@ -44,8 +44,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
             ->assertJsonPath('email', $this->emailOf($person))->assertJsonPath('suspended', false)->assertJsonPath('postalAddress.country', 'US')
             ->assertJsonPath('emergencyContact.relationship', 'Friend');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertContains(['channel' => 'chatDirectMessage', 'providerId' => $chat->id->value, 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], (array) $response->json('contactPoints'));
-        $this->assertContains(['channel' => 'email', 'providerId' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], (array) $response->json('contactPoints'));
+        $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], (array) $response->json('contactPoints'));
+        $this->assertContains(['channel' => 'email', 'pluginId' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], (array) $response->json('contactPoints'));
         $entry = DB::table('audit_entries')->where('record_kind', 'chatAccount')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'tieChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
@@ -66,7 +66,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $other = $this->callOperation('PUT', $path, ['account' => 'U0004SAMPLE'], $as)->assertStatus(200);
 
-        $this->assertSame([['providerId' => $chat->id->value, 'account' => 'U0003SAMPLE']], $other->json('untiedChatAccounts'));
+        $this->assertSame([['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE']], $other->json('untiedChatAccounts'));
         $this->callOperation('PUT', $path, ['account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
         [, $stranger] = $this->signedIn([Permission::MessagesChatAccountTie]);
         $this->callOperation('PUT', $path, ['account' => 'U0005SAMPLE'], $stranger)->assertStatus(404);
@@ -86,7 +86,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(404);
     }
 
-    public function test_a_provider_that_carries_no_chat_another_persons_record_and_bad_input_are_refused(): void
+    public function test_a_plugin_that_carries_no_chat_another_persons_record_and_bad_input_are_refused(): void
     {
         $email = $this->transport(['carriesEmail']);
         $chat = $this->transport(['carriesChat']);
@@ -211,7 +211,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     public function test_a_tie_at_a_transport_being_wound_down_is_refused_by_a_rule_of_its_own(): void
     {
         $chat = $this->transport(['carriesChat']);
-        $this->changeState($chat, ProviderState::Closing);
+        $this->changeState($chat, PluginState::Closing);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
@@ -226,17 +226,17 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $accounts = $this->app->make(ChatAccounts::class);
         $retired = $this->transport(['carriesChat']);
-        $this->changeState($retired, ProviderState::HistoryOnly);
-        $this->changeState($this->provider($retired->name()), ProviderState::Off);
-        $neverOff = $this->transport(['carriesChat'], ProviderState::Off);
+        $this->changeState($retired, PluginState::HistoryOnly);
+        $this->changeState($this->plugin($retired->name()), PluginState::Off);
+        $neverOff = $this->transport(['carriesChat'], PluginState::Off);
         $person = $this->people->person();
 
-        $refused = DB::transaction(fn (): mixed => $accounts->tie($person, $this->provider($retired->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $refused = DB::transaction(fn (): mixed => $accounts->tie($person, $this->plugin($retired->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::ChatTransportWindingDown, $refused->code);
         $this->assertSame([], $accounts->of($person));
-        $this->assertSame(ProviderState::Off, $neverOff->state);
+        $this->assertSame(PluginState::Off, $neverOff->state);
         $this->assertInstanceOf(ChatAccountTie::class, DB::transaction(static fn (): mixed => $accounts->tie($person, $neverOff, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand)), 'A transport never yet in use takes a tie, as the import makes before it is put in use.');
     }
 
@@ -245,9 +245,9 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $email = $this->transport(['carriesEmail']);
         $chat = $this->transport(['carriesChat', 'findsAccountByEmail']);
         $closing = $this->transport(['carriesChat']);
-        $this->changeState($closing, ProviderState::Closing);
+        $this->changeState($closing, PluginState::Closing);
         [, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
-        [, $plain] = $this->signedIn([Permission::SystemProviderView]);
+        [, $plain] = $this->signedIn([Permission::SystemPluginView]);
 
         $response = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as);
 
@@ -256,10 +256,10 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $listed = [];
         foreach ((array) $response->json('items') as $item) {
             $this->assertIsArray($item);
-            $listed[$item['providerId']] = $item;
+            $listed[$item['pluginId']] = $item;
         }
         $this->assertArrayNotHasKey($email->id->value, $listed, 'A transport that carries no chat is not listed.');
-        $this->assertSame(['providerId' => $chat->id->value, 'name' => $chat->name(), 'state' => 'inUse', 'takesTies' => true, 'findsAccounts' => true], $listed[$chat->id->value]);
+        $this->assertSame(['pluginId' => $chat->id->value, 'name' => $chat->name(), 'state' => 'inUse', 'takesTies' => true, 'findsAccounts' => true], $listed[$chat->id->value]);
         $this->assertSame(['closing', false, false], [$listed[$closing->id->value]['state'], $listed[$closing->id->value]['takesTies'], $listed[$closing->id->value]['findsAccounts']]);
         $this->assertArrayNotHasKey('settings', $listed[$chat->id->value], 'Nothing of a transport\'s settings is told.');
         $this->callOperation('GET', '/api/v1/chatTransports', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -290,9 +290,9 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         $manifest = $this->folders->root.'/'.$chat->name().'/manifest.json';
         file_put_contents($manifest, str_replace('"1.0.0"', '"3.0.0"', (string) file_get_contents($manifest)));
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->log));
-        $this->app->forgetInstance(ProviderRegistry::class);
-        $unfit = $this->provider($chat->name());
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->log));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $unfit = $this->plugin($chat->name());
         $this->assertNotNull($unfit->unfit);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
         $person = $this->people->person();
@@ -301,7 +301,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $listed = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as)->assertStatus(200);
         $tie = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U'.strtoupper(bin2hex(random_bytes(5)))], $as);
 
-        $item = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['providerId'] === $chat->id->value));
+        $item = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['pluginId'] === $chat->id->value));
         $this->assertSame([true], array_column($item, 'takesTies'));
         $tie->assertStatus(200);
     }
@@ -323,16 +323,16 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     }
 
     /**
-     * Give a provider a state as an admin would.
+     * Give a plugin a state as an admin would.
      *
-     * @param  InstalledProvider  $provider  The provider.
-     * @param  ProviderState  $state  The state.
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginState  $state  The state.
      */
-    private function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider
+    private function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin
     {
-        $administration = $this->app->make(ProviderAdministration::class);
-        $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, $state)));
-        $this->assertInstanceOf(InstalledProvider::class, $changed);
+        $administration = $this->app->make(PluginAdministration::class);
+        $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state)));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
         return $changed;
     }

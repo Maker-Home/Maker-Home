@@ -16,7 +16,7 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens' frame: one menu for the application, which the admin layout is given with the
  * entries the API says the person may use, and the home page's own entry. Each admin screen's package
- * adds its entry the same way, in its own provider. What every screen leans on is bound here: who is
+ * adds its entry the same way, in its own service provider. What every screen leans on is bound here: who is
  * signed in and what they may do, and the organization's name and clock, each asked of the API once a request.
  */
 final class AdminServiceProvider extends ServiceProvider

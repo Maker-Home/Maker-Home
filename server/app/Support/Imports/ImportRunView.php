@@ -16,7 +16,7 @@ final readonly class ImportRunView
 {
     /**
      * @param  ImportRunRecord  $run  The run.
-     * @param  PublicId  $providerId  Its source's id.
+     * @param  PublicId  $pluginId  Its source's id.
      * @param  ?PublicId  $personId  The person it brought up to date; null for a whole run.
      * @param  list<ImportComparisonLine>  $comparison  Its comparison, in order; empty until it ends.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked by hand.
@@ -24,7 +24,7 @@ final readonly class ImportRunView
      */
     public function __construct(
         public ImportRunRecord $run,
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public ?PublicId $personId,
         public array $comparison,
         public int $settledCount = 0,

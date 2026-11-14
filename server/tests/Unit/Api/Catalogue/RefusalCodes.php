@@ -78,7 +78,7 @@ final class RefusalCodes
         'codeTaken' => 409,
         'methodAlreadySaved' => 409,
         'noSavedMethod' => 422,
-        'providerNotOffered' => 422,
+        'pluginNotOffered' => 422,
         'nothingOwed' => 409,
         'refundTooLarge' => 422,
         'partRefundNotOffered' => 422,

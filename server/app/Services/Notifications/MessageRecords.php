@@ -95,8 +95,8 @@ final readonly class MessageRecords
                     'channel' => $channel,
                     'address' => $destination->address,
                     'place' => $destination->place,
-                    'provider_id' => $destination->providerRecordId,
-                    'provider_message_ref' => null,
+                    'plugin_id' => $destination->pluginRecordId,
+                    'outside_message_ref' => null,
                     'state' => MessageState::Waiting,
                     'state_changed_at' => $this->now(),
                     'sent_at' => null,
@@ -141,7 +141,7 @@ final readonly class MessageRecords
             ->where('state', '!=', MessageState::Failed->value)
             ->where('created_at', '>=', $this->startOfDay());
         $destination->address === null
-            ? $query->where('place', $destination->place)->where('provider_id', $destination->providerRecordId)
+            ? $query->where('place', $destination->place)->where('plugin_id', $destination->pluginRecordId)
             : $query->whereRaw('lower(address) = lower(?)', [$destination->address]);
 
         return $query->exists();
@@ -165,15 +165,15 @@ final readonly class MessageRecords
      * Mark a message taken by a transport.
      *
      * @param  Message  $message  The message.
-     * @param  int  $providerRecordId  The transport's row key.
+     * @param  int  $pluginRecordId  The transport's row key.
      * @param  SentMessage  $sent  What the transport answered.
      */
-    public function markSent(Message $message, int $providerRecordId, SentMessage $sent): void
+    public function markSent(Message $message, int $pluginRecordId, SentMessage $sent): void
     {
-        $this->database->transaction(function () use ($message, $providerRecordId, $sent): void {
+        $this->database->transaction(function () use ($message, $pluginRecordId, $sent): void {
             $message->fill([
-                'provider_id' => $providerRecordId,
-                'provider_message_ref' => $sent->providerMessageId,
+                'plugin_id' => $pluginRecordId,
+                'outside_message_ref' => $sent->outsideMessageId,
                 'state' => MessageState::Sent,
                 'state_changed_at' => $this->now(),
                 'sent_at' => CarbonImmutable::instance($sent->sentAt)->utc(),
@@ -186,12 +186,12 @@ final readonly class MessageRecords
      * Mark a message that no transport took.
      *
      * @param  Message  $message  The message.
-     * @param  ?int  $providerRecordId  The transport that refused it; null when none was there to try.
+     * @param  ?int  $pluginRecordId  The transport that refused it; null when none was there to try.
      */
-    public function markFailed(Message $message, ?int $providerRecordId): void
+    public function markFailed(Message $message, ?int $pluginRecordId): void
     {
-        $this->database->transaction(function () use ($message, $providerRecordId): void {
-            $message->fill(['provider_id' => $providerRecordId ?? $message->provider_id, 'state' => MessageState::Failed, 'state_changed_at' => $this->now()]);
+        $this->database->transaction(function () use ($message, $pluginRecordId): void {
+            $message->fill(['plugin_id' => $pluginRecordId ?? $message->plugin_id, 'state' => MessageState::Failed, 'state_changed_at' => $this->now()]);
             $message->save();
         });
     }
@@ -199,11 +199,11 @@ final readonly class MessageRecords
     /**
      * The message a transport's own id names, locked until the caller's transaction ends.
      *
-     * @param  string  $providerMessageId  The transport's id for it.
+     * @param  string  $outsideMessageId  The transport's id for it.
      */
-    public function lockByProviderMessageId(string $providerMessageId): ?Message
+    public function lockByOutsideMessageId(string $outsideMessageId): ?Message
     {
-        return Message::query()->where('provider_message_ref', $providerMessageId)->orderBy('id')->lockForUpdate()->first();
+        return Message::query()->where('outside_message_ref', $outsideMessageId)->orderBy('id')->lockForUpdate()->first();
     }
 
     /**

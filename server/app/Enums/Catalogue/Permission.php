@@ -137,14 +137,14 @@ enum Permission: string
     /** Make, change, replace or revoke an integration key (API-22, PRM-12). */
     case SystemIntegrationKeyManage = 'system.integrationKey.manage';
 
-    /** Read the installed providers and their recent faults (ADM-4). */
-    case SystemProviderView = 'system.provider.view';
+    /** Read the installed plugins and their recent faults (ADM-4). */
+    case SystemPluginView = 'system.plugin.view';
 
-    /** Change a provider's state and run its test (INT-15, SEC-25). */
-    case SystemProviderManage = 'system.provider.manage';
+    /** Change a plugin's state and run its test (INT-15, SEC-25). */
+    case SystemPluginManage = 'system.plugin.manage';
 
-    /** Change a provider's keys and settings (INT-6, PRM-2). */
-    case SystemProviderChangeKeys = 'system.provider.changeKeys';
+    /** Change a plugin's keys and settings (INT-6, PRM-2). */
+    case SystemPluginChangeKeys = 'system.plugin.changeKeys';
 
     /** Read the outgoing webhook subscriptions (INT-8). */
     case SystemWebhookSubscriptionView = 'system.webhookSubscription.view';
@@ -559,9 +559,9 @@ enum Permission: string
             self::SystemClientManage,
             self::SystemIntegrationKeyView,
             self::SystemIntegrationKeyManage,
-            self::SystemProviderView,
-            self::SystemProviderManage,
-            self::SystemProviderChangeKeys,
+            self::SystemPluginView,
+            self::SystemPluginManage,
+            self::SystemPluginChangeKeys,
             self::SystemWebhookSubscriptionView,
             self::SystemWebhookSubscriptionManage,
             self::SystemWebhookDeliveryView,
@@ -710,7 +710,7 @@ enum Permission: string
             self::SystemRoleView,
             self::SystemClientView,
             self::SystemIntegrationKeyView,
-            self::SystemProviderView,
+            self::SystemPluginView,
             self::SystemWebhookSubscriptionView,
             self::SystemWebhookDeliveryView,
             self::SystemIncomingWebhookView,
@@ -740,7 +740,7 @@ enum Permission: string
             self::MessagesNotificationManage,
             self::SystemClientManage,
             self::SystemIntegrationKeyManage,
-            self::SystemProviderManage,
+            self::SystemPluginManage,
             self::SystemWebhookSubscriptionManage,
             self::SystemJobSchedule,
             self::SystemAddressBlock,
@@ -753,7 +753,7 @@ enum Permission: string
             self::MembersSecondFactorReset,
             self::ReportsPersonalDataExport,
             self::SystemGlobalAdmin,
-            self::SystemProviderChangeKeys,
+            self::SystemPluginChangeKeys,
             self::SystemCallerAddressState => null,
             self::MembersSignInOwn,
             self::SystemQueueWork => Level::None,
@@ -1042,8 +1042,8 @@ enum Permission: string
             self::SystemGlobalAdmin,
             self::SystemClientManage,
             self::SystemIntegrationKeyManage,
-            self::SystemProviderManage,
-            self::SystemProviderChangeKeys,
+            self::SystemPluginManage,
+            self::SystemPluginChangeKeys,
             self::SystemWebhookSubscriptionManage,
             self::SystemJobSchedule,
             self::SystemAddressBlock,
@@ -1074,7 +1074,7 @@ enum Permission: string
             self::SystemRoleView,
             self::SystemClientView,
             self::SystemIntegrationKeyView,
-            self::SystemProviderView,
+            self::SystemPluginView,
             self::SystemWebhookSubscriptionView,
             self::SystemWebhookDeliveryView,
             self::SystemWebhookDeliveryReplay,

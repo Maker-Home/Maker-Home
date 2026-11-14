@@ -65,8 +65,8 @@ final class ReencryptSecretsCommandTest extends TestCase
         'app/Services/Audit/AuditSensitiveValueSecrets.php' => 'Audit trail kept-apart values',
         'app/Services/Files/StoredFiles.php' => 'Stored file keys',
         'app/Services/Hooks/WebhookSubscriptions.php' => 'Outgoing webhook signing secrets',
-        'app/Services/Integrations/ProviderSettingValues.php' => 'Provider secrets',
-        'app/Services/Integrations/ProviderStores.php' => 'Provider secrets',
+        'app/Services/Integrations/PluginSettingValues.php' => 'Plugin secrets',
+        'app/Services/Integrations/PluginStores.php' => 'Plugin secrets',
         'app/Services/Payments/PaymentMethodTokens.php' => 'Saved payment method tokens',
         'app/Services/Payments/PaymentMethods.php' => 'Saved payment method tokens',
         'app/Services/SecondFactor/SecondFactorService.php' => 'Authenticator app secrets',
@@ -415,7 +415,7 @@ final class ReencryptSecretsCommandTest extends TestCase
             'Audit trail kept-apart values',
             'Stored file keys',
             'Outgoing webhook signing secrets',
-            'Provider secrets',
+            'Plugin secrets',
             'Saved payment method tokens',
             'Authenticator app secrets',
         ], $names);
@@ -426,7 +426,7 @@ final class ReencryptSecretsCommandTest extends TestCase
     {
         $registered = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
         $found = [];
-        foreach ([base_path('app'), base_path('providers')] as $root) {
+        foreach ([base_path('app'), base_path('plugins')] as $root) {
             if (! is_dir($root)) {
                 continue;
             }

@@ -6,14 +6,14 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\MessageRecipient;
-use App\Contracts\Capabilities\ProviderNonsense;
-use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ListedCapability;
-use App\Enums\Integrations\ProviderSettingType;
+use App\Enums\Integrations\PluginSettingType;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,7 +30,7 @@ final class ContractValuesTest extends TestCase
             try {
                 $make();
                 $this->fail('A proof that breaks its rules is nonsense.');
-            } catch (ProviderNonsense) {
+            } catch (PluginNonsense) {
                 $this->addToAssertionCount(1);
             }
         }
@@ -51,14 +51,14 @@ final class ContractValuesTest extends TestCase
     {
         $this->assertFalse(MessageRecipient::person('a@example.org')->isPlace());
         $this->assertTrue(MessageRecipient::place('announcements')->isPlace());
-        $this->expectException(ProviderNonsense::class);
+        $this->expectException(PluginNonsense::class);
 
         new SelfTestOutcome(true, '');
     }
 
     public function test_settings_answer_each_value_by_its_type_and_a_dump_shows_no_value(): void
     {
-        $settings = new ProviderSettings(['key' => 'secret-value', 'count' => 3, 'rate' => 1.5, 'on' => true]);
+        $settings = new PluginSettings(['key' => 'secret-value', 'count' => 3, 'rate' => 1.5, 'on' => true]);
 
         $this->assertSame(['secret-value', null, 3, 1.5, true, null], [$settings->text('key'), $settings->text('count'), $settings->integer('count'), $settings->number('rate'), $settings->boolean('on'), $settings->boolean('missing')]);
         $this->assertStringNotContainsString('secret-value', print_r($settings, true));
@@ -66,11 +66,11 @@ final class ContractValuesTest extends TestCase
 
     public function test_a_setting_type_accepts_only_its_own_values(): void
     {
-        $this->assertTrue(ProviderSettingType::Number->accepts(2));
-        $this->assertTrue(ProviderSettingType::Number->accepts(2.5));
-        $this->assertFalse(ProviderSettingType::Integer->accepts(2.5));
-        $this->assertFalse(ProviderSettingType::Boolean->accepts('true'));
-        $this->assertTrue(ProviderSettingType::Address->accepts('https://example.com'));
+        $this->assertTrue(PluginSettingType::Number->accepts(2));
+        $this->assertTrue(PluginSettingType::Number->accepts(2.5));
+        $this->assertFalse(PluginSettingType::Integer->accepts(2.5));
+        $this->assertFalse(PluginSettingType::Boolean->accepts('true'));
+        $this->assertTrue(PluginSettingType::Address->accepts('https://example.com'));
     }
 
     public function test_every_state_of_a_call_is_a_state_of_the_contract_and_every_listed_capability_is_a_capability(): void
@@ -79,8 +79,8 @@ final class ContractValuesTest extends TestCase
         foreach (ListedCapability::cases() as $listed) {
             $this->assertSame($listed->value, $listed->capability()->value);
         }
-        $this->assertSame(ListedCapability::BackupDestination, Capability::BackupDestination->listed());
-        $this->assertSame('1', Capability::BackupDestination->contractVersion());
-        $this->assertNull(Capability::EventPublisher->contract());
+        $this->assertSame(ListedCapability::BackupDestinationInterface, Capability::BackupDestinationInterface->listed());
+        $this->assertSame('1', Capability::BackupDestinationInterface->contractVersion());
+        $this->assertNull(Capability::EventPublisherInterface->contract());
     }
 }

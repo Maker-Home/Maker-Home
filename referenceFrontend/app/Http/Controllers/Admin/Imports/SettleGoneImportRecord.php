@@ -43,7 +43,7 @@ final readonly class SettleGoneImportRecord
     /**
      * Settle the record.
      *
-     * @param  Request  $request  The confirmed form: `providerId`, `kind`, `sourceReference` and, for a
+     * @param  Request  $request  The confirmed form: `pluginId`, `kind`, `sourceReference` and, for a
      *                            membership, `endsOn` (a day, or empty).
      * @param  string  $importRunId  The run whose page the record is on.
      */
@@ -58,7 +58,7 @@ final readonly class SettleGoneImportRecord
             return $this->answers->back(new ShownRefusal('malformed', 'Nothing was settled: settle the record from its row on the run\'s page.'), $page, $typed);
         }
         $body = new SettleGoneImportRecordRequest(
-            FormInput::sent($request, 'providerId') ?? '',
+            FormInput::sent($request, 'pluginId') ?? '',
             $kind,
             $sourceReference,
             $kind === ImportLineKind::Memberships && $endsOn !== null ? $endsOn : Omitted::Field,

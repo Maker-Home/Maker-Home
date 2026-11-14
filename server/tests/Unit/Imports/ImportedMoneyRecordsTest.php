@@ -71,7 +71,7 @@ final class ImportedMoneyRecordsTest extends TestCase
             ImportFields::PERSON_REFERENCE => 'p',
             ImportFields::AMOUNT => 2500,
             ImportFields::RECEIVED_ON => self::day(-3),
-            ImportFields::PAYMENT_METHOD => 'provider',
+            ImportFields::PAYMENT_METHOD => 'plugin',
             ImportFields::COMPANY_REFERENCE => '4111111111111111',
             ImportFields::CARD_LAST_DIGITS => '0042',
             ImportFields::paysField(0) => 'a',
@@ -80,7 +80,7 @@ final class ImportedMoneyRecordsTest extends TestCase
         ]), 'XTS');
 
         $this->assertInstanceOf(ImportedPayment::class, $payment);
-        $this->assertSame([2500, LedgerPaymentMethod::Provider, '4111111111111111', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->companyReference, $payment->cardLastDigits, $payment->invoiceReferences], 'A company numbers what it did as it does, a number in a card network\'s range included.');
+        $this->assertSame([2500, LedgerPaymentMethod::Plugin, '4111111111111111', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->companyReference, $payment->cardLastDigits, $payment->invoiceReferences], 'A company numbers what it did as it does, a number in a card network\'s range included.');
     }
 
     public function test_a_payment_holding_more_of_a_card_than_its_last_four_digits_is_refused_whole(): void

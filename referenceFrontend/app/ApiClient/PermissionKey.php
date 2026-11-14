@@ -44,9 +44,9 @@ enum PermissionKey: string
     case SystemClientManage = 'system.client.manage';
     case SystemIntegrationKeyView = 'system.integrationKey.view';
     case SystemIntegrationKeyManage = 'system.integrationKey.manage';
-    case SystemProviderView = 'system.provider.view';
-    case SystemProviderManage = 'system.provider.manage';
-    case SystemProviderChangeKeys = 'system.provider.changeKeys';
+    case SystemPluginView = 'system.plugin.view';
+    case SystemPluginManage = 'system.plugin.manage';
+    case SystemPluginChangeKeys = 'system.plugin.changeKeys';
     case SystemWebhookSubscriptionView = 'system.webhookSubscription.view';
     case SystemWebhookSubscriptionManage = 'system.webhookSubscription.manage';
     case SystemWebhookDeliveryView = 'system.webhookDelivery.view';

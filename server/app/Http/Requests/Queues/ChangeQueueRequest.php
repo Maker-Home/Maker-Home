@@ -25,7 +25,7 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('posting', 'queuePostingInput')]
 #[NamedInput('posting.sharedPlaces.*', 'sharedPlaceInput')]
-#[Describes('The message transport that reaches the place.', field: 'posting.sharedPlaces.*.providerId')]
+#[Describes('The message transport that reaches the place.', field: 'posting.sharedPlaces.*.pluginId')]
 #[Describes('The transport\'s own name or id for the place.', field: 'posting.sharedPlaces.*.place')]
 final class ChangeQueueRequest extends ApiRequest
 {
@@ -50,7 +50,7 @@ final class ChangeQueueRequest extends ApiRequest
             'posting.mode' => ['required_with:posting', Rule::enum(PostingMode::class)],
             'posting.sharedPlaces' => ['present_with:posting', 'list', 'max:'.QueuePosting::MOST_PLACES],
             'posting.sharedPlaces.*' => ['array'],
-            'posting.sharedPlaces.*.providerId' => ['required', 'string', self::ID_PATTERN],
+            'posting.sharedPlaces.*.pluginId' => ['required', 'string', self::ID_PATTERN],
             'posting.sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
@@ -82,7 +82,7 @@ final class ChangeQueueRequest extends ApiRequest
     /**
      * Where it is to post; null when that was not sent.
      *
-     * @return QueuePosting|Refusal|null A refusal with code `unknownReference` for a provider id of the id's
+     * @return QueuePosting|Refusal|null A refusal with code `unknownReference` for a plugin id of the id's
      *                                   pattern that is not an id this system makes, which names no transport.
      */
     public function posting(): QueuePosting|Refusal|null
@@ -94,11 +94,11 @@ final class ChangeQueueRequest extends ApiRequest
         $places = [];
         foreach (array_values((array) ($posting['sharedPlaces'] ?? [])) as $index => $place) {
             $place = (array) $place;
-            $providerId = PublicId::fromText((string) ($place['providerId'] ?? ''));
-            if ($providerId instanceof Refusal) {
-                return self::unknown("posting.sharedPlaces.{$index}.providerId", 'No such transport posts to a shared place.');
+            $pluginId = PublicId::fromText((string) ($place['pluginId'] ?? ''));
+            if ($pluginId instanceof Refusal) {
+                return self::unknown("posting.sharedPlaces.{$index}.pluginId", 'No such transport posts to a shared place.');
             }
-            $places[] = new SharedPlace($providerId, (string) $place['place']);
+            $places[] = new SharedPlace($pluginId, (string) $place['place']);
         }
 
         return new QueuePosting(PostingMode::from((string) $posting['mode']), $places);

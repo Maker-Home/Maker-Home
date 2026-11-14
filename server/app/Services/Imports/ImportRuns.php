@@ -17,10 +17,10 @@ use App\Enums\Integrations\ImportKind;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -31,7 +31,7 @@ use App\Support\Imports\ImportRunView;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -85,7 +85,7 @@ final readonly class ImportRuns
      * @param  WorkingStore  $store  Writes and reads the three tables.
      * @param  NamedLock  $locks  The start lock and the run lock.
      * @param  Dispatcher  $jobs  Pushes a run to the job queue.
-     * @param  ProviderRegistry  $registry  The import sources.
+     * @param  PluginRegistry  $registry  The import sources.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  PublicIdGenerator  $ids  Makes each run's id.
      * @param  SettingsReader  $settings  A run's time limit.
@@ -98,7 +98,7 @@ final readonly class ImportRuns
         private WorkingStore $store,
         private NamedLock $locks,
         private Dispatcher $jobs,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private CursorPager $pager,
         private PublicIdGenerator $ids,
         private SettingsReader $settings,
@@ -111,36 +111,36 @@ final readonly class ImportRuns
      * Start a run: written as waiting and pushed to the job queue, or, for a starter that holds the run
      * lock of the source and works the run at once, written as running.
      *
-     * @param  InstalledProvider  $provider  The import source, handed and of the capability.
+     * @param  InstalledPlugin  $plugin  The import source, handed and of the capability.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  ?Person  $person  The one person it brings up to date; null for a whole run.
      * @param  ?PublicId  $startedBy  Who started it; null for a run on a schedule.
      * @param  bool  $queued  Whether it goes to the job queue; false when its starter, holding the run
      *                        lock, works it now.
      * @return ImportRunRecord|Refusal A refusal with code `runInProgress` while another run or start of the
-     *                                 source is in progress, or `unknownReference` for a provider that is
+     *                                 source is in progress, or `unknownReference` for a plugin that is
      *                                 not an import source in use.
      */
-    public function start(InstalledProvider $provider, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true): ImportRunRecord|Refusal
+    public function start(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true): ImportRunRecord|Refusal
     {
-        $providerId = $provider->recordId;
-        if ($providerId === null || $provider->manifest->capability !== Capability::ImportSource || ! $provider->state->isHanded() || $provider->unfit !== null) {
+        $pluginId = $plugin->recordId;
+        if ($pluginId === null || $plugin->manifest->capability !== Capability::ImportSourceInterface || ! $plugin->state->isHanded() || $plugin->unfit !== null) {
             return self::notASource();
         }
 
-        return $this->database->transaction(function () use ($provider, $providerId, $dryRun, $person, $startedBy, $queued): ImportRunRecord|Refusal {
-            if (! $this->locks->takeForTransaction(self::START_LOCK.$providerId, self::START_LOCK_WAIT_SECONDS)) {
-                return self::inProgress($provider);
+        return $this->database->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued): ImportRunRecord|Refusal {
+            if (! $this->locks->takeForTransaction(self::START_LOCK.$pluginId, self::START_LOCK_WAIT_SECONDS)) {
+                return self::inProgress($plugin);
             }
-            $this->failStale($providerId);
-            if ($this->rows()->where('provider_id', $providerId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists()) {
-                return self::inProgress($provider);
+            $this->failStale($pluginId);
+            if ($this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists()) {
+                return self::inProgress($plugin);
             }
             $publicId = $this->ids->next();
             $now = $this->moment();
             $row = [
                 'public_id' => $publicId->value,
-                'provider_id' => $providerId,
+                'plugin_id' => $pluginId,
                 'person_id' => $person?->id,
                 'started_by_person' => $startedBy?->value,
                 'dry_run' => $dryRun,
@@ -171,13 +171,13 @@ final readonly class ImportRuns
      * not switched off (INT-15). A run nobody works is failed first ({@see failStale()}), so only one a
      * worker holds, or one still waiting within its time limit, keeps the source at work.
      *
-     * @param  int  $providerId  The source's row key.
+     * @param  int  $pluginId  The source's row key.
      */
-    public function underWay(int $providerId): bool
+    public function underWay(int $pluginId): bool
     {
-        $this->failStale($providerId);
+        $this->failStale($pluginId);
 
-        return $this->rows()->where('provider_id', $providerId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists();
+        return $this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists();
     }
 
     /**
@@ -185,15 +185,15 @@ final readonly class ImportRuns
      * while nobody holds the source's run lock, which this connection proves by taking it. A starter that
      * works its run at once holds the lock already and is working no run yet, so it may fail them too.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      */
-    public function failStale(int $providerId): void
+    public function failStale(int $pluginId): void
     {
         $waitedSince = $this->waitedSince()->format(self::MOMENT_FORMAT);
-        $stale = fn (Builder $runs): Builder => $runs->where('provider_id', $providerId)->where(static fn (Builder $either): Builder => $either
+        $stale = fn (Builder $runs): Builder => $runs->where('plugin_id', $pluginId)->where(static fn (Builder $either): Builder => $either
             ->where('state', ImportRunState::Running->value)
             ->orWhere(static fn (Builder $waiting): Builder => $waiting->where('state', ImportRunState::Waiting->value)->where('created_at', '<', $waitedSince)));
-        if (! $stale($this->rows())->exists() || ! $this->locks->takeForSession(self::RUN_LOCK.$providerId, 0.0)) {
+        if (! $stale($this->rows())->exists() || ! $this->locks->takeForSession(self::RUN_LOCK.$pluginId, 0.0)) {
             return;
         }
         try {
@@ -207,7 +207,7 @@ final readonly class ImportRuns
                 ]));
             }
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK.$providerId);
+            $this->locks->releaseSession(self::RUN_LOCK.$pluginId);
         }
     }
 
@@ -226,15 +226,15 @@ final readonly class ImportRuns
             ImportRunState::Waiting => $run->createdAt < $this->waitedSince() ? self::NEVER_WORKED : null,
             default => null,
         };
-        if ($why === null || ! $this->locks->takeForSession(self::RUN_LOCK.$run->providerId, 0.0)) {
+        if ($why === null || ! $this->locks->takeForSession(self::RUN_LOCK.$run->pluginId, 0.0)) {
             return $run;
         }
-        $this->locks->releaseSession(self::RUN_LOCK.$run->providerId);
+        $this->locks->releaseSession(self::RUN_LOCK.$run->pluginId);
 
         return new ImportRunRecord(
             $run->id,
             $run->publicId,
-            $run->providerId,
+            $run->pluginId,
             $run->personId,
             $run->startedByPerson,
             $run->dryRun,
@@ -363,7 +363,7 @@ final readonly class ImportRuns
     public function purge(int $keepDays): int
     {
         $before = CarbonImmutable::instance($this->clock->now())->utc()->subDays(max(1, $keepDays))->format(self::MOMENT_FORMAT);
-        $latest = $this->rows()->selectRaw('max(id)')->where('state', ImportRunState::Finished->value)->groupBy('provider_id');
+        $latest = $this->rows()->selectRaw('max(id)')->where('state', ImportRunState::Finished->value)->groupBy('plugin_id');
         $ids = $this->rows()->select('id')
             ->whereIn('state', [ImportRunState::Finished->value, ImportRunState::Failed->value])
             ->where('finished_at', '<', $before)
@@ -407,11 +407,11 @@ final readonly class ImportRuns
      *
      * @param  ImportRunRecord  $run  The run.
      */
-    public function providerOf(ImportRunRecord $run): ?InstalledProvider
+    public function pluginOf(ImportRunRecord $run): ?InstalledPlugin
     {
-        foreach ($this->registry->installed() as $provider) {
-            if ($provider->recordId === $run->providerId) {
-                return $provider;
+        foreach ($this->registry->installed() as $plugin) {
+            if ($plugin->recordId === $run->pluginId) {
+                return $plugin;
             }
         }
 
@@ -421,11 +421,11 @@ final readonly class ImportRuns
     /**
      * The import sources in use, in name order.
      *
-     * @return list<InstalledProvider>
+     * @return list<InstalledPlugin>
      */
     public function sources(): array
     {
-        return $this->registry->ofCapability(Capability::ImportSource);
+        return $this->registry->ofCapability(Capability::ImportSourceInterface);
     }
 
     /**
@@ -448,8 +448,8 @@ final readonly class ImportRuns
     public function page(ImportRunFilter $filter, PageRequest $page): Page|Refusal
     {
         $query = $this->rows()->orderByDesc('id');
-        if ($filter->providerId !== null) {
-            $query->whereIn('provider_id', ProviderRecord::query()->select('id')->where('public_id', $filter->providerId)->toBase());
+        if ($filter->pluginId !== null) {
+            $query->whereIn('plugin_id', PluginRecord::query()->select('id')->where('public_id', $filter->pluginId)->toBase());
         }
         if ($filter->state !== null) {
             $query->where('state', $filter->state->value);
@@ -484,11 +484,11 @@ final readonly class ImportRuns
         $rows = $found->items;
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (object $row): ?int => $row->person_id === null ? null : (int) $row->person_id, $rows))))->get()->keyBy('id');
         $references = array_map(static fn (object $row): string => $row->source_reference, $rows);
-        $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('provider_id', $run->providerId)->where('kind', ImportLinkKind::Person->value)
+        $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('plugin_id', $run->pluginId)->where('kind', ImportLinkKind::Person->value)
             ->whereIn('source_reference', $references)->pluck('source_reference')->all(), true);
         $ended = [];
         if ($this->columns->ends()) {
-            foreach (ImportLink::query()->whereNotNull('ended_at')->where('provider_id', $run->providerId)->whereIn('source_reference', $references)->get() as $link) {
+            foreach (ImportLink::query()->whereNotNull('ended_at')->where('plugin_id', $run->pluginId)->whereIn('source_reference', $references)->get() as $link) {
                 $ended[$link->kind->value.':'.$link->source_reference] = $link->end_kind;
             }
         }
@@ -516,13 +516,13 @@ final readonly class ImportRuns
      * admin may settle it by hand (R252). A refresh of one person is a run of its own that lists only that
      * person's records, so it changes nothing of which records can be linked.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportKind  $kind  The kind.
      * @param  string  $reference  The source's id for the record.
      */
-    public function latestListsAsNotPlaced(int $providerId, ImportKind $kind, string $reference): bool
+    public function latestListsAsNotPlaced(int $pluginId, ImportKind $kind, string $reference): bool
     {
-        $latest = $this->latestWholeRun($providerId);
+        $latest = $this->latestWholeRun($pluginId);
 
         return $latest !== null && $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest)
             ->where('kind', $kind->value)->where('source_reference', $reference)->where('not_placed', true)
@@ -533,11 +533,11 @@ final readonly class ImportRuns
      * The row key of the newest finished run of the whole source, refreshes of one person left out; null
      * while none has finished.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      */
-    public function latestWholeRun(int $providerId): ?int
+    public function latestWholeRun(int $pluginId): ?int
     {
-        $latest = $this->rows()->where('provider_id', $providerId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->max('id');
+        $latest = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->max('id');
 
         return $latest === null ? null : (int) $latest;
     }
@@ -557,14 +557,14 @@ final readonly class ImportRuns
         if ($runs === []) {
             return [];
         }
-        $providers = ProviderRecord::query()->whereIn('id', array_values(array_unique(array_map(static fn (ImportRunRecord $run): int => $run->providerId, $runs))))->get()->keyBy('id');
+        $plugins = PluginRecord::query()->whereIn('id', array_values(array_unique(array_map(static fn (ImportRunRecord $run): int => $run->pluginId, $runs))))->get()->keyBy('id');
         $personIds = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?int => $run->personId, $runs), static fn (?int $id): bool => $id !== null));
         $people = Person::query()->whereIn('id', $personIds)->get()->keyBy('id');
         $settled = [];
         $counts = $this->store->table(WorkingTable::ImportUnplacedRecords)->join('import_runs', 'import_runs.id', '=', 'import_unplaced_records.import_run_id')
             ->whereIn('import_unplaced_records.import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))
             ->where('import_unplaced_records.not_placed', true)->where('import_unplaced_records.kind', ImportKind::People->value)
-            ->whereExists(fn (Builder $links): Builder => $this->columns->live($links->selectRaw('1')->from('import_links')->whereColumn('import_links.provider_id', 'import_runs.provider_id')
+            ->whereExists(fn (Builder $links): Builder => $this->columns->live($links->selectRaw('1')->from('import_links')->whereColumn('import_links.plugin_id', 'import_runs.plugin_id')
                 ->where('import_links.kind', ImportLinkKind::Person->value)->whereColumn('import_links.source_reference', 'import_unplaced_records.source_reference')))
             ->groupBy('import_unplaced_records.import_run_id')->selectRaw('import_unplaced_records.import_run_id as run_id, count(*) as settled')->get();
         foreach ($counts as $count) {
@@ -583,8 +583,8 @@ final readonly class ImportRuns
 
         $views = [];
         foreach ($runs as $run) {
-            /** @var ProviderRecord $provider */
-            $provider = $providers[$run->providerId];
+            /** @var PluginRecord $plugin */
+            $plugin = $plugins[$run->pluginId];
             /** @var ?Person $person */
             $person = $run->personId === null ? null : $people[$run->personId];
             $startedBy = $person === null ? null : PublicId::fromText($keptFor[$person->public_id] ?? $person->public_id);
@@ -592,7 +592,7 @@ final readonly class ImportRuns
             if ($starter instanceof Refusal) {
                 throw new \LogicException('A run names who started it by their public id.');
             }
-            $views[] = new ImportRunView($run, $provider->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0, $starter);
+            $views[] = new ImportRunView($run, $plugin->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0, $starter);
         }
 
         return $views;
@@ -623,7 +623,7 @@ final readonly class ImportRuns
      */
     private static function record(object $row): ImportRunRecord
     {
-        /** @var object{id: int|string, public_id: string, provider_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string} $row */
+        /** @var object{id: int|string, public_id: string, plugin_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string} $row */
         $publicId = PublicId::fromText($row->public_id);
         if (! $publicId instanceof PublicId) {
             throw new \LogicException('A run is named by a public id.');
@@ -632,7 +632,7 @@ final readonly class ImportRuns
         return new ImportRunRecord(
             id: (int) $row->id,
             publicId: $publicId,
-            providerId: (int) $row->provider_id,
+            pluginId: (int) $row->plugin_id,
             personId: $row->person_id === null ? null : (int) $row->person_id,
             startedByPerson: $row->started_by_person,
             dryRun: (bool) $row->dry_run,
@@ -664,13 +664,13 @@ final readonly class ImportRuns
      * Whether the newest finished run of the whole source lists a record of a kind as no longer given, so
      * an admin may settle it (R117).
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $kind  The kind the line names, as a line writes it.
      * @param  string  $reference  The source's id for the record.
      */
-    public function latestListsAsGone(int $providerId, string $kind, string $reference): bool
+    public function latestListsAsGone(int $pluginId, string $kind, string $reference): bool
     {
-        $latest = $this->latestWholeRun($providerId);
+        $latest = $this->latestWholeRun($pluginId);
 
         return $latest !== null && $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest)
             ->where('kind', $kind)->where('source_reference', $reference)->where('gone', true)->exists();
@@ -694,27 +694,27 @@ final readonly class ImportRuns
     /**
      * The refusal of a start while another run or start of the source is in progress.
      *
-     * @param  InstalledProvider  $provider  The source.
+     * @param  InstalledPlugin  $plugin  The source.
      */
-    public static function inProgress(InstalledProvider $provider): Refusal
+    public static function inProgress(InstalledPlugin $plugin): Refusal
     {
         return new Refusal(
             RefusalCode::RunInProgress,
-            "A run of {$provider->name()} is already waiting or running. Try again when it has ended.",
+            "A run of {$plugin->name()} is already waiting or running. Try again when it has ended.",
             'One run of an import source at a time; listImportRuns shows the one in progress.',
         );
     }
 
     /**
-     * The refusal of a provider that is not an import source in use.
+     * The refusal of a plugin that is not an import source in use.
      */
     public static function notASource(): Refusal
     {
         return new Refusal(
             RefusalCode::UnknownReference,
             'That is not an import source in use.',
-            'providerId names no provider of the importSource capability that is in use; listProviders shows them.',
-            ['providerId' => 'No import source in use has this id.'],
+            'pluginId names no plugin of the importSourceInterface capability that is in use; listPlugins shows them.',
+            ['pluginId' => 'No import source in use has this id.'],
         );
     }
 }

@@ -10,7 +10,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
-use App\Services\Integrations\ProviderFolders;
+use App\Services\Integrations\PluginFolders;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Support\Payments\ChargeOrder;
@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 /**
  * A process of its own that orders a charge of an invoice at the same moment as others, for the tests of
  * things sent together: several run together against the run's database, each booting the application
- * afresh and reading the test's own provider folders, so their orders truly meet. Started as `php -r`
+ * afresh and reading the test's own plugin folders, so their orders truly meet. Started as `php -r`
  * with the run's environment; once booted it says `ready` on a line of its own and waits at the gate, a
  * session lock the test holds, then orders in a transaction of its own and prints the charge's id, or the
  * refusal's code.
@@ -35,7 +35,7 @@ final class ConcurrentChargeOrder
      * The `php -r` code that starts one.
      *
      * @param  string  $invoiceId  The invoice's public id.
-     * @param  string  $folders  The test's own provider folders.
+     * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      */
     public static function command(string $invoiceId, string $folders, string $gate): string
@@ -48,7 +48,7 @@ final class ConcurrentChargeOrder
      * Boot the application, wait at the gate and order.
      *
      * @param  string  $invoiceId  The invoice's public id.
-     * @param  string  $folders  The test's own provider folders.
+     * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or the invoice is not there.
@@ -59,7 +59,7 @@ final class ConcurrentChargeOrder
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $app->instance(ProviderFolders::class, new ProviderFolders([$folders, dirname(__DIR__).'/Integrations/Providers'], $app->make(LoggerInterface::class)));
+        $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         $invoice = (new Invoice)->newQuery()->where('public_id', $invoiceId)->first() ?? throw new \RuntimeException('No such invoice.');
         $ledger = $app->make(LedgerReader::class);
         $payer = $ledger->view($invoice)->payer;

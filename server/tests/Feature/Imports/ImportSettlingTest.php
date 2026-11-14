@@ -34,7 +34,7 @@ use Tests\Support\Api\ScriptedFreshProofs;
 final class ImportSettlingTest extends ImportsTestCase
 {
     /** The fields of a link answered. */
-    private const array LINK_FIELDS = ['id', 'providerId', 'sourceReference', 'personId'];
+    private const array LINK_FIELDS = ['id', 'pluginId', 'sourceReference', 'personId'];
 
     public function test_a_record_not_placed_is_linked_to_a_person_by_hand_and_the_run_says_it_is_settled(): void
     {
@@ -47,19 +47,19 @@ final class ImportSettlingTest extends ImportsTestCase
         $run = $this->importFrom($source);
         $this->assertSame(1, $run->unplacedCount);
 
-        $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'h1'], $as);
+        $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'h1'], $as);
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(self::LINK_FIELDS, array_keys((array) $response->json()));
-        $response->assertJsonPath('providerId', $source->id->value)->assertJsonPath('sourceReference', 'h1')->assertJsonPath('personId', $person->public_id);
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'h1')->sole();
+        $response->assertJsonPath('pluginId', $source->id->value)->assertJsonPath('sourceReference', 'h1')->assertJsonPath('personId', $person->public_id);
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'h1')->sole();
         $this->assertSame([ImportLinkKind::Person, $person->id, (string) $response->json('id')], [$link->kind, $link->person_id, $link->public_id]);
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value, headers: $as)->assertStatus(200)->assertJsonPath('settledCount', 1);
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.sourceReference', 'h1')->assertJsonPath('items.0.settled', true);
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'h1'], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'h1'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sourceReference']]]);
         $next = $this->importFrom($source);
         $this->assertSame([0, 0], [$next->unplacedCount, $next->madeCount], 'The next run brings the person from the link.');
@@ -78,39 +78,39 @@ final class ImportSettlingTest extends ImportsTestCase
         $links = $this->rows('import_links');
         $path = '/api/v1/people/'.$first->public_id.'/importLinks';
 
-        $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k2', 'personId' => $second->public_id], $as)
+        $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k2', 'personId' => $second->public_id], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('POST', $path, ['providerId' => $this->ids->next()->value, 'sourceReference' => 'k2'], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['providerId']]]);
-        $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k1'], $as)
+        $this->callOperation('POST', $path, ['pluginId' => $this->ids->next()->value, 'sourceReference' => 'k2'], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['pluginId']]]);
+        $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k1'], $as)
             ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['sourceReference']]]);
-        $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k4'], $as)
+        $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k4'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sourceReference']]]);
-        $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k2'], $as)->assertStatus(201);
+        $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k2'], $as)->assertStatus(201);
         $this->held->hold($source->name(), self::personRecord('k3', 'Typed Sample', [ImportFields::EMAIL => $this->typedAddress()]));
         $this->importFrom($source);
-        $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $as)
+        $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $as)
             ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
         $this->runs()->start($source, true, null, null);
-        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
 
-        $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $otherAdmin);
-        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $otherAdmin);
+        $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $otherAdmin);
+        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $otherAdmin);
         $notTheirs->assertStatus(404);
         $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is answered as one that names nothing.');
         $this->assertSame($links + 1, $this->rows('import_links'), 'Only the one link was made.');
 
         $proofs = new ScriptedFreshProofs;
         $this->app->instance(FreshProofVerifier::class, $proofs);
-        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         [, $without] = $this->signedIn();
         [$memberId, $personal] = $this->signedIn([Permission::SystemImportRun], TokenScope::PersonalToken);
         $this->permissions->reach($memberId, $second->public_id);
-        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'])->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'])->assertStatus(401);
+        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_person_made_who_looks_like_someone_on_record_is_listed_by_the_person_made(): void
@@ -123,7 +123,7 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $made = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'd1')->sole()->localId())->sole();
+        $made = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'd1')->sole()->localId())->sole();
         $this->assertSame(1, $run->possibleDuplicateCount);
         $this->assertSame([['people', 'd1', 'It was made here and looks like someone already on record.', $made->id]], $this->differencesOf($run));
         $other = $this->source();
@@ -139,7 +139,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->mapPlans($source, ['one' => $plan]);
         $this->held->hold($source->name(), self::personRecord('g1', 'Gale Sample'), self::personRecord('g2', 'Gust Sample'), self::membershipRecord('g1:one', 'g1', 'one', $this->day(-10), $this->day(20)));
         $this->importFrom($source);
-        $gale = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'g1')->sole()->localId())->sole();
+        $gale = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1')->sole()->localId())->sole();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('g2', 'Gust Sample'));
 
@@ -166,7 +166,7 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $holder = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 's1:one')->sole()->localId())->sole()->person_id;
+        $holder = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 's1:one')->sole()->localId())->sole()->person_id;
         $this->assertSame([['memberships', 's1:one', 'Its standing here is not the one the source gives it.', $holder]], $this->differencesOf($run));
     }
 

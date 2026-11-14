@@ -10,7 +10,7 @@ use Illuminate\Mail\MailManager;
 
 /**
  * Laravel's mailers, built by its own mail manager and offering nothing else of it (docs/design.md
- * SEC-25): the manager, and each mailer it builds, are kept here, out of every provider's reach.
+ * SEC-25): the manager, and each mailer it builds, are kept here, out of every plugin's reach.
  */
 final readonly class LaravelMailers implements Mailers
 {

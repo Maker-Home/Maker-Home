@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\IncomingWebhookList;
 use App\ApiClient\IncomingWebhookState;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\Provider;
-use App\ApiClient\ProviderList;
+use App\ApiClient\Plugin;
+use App\ApiClient\PluginList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
@@ -27,28 +27,28 @@ use Illuminate\Http\Response;
 
 /**
  * The log of incoming webhooks (docs/design.md OPS-13, INT-9, ADM-5), by `listIncomingWebhooks`: every
- * call a provider's outside system made and where its processing stands, filtered by provider and state
+ * call a plugin's outside system made and where its processing stands, filtered by plugin and state
  * as the operation takes them, a page at a time. The operation asks for a recent fresh proof.
  *
- * The providers are offered by name, by `listProviders`, where the person may list them: those that
- * receive calls, and a provider is named so in the list too; otherwise the provider is typed by its id,
+ * The plugins are offered by name, by `listPlugins`, where the person may list them: those that
+ * receive calls, and a plugin is named so in the list too; otherwise the plugin is typed by its id,
  * which its own page shows. A filter the API refuses keeps the form on the page with the field marked,
  * in the API's words.
  */
 final readonly class ShowIncomingWebhooks
 {
-    /** The most providers offered: more than any installation has. */
-    private const int MOST_PROVIDERS = 200;
+    /** The most plugins offered: more than any installation has. */
+    private const int MOST_PLUGINS = 200;
 
     /** The fields of the filter form, as the operation names them. */
-    private const array FILTERS = ['providerId', 'state'];
+    private const array FILTERS = ['pluginId', 'state'];
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the fresh proof.
      * @param  RefusalsForPeople  $refusals  A refused filter as the form shows it.
-     * @param  CurrentPerson  $permissions  Whether the providers can be listed.
+     * @param  CurrentPerson  $permissions  Whether the plugins can be listed.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -63,29 +63,29 @@ final readonly class ShowIncomingWebhooks
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with `providerId`, `state` and `cursor` in its query.
+     * @param  Request  $request  The request, with `pluginId`, `state` and `cursor` in its query.
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
-        $providerId = FormInput::query($request, 'providerId');
+        $pluginId = FormInput::query($request, 'pluginId');
         $state = IncomingWebhookState::tryFrom(FormInput::query($request, 'state') ?? '');
-        $filters = array_filter(['providerId' => $providerId, 'state' => $state?->value]);
-        $answer = $this->api->listIncomingWebhooks($providerId, $state, FormInput::query($request, 'cursor'));
+        $filters = array_filter(['pluginId' => $pluginId, 'state' => $state?->value]);
+        $answer = $this->api->listIncomingWebhooks($pluginId, $state, FormInput::query($request, 'cursor'));
         $filterRefusal = $answer instanceof Refusal && self::refusesAFilter($answer) ? $this->refusals->forPerson($answer, 'listIncomingWebhooks') : null;
         if (! $answer instanceof IncomingWebhookList && $filterRefusal === null) {
             return $this->answers->unreadable($answer, 'listIncomingWebhooks', 'Incoming webhooks', new ProofFor([], $request));
         }
-        $providers = $this->permissions->holds(PermissionKey::SystemProviderView) ? $this->api->listProviders(null, null, null, self::MOST_PROVIDERS) : null;
+        $plugins = $this->permissions->holds(PermissionKey::SystemPluginView) ? $this->api->listPlugins(null, null, null, self::MOST_PLUGINS) : null;
         $names = [];
-        foreach ($providers instanceof ProviderList ? $providers->items : [] as $provider) {
-            $names[$provider->id] = $provider->name;
+        foreach ($plugins instanceof PluginList ? $plugins->items : [] as $plugin) {
+            $names[$plugin->id] = $plugin->name;
         }
 
         $page = $this->views->make('admin.hooks.incoming', [
             'calls' => $answer instanceof IncomingWebhookList ? $answer->items : [],
-            'providerId' => $providerId,
+            'pluginId' => $pluginId,
             'state' => $state,
-            'providers' => $providers instanceof ProviderList ? array_values(array_filter($providers->items, static fn (Provider $provider): bool => $provider->incomingWebhookAddress !== null)) : null,
+            'plugins' => $plugins instanceof PluginList ? array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => $plugin->incomingWebhookAddress !== null)) : null,
             'names' => $names,
             'filterRefusal' => $filterRefusal,
             'firstPage' => $this->urls->route('admin.incomingWebhooks', $filters),

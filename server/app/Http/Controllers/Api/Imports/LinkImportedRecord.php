@@ -39,7 +39,7 @@ final readonly class LinkImportedRecord
      *
      * @param  LinkImportedRecordRequest  $request  The source and its record.
      * @param  Person  $personId  The person the path named.
-     * @return ImportedRecordLink|Refusal A refusal: `unknownReference` for a provider that is not an
+     * @return ImportedRecordLink|Refusal A refusal: `unknownReference` for a plugin that is not an
      *                                    import source in use, a record its latest run did not list as not
      *                                    placed, or a person a record of it is linked to already;
      *                                    `runInProgress` while a run of the source waits or runs;
@@ -50,7 +50,7 @@ final readonly class LinkImportedRecord
     {
         $source = null;
         foreach ($this->runs->sources() as $one) {
-            if ($one->id->value === $request->providerId() && $one->recordId !== null) {
+            if ($one->id->value === $request->pluginId() && $one->recordId !== null) {
                 $source = $one;
             }
         }

@@ -85,7 +85,7 @@ final class UpdateCommandTest extends TestCase
             self::SERVER.' php artisan package:discover',
             self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php artisan package:discover',
             self::SERVER.' php artisan mh:db:upgrade',
-            self::SERVER.' php artisan mh:providers:waiting',
+            self::SERVER.' php artisan mh:plugins:waiting',
             self::SERVER.' php artisan mh:seams:waiting --once-whole',
             self::COMPOSE.' up -d --build',
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says.');
@@ -200,7 +200,7 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_last_step_that_half_starts_the_services_stops_them_again_and_the_rerun_finishes_the_one_line(): void
     {
-        // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, migrations, the waiting providers and seams, then the last up fails.
+        // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, migrations, the waiting plugins and seams, then the last up fails.
         $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
@@ -282,7 +282,7 @@ final class UpdateCommandTest extends TestCase
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
             'php artisan mh:db:upgrade',
-            'php artisan mh:providers:waiting',
+            'php artisan mh:plugins:waiting',
             'php artisan mh:seams:waiting --once-whole',
             'php artisan queue:restart',
         ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one takes a backup of its own.');
@@ -368,21 +368,21 @@ final class UpdateCommandTest extends TestCase
         $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
     }
 
-    public function test_a_provider_waiting_for_an_admin_is_shown_and_does_not_fail_the_update(): void
+    public function test_a_plugin_waiting_for_an_admin_is_shown_and_does_not_fail_the_update(): void
     {
-        // The backup, the pull, the install and the migrations work; the list of waiting providers fails.
+        // The backup, the pull, the install and the migrations work; the list of waiting plugins fails.
         $processes = new RecordingProcessRunner([0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for='.self::PERSON]));
-        $this->assertSame('php artisan mh:providers:waiting', $processes->commandLines()[9]);
+        $this->assertSame('php artisan mh:plugins:waiting', $processes->commandLines()[9]);
         $this->assertStringContainsString('waiting for an admin', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
 
     public function test_a_seam_still_at_its_default_once_the_phase_is_whole_is_shown_and_does_not_fail_the_update(): void
     {
-        // The backup, the pull, the install, the migrations and the waiting providers work; the list of waiting seams fails.
+        // The backup, the pull, the install, the migrations and the waiting plugins work; the list of waiting seams fails.
         $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
@@ -422,7 +422,7 @@ final class UpdateCommandTest extends TestCase
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
             'php artisan mh:db:upgrade',
-            'php artisan mh:providers:waiting',
+            'php artisan mh:plugins:waiting',
             'php artisan mh:seams:waiting --once-whole',
             'php artisan queue:restart',
         ], $processes->commandLines());

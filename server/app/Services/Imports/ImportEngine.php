@@ -7,7 +7,7 @@ namespace App\Services\Imports;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportSource;
+use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
 use App\Enums\ActorKind;
@@ -18,14 +18,14 @@ use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\LogContextKey;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\Actor;
 use App\Support\Database\DatabaseFailure;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\SourceRefused;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -75,7 +75,7 @@ final readonly class ImportEngine
      * @param  ActorContext  $actors  Sets the import as the actor.
      * @param  NamedLock  $locks  The run lock.
      * @param  ImportRuns  $runs  The runs.
-     * @param  ProviderRegistry  $registry  Hands the source over, guarded.
+     * @param  PluginRegistry  $registry  Hands the source over, guarded.
      * @param  PeopleImport  $people  Places people and households.
      * @param  MembershipImport  $memberships  Places memberships.
      * @param  MoneyImport  $money  Places invoices and payments.
@@ -91,7 +91,7 @@ final readonly class ImportEngine
         private ActorContext $actors,
         private NamedLock $locks,
         private ImportRuns $runs,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private PeopleImport $people,
         private MembershipImport $memberships,
         private MoneyImport $money,
@@ -117,7 +117,7 @@ final readonly class ImportEngine
 
             return null;
         }
-        $lock = ImportRuns::RUN_LOCK.$run->providerId;
+        $lock = ImportRuns::RUN_LOCK.$run->pluginId;
         if (! $this->locks->takeForSession($lock, self::RUN_LOCK_WAIT_SECONDS)) {
             $this->log->info('An import run was left: another worker works its source', ['importRunId' => $runId]);
 
@@ -136,25 +136,25 @@ final readonly class ImportEngine
      * Start a run and work it now, in this process: the run lock is taken first and the run is written
      * as running, so a run this process stops working is failed by the next start and never waits.
      *
-     * @param  InstalledProvider  $provider  The import source.
+     * @param  InstalledPlugin  $plugin  The import source.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  ?Person  $person  The one person it brings up to date; null for a whole run.
      * @param  ?PublicId  $startedBy  Who started it; null for a run on a schedule.
      * @return ImportRunRecord|Refusal The run as it ended; a refusal with code `runInProgress` while
      *                                 another run of the source is in progress, or `unknownReference` for a
-     *                                 provider that is not an import source in use.
+     *                                 plugin that is not an import source in use.
      */
-    public function runNow(InstalledProvider $provider, bool $dryRun, ?Person $person, ?PublicId $startedBy): ImportRunRecord|Refusal
+    public function runNow(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy): ImportRunRecord|Refusal
     {
-        if ($provider->recordId === null) {
+        if ($plugin->recordId === null) {
             return ImportRuns::notASource();
         }
-        $lock = ImportRuns::RUN_LOCK.$provider->recordId;
+        $lock = ImportRuns::RUN_LOCK.$plugin->recordId;
         if (! $this->locks->takeForSession($lock, 0.0)) {
-            return ImportRuns::inProgress($provider);
+            return ImportRuns::inProgress($plugin);
         }
         try {
-            $run = $this->runs->start($provider, $dryRun, $person, $startedBy, false);
+            $run = $this->runs->start($plugin, $dryRun, $person, $startedBy, false);
 
             return $run instanceof Refusal ? $run : $this->actors->actingAs($this->actorFor($run), fn (): ImportRunRecord => $this->work($run));
         } finally {
@@ -170,9 +170,9 @@ final readonly class ImportEngine
     private function work(ImportRunRecord $run): ImportRunRecord
     {
         $tally = new ImportTally;
-        $provider = $this->runs->providerOf($run);
-        $source = $provider === null ? null : $this->registry->importSource($provider);
-        if ($provider === null || $provider->recordId === null || ! $source instanceof ImportSource) {
+        $plugin = $this->runs->pluginOf($run);
+        $source = $plugin === null ? null : $this->registry->importSource($plugin);
+        if ($plugin === null || $plugin->recordId === null || ! $source instanceof ImportSourceInterface) {
             $why = $source instanceof Refusal ? $source->message : 'Its import source is no longer installed.';
 
             return $this->runs->finish($run, $tally, [], $why);
@@ -181,16 +181,16 @@ final readonly class ImportEngine
         $comparison = [];
         $failure = null;
         try {
-            [$only, $people, $memberships, $invoices, $payments] = $this->read($run, $provider, $provider->recordId, $source);
+            [$only, $people, $memberships, $invoices, $payments] = $this->read($run, $plugin, $plugin->recordId, $source);
             if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
-                    $comparison = $this->place($run, $provider, $provider->recordId, $only, $people, $memberships, $invoices, $payments, $tally);
+                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $tally);
                 } finally {
                     $this->database->rollBack();
                 }
             } else {
-                $comparison = $this->place($run, $provider, $provider->recordId, $only, $people, $memberships, $invoices, $payments, $tally);
+                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $tally);
             }
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
@@ -211,32 +211,32 @@ final readonly class ImportEngine
      * memberships; the invoices and the payments, each null where the source reads none.
      *
      * @param  ImportRunRecord  $run  The run.
-     * @param  InstalledProvider  $provider  Its source, as installed.
-     * @param  int  $providerId  Its source's provider record.
-     * @param  ImportSource  $source  Its source, guarded.
+     * @param  InstalledPlugin  $plugin  Its source, as installed.
+     * @param  int  $pluginId  Its source's plugin record.
+     * @param  ImportSourceInterface  $source  Its source, guarded.
      * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      */
-    private function read(ImportRunRecord $run, InstalledProvider $provider, int $providerId, ImportSource $source): array
+    private function read(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source): array
     {
         $only = null;
         if ($run->personId !== null) {
             $person = $this->runs->personOf($run);
             // Every record of the source live-linked to the person, so one merged from two records is read from both (MIG-29).
-            $only = $person === null ? [] : $this->links->personReferences($providerId, [$person->id]);
+            $only = $person === null ? [] : $this->links->personReferences($pluginId, [$person->id]);
             if ($only === []) {
                 throw new SourceRefused(new Refusal(RefusalCode::NotFound, 'This person did not come from this source.', 'No link from the source names the person.'));
             }
         }
-        $wanted = $only === null ? null : $this->refreshedReferences($providerId, $only);
+        $wanted = $only === null ? null : $this->refreshedReferences($pluginId, $only);
         $people = [];
-        if ($provider->can(ImportKind::People->ability())) {
+        if ($plugin->can(ImportKind::People->ability())) {
             $mine = $only === null ? null : array_fill_keys($only, true);
             $people = array_values(array_filter($this->every($source, ImportKind::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
         }
         $memberships = [];
-        if ($provider->can(ImportKind::Memberships->ability())) {
+        if ($plugin->can(ImportKind::Memberships->ability())) {
             $holders = $wanted === null ? null : array_fill_keys($wanted, true);
             $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
@@ -244,8 +244,8 @@ final readonly class ImportEngine
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
         $payers = $only === null ? null : array_fill_keys($only, true);
         $ofPayers = static fn (ImportedRecord $record): bool => $payers === null || isset($payers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
-        $invoices = $provider->can(ImportKind::Invoices->ability()) ? array_values(array_filter($this->every($source, ImportKind::Invoices, $only), $ofPayers)) : null;
-        $payments = $provider->can(ImportKind::Payments->ability()) ? array_values(array_filter($this->every($source, ImportKind::Payments, $only), $ofPayers)) : null;
+        $invoices = $plugin->can(ImportKind::Invoices->ability()) ? array_values(array_filter($this->every($source, ImportKind::Invoices, $only), $ofPayers)) : null;
+        $payments = $plugin->can(ImportKind::Payments->ability()) ? array_values(array_filter($this->every($source, ImportKind::Payments, $only), $ofPayers)) : null;
 
         return [$only, $people, $memberships, $invoices, $payments];
     }
@@ -256,13 +256,13 @@ final readonly class ImportEngine
      * both, and every record linked to the person who pays for the household they are in here, whose
      * records its membership's dates come from.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $personReferences  The source's ids for the records of the person refreshed.
      * @return list<string>
      */
-    private function refreshedReferences(int $providerId, array $personReferences): array
+    private function refreshedReferences(int $pluginId, array $personReferences): array
     {
-        $link = $this->links->find($providerId, ImportLinkKind::Person, $personReferences[0]);
+        $link = $this->links->find($pluginId, ImportLinkKind::Person, $personReferences[0]);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
             return $personReferences;
@@ -270,7 +270,7 @@ final readonly class ImportEngine
         $household = $this->households->of($person);
         $people = $household === null ? [$person->id] : array_values(array_unique([$person->id, $household->payer_person_id]));
 
-        return array_values(array_unique([...$personReferences, ...$this->links->personReferences($providerId, $people)]));
+        return array_values(array_unique([...$personReferences, ...$this->links->personReferences($pluginId, $people)]));
     }
 
     /**
@@ -298,8 +298,8 @@ final readonly class ImportEngine
      * Place what was read, then compare.
      *
      * @param  ImportRunRecord  $run  The run.
-     * @param  InstalledProvider  $provider  Its source, as installed.
-     * @param  int  $providerId  Its source's provider record.
+     * @param  InstalledPlugin  $plugin  Its source, as installed.
+     * @param  int  $pluginId  Its source's plugin record.
      * @param  ?list<string>  $only  The source's ids of the records of the one person of a refresh; null for a whole run.
      * @param  list<ImportedRecord>  $people  The people read.
      * @param  list<ImportedRecord>  $memberships  The memberships read.
@@ -308,36 +308,36 @@ final readonly class ImportEngine
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison.
      */
-    private function place(ImportRunRecord $run, InstalledProvider $provider, int $providerId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, ImportTally $tally): array
     {
-        if ($provider->can(ImportKind::People->ability())) {
-            $chatTransport = $this->chatAccounts->transportFor($provider->name());
+        if ($plugin->can(ImportKind::People->ability())) {
+            $chatTransport = $this->chatAccounts->transportFor($plugin->name());
             foreach ($people as $record) {
-                $this->people->place($providerId, $record, $tally, $chatTransport);
+                $this->people->place($pluginId, $record, $tally, $chatTransport);
             }
-            $this->people->placeHouseholds($providerId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
+            $this->people->placeHouseholds($pluginId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
         }
-        if ($provider->can(ImportKind::Memberships->ability())) {
-            $this->memberships->placeAll($providerId, $memberships, $this->memberships->planMap($provider->name()), $tally);
+        if ($plugin->can(ImportKind::Memberships->ability())) {
+            $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);
         }
 
-        $money = $this->money->placeAll($providerId, $invoices, $payments, $tally);
+        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally);
 
-        return [...$this->comparison->rows($providerId, $tally, $only === null), ...$this->money->comparisonRows($providerId, $money, $only === null)];
+        return [...$this->comparison->rows($pluginId, $tally, $only === null), ...$this->money->comparisonRows($pluginId, $money, $only === null)];
     }
 
     /**
      * Read every record of a kind, a page at a time, keeping the first record of each source id, since a
      * source paged by position can give one record twice when its records change during the read.
      *
-     * @param  ImportSource  $source  The source, guarded.
+     * @param  ImportSourceInterface  $source  The source, guarded.
      * @param  ImportKind  $kind  The kind.
      * @param  ?list<string>  $onlyPeople  The source's ids of the only people a refresh wants; null for every record.
      * @return list<ImportedRecord>
      *
      * @throws SourceRefused When the source refuses a read, or gives pages without end.
      */
-    private function every(ImportSource $source, ImportKind $kind, ?array $onlyPeople = null): array
+    private function every(ImportSourceInterface $source, ImportKind $kind, ?array $onlyPeople = null): array
     {
         $records = [];
         $cursor = null;

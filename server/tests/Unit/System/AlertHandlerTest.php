@@ -29,8 +29,8 @@ use Tests\TestCase;
  * which production says at error; a refusal pauses every handler for a minute, said once at error; a line
  * logged while it posts is never posted; a claim of a post that hangs lapses after the call's limit; the
  * count of errors left out is said by one handler at a time, kept in the process while the cache cannot
- * be reached, and counts the posts that still wait for a transaction when the process ends; a provider's
- * own line is alerted by a constant text about the provider.
+ * be reached, and counts the posts that still wait for a transaction when the process ends; a plugin's
+ * own line is alerted by a constant text about the plugin.
  */
 final class AlertHandlerTest extends TestCase
 {
@@ -138,14 +138,14 @@ final class AlertHandlerTest extends TestCase
     {
         $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
 
-        $this->handler()->handle($this->record(Level::Error, 'Provider fault', [AlertHandler::ABOUT => 'Sample Mail']));
-        $this->handler()->handle($this->record(Level::Error, 'Provider fault', [AlertHandler::ABOUT => 'Sample Chat']));
-        $this->handler()->handle($this->record(Level::Error, 'Provider fault', [AlertHandler::ABOUT => 'Sample Chat']));
+        $this->handler()->handle($this->record(Level::Error, 'Plugin fault', [AlertHandler::ABOUT => 'Sample Mail']));
+        $this->handler()->handle($this->record(Level::Error, 'Plugin fault', [AlertHandler::ABOUT => 'Sample Chat']));
+        $this->handler()->handle($this->record(Level::Error, 'Plugin fault', [AlertHandler::ABOUT => 'Sample Chat']));
 
         $texts = array_column($this->alerts->posted, 'text');
-        $this->assertCount(2, $texts, 'One provider\'s fault is still one alert a window.');
-        $this->assertStringEndsWith('Provider fault (about Sample Mail)', $texts[0]);
-        $this->assertStringEndsWith('Provider fault (about Sample Chat)', $texts[1]);
+        $this->assertCount(2, $texts, 'One plugin\'s fault is still one alert a window.');
+        $this->assertStringEndsWith('Plugin fault (about Sample Mail)', $texts[0]);
+        $this->assertStringEndsWith('Plugin fault (about Sample Chat)', $texts[1]);
     }
 
     public function test_errors_left_out_in_a_pause_are_said_by_the_schedulers_minute_once_posts_go_again(): void
@@ -357,18 +357,18 @@ final class AlertHandlerTest extends TestCase
         $this->assertStringContainsString('1 error was logged and not alerted', $this->alerts->posted[0]['text']);
     }
 
-    public function test_a_providers_own_line_is_alerted_by_a_constant_text_about_the_provider(): void
+    public function test_a_plugins_own_line_is_alerted_by_a_constant_text_about_the_plugin(): void
     {
         $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
 
-        $this->handler()->handle($this->record(Level::Error, 'Could not send to sample.person@example.org', [AlertHandler::PROVIDER_LINE => 'Sample Mail']));
-        $this->handler()->handle($this->record(Level::Error, 'Could not send to another.person@example.org', [AlertHandler::PROVIDER_LINE => 'Sample Mail']));
-        $this->handler()->handle($this->record(Level::Error, 'Could not send to sample.person@example.org', [AlertHandler::PROVIDER_LINE => 'Sample Chat']));
+        $this->handler()->handle($this->record(Level::Error, 'Could not send to sample.person@example.org', [AlertHandler::PLUGIN_LINE => 'Sample Mail']));
+        $this->handler()->handle($this->record(Level::Error, 'Could not send to another.person@example.org', [AlertHandler::PLUGIN_LINE => 'Sample Mail']));
+        $this->handler()->handle($this->record(Level::Error, 'Could not send to sample.person@example.org', [AlertHandler::PLUGIN_LINE => 'Sample Chat']));
 
         $texts = array_column($this->alerts->posted, 'text');
-        $this->assertCount(2, $texts, 'One provider\'s lines are one fault, whatever they carry.');
-        $this->assertStringEndsWith(AlertHandler::PROVIDER_LINE_TEXT.' (about provider Sample Mail)', $texts[0]);
-        $this->assertStringEndsWith(AlertHandler::PROVIDER_LINE_TEXT.' (about provider Sample Chat)', $texts[1]);
+        $this->assertCount(2, $texts, 'One plugin\'s lines are one fault, whatever they carry.');
+        $this->assertStringEndsWith(AlertHandler::PLUGIN_LINE_TEXT.' (about plugin Sample Mail)', $texts[0]);
+        $this->assertStringEndsWith(AlertHandler::PLUGIN_LINE_TEXT.' (about plugin Sample Chat)', $texts[1]);
         $this->assertStringNotContainsString('example.org', implode("\n", $texts));
     }
 

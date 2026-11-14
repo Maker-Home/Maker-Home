@@ -107,7 +107,7 @@ final class ProcessMasterKeysTest extends TestCase
         $version = $this->app->make(Keyring::class)->currentMasterVersion();
         $this->app->instance(ProcessMasterKeys::class, $this->processOn($version, $machine));
 
-        Event::dispatch(new Looping('database', PaymentsQueue::PROVIDER_CALLS, new WorkerOptions));
+        Event::dispatch(new Looping('database', PaymentsQueue::PLUGIN_CALLS, new WorkerOptions));
         $worker = $this->rowsOf($version + 1, $machine.' worker');
         Event::dispatch(new WorkerStopping(0, new WorkerOptions));
         $stopped = $this->rowsOf($version + 1, $machine.' worker');

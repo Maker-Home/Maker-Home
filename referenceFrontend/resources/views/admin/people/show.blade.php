@@ -31,10 +31,10 @@
     };
     $mayMerge = $may['members.person.merge'] || $may['members.person.mergeWithSignIn'];
     $imported = $person->inChargeElsewhere === true;
-    $chatPoints = array_values(array_filter($person->contactPoints ?? [], static fn ($point): bool => $point->providerId !== null));
-    $transportName = static function (string $providerId) use ($chatTransports): string {
+    $chatPoints = array_values(array_filter($person->contactPoints ?? [], static fn ($point): bool => $point->pluginId !== null));
+    $transportName = static function (string $pluginId) use ($chatTransports): string {
         foreach (is_array($chatTransports) ? $chatTransports : [] as $transport) {
-            if ($transport->providerId === $providerId) {
+            if ($transport->pluginId === $pluginId) {
                 return $transport->name;
             }
         }
@@ -45,9 +45,9 @@
     $notTakingTies = array_values(array_filter(is_array($chatTransports) ? $chatTransports : [], static fn ($transport): bool => ! $transport->takesTies));
     $tiedAt = [];
     foreach ($chatPoints as $point) {
-        $tiedAt[$point->providerId] = $point->address;
+        $tiedAt[$point->pluginId] = $point->address;
     }
-    $chosenTransport = $faults->form === 'chatAccount' ? old('providerId') : null;
+    $chosenTransport = $faults->form === 'chatAccount' ? old('pluginId') : null;
     $mayCorrectBirth = $may['members.person.correct'] && $may['members.person.viewAge'];
     $importedMemberships = $memberships !== null && ! $memberships instanceof ShownRefusal
         ? array_values(array_filter($memberships->items, static fn ($membership): bool => $membership->inChargeElsewhere === true)) : [];
@@ -124,8 +124,8 @@
                             <dt class="col-5">Reached by</dt>
                             <dd class="col-7">
                                 @forelse ($person->contactPoints as $point)
-                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-1" @if ($point->providerId !== null) data-testid="chatAccount" @endif>
-                                        <span>{{ $point->providerId !== null ? $transportName($point->providerId) : Words::of($point->channel) }}: {{ $point->address }}</span>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-1" @if ($point->pluginId !== null) data-testid="chatAccount" @endif>
+                                        <span>{{ $point->pluginId !== null ? $transportName($point->pluginId) : Words::of($point->channel) }}: {{ $point->address }}</span>
                                         @if ($point->working)
                                             <span class="badge bg-success-lt">Works</span>
                                         @else
@@ -134,8 +134,8 @@
                                         @if ($point->tiedBy instanceof TiedBy)
                                             <span class="text-secondary small" data-testid="tiedBy">{{ match ($point->tiedBy) { TiedBy::Hand => 'Tied by hand', TiedBy::Match => 'Found by the email address', TiedBy::Import => 'Tied by the import, from the account the import source keeps' } }}</span>
                                         @endif
-                                        @if ($point->providerId !== null && $may['messages.chatAccount.tie'])
-                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#untieChat-{{ $point->providerId }}">Untie</button>
+                                        @if ($point->pluginId !== null && $may['messages.chatAccount.tie'])
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#untieChat-{{ $point->pluginId }}">Untie</button>
                                         @endif
                                     </div>
                                 @empty
@@ -308,20 +308,20 @@
                             <form method="post" action="{{ route('admin.people.chatAccounts.tie', ['personId' => $person->id]) }}">
                                 @csrf
                                 <div class="mb-3">
-                                    <label class="form-label required" for="chatAccount-providerId">Chat transport</label>
-                                    <select @class(['form-select', 'is-invalid' => $faults->fieldFor('chatAccount', 'providerId') !== null]) id="chatAccount-providerId" name="providerId" required
-                                            @if ($faults->fieldFor('chatAccount', 'providerId') !== null) aria-invalid="true" aria-describedby="chatAccount-providerId-error" @endif>
+                                    <label class="form-label required" for="chatAccount-pluginId">Chat transport</label>
+                                    <select @class(['form-select', 'is-invalid' => $faults->fieldFor('chatAccount', 'pluginId') !== null]) id="chatAccount-pluginId" name="pluginId" required
+                                            @if ($faults->fieldFor('chatAccount', 'pluginId') !== null) aria-invalid="true" aria-describedby="chatAccount-pluginId-error" @endif>
                                         @foreach ($takingTies as $transport)
-                                            <option value="{{ $transport->providerId }}" @selected($chosenTransport === $transport->providerId)>{{ $transport->name }}{{ isset($tiedAt[$transport->providerId]) ? ', replacing '.$tiedAt[$transport->providerId] : '' }}</option>
+                                            <option value="{{ $transport->pluginId }}" @selected($chosenTransport === $transport->pluginId)>{{ $transport->name }}{{ isset($tiedAt[$transport->pluginId]) ? ', replacing '.$tiedAt[$transport->pluginId] : '' }}</option>
                                         @endforeach
                                     </select>
-                                    @if ($faults->fieldFor('chatAccount', 'providerId') !== null)
-                                        <div class="invalid-feedback" id="chatAccount-providerId-error">{{ $faults->fieldFor('chatAccount', 'providerId') }}</div>
+                                    @if ($faults->fieldFor('chatAccount', 'pluginId') !== null)
+                                        <div class="invalid-feedback" id="chatAccount-pluginId-error">{{ $faults->fieldFor('chatAccount', 'pluginId') }}</div>
                                     @endif
                                 </div>
                                 @foreach ($takingTies as $transport)
-                                    @if (isset($tiedAt[$transport->providerId]))
-                                        <p class="text-secondary" data-testid="tieReplaces">At {{ $transport->name }} the person already has the account {{ $tiedAt[$transport->providerId] }}. Tying another there unties it.</p>
+                                    @if (isset($tiedAt[$transport->pluginId]))
+                                        <p class="text-secondary" data-testid="tieReplaces">At {{ $transport->name }} the person already has the account {{ $tiedAt[$transport->pluginId] }}. Tying another there unties it.</p>
                                     @endif
                                 @endforeach
                                 @include('admin.shared.field', ['form' => 'chatAccount', 'field' => 'account', 'name' => 'account', 'label' => 'Account id at the transport', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
@@ -718,17 +718,17 @@
 
     @if ($may['messages.chatAccount.tie'])
         @foreach ($chatPoints as $point)
-            <div class="modal modal-blur fade" id="untieChat-{{ $point->providerId }}" tabindex="-1" aria-labelledby="untieChatTitle-{{ $point->providerId }}" aria-hidden="true">
+            <div class="modal modal-blur fade" id="untieChat-{{ $point->pluginId }}" tabindex="-1" aria-labelledby="untieChatTitle-{{ $point->pluginId }}" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h2 class="modal-title h3" id="untieChatTitle-{{ $point->providerId }}">Untie {{ $point->address }}?</h2>
+                            <h2 class="modal-title h3" id="untieChatTitle-{{ $point->pluginId }}">Untie {{ $point->address }}?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body">Messages no longer reach {{ $person->name }} at this chat account until one is tied again.</div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
-                            <form method="post" action="{{ route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'providerId' => $point->providerId]) }}">
+                            <form method="post" action="{{ route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId]) }}">
                                 @csrf
                                 <button type="submit" class="btn btn-danger">Untie</button>
                             </form>

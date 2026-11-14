@@ -6,7 +6,7 @@ namespace App\Support\Integrations;
 
 /**
  * The check that keeps card numbers out of the payment contract (docs/design.md PAY-1): no value a
- * payment provider answers or is handed holds what could be a card's number. It reads two kinds of text
+ * payment plugin answers or is handed holds what could be a card's number. It reads two kinds of text
  * in two ways, and every caller names which.
  *
  * A text is read in stretches, each ended by a letter. Within a stretch every mark that is not a digit
@@ -17,11 +17,11 @@ namespace App\Support\Integrations;
  * is judged alone, so an invoice number beside a date, a code beside a time and two numeric values side
  * by side are never a card's number.
  *
- * {@see payerEntry()} reads strictly what came from a payer's browser on its way to a provider: a group
+ * {@see payerEntry()} reads strictly what came from a payer's browser on its way to a plugin: a group
  * may begin a number against a letter, so a number after a word or inside track data is found, and a
  * group longer than a card's number is tried by its first and its last 12 to 19 digits, so a number with
  * its security code run on, or a digit put before it, is found too. {@see otherText()} reads anything
- * else (a provider's own ids and tokens, a description, a detail, a setting): a group that starts
+ * else (a plugin's own ids and tokens, a description, a detail, a setting): a group that starts
  * against a letter is part of an id and begins no number, and a group is tried whole.
  *
  * A number is a card's number when it passes the Luhn check and its first digits and its length are
@@ -82,7 +82,7 @@ final readonly class PaymentCardDigits
 
     /**
      * The strict reading, of a payer's entry: anything that came from a payer's browser on its way to a
-     * provider.
+     * plugin.
      */
     public static function payerEntry(): self
     {
@@ -90,7 +90,7 @@ final readonly class PaymentCardDigits
     }
 
     /**
-     * The reading of any other text: a provider's own ids and tokens, a description, a detail, a setting.
+     * The reading of any other text: a plugin's own ids and tokens, a description, a detail, a setting.
      */
     public static function otherText(): self
     {

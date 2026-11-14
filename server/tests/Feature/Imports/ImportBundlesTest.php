@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 
 /**
  * A group of people paid for together at the source is a household here, kept as the source keeps it
@@ -196,11 +196,11 @@ final class ImportBundlesTest extends ImportsTestCase
      * Hold the source's people, each in the group named or none, and some memberships, in place of what
      * it held before.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  array<string, array{0: ?string, 1: bool}>  $people  Each person's group and whether they pay for it, by the source's id.
      * @param  list<ImportedRecord>  $memberships  The memberships.
      */
-    private function hold(InstalledProvider $source, array $people, array $memberships = []): void
+    private function hold(InstalledPlugin $source, array $people, array $memberships = []): void
     {
         $this->held->clear($source->name());
         $records = [];
@@ -217,10 +217,10 @@ final class ImportBundlesTest extends ImportsTestCase
     /**
      * The person a source's record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function person(InstalledProvider $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $outsideId): Person
     {
         return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkKind::Person, $outsideId)->localId())->sole();
     }
@@ -228,10 +228,10 @@ final class ImportBundlesTest extends ImportsTestCase
     /**
      * The membership a source's membership record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function membershipOf(InstalledProvider $source, string $outsideId): Membership
+    private function membershipOf(InstalledPlugin $source, string $outsideId): Membership
     {
         return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkKind::Membership, $outsideId)->localId())->sole();
     }
@@ -239,12 +239,12 @@ final class ImportBundlesTest extends ImportsTestCase
     /**
      * A source's link of a kind.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id.
      */
-    private function link(InstalledProvider $source, ImportLinkKind $kind, string $outsideId): ImportLink
+    private function link(InstalledPlugin $source, ImportLinkKind $kind, string $outsideId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
     }
 }

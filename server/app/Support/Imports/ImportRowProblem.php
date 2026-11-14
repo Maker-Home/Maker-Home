@@ -36,7 +36,7 @@ final readonly class ImportRowProblem
     /**
      * Whether a record's id or any of its fields holds what could be a card's number, read as text that
      * did not come from a payer ({@see PaymentCardDigits::otherText()}), each field alone. The fields
-     * named are left out: a payment company's own id is held to {@see PaymentFields::isProviderRecordId()}
+     * named are left out: a payment company's own id is held to {@see PaymentFields::isCompanyRecordId()}
      * instead, which numbers in a card network's range may be.
      *
      * @param  ImportedRecord  $record  The record.

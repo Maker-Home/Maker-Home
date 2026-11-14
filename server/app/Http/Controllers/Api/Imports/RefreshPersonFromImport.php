@@ -41,16 +41,16 @@ final readonly class RefreshPersonFromImport
      */
     public function __invoke(Request $request, Person $personId): ImportRun|Refusal
     {
-        $provider = null;
+        $plugin = null;
         foreach ($this->runs->sources() as $source) {
-            if ($provider === null && $source->recordId !== null && $this->links->isLinked($source->recordId, ImportLinkKind::Person, $personId->id)) {
-                $provider = $source;
+            if ($plugin === null && $source->recordId !== null && $this->links->isLinked($source->recordId, ImportLinkKind::Person, $personId->id)) {
+                $plugin = $source;
             }
         }
-        if ($provider === null) {
+        if ($plugin === null) {
             return StandardRefusals::notFound();
         }
-        $run = $this->runs->start($provider, false, $personId, Caller::of($request)->personId);
+        $run = $this->runs->start($plugin, false, $personId, Caller::of($request)->personId);
         if ($run instanceof Refusal) {
             return $run;
         }

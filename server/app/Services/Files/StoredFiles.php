@@ -6,19 +6,19 @@ namespace App\Services\Files;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Capabilities\StorageEntry;
+use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
-use App\Contracts\Capabilities\StorageProvider;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\ProviderWork;
-use App\Enums\Integrations\StorageProviderAbility;
+use App\Enums\Integrations\PluginWork;
+use App\Enums\Integrations\StorageAbility;
 use App\Jobs\Files\RemoveKeptFile;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\EncryptedFileWriter;
 use App\Support\Files\FileIntake;
@@ -29,7 +29,7 @@ use App\Support\Files\FilesQueue;
 use App\Support\Files\FilesSettings;
 use App\Support\Files\OpenedFile;
 use App\Support\Files\StoredFileDownload;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
@@ -51,25 +51,25 @@ use Psr\Log\LoggerInterface;
  * Keeping a file reads it once: its type is decided from its bytes, never from its name, and it is held
  * to its purpose's largest size ({@see FileIntake}); a file that fails is answered as {@see FileRefused}
  * and nothing of it is kept. A file whose purpose asks is encrypted as it is read, under a key of its own,
- * which is kept under the keyring on the file's record. It then goes to the storage provider the setting
- * `filesStorageProvider` names, or the one in use when it names none, under a random name, and its record
+ * which is kept under the keyring on the file's record. It then goes to the storage plugin the setting
+ * `filesStoragePlugin` names, or the one in use when it names none, under a random name, and its record
  * is written. A file kept encrypted has no fingerprint of its plain bytes in its record, which the sealed
  * stream proves already, so neither the record nor the audit trail can confirm a guessed document. A file
- * is kept inside the transaction of the change it belongs to: the removal at the provider is promised
+ * is kept inside the transaction of the change it belongs to: the removal at the plugin is promised
  * the moment the put is answered, before anything else can fail, so that transaction rolling back
  * removes it again, and a put that is refused is followed by a removal of the name, since a put the guard
  * discards as late or nonsense may have stored it. So no file stands without a record; only a process
  * killed between the put and the commit leaves one, under a name nothing records, which
  * {@see unrecorded()} names for an admin.
  *
- * What a provider or the registry refuses is answered as this class's own `unavailable`, whose words name
- * nothing of where or how the provider keeps files; the provider's own words go to the log with its name.
+ * What a plugin or the registry refuses is answered as this class's own `unavailable`, whose words name
+ * nothing of where or how the plugin keeps files; the plugin's own words go to the log with its name.
  *
- * A file is opened at the provider that keeps it, whatever the setting names now, in any state but off,
+ * A file is opened at the plugin that keeps it, whatever the setting names now, in any state but off,
  * and is held to its size and fingerprint as it is read ({@see OpenedFile}). A download says it must not
  * be stored and is sent as an attachment ({@see StoredFileDownload}). Removing a file removes its record
  * in the change's transaction and pushes a job, in that same transaction, that removes it from the
- * provider once the change has committed. A record that files belong to is never deleted while it holds
+ * plugin once the change has committed. A record that files belong to is never deleted while it holds
  * one: the part that owns it removes them first ({@see removeAllOf()}), and a delete that finds one left
  * is a mistake in the code ({@see refuseOwnerDelete()}).
  */
@@ -78,22 +78,22 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /** The keyring's purpose for the files' own keys. */
     public const string KEY_PURPOSE = 'storedFileKeys';
 
-    /** How many locations are asked of a provider at a time. */
+    /** How many locations are asked of a plugin at a time. */
     private const int PAGE = 500;
 
     /**
-     * @param  ProviderRegistry  $registry  The storage providers.
-     * @param  SettingsReader  $settings  Which provider new files go to.
+     * @param  PluginRegistry  $registry  The storage plugins.
+     * @param  SettingsReader  $settings  Which plugin new files go to.
      * @param  ConnectionInterface  $database  The change's transaction.
      * @param  Keyring  $keyring  Keeps each file's own key.
      * @param  RandomSource  $random  Each file's key and name.
      * @param  FilePurposes  $purposes  What files are kept for.
-     * @param  Dispatcher  $jobs  Pushes the removal at the provider.
+     * @param  Dispatcher  $jobs  Pushes the removal at the plugin.
      * @param  FilesQueue  $queue  The queue it goes on.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private SettingsReader $settings,
         private ConnectionInterface $database,
         private Keyring $keyring,
@@ -120,7 +120,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  \SplFileObject  $content  The file, read once from its start.
      * @return StoredFile|FileRefused|Refusal Refused for its type, its size or as empty, which the
      *                                        operation answers as `fileRefused`; a refusal with code
-     *                                        `unavailable` when no storage provider can take it now.
+     *                                        `unavailable` when no storage plugin can take it now.
      *
      * @throws \LogicException When the purpose is not declared, the record is not of its kind or not
      *                         saved, or no transaction is open.
@@ -134,12 +134,12 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($connection->transactionLevel() === 0) {
             throw new \LogicException('A file is kept inside the transaction of the change it belongs to.');
         }
-        $chosen = $this->chosenProvider();
+        $chosen = $this->chosenPlugin();
         if ($chosen instanceof Refusal) {
             return $chosen;
         }
-        [$provider, $storage] = $chosen;
-        $recordId = (int) $provider->recordId;
+        [$plugin, $storage] = $chosen;
+        $recordId = (int) $plugin->recordId;
         $key = $declared->encrypted ? $this->random->bytes(EncryptedFileWriter::KEY_BYTES) : null;
         // Wrapped before the put, so nothing that can fail stands between the put and its removal's promise.
         $encryptedKey = $key === null ? null : $this->keyring->encrypt(self::keyPurpose(), $key);
@@ -160,7 +160,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
             if ($entry instanceof Refusal) {
                 $this->removeKept($recordId, new StorageEntry($name, $taken->keptSizeBytes, $taken->keptSha256));
 
-                return $this->refusedBy($provider->name(), 'put', $entry, 'The file cannot be kept now.');
+                return $this->refusedBy($plugin->name(), 'put', $entry, 'The file cannot be kept now.');
             }
             $connection->afterRollBack(function () use ($recordId, $entry): void {
                 $this->removeKept($recordId, $entry);
@@ -174,7 +174,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
             'file_type' => $taken->type,
             'size_bytes' => $taken->sizeBytes,
             'sha256' => $declared->encrypted ? null : $taken->sha256,
-            'provider_id' => $recordId,
+            'plugin_id' => $recordId,
             'location' => $entry->location,
             'kept_size_bytes' => $entry->sizeBytes,
             'kept_sha256' => $entry->sha256,
@@ -209,7 +209,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  Model&AuditedRecord  $owner  The record it belongs to.
      * @param  string  $fileId  The file's id.
      * @return OpenedFile|Refusal A refusal with code `notFound` for a file that is not this record's for
-     *                            this purpose, or is gone; `unavailable` when the provider that keeps it
+     *                            this purpose, or is gone; `unavailable` when the plugin that keeps it
      *                            cannot give it now.
      *
      * @throws \LogicException When the purpose is not declared or the record is not of its kind.
@@ -220,7 +220,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($file === null) {
             return StandardRefusals::notFound();
         }
-        $kept = $this->openKept($file->provider_id, new StorageEntry($file->location, $file->kept_size_bytes, $file->kept_sha256));
+        $kept = $this->openKept($file->plugin_id, new StorageEntry($file->location, $file->kept_size_bytes, $file->kept_sha256));
         if ($kept instanceof Refusal) {
             $this->log->warning('A stored file could not be opened', ['storedFileId' => $file->public_id]);
 
@@ -251,7 +251,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
     /**
      * Remove one of a record's files, inside the transaction of the change: its record now, and the file
-     * at its provider by a job once the change has committed.
+     * at its plugin by a job once the change has committed.
      *
      * @param  string  $purpose  What it is for.
      * @param  Model&AuditedRecord  $owner  The record it belongs to.
@@ -321,16 +321,16 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * Remove a file from the provider that keeps it, where no record names it any more: after the record
+     * Remove a file from the plugin that keeps it, where no record names it any more: after the record
      * was removed, or after the change that kept it rolled back. One already gone is removed.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageEntry  $entry  Where it keeps the file.
-     * @return true|Refusal A refusal with code `unavailable` when the provider cannot remove it now.
+     * @return true|Refusal A refusal with code `unavailable` when the plugin cannot remove it now.
      */
-    public function removeKept(int $providerRecordId, StorageEntry $entry): true|Refusal
+    public function removeKept(int $pluginRecordId, StorageEntry $entry): true|Refusal
     {
-        $storage = $this->keeping($providerRecordId, ProviderWork::Past);
+        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -341,22 +341,22 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($removed instanceof Refusal) {
             return $this->refusedBy($storage[0], 'remove', $removed, 'The file cannot be removed from where it is kept now.');
         }
-        $this->log->info('File removed from its storage provider', ['providerRecordId' => $providerRecordId]);
+        $this->log->info('File removed from its storage plugin', ['pluginRecordId' => $pluginRecordId]);
 
         return true;
     }
 
     /**
-     * What a provider keeps of a file, as it keeps it, encrypted where its purpose asks: for a backup of
+     * What a plugin keeps of a file, as it keeps it, encrypted where its purpose asks: for a backup of
      * the files ({@see StoredFilesBackup}), which never decrypts one.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageEntry  $entry  Where it keeps the file.
-     * @return \SplFileObject|Refusal A refusal with code `unavailable` when the provider does not give it.
+     * @return \SplFileObject|Refusal A refusal with code `unavailable` when the plugin does not give it.
      */
-    public function openKept(int $providerRecordId, StorageEntry $entry): \SplFileObject|Refusal
+    public function openKept(int $pluginRecordId, StorageEntry $entry): \SplFileObject|Refusal
     {
-        $storage = $this->keeping($providerRecordId, ProviderWork::Past);
+        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -366,15 +366,15 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * Whether a provider holds a file, for a backup's restore.
+     * Whether a plugin holds a file, for a backup's restore.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageEntry  $entry  Where it keeps the file.
-     * @return bool|Refusal A refusal with code `unavailable` when the provider cannot say.
+     * @return bool|Refusal A refusal with code `unavailable` when the plugin cannot say.
      */
-    public function holdsKept(int $providerRecordId, StorageEntry $entry): bool|Refusal
+    public function holdsKept(int $pluginRecordId, StorageEntry $entry): bool|Refusal
     {
-        $storage = $this->keeping($providerRecordId, ProviderWork::Past);
+        $storage = $this->keeping($pluginRecordId, PluginWork::Past);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -384,16 +384,16 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * Put a file back at the provider its record names, as a backup holds it, for a restore. Its record
-     * is not changed: the caller checks that the provider keeps it where the record says.
+     * Put a file back at the plugin its record names, as a backup holds it, for a restore. Its record
+     * is not changed: the caller checks that the plugin keeps it where the record says.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageObject  $object  The file as it is kept, under the location its record names.
-     * @return StorageEntry|Refusal A refusal with code `unavailable` when the provider does not take it.
+     * @return StorageEntry|Refusal A refusal with code `unavailable` when the plugin does not take it.
      */
-    public function putKept(int $providerRecordId, StorageObject $object): StorageEntry|Refusal
+    public function putKept(int $pluginRecordId, StorageObject $object): StorageEntry|Refusal
     {
-        $storage = $this->keeping($providerRecordId, ProviderWork::Ongoing);
+        $storage = $this->keeping($pluginRecordId, PluginWork::Ongoing);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -403,19 +403,19 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * The objects a provider holds that no record names (docs/design.md SEC-17): what a process killed
+     * The objects a plugin holds that no record names (docs/design.md SEC-17): what a process killed
      * between a put and its commit left, for an admin to look at. It changes nothing.
      *
-     * @param  InstalledProvider  $provider  The provider, which must declare that it lists.
+     * @param  InstalledPlugin  $plugin  The plugin, which must declare that it lists.
      * @return list<string>|Refusal Their locations, in byte order; a refusal with code `unavailable` when
      *                              it cannot be listed now, or does not list.
      */
-    public function unrecorded(InstalledProvider $provider): array|Refusal
+    public function unrecorded(InstalledPlugin $plugin): array|Refusal
     {
-        if ($provider->recordId === null || ! $provider->can(StorageProviderAbility::Lists)) {
-            return $this->unavailable('That storage provider does not list what it holds, so nothing can be compared with the records.');
+        if ($plugin->recordId === null || ! $plugin->can(StorageAbility::Lists)) {
+            return $this->unavailable('That storage plugin does not list what it holds, so nothing can be compared with the records.');
         }
-        $storage = $this->keeping($provider->recordId, ProviderWork::Past);
+        $storage = $this->keeping($plugin->recordId, PluginWork::Past);
         if ($storage instanceof Refusal) {
             return $storage;
         }
@@ -424,9 +424,9 @@ final readonly class StoredFiles implements PersonReferenceHolder
         do {
             $page = $storage[1]->held($after, self::PAGE);
             if ($page instanceof Refusal) {
-                return $this->refusedBy($storage[0], 'held', $page, 'What the provider holds cannot be listed now.');
+                return $this->refusedBy($storage[0], 'held', $page, 'What the plugin holds cannot be listed now.');
             }
-            $recorded = $page === [] ? [] : StoredFile::query()->where('provider_id', $provider->recordId)->whereIn('location', $page)->pluck('location')->all();
+            $recorded = $page === [] ? [] : StoredFile::query()->where('plugin_id', $plugin->recordId)->whereIn('location', $page)->pluck('location')->all();
             foreach (array_diff($page, $recorded) as $location) {
                 $found[] = $location;
             }
@@ -437,13 +437,13 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * How many files a provider keeps, which it is not switched off under (INT-15).
+     * How many files a plugin keeps, which it is not switched off under (INT-15).
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    public function keptAt(InstalledProvider $provider): int
+    public function keptAt(InstalledPlugin $plugin): int
     {
-        return $provider->recordId === null ? 0 : StoredFile::query()->where('provider_id', $provider->recordId)->count();
+        return $plugin->recordId === null ? 0 : StoredFile::query()->where('plugin_id', $plugin->recordId)->count();
     }
 
     /**
@@ -535,14 +535,14 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * Remove a file's record, and push the job that removes it from its provider once the change commits.
+     * Remove a file's record, and push the job that removes it from its plugin once the change commits.
      *
      * @param  StoredFile  $file  The file, read under its row's lock.
      */
     private function removeRecorded(StoredFile $file): void
     {
         $file->delete();
-        $this->jobs->dispatch((new RemoveKeptFile($file->provider_id, $file->location, $file->kept_size_bytes, $file->kept_sha256))->onQueue($this->queue->name));
+        $this->jobs->dispatch((new RemoveKeptFile($file->plugin_id, $file->location, $file->kept_size_bytes, $file->kept_sha256))->onQueue($this->queue->name));
     }
 
     /**
@@ -576,72 +576,72 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * The storage provider new files go to, and the provider itself, guarded.
+     * The storage plugin new files go to, and the plugin itself, guarded.
      *
-     * @return array{0: InstalledProvider, 1: StorageProvider}|Refusal A refusal with code `unavailable`
-     *                                                                 when none is in use, several are and
-     *                                                                 the setting names none, or the one it
-     *                                                                 names is not in use.
+     * @return array{0: InstalledPlugin, 1: StorageInterface}|Refusal A refusal with code `unavailable`
+     *                                                                when none is in use, several are and
+     *                                                                the setting names none, or the one it
+     *                                                                names is not in use.
      */
-    private function chosenProvider(): array|Refusal
+    private function chosenPlugin(): array|Refusal
     {
-        $named = trim($this->settings->text(FilesSettings::PROVIDER));
-        $handed = $this->registry->ofCapability(Capability::StorageProvider);
+        $named = trim($this->settings->text(FilesSettings::PLUGIN));
+        $handed = $this->registry->ofCapability(Capability::StorageInterface);
         $chosen = null;
         if ($named === '') {
             if (count($handed) !== 1) {
-                return $this->unavailable($handed === [] ? 'No storage provider is in use, so no file can be kept.' : 'More than one storage provider is in use, and the setting '.FilesSettings::PROVIDER.' names none of them.');
+                return $this->unavailable($handed === [] ? 'No storage plugin is in use, so no file can be kept.' : 'More than one storage plugin is in use, and the setting '.FilesSettings::PLUGIN.' names none of them.');
             }
             $chosen = $handed[0];
         } else {
-            foreach ($handed as $provider) {
-                if ($provider->id->value === $named) {
-                    $chosen = $provider;
+            foreach ($handed as $plugin) {
+                if ($plugin->id->value === $named) {
+                    $chosen = $plugin;
                 }
             }
             if ($chosen === null) {
-                return $this->unavailable('The storage provider the setting '.FilesSettings::PROVIDER.' names is not in use, so no file can be kept.');
+                return $this->unavailable('The storage plugin the setting '.FilesSettings::PLUGIN.' names is not in use, so no file can be kept.');
             }
         }
-        $storage = $this->registry->storageProvider($chosen);
+        $storage = $this->registry->storagePlugin($chosen);
 
         return $storage instanceof Refusal ? $this->refusedBy($chosen->name(), 'make', $storage, 'No file can be kept now.') : [$chosen, $storage];
     }
 
     /**
-     * The storage provider that keeps a file, by its record, guarded, for some work, with its name.
+     * The storage plugin that keeps a file, by its record, guarded, for some work, with its name.
      *
-     * @param  int  $providerRecordId  The provider's record.
-     * @param  ProviderWork  $work  What it is wanted for.
-     * @return array{0: string, 1: StorageProvider}|Refusal A refusal with code `unavailable` when it is no
-     *                                                      longer installed, is off, or cannot be made.
+     * @param  int  $pluginRecordId  The plugin's record.
+     * @param  PluginWork  $work  What it is wanted for.
+     * @return array{0: string, 1: StorageInterface}|Refusal A refusal with code `unavailable` when it is no
+     *                                                       longer installed, is off, or cannot be made.
      */
-    private function keeping(int $providerRecordId, ProviderWork $work): array|Refusal
+    private function keeping(int $pluginRecordId, PluginWork $work): array|Refusal
     {
-        foreach ($this->registry->installed() as $provider) {
-            if ($provider->recordId === $providerRecordId) {
-                $storage = $this->registry->storageProvider($provider, $work);
+        foreach ($this->registry->installed() as $plugin) {
+            if ($plugin->recordId === $pluginRecordId) {
+                $storage = $this->registry->storagePlugin($plugin, $work);
 
-                return $storage instanceof Refusal ? $this->refusedBy($provider->name(), 'make', $storage, 'The storage provider that keeps the file cannot be used now.') : [$provider->name(), $storage];
+                return $storage instanceof Refusal ? $this->refusedBy($plugin->name(), 'make', $storage, 'The storage plugin that keeps the file cannot be used now.') : [$plugin->name(), $storage];
             }
         }
-        $this->log->warning('The storage provider that keeps a file is not installed', ['providerRecordId' => $providerRecordId]);
+        $this->log->warning('The storage plugin that keeps a file is not installed', ['pluginRecordId' => $pluginRecordId]);
 
-        return $this->unavailable('The storage provider that keeps the file is no longer installed.');
+        return $this->unavailable('The storage plugin that keeps the file is no longer installed.');
     }
 
     /**
-     * This class's own refusal in place of one a provider or the registry gave, whose words, which may say
+     * This class's own refusal in place of one a plugin or the registry gave, whose words, which may say
      * where the server keeps files, go to the log alone (API-3).
      *
-     * @param  string  $provider  The provider's name.
+     * @param  string  $plugin  The plugin's name.
      * @param  string  $call  What it was asked.
      * @param  Refusal  $refused  What it answered.
      * @param  string  $message  What the caller is told.
      */
-    private function refusedBy(string $provider, string $call, Refusal $refused, string $message): Refusal
+    private function refusedBy(string $plugin, string $call, Refusal $refused, string $message): Refusal
     {
-        $this->log->warning('The storage provider refused', ['provider' => $provider, 'call' => $call, 'code' => $refused->code->value, 'reason' => $refused->message]);
+        $this->log->warning('The storage plugin refused', ['plugin' => $plugin, 'call' => $call, 'code' => $refused->code->value, 'reason' => $refused->message]);
 
         return $this->unavailable($message);
     }
@@ -667,6 +667,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
      */
     private function unavailable(string $message): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, $message, 'Files cannot be kept or opened now; the storage provider\'s own test, or its faults, say why.');
+        return new Refusal(RefusalCode::Unavailable, $message, 'Files cannot be kept or opened now; the storage plugin\'s own test, or its faults, say why.');
     }
 }

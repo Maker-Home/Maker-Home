@@ -12,9 +12,9 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Backups\BackupStatus;
 use App\Services\Hooks\WebhookDeliveries;
-use App\Services\Integrations\ProviderFaults;
-use App\Services\Integrations\ProviderRegistry;
-use App\Services\Integrations\UnfitProviderReports;
+use App\Services\Integrations\PluginFaults;
+use App\Services\Integrations\PluginRegistry;
+use App\Services\Integrations\UnfitPluginReports;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Support\Backups\BackupState;
 use App\Support\JobQueue\QueuedJobFacts;
@@ -36,19 +36,19 @@ use Psr\Clock\ClockInterface;
  *   when it is replayed, and when its subscription is removed;
  * - a backup gone stale, while {@see BackupStatus} says it is, as the newest line its watch logged about
  *   that staleness, which the watch logs again when the stored log holds none;
- * - a provider in a state it is handed in that does not fit, so is handed to nothing, while the registry
- *   says so, as the newest line reported about it ({@see UnfitProviderReports}), one item a provider
+ * - a plugin in a state it is handed in that does not fit, so is handed to nothing, while the registry
+ *   says so, as the newest line reported about it ({@see UnfitPluginReports}), one item a plugin
  *   however often it is looked for.
  *
- * A provider's fault and a line of the stored log at error have no fact that changes afterwards, so each
- * leaves by age, after the hours a setting gives (R40). A provider's fault names its provider, and the
+ * A plugin's fault and a line of the stored log at error have no fact that changes afterwards, so each
+ * leaves by age, after the hours a setting gives (R40). A plugin's fault names its plugin, and the
  * backup watch's line says it is the watch's, so each leads to the screen where it is worked. A line of the stored log is
  * its item by the line's own id, which listLogEntries gives and takes as a filter, so the item leads to
  * the error it is about. A run of a scheduled job that failed is its error line: the one Laravel's
  * handler writes for a built-in job that threw, the one the scheduler's record writes for a command
  * that ended with an error, or the runner's for a job a person scheduled. A line that reports a fault
- * this queue shows by its own record names that fault, so the fault shows once: the error a provider's
- * fault logs ({@see ProviderFaults::LOGGED_FAULT_ID}), and the lines that carry {@see SHOWN_AS}, the
+ * this queue shows by its own record names that fault, so the fault shows once: the error a plugin's
+ * fault logs ({@see PluginFaults::LOGGED_FAULT_ID}), and the lines that carry {@see SHOWN_AS}, the
  * report of each failed try of a queued job among them, whose item is the job once it fails for good. A
  * line that carries {@see NOT_AN_ITEM}, a queue's own post refused, is no item at all.
  */
@@ -69,8 +69,8 @@ final readonly class SystemFaults implements QueueReader
     /** The fault a line reports: one failed try of a queued job, shown as the job once it fails for good. */
     public const string SHOWN_AS_FAILED_JOB_TRY = 'failedJobTry';
 
-    /** The fault a line reports: a provider in use that does not fit, shown as its newest such line while it holds. */
-    public const string SHOWN_AS_UNFIT_PROVIDER = 'unfitProvider';
+    /** The fault a line reports: a plugin in use that does not fit, shown as its newest such line while it holds. */
+    public const string SHOWN_AS_UNFIT_PLUGIN = 'unfitPlugin';
 
     /**
      * The context field of a line at error that is no item of this queue: a queue's own post that a place
@@ -85,8 +85,8 @@ final readonly class SystemFaults implements QueueReader
      * @param  StuckJobWatch  $stuckJobs  Which jobs are held too long now.
      * @param  WebhookDeliveries  $deliveries  Which failed deliveries can still be replayed.
      * @param  BackupStatus  $backups  Whether the backup is stale now.
-     * @param  ProviderRegistry  $providers  Which providers in use do not fit now.
-     * @param  UnfitProviderReports  $unfitReports  The line reported about each.
+     * @param  PluginRegistry  $plugins  Which plugins in use do not fit now.
+     * @param  UnfitPluginReports  $unfitReports  The line reported about each.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -95,8 +95,8 @@ final readonly class SystemFaults implements QueueReader
         private StuckJobWatch $stuckJobs,
         private WebhookDeliveries $deliveries,
         private BackupStatus $backups,
-        private ProviderRegistry $providers,
-        private UnfitProviderReports $unfitReports,
+        private PluginRegistry $plugins,
+        private UnfitPluginReports $unfitReports,
         private ClockInterface $clock,
     ) {}
 
@@ -145,10 +145,10 @@ final readonly class SystemFaults implements QueueReader
             ...$this->failedJobs($only),
             ...$this->stuckJobs($only),
             ...$this->failedDeliveries($only),
-            ...$this->providerFaults($since, $only),
+            ...$this->pluginFaults($since, $only),
             ...$this->loggedErrors($since, $only),
             ...$this->staleBackup($only),
-            ...$this->unfitProviders($only),
+            ...$this->unfitPlugins($only),
         ] as $fact) {
             $facts[$fact->kind->value.':'.$fact->recordId->value] ??= $fact;
         }
@@ -216,26 +216,26 @@ final readonly class SystemFaults implements QueueReader
     }
 
     /**
-     * The providers' faults since a moment.
+     * The plugins' faults since a moment.
      *
      * @param  CarbonImmutable  $since  The oldest a fault may be.
      * @param  ?string  $only  The one fault id to read; null for every one.
      * @return list<QueueFact>
      */
-    private function providerFaults(CarbonImmutable $since, ?string $only): array
+    private function pluginFaults(CarbonImmutable $since, ?string $only): array
     {
-        $query = $this->store->table(WorkingTable::ProviderFaults)
-            ->join('providers', 'providers.id', '=', 'provider_faults.provider_id')
-            ->where('provider_faults.occurred_at', '>', $since->format('Y-m-d H:i:s.uP'));
+        $query = $this->store->table(WorkingTable::PluginFaults)
+            ->join('plugins', 'plugins.id', '=', 'plugin_faults.plugin_id')
+            ->where('plugin_faults.occurred_at', '>', $since->format('Y-m-d H:i:s.uP'));
         if ($only !== null) {
-            $query->where('provider_faults.public_id', $only);
+            $query->where('plugin_faults.public_id', $only);
         }
         $facts = [];
-        foreach ($query->orderBy('provider_faults.id')->get(['provider_faults.public_id', 'provider_faults.occurred_at', 'providers.public_id as provider_public_id']) as $row) {
+        foreach ($query->orderBy('plugin_faults.id')->get(['plugin_faults.public_id', 'plugin_faults.occurred_at', 'plugins.public_id as plugin_public_id']) as $row) {
             $id = PublicId::fromText((string) $row->public_id);
-            $provider = PublicId::fromText((string) $row->provider_public_id);
+            $plugin = PublicId::fromText((string) $row->plugin_public_id);
             if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::ProviderFault, $id, null, CarbonImmutable::parse((string) $row->occurred_at)->toDateTimeImmutable(), providerId: $provider instanceof PublicId ? $provider : null);
+                $facts[] = new QueueFact(QueueRecordKind::PluginFault, $id, null, CarbonImmutable::parse((string) $row->occurred_at)->toDateTimeImmutable(), pluginId: $plugin instanceof PublicId ? $plugin : null);
             }
         }
 
@@ -252,7 +252,7 @@ final readonly class SystemFaults implements QueueReader
     private function loggedErrors(CarbonImmutable $since, ?string $only): array
     {
         $query = $this->errors()->where('at', '>', $since->format('Y-m-d H:i:s.uP'))
-            ->where('context', 'not like', '%"'.ProviderFaults::LOGGED_FAULT_ID.'":%')
+            ->where('context', 'not like', '%"'.PluginFaults::LOGGED_FAULT_ID.'":%')
             ->where('context', 'not like', '%"'.self::SHOWN_AS.'":%')
             ->where('context', 'not like', '%"'.self::NOT_AN_ITEM.'":%');
         if ($only !== null) {
@@ -283,22 +283,22 @@ final readonly class SystemFaults implements QueueReader
     }
 
     /**
-     * The newest line reported about each provider in a state it is handed in that does not fit now.
+     * The newest line reported about each plugin in a state it is handed in that does not fit now.
      *
      * @param  ?string  $only  The one line id to read; null for any.
      * @return list<QueueFact>
      */
-    private function unfitProviders(?string $only): array
+    private function unfitPlugins(?string $only): array
     {
         $lines = [];
-        foreach ($this->providers->installed() as $provider) {
-            if ($provider->unfit === null || ! $provider->state->isHanded()) {
+        foreach ($this->plugins->installed() as $plugin) {
+            if ($plugin->unfit === null || ! $plugin->state->isHanded()) {
                 continue;
             }
-            $line = $this->unfitReports->newest($provider->name());
+            $line = $this->unfitReports->newest($plugin->name());
             if ($line === null) {
                 // The fact makes its own item: reported now, its line is the item from the next read on.
-                $this->unfitReports->report($provider);
+                $this->unfitReports->report($plugin);
             }
             if ($line !== null && ($only === null || ($line->public_id ?? null) === $only)) {
                 $lines[] = $line;

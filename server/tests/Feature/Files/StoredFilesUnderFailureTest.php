@@ -19,15 +19,15 @@ use Tests\Support\FakeActorContext;
 /**
  * Stored files when something fails, and what a record of one says (docs/design.md SEC-4, SEC-17, AUD-9,
  * API-3; decision 51 of the plan): a change whose record cannot be written after the put leaves nothing
- * at the provider; a put the guard discards as late is removed again; what no record names is listed for
- * an admin and nothing else; a provider's own words, which name the server's folders, go to the log and
+ * at the plugin; a put the guard discards as late is removed again; what no record names is listed for
+ * an admin and nothing else; a plugin's own words, which name the server's folders, go to the log and
  * never to the caller; a record that holds files is not deleted until its part removes them; a file kept
  * encrypted has no fingerprint of its plain bytes in its row or its audit entry; and markup sent to a
  * text purpose is kept as text and only ever served as a download a browser will not run.
  */
 final class StoredFilesUnderFailureTest extends FilesTestCase
 {
-    public function test_a_change_whose_record_cannot_be_written_after_the_put_leaves_nothing_at_the_provider(): void
+    public function test_a_change_whose_record_cannot_be_written_after_the_put_leaves_nothing_at_the_plugin(): void
     {
         $person = $this->people->person();
         $files = $this->app->make(StoredFiles::class);
@@ -56,7 +56,7 @@ final class StoredFilesUnderFailureTest extends FilesTestCase
 
         $this->assertInstanceOf(Refusal::class, $late);
         $this->assertSame(RefusalCode::Unavailable, $late->code);
-        $this->assertSame([], $this->folderFiles(), 'What the provider stored of a put the guard discarded is removed.');
+        $this->assertSame([], $this->folderFiles(), 'What the plugin stored of a put the guard discarded is removed.');
         $this->assertSame($before, DB::table('stored_files')->count());
     }
 
@@ -77,7 +77,7 @@ final class StoredFilesUnderFailureTest extends FilesTestCase
         $this->assertSame($this->sorted([$kept->location, 'ab/cd/left']), $this->sorted($this->folderFiles()), 'Nothing is removed.');
     }
 
-    public function test_a_providers_own_refusal_naming_the_servers_folders_goes_to_the_log_and_never_to_the_caller(): void
+    public function test_a_plugins_own_refusal_naming_the_servers_folders_goes_to_the_log_and_never_to_the_caller(): void
     {
         $person = $this->people->person();
         $kept = $this->kept(self::PICTURES, $person, $this->picture());
@@ -93,10 +93,10 @@ final class StoredFilesUnderFailureTest extends FilesTestCase
             $this->assertSame(RefusalCode::Unavailable, $answer->code, $call);
             $this->assertStringNotContainsString($this->folder, $answer->message.' '.$answer->devMessage, "{$call}: the server's folders are not handed to the caller.");
         }
-        $logged = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'The storage provider refused'));
+        $logged = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'The storage plugin refused'));
         $this->assertNotSame([], $logged);
-        $this->assertSame($this->storage->name(), $logged[0]['context']['provider']);
-        $this->assertStringContainsString($this->folder, (string) $logged[0]['context']['reason'], 'The provider\'s own words are in the log, for the server\'s people.');
+        $this->assertSame($this->storage->name(), $logged[0]['context']['plugin']);
+        $this->assertStringContainsString($this->folder, (string) $logged[0]['context']['reason'], 'The plugin\'s own words are in the log, for the server\'s people.');
     }
 
     public function test_a_record_that_holds_files_is_not_deleted_until_its_part_removes_them(): void

@@ -10,9 +10,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Imports\ImportSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
@@ -37,12 +37,12 @@ final readonly class ImportedChatAccounts
     /**
      * @param  ChatAccounts  $accounts  Ties accounts.
      * @param  SettingsReader  $settings  Which transport each source's accounts are at.
-     * @param  ProviderRegistry  $registry  Finds that transport.
+     * @param  PluginRegistry  $registry  Finds that transport.
      */
     public function __construct(
         private ChatAccounts $accounts,
         private SettingsReader $settings,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class ImportedChatAccounts
      *
      * @param  string  $sourceName  The source's name, which the setting is kept under.
      */
-    public function transportFor(string $sourceName): ?InstalledProvider
+    public function transportFor(string $sourceName): ?InstalledPlugin
     {
         $named = $this->settings->structured(ImportSettings::CHAT_TRANSPORT)[$sourceName] ?? null;
 
@@ -63,14 +63,14 @@ final readonly class ImportedChatAccounts
      * one the import tied before or a match found by email; one tied by hand is kept.
      *
      * @param  Person  $person  The person, placed.
-     * @param  InstalledProvider  $transport  The chat transport.
+     * @param  InstalledPlugin  $transport  The chat transport.
      * @param  string  $account  The transport's id for the account, as the source gives it.
      * @param  ImportLink  $link  The link of the person's record, which keeps the account the import last tied.
      * @return array{0: bool, 1: bool, 2: ?string} Whether the account the source names is tied to the
      *                                             person now; whether anything was written; what
      *                                             differs, for the list of the run, or null.
      */
-    public function tie(Person $person, InstalledProvider $transport, string $account, ImportLink $link): array
+    public function tie(Person $person, InstalledPlugin $transport, string $account, ImportLink $link): array
     {
         if ($transport->recordId !== null && $this->accounts->wasUntiedByHand($person, $transport->recordId, $account)) {
             return [false, false, 'Its chat account was untied from this person here by hand, so it is not tied again; another account the source names would be.'];
@@ -80,7 +80,7 @@ final readonly class ImportedChatAccounts
             return [false, false, match ($answer->code) {
                 RefusalCode::ChatAccountTaken => 'Its chat account is tied to another person here, so it is not tied to this one.',
                 RefusalCode::ChatTransportWindingDown => 'Its chat account is not tied: the chat transport named for this source\'s chat accounts is being wound down, or is off after it was in use.',
-                default => 'Its chat account is not tied: the provider named for this source\'s chat accounts is not a chat transport.',
+                default => 'Its chat account is not tied: the plugin named for this source\'s chat accounts is not a chat transport.',
             }];
         }
         $tied = $answer->chatAccount;

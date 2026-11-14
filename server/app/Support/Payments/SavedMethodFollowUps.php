@@ -13,7 +13,7 @@ use App\Services\Payments\PaymentMethods;
  * it does then, so everything overdue on the account is retried at once, each thing on its own case.
  * {@see PaymentMethods} tells every follow-up in the transaction that makes the method the saved one, a
  * replacement and a hand-over included. A follow-up writes records, orders charges and pushes jobs; it
- * never calls a provider.
+ * never calls a plugin.
  */
 final class SavedMethodFollowUps
 {

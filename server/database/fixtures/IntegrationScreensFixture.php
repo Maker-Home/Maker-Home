@@ -13,9 +13,9 @@ use App\Services\Hooks\WebhookSubscriptions;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the admin screens for providers, hooks, notifications and imports need
+ * What the browser specs of the admin screens for plugins, hooks, notifications and imports need
  * (docs/codingStandards.md, Browser tests), built through production services: a system admin who signs
- * in with a password and an authenticator app, and an outgoing webhook subscription at an address of its own. The providers, the
+ * in with a password and an authenticator app, and an outgoing webhook subscription at an address of its own. The plugins, the
  * catalogue of notifications and the import sources are the installation's own, so a spec reads them
  * from the screens and makes none.
  *

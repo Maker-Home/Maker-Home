@@ -173,7 +173,7 @@ final class ApplicationTest extends TestCase
         $this->assertInstanceOf(StoredSettings::class, $this->app->make(SettingsReader::class));
     }
 
-    public function test_a_reader_bound_before_the_grounds_provider_is_kept(): void
+    public function test_a_reader_bound_before_the_grounds_service_provider_is_kept(): void
     {
         $this->refreshApplicationWith(function (): void {
             $this->app->singleton(SettingsReader::class, static fn (): StaticSettings => new StaticSettings(['seats' => 3]));
@@ -183,16 +183,16 @@ final class ApplicationTest extends TestCase
     }
 
     /**
-     * Boot the application again with a binding made before the providers register.
+     * Boot the application again with a binding made before the service providers register.
      *
-     * @param  \Closure(): void  $beforeProviders  Runs once the application exists, before it boots.
+     * @param  \Closure(): void  $beforeServiceProviders  Runs once the application exists, before it boots.
      */
-    private function refreshApplicationWith(\Closure $beforeProviders): void
+    private function refreshApplicationWith(\Closure $beforeServiceProviders): void
     {
         /** @var Application $app */
         $app = require base_path('bootstrap/app.php');
         $this->app = $app;
-        $beforeProviders();
+        $beforeServiceProviders();
         $app->make(Kernel::class)->bootstrap();
     }
 }

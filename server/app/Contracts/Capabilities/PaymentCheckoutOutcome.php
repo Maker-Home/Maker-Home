@@ -7,7 +7,7 @@ namespace App\Contracts\Capabilities;
 use App\Enums\Integrations\PaymentFailureReason;
 
 /**
- * What a payment provider answers when it completes a checkout (docs/design.md section 8.2): the charge
+ * What a payment plugin answers when it completes a checkout (docs/design.md section 8.2): the charge
  * it made, the method it saved, or both. A checkout that charges nothing and could not save its method
  * says why, in the system's own terms.
  */
@@ -18,7 +18,7 @@ final readonly class PaymentCheckoutOutcome
      * @param  ?PaymentSavedMethod  $savedMethod  The method it saved; null when it was not asked to, or could not.
      * @param  ?PaymentFailureReason  $failureReason  Why nothing was saved, for a checkout that charges nothing; null otherwise.
      *
-     * @throws ProviderNonsense When it holds neither a charge, a method nor a reason, or a reason beside them.
+     * @throws PluginNonsense When it holds neither a charge, a method nor a reason, or a reason beside them.
      */
     public function __construct(
         public ?PaymentCharge $charge,
@@ -26,10 +26,10 @@ final readonly class PaymentCheckoutOutcome
         public ?PaymentFailureReason $failureReason = null,
     ) {
         if ($charge === null && $savedMethod === null && $failureReason === null) {
-            throw new ProviderNonsense('A completed checkout made a charge, saved a method, or says why it did neither.');
+            throw new PluginNonsense('A completed checkout made a charge, saved a method, or says why it did neither.');
         }
         if ($failureReason !== null && ($charge !== null || $savedMethod !== null)) {
-            throw new ProviderNonsense('A completed checkout\'s own reason is only for one that charged nothing and saved nothing; a charge says its own.');
+            throw new PluginNonsense('A completed checkout\'s own reason is only for one that charged nothing and saved nothing; a charge says its own.');
         }
     }
 }

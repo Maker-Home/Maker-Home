@@ -47,13 +47,13 @@ final class EmailTransportChoiceTest extends NotificationsTestCase
     }
 
     /**
-     * The name of the provider the transports hand a message to, or null for none.
+     * The name of the plugin the transports hand a message to, or null for none.
      *
      * @param  Channel  $channel  The channel.
      * @param  Destination  $destination  Where it goes.
      */
     private function handedFor(Channel $channel, Destination $destination): ?string
     {
-        return $this->app->make(MessageTransports::class)->for($channel, $destination)?->provider->name();
+        return $this->app->make(MessageTransports::class)->for($channel, $destination)?->plugin->name();
     }
 }

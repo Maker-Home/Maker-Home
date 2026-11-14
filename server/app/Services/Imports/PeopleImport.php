@@ -24,7 +24,7 @@ use App\Models\People\Person;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\RecordRefused;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
@@ -87,12 +87,12 @@ final readonly class PeopleImport
     /**
      * Place one record of people.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedRecord  $record  The record.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  ?InstalledProvider  $chatTransport  The chat transport the source's chat accounts are at; null for none.
+     * @param  ?InstalledPlugin  $chatTransport  The chat transport the source's chat accounts are at; null for none.
      */
-    public function place(int $providerId, ImportedRecord $record, ImportTally $tally, ?InstalledProvider $chatTransport = null): void
+    public function place(int $pluginId, ImportedRecord $record, ImportTally $tally, ?InstalledPlugin $chatTransport = null): void
     {
         $tally->read(ImportKind::People, $record->outsideId);
         $imported = ImportedPerson::from($record);
@@ -102,15 +102,15 @@ final readonly class PeopleImport
 
             return;
         }
-        $link = $this->links->find($providerId, ImportLinkKind::Person, $imported->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkKind::Person, $imported->outsideId);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
-            if ($link === null && $this->links->ended($providerId, ImportLinkKind::Person, $imported->outsideId)?->end_kind === ImportLinkEnd::Undone) {
+            if ($link === null && $this->links->ended($pluginId, ImportLinkKind::Person, $imported->outsideId)?->end_kind === ImportLinkEnd::Undone) {
                 $tally->unplaced(ImportKind::People->value, $imported->outsideId, 'Its link to a person here was undone by hand, so it matches nobody and waits to be linked by hand again.', true);
 
                 return;
             }
-            $candidates = $this->candidates($providerId, $imported);
+            $candidates = $this->candidates($pluginId, $imported);
             if (is_string($candidates)) {
                 $tally->unplaced(ImportKind::People->value, $imported->outsideId, $candidates, true);
 
@@ -122,7 +122,7 @@ final readonly class PeopleImport
                 return;
             }
             $person = $candidates[0] ?? null;
-        } elseif ($this->links->to($providerId, ImportLinkKind::Person, $person->id)?->id !== $link->id) {
+        } elseif ($this->links->to($pluginId, ImportLinkKind::Person, $person->id)?->id !== $link->id) {
             // Two records of the source lead to this person since a merge: the older link alone brings their details, and the household of either counts.
             $this->noteHousehold($imported, $person, $tally);
             $tally->count(ImportOutcome::Refused);
@@ -131,7 +131,7 @@ final readonly class PeopleImport
         }
 
         try {
-            $outcome = $this->database->transaction(function () use ($providerId, $imported, $person, $link, $tally, $chatTransport): ImportOutcome {
+            $outcome = $this->database->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport): ImportOutcome {
                 if ($person === null) {
                     $made = $this->people->create(new NewPerson(
                         name: $imported->name,
@@ -140,7 +140,7 @@ final readonly class PeopleImport
                         phone: $imported->phone,
                         emailConfirmed: true,
                     ));
-                    $madeLink = $this->links->link($providerId, ImportLinkKind::Person, $imported->outsideId, $made->id);
+                    $madeLink = $this->links->link($pluginId, ImportLinkKind::Person, $imported->outsideId, $made->id);
                     if ($this->duplicates->of($made, 1) !== []) {
                         // Listed by the person made, for an admin to compare and merge where they are one (MEM-14).
                         $tally->possibleDuplicates++;
@@ -153,7 +153,7 @@ final readonly class PeopleImport
                 }
                 $this->noteHousehold($imported, $person, $tally);
                 $changed = $link === null;
-                $link ??= $this->links->link($providerId, ImportLinkKind::Person, $imported->outsideId, $person->id);
+                $link ??= $this->links->link($pluginId, ImportLinkKind::Person, $imported->outsideId, $person->id);
                 if ($this->signIns->of($person) !== null) {
                     // A person who signs in here is in charge of their own details (MIG-25): linked, never overwritten.
                     if ($changed) {
@@ -207,16 +207,16 @@ final readonly class PeopleImport
      * the run, so the household's membership is not theirs to lose and a record of theirs read later is
      * placed afresh. A refresh of one person changes no payer.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  bool  $unattended  Whether the run is one on a schedule, which nobody started.
      * @param  array<string, string>  $firstDays  The earliest first day of each person's membership records, `Y-m-d`, by the source's id for the person.
      */
-    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
+    public function placeHouseholds(int $pluginId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
     {
         $placed = array_values(array_filter($tally->placedPeople(), static fn (array $entry): bool => $entry['given']));
-        if ($wholeRun && $unattended && $placed !== [] && array_filter($placed, static fn (array $entry): bool => $entry['householdRef'] !== null) === [] && $this->links->countNotAmong($providerId, ImportLinkKind::Household, []) > 0) {
+        if ($wholeRun && $unattended && $placed !== [] && array_filter($placed, static fn (array $entry): bool => $entry['householdRef'] !== null) === [] && $this->links->countNotAmong($pluginId, ImportLinkKind::Household, []) > 0) {
             $tally->difference(ImportTally::HOUSEHOLD_KIND, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.');
 
             return;
@@ -231,7 +231,7 @@ final readonly class PeopleImport
         foreach ($placed as $entry) {
             $person = Person::query()->whereKey($entry['personId'])->first();
             $household = $person === null ? null : $this->households->of($person);
-            $link = $household === null ? null : $this->links->to($providerId, ImportLinkKind::Household, $household->id);
+            $link = $household === null ? null : $this->links->to($pluginId, ImportLinkKind::Household, $household->id);
             if ($link !== null) {
                 $hereIn[$entry['personId']] = $link->source_reference;
                 $named[$link->source_reference] ??= [];
@@ -243,14 +243,14 @@ final readonly class PeopleImport
         foreach ($named as $reference => $members) {
             $reference = (string) $reference;
             $payers = array_values(array_filter($members, static fn (array $member): bool => $member['payer']));
-            $known = $this->links->find($providerId, ImportLinkKind::Household, $reference) !== null;
+            $known = $this->links->find($pluginId, ImportLinkKind::Household, $reference) !== null;
             if ($members !== [] && (! $known || $wholeRun) && count($payers) !== 1) {
                 $tally->unplaced(ImportTally::HOUSEHOLD_KIND, $reference, $payers === [] ? 'Nobody in it is named as its payer.' : count($payers).' of its people are named as its payer.');
                 $unsettled[$reference] = $members;
 
                 continue;
             }
-            if ($known && $this->billedHere($providerId, $reference)) {
+            if ($known && $this->billedHere($pluginId, $reference)) {
                 $tally->refused(ImportTally::HOUSEHOLD_KIND, $reference, 'This system bills the membership that covers it, so the import changes nothing of it.');
                 $unsettled[$reference] = [];
 
@@ -290,7 +290,7 @@ final readonly class PeopleImport
                     continue;
                 }
                 try {
-                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound));
+                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($pluginId, $reference, $plan, $lastRound));
                 } catch (RecordRefused $refused) {
                     // What the first round kept stays kept and counted; the step refused now is listed beside it.
                     $outcomes[$reference] = ['outcome' => $outcomes[$reference]['outcome'] ?? ImportOutcome::Unchanged, 'waits' => false, 'why' => $refused->refusal->message];
@@ -337,12 +337,12 @@ final readonly class PeopleImport
     /**
      * Whether a membership this system bills covers the household a source's id names.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $reference  The source's id for the household.
      */
-    private function billedHere(int $providerId, string $reference): bool
+    private function billedHere(int $pluginId, string $reference): bool
     {
-        $link = $this->links->find($providerId, ImportLinkKind::Household, $reference);
+        $link = $this->links->find($pluginId, ImportLinkKind::Household, $reference);
 
         return $link !== null && Membership::query()->where('household_id', $link->localId())->get()
             ->contains(static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere());
@@ -354,7 +354,7 @@ final readonly class PeopleImport
      * where the source names nobody in it any more. A step that waits on another household is left for
      * the last round, and refused there.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $reference  The source's id for the household.
      * @param  array{members: list<int>, payer: ?int, leavers: list<int>, since: array<int, ?string>, firstDay: ?string}  $plan  The people the source puts in it, by row key, the one who pays where it is changed, the people who leave it, the first day the source gives for each person, and the first day of its membership.
      * @param  bool  $lastRound  Whether nothing can wait any more.
@@ -362,11 +362,11 @@ final readonly class PeopleImport
      *
      * @throws RecordRefused When the people part refuses a step, or a step that waited still cannot be made.
      */
-    private function settleHousehold(int $providerId, string $reference, array $plan, bool $lastRound): array
+    private function settleHousehold(int $pluginId, string $reference, array $plan, bool $lastRound): array
     {
         $outcome = ImportOutcome::Unchanged;
         $waits = false;
-        $link = $this->links->find($providerId, ImportLinkKind::Household, $reference);
+        $link = $this->links->find($pluginId, ImportLinkKind::Household, $reference);
         $household = $link === null ? null : Household::query()->whereKey($link->localId())->first();
         $made = false;
         if ($household === null) {
@@ -379,7 +379,7 @@ final readonly class PeopleImport
             }
             $household = $created;
             $made = true;
-            $this->links->link($providerId, ImportLinkKind::Household, $reference, $household->id);
+            $this->links->link($pluginId, ImportLinkKind::Household, $reference, $household->id);
             $outcome = ImportOutcome::Made;
         }
         foreach ($plan['members'] as $personId) {
@@ -428,7 +428,7 @@ final readonly class PeopleImport
             if ($removed instanceof Refusal) {
                 throw new RecordRefused($removed);
             }
-            $this->links->leaveHousehold($providerId, $household->id, $this->links->personReferences($providerId, [$person->id]));
+            $this->links->leaveHousehold($pluginId, $household->id, $this->links->personReferences($pluginId, [$person->id]));
             $outcome = self::stronger($outcome, ImportOutcome::Changed);
         }
         if ($payerLeaves) {
@@ -526,15 +526,15 @@ final readonly class PeopleImport
      * this source: by an email address known to be theirs, or by name and day of birth where the source
      * gives no email address.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedPerson  $imported  The person.
      * @return list<Person>|string The candidates; why the record matches nobody and is not placed, where
      *                             its address is on record but not known to be one person's.
      */
-    private function candidates(int $providerId, ImportedPerson $imported): array|string
+    private function candidates(int $pluginId, ImportedPerson $imported): array|string
     {
         if ($imported->email !== null) {
-            return $this->byEmail($providerId, $imported->email);
+            return $this->byEmail($pluginId, $imported->email);
         }
         if ($imported->dateOfBirth === null) {
             return [];
@@ -542,7 +542,7 @@ final readonly class PeopleImport
         $query = Person::query()->whereRaw('lower(btrim(name)) = lower(btrim(?))', [$imported->name])->where('date_of_birth', $imported->dateOfBirth);
         $candidates = [];
         foreach ($query->whereNull('merged_into_person_id')->orderBy('id')->get() as $person) {
-            if (! $this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
+            if (! $this->links->isLinked($pluginId, ImportLinkKind::Person, $person->id)) {
                 $candidates[] = $person;
             }
         }
@@ -557,12 +557,12 @@ final readonly class PeopleImport
      * already linked from this source, it is made beside them, as another person of the source who
      * shares the address.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $email  The address the source gives.
      * @return list<Person>|string The one candidate or none; why it matches nobody where it is held but
      *                             not known to be one person's.
      */
-    private function byEmail(int $providerId, string $email): array|string
+    private function byEmail(int $pluginId, string $email): array|string
     {
         $points = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->whereRaw('lower(value) = lower(?)', [$email])
             ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))->orderBy('id')->get();
@@ -574,7 +574,7 @@ final readonly class PeopleImport
             return 'Its email address is held by '.count($holders).' people here, so it is not known to be one person\'s.';
         }
         $person = Person::query()->whereKey($holders[0])->firstOrFail();
-        if ($this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
+        if ($this->links->isLinked($pluginId, ImportLinkKind::Person, $person->id)) {
             return [];
         }
         // A typed address confirmed by its link shows only that its owner reads mail there, so it matches nobody (R242).
@@ -591,10 +591,10 @@ final readonly class PeopleImport
      * @param  ImportedPerson  $imported  What the source gives.
      * @param  Person  $person  The person here.
      * @param  ImportLink  $link  The link of the person's record.
-     * @param  ?InstalledProvider  $transport  The chat transport; null for none.
+     * @param  ?InstalledPlugin  $transport  The chat transport; null for none.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function tieChatAccount(ImportedPerson $imported, Person $person, ImportLink $link, ?InstalledProvider $transport, ImportTally $tally): bool
+    private function tieChatAccount(ImportedPerson $imported, Person $person, ImportLink $link, ?InstalledPlugin $transport, ImportTally $tally): bool
     {
         if ($imported->chatAccount === null) {
             return false;

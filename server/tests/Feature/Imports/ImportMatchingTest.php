@@ -7,13 +7,13 @@ namespace Tests\Feature\Imports;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\PluginAdministration;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +42,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $this->assertEquals([new UnplacedEntry('people', 'p1', 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and no import brought it.')], $this->unplacedOf($run));
         $this->assertSame($people, $this->rows('people'), 'Nobody is made beside the child either.');
         $this->assertSame('Child Sample', $this->stored(Person::class)->whereKey($child->id)->sole()->name);
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'p1')->first());
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'p1')->first());
     }
 
     public function test_a_sign_in_address_matches_whatever_the_name_and_the_day_of_birth(): void
@@ -55,7 +55,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->unplacedCount, $run->refusedCount]);
-        $this->assertSame($person->id, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 's1')->sole()->localId());
+        $this->assertSame($person->id, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 's1')->sole()->localId());
     }
 
     public function test_an_address_two_people_hold_matches_nobody_even_when_one_signs_in_with_it(): void
@@ -88,7 +88,7 @@ final class ImportMatchingTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame($onRecord->id, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'n1')->sole()->localId());
+        $this->assertSame($onRecord->id, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'n1')->sole()->localId());
         $this->assertSame([1, 1], [$run->madeCount, $run->changedCount], 'The same name on another day of birth is another person.');
         $this->assertSame($people + 1, $this->rows('people'));
     }
@@ -98,14 +98,14 @@ final class ImportMatchingTest extends ImportsTestCase
         $source = $this->source();
         $this->held->hold($source->name(), self::personRecord('o1', 'Osier Sample'));
         $this->importFrom($source);
-        $person = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->sole()->localId())->sole();
+        $person = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->sole()->localId())->sole();
         $charge = $this->app->make(ContactDetailsCharge::class);
         $this->assertTrue($charge->isInChargeElsewhere($person));
 
-        $administration = $this->app->make(ProviderAdministration::class);
-        $off = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($source, ProviderState::Off)));
+        $administration = $this->app->make(PluginAdministration::class);
+        $off = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($source, PluginState::Off)));
 
-        $this->assertInstanceOf(InstalledProvider::class, $off);
+        $this->assertInstanceOf(InstalledPlugin::class, $off);
         $this->assertFalse($charge->isInChargeElsewhere($person));
     }
 }

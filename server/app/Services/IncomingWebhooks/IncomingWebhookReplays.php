@@ -7,8 +7,8 @@ namespace App\Services\IncomingWebhooks;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\RefusalCode;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
-use App\Services\Integrations\ProviderRecords;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRecords;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -19,11 +19,11 @@ use Psr\Log\LoggerInterface;
  * call waits again, and the same job as at its arrival is pushed for its record, so a failed call that
  * now succeeds lets the calls it held go on. Processing a call twice has no further effect, so a
  * processed call may be replayed too. A call that was refused is proven again first, by asking its
- * sender back where its provider can, and is refused again where it cannot.
+ * sender back where its plugin can, and is refused again where it cannot.
  *
  * A failed call that will never succeed is given up: it is marked refused, so it holds nothing, the
- * count of a provider's unfinished calls can reach zero and the provider can be switched off, and the
- * job for its record is pushed so the calls it held go on. So is a waiting call whose provider has no
+ * count of a plugin's unfinished calls can reach zero and the plugin can be switched off, and the
+ * job for its record is pushed so the calls it held go on. So is a waiting call whose plugin has no
  * address now, off or not fitting, which nothing would ever work, and which would otherwise keep its
  * body for good. It keeps its body, and names who gave it up, so a proven call given up can still be
  * replayed.
@@ -32,18 +32,18 @@ final readonly class IncomingWebhookReplays
 {
     /**
      * @param  IncomingWebhookRows  $rows  The webhook queue.
-     * @param  ProviderRecords  $records  Names the call's provider.
+     * @param  PluginRecords  $records  Names the call's plugin.
      * @param  Dispatcher  $jobs  Pushes the record's job.
      * @param  LoggerInterface  $log  The log.
-     * @param  ProviderRegistry  $registry  Whether the call's provider has an address now.
+     * @param  PluginRegistry  $registry  Whether the call's plugin has an address now.
      * @param  ActorContext  $actors  Who gives a call up.
      */
     public function __construct(
         private IncomingWebhookRows $rows,
-        private ProviderRecords $records,
+        private PluginRecords $records,
         private Dispatcher $jobs,
         private LoggerInterface $log,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private ActorContext $actors,
     ) {}
 
@@ -56,9 +56,9 @@ final readonly class IncomingWebhookReplays
     public function replay(IncomingWebhookRow $row): IncomingWebhookRow
     {
         $waiting = $this->rows->requeue($row);
-        $providerId = $this->records->publicIds()[$row->providerRecordId] ?? null;
-        if ($providerId !== null) {
-            $this->jobs->dispatch(new WorkIncomingWebhooks($providerId->value, (string) $waiting->recordKey));
+        $pluginId = $this->records->publicIds()[$row->pluginRecordId] ?? null;
+        if ($pluginId !== null) {
+            $this->jobs->dispatch(new WorkIncomingWebhooks($pluginId->value, (string) $waiting->recordKey));
         }
         $this->log->info('Incoming call replayed', ['incomingWebhookId' => $row->publicId->value, 'was' => $row->state->value]);
 
@@ -66,7 +66,7 @@ final readonly class IncomingWebhookReplays
     }
 
     /**
-     * Give up a failed call, or a waiting one whose provider has no address now. The caller is inside the
+     * Give up a failed call, or a waiting one whose plugin has no address now. The caller is inside the
      * operation's transaction, with its actor set.
      *
      * @param  IncomingWebhookRow  $row  The call.
@@ -78,16 +78,16 @@ final readonly class IncomingWebhookReplays
      */
     public function giveUp(IncomingWebhookRow $row): IncomingWebhookRow|Refusal
     {
-        if (! $this->rows->giveUp($row, $this->byWhom(), ! $this->hasAddress($row->providerRecordId))) {
+        if (! $this->rows->giveUp($row, $this->byWhom(), ! $this->hasAddress($row->pluginRecordId))) {
             return new Refusal(
                 RefusalCode::NotFailed,
-                'Only a call that failed, or one waiting for a provider that is off or does not fit, can be given up.',
-                'The call is waiting for a provider that works it, processed or refused already.',
+                'Only a call that failed, or one waiting for a plugin that is off or does not fit, can be given up.',
+                'The call is waiting for a plugin that works it, processed or refused already.',
             );
         }
-        $providerId = $this->records->publicIds()[$row->providerRecordId] ?? null;
-        if ($providerId !== null && $row->recordKey !== null) {
-            $this->jobs->dispatch(new WorkIncomingWebhooks($providerId->value, $row->recordKey));
+        $pluginId = $this->records->publicIds()[$row->pluginRecordId] ?? null;
+        if ($pluginId !== null && $row->recordKey !== null) {
+            $this->jobs->dispatch(new WorkIncomingWebhooks($pluginId->value, $row->recordKey));
         }
         $this->log->info('Incoming call given up', ['incomingWebhookId' => $row->publicId->value, 'was' => $row->state->value]);
         $given = $this->rows->find($row->publicId->value);
@@ -99,16 +99,16 @@ final readonly class IncomingWebhookReplays
     }
 
     /**
-     * Whether the provider of a call has an address now, and so works its waiting calls: it is installed,
+     * Whether the plugin of a call has an address now, and so works its waiting calls: it is installed,
      * receives calls, fits and is not off.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      */
-    private function hasAddress(int $providerRecordId): bool
+    private function hasAddress(int $pluginRecordId): bool
     {
-        foreach ($this->registry->installed() as $provider) {
-            if ($provider->recordId === $providerRecordId) {
-                return $provider->hasAddress();
+        foreach ($this->registry->installed() as $plugin) {
+            if ($plugin->recordId === $pluginRecordId) {
+                return $plugin->hasAddress();
             }
         }
 

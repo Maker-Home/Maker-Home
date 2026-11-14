@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Integrations;
 
 /**
- * The address a provider's outside system calls (docs/design.md INT-9): the server's own address, then
- * the operation's path for that provider. A provider that has no address now has none here.
+ * The address a plugin's outside system calls (docs/design.md INT-9): the server's own address, then
+ * the operation's path for that plugin. A plugin that has no address now has none here.
  */
 final readonly class IncomingWebhookAddresses
 {
@@ -16,14 +16,14 @@ final readonly class IncomingWebhookAddresses
     public function __construct(private string $serverAddress) {}
 
     /**
-     * The provider's address, or null when it has none.
+     * The plugin's address, or null when it has none.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    public function of(InstalledProvider $provider): ?string
+    public function of(InstalledPlugin $plugin): ?string
     {
-        return $provider->hasAddress()
-            ? rtrim($this->serverAddress, '/').'/api/v1/providers/'.$provider->id->value.'/incomingWebhooks'
+        return $plugin->hasAddress()
+            ? rtrim($this->serverAddress, '/').'/api/v1/plugins/'.$plugin->id->value.'/incomingWebhooks'
             : null;
     }
 }

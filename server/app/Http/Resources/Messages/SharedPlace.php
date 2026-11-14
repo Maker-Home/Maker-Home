@@ -11,15 +11,15 @@ use App\Support\PublicId;
 /**
  * A shared place a notification is posted to, as the API gives it (docs/design.md SLK-5).
  */
-#[Example(['providerId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'place' => 'placeholderChannel'])]
+#[Example(['pluginId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'place' => 'placeholderChannel'])]
 final readonly class SharedPlace
 {
     /**
-     * @param  PublicId  $providerId  The message transport that reaches the place.
+     * @param  PublicId  $pluginId  The message transport that reaches the place.
      * @param  string  $place  The transport's own name or id for the place.
      */
     public function __construct(
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public string $place,
     ) {}
 
@@ -30,6 +30,6 @@ final readonly class SharedPlace
      */
     public static function of(Place $place): self
     {
-        return new self($place->providerId, $place->place);
+        return new self($place->pluginId, $place->place);
     }
 }

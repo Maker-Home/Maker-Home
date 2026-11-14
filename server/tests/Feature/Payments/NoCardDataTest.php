@@ -46,13 +46,13 @@ final class NoCardDataTest extends PaymentsTestCase
     public function test_no_token_and_no_card_number_reaches_a_log_line_an_audit_entry_a_job_or_a_hook(): void
     {
         $before = [];
-        foreach (['audit_entries', 'audit_sensitive_values', 'hook_outbox', 'provider_faults'] as $table) {
+        foreach (['audit_entries', 'audit_sensitive_values', 'hook_outbox', 'plugin_faults'] as $table) {
             $before[$table] = (int) DB::table($table)->max('id');
         }
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
         $saved = $this->fakeMethod();
-        $method = $this->payments->savedMethod($payer, $provider, $saved);
+        $method = $this->payments->savedMethod($payer, $plugin, $saved);
         $paid = $this->payments->charge($this->ledgerRows->invoice($payer, [2500]));
         $payloads = $this->payloads();
         $this->work();
@@ -73,7 +73,7 @@ final class NoCardDataTest extends PaymentsTestCase
             'kept-apart values' => $this->since('audit_sensitive_values', $before['audit_sensitive_values']),
             'job payloads' => $payloads,
             'hooks' => $this->since('hook_outbox', $before['hook_outbox']),
-            'faults' => $this->since('provider_faults', $before['provider_faults']),
+            'faults' => $this->since('plugin_faults', $before['plugin_faults']),
         ];
         foreach ($places as $place => $texts) {
             foreach ($texts as $text) {

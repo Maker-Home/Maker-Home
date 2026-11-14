@@ -15,7 +15,7 @@ final readonly class LastGoodBackup
     /**
      * @param  \DateTimeInterface  $finishedAt  When it was made and sent.
      * @param  int  $sizeBytes  The size of the encrypted backup, in bytes.
-     * @param  string  $destination  The name of the backup destination provider it went to.
+     * @param  string  $destination  The name of the backup destination plugin it went to.
      * @param  string  $location  Where the destination keeps it, in the destination's own terms.
      */
     public function __construct(

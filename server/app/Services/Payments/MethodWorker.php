@@ -8,27 +8,27 @@ use App\Contracts\Capabilities\PaymentOutcomeUnknown;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PaymentProviderAbility;
-use App\Enums\Integrations\ProviderWork;
+use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PluginWork;
 use App\Enums\Payments\PaymentsRemovalState;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
-use App\Services\Integrations\GuardedPaymentProvider;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\GuardedPaymentPlugin;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The worker's half of what {@see PaymentMethods} orders of a provider (docs/design.md PAY-16, PAY-47,
- * PAY-48): removing a method's token at its provider, and reading a method handed over by its new token.
- * Each holds the record's named lock for its whole work and calls the provider outside any transaction.
+ * The worker's half of what {@see PaymentMethods} orders of a plugin (docs/design.md PAY-16, PAY-47,
+ * PAY-48): removing a method's token at its payment company, and reading a method handed over by its new token.
+ * Each holds the record's named lock for its whole work and calls the plugin outside any transaction.
  *
- * A removal commits `sending` first and `done` once the provider answers that it no longer holds the
+ * A removal commits `sending` first and `done` once the plugin answers that it no longer holds the
  * token. An outcome that is not known leaves it in `sending`, and it is sent again later, since removing a
- * token a provider no longer holds answers the same. A refusal says nothing was done and puts it back as
- * ordered. A provider that takes no further removal, being history only or off, leaves it waiting, and so
+ * token a plugin no longer holds answers the same. A refusal says nothing was done and puts it back as
+ * ordered. A plugin that takes no further removal, being history only or off, leaves it waiting, and so
  * is not switched off while it waits.
  */
 final readonly class MethodWorker
@@ -39,7 +39,7 @@ final readonly class MethodWorker
     /**
      * @param  ConnectionInterface  $database  The short transactions.
      * @param  NamedLock  $locks  Each record's lock.
-     * @param  ProviderRegistry  $registry  Hands out the provider, guarded.
+     * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The methods.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
@@ -47,14 +47,14 @@ final readonly class MethodWorker
     public function __construct(
         private ConnectionInterface $database,
         private NamedLock $locks,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private PaymentMethods $methods,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
 
     /**
-     * Carry out the removal of a method at its provider, as far as it goes now. Called outside any
+     * Carry out the removal of a method at its payment company, as far as it goes now. Called outside any
      * transaction.
      *
      * @param  string  $removalId  The removal's public id.
@@ -67,7 +67,7 @@ final readonly class MethodWorker
             if ($removal === null || $method === null || $removal->state === PaymentsRemovalState::Done) {
                 return;
             }
-            $payments = $this->provider($method, ProviderWork::Ongoing);
+            $payments = $this->plugin($method, PluginWork::Ongoing);
             if ($payments === null) {
                 return;
             }
@@ -94,13 +94,13 @@ final readonly class MethodWorker
                 }
                 $fresh->fill(['state' => PaymentsRemovalState::Done, 'done_at' => $this->clock->now()]);
                 $fresh->save();
-                $this->log->info('Payment method removed at its provider', ['methodRemovalId' => $removalId]);
+                $this->log->info('Payment method removed at its payment company', ['methodRemovalId' => $removalId]);
             });
         });
     }
 
     /**
-     * Read a method handed over by its new token at its new provider, and make it the saved one or give it
+     * Read a method handed over by its new token at its new payment company, and make it the saved one or give it
      * up. A read that cannot be made now leaves it waiting. Called outside any transaction.
      *
      * @param  string  $methodId  The waiting method's public id.
@@ -112,8 +112,8 @@ final readonly class MethodWorker
             if ($waiting === null || $waiting->saved_at !== null || $waiting->ended_at !== null) {
                 return;
             }
-            $payments = $this->provider($waiting, ProviderWork::New);
-            if ($payments === null || ! $payments->provider()->can(PaymentProviderAbility::ReceivesHandedOverMethods)) {
+            $payments = $this->plugin($waiting, PluginWork::New);
+            if ($payments === null || ! $payments->plugin()->can(PaymentAbility::ReceivesHandedOverMethods)) {
                 return;
             }
             $held = $payments->readHandedOverMethod($this->methods->tokenOf($waiting));
@@ -132,7 +132,7 @@ final readonly class MethodWorker
      * @param  string  $lock  The lock's name.
      * @param  \Closure(): void  $work  The work.
      *
-     * @throws \LogicException Inside a transaction, which would hold a provider's call.
+     * @throws \LogicException Inside a transaction, which would hold a plugin's call.
      */
     private function locked(string $lock, \Closure $work): void
     {
@@ -150,17 +150,17 @@ final readonly class MethodWorker
     }
 
     /**
-     * A method's provider, guarded, for the work; null where it is not handed out now.
+     * A method's plugin, guarded, for the work; null where it is not handed out now.
      *
      * @param  PaymentMethod  $method  The method.
-     * @param  ProviderWork  $work  What it is wanted for.
+     * @param  PluginWork  $work  What it is wanted for.
      */
-    private function provider(PaymentMethod $method, ProviderWork $work): ?GuardedPaymentProvider
+    private function plugin(PaymentMethod $method, PluginWork $work): ?GuardedPaymentPlugin
     {
-        $installed = $this->methods->providerOf($method);
-        $handed = $installed === null ? null : $this->registry->paymentProvider($installed, $work);
-        if (! $handed instanceof GuardedPaymentProvider) {
-            $this->log->warning('A payment method\'s provider is not handed out now, and its work waits', ['paymentMethodId' => $method->public_id, 'code' => $handed instanceof Refusal ? $handed->code->value : RefusalCode::NotFound->value]);
+        $installed = $this->methods->pluginOf($method);
+        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, $work);
+        if (! $handed instanceof GuardedPaymentPlugin) {
+            $this->log->warning('A payment method\'s plugin is not handed out now, and its work waits', ['paymentMethodId' => $method->public_id, 'code' => $handed instanceof Refusal ? $handed->code->value : RefusalCode::NotFound->value]);
 
             return null;
         }

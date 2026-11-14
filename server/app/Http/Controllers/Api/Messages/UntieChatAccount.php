@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Messages;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Models\People\Person;
 use App\Support\Api\StandardRefusals;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
@@ -25,11 +25,11 @@ final readonly class UntieChatAccount
      * Untie it.
      *
      * @param  Person  $personId  The person the path named.
-     * @param  InstalledProvider  $providerId  The transport the path named.
+     * @param  InstalledPlugin  $pluginId  The transport the path named.
      * @return null|Refusal A refusal with code `notFound` when no account of theirs is tied there.
      */
-    public function __invoke(Person $personId, InstalledProvider $providerId): ?Refusal
+    public function __invoke(Person $personId, InstalledPlugin $pluginId): ?Refusal
     {
-        return $this->chatAccounts->untie($personId, $providerId) ? null : StandardRefusals::notFound();
+        return $this->chatAccounts->untie($personId, $pluginId) ? null : StandardRefusals::notFound();
     }
 }

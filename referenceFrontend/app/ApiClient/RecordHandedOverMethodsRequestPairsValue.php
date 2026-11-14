@@ -13,7 +13,7 @@ final readonly class RecordHandedOverMethodsRequestPairsValue
      * The fields, as the contract names them.
      *
      * @param  string  $oldToken  The token the method had at the company that handed it over: the one the system holds now.
-     * @param  string  $newToken  The token the method has now at the provider it was handed to.
+     * @param  string  $newToken  The token the method has now at the payment company it was handed to.
      */
     public function __construct(
         public string $oldToken,

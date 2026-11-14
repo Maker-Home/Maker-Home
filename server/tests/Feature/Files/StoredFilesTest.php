@@ -7,7 +7,7 @@ namespace Tests\Feature\Files;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Files\FileRefusalReason;
 use App\Enums\Files\StoredFileType;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Models\Files\StoredFile;
 use App\Services\Files\StoredFiles;
 use App\Support\Files\EncryptedFileWriter;
@@ -15,7 +15,7 @@ use App\Support\Files\FileRefused;
 use App\Support\Files\FilesSettings;
 use App\Support\Files\OpenedFile;
 use App\Support\Files\StoredFileDownload;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ use Tests\Support\Files\OpenStoredFile;
 
 /**
  * Files kept and opened through the record they belong to (docs/design.md SEC-17, SEC-62, CNT-3, section
- * 6.2): a file is kept at the storage provider the setting names, with its type decided from its bytes
+ * 6.2): a file is kept at the storage plugin the setting names, with its type decided from its bytes
  * and its size held to its purpose; a file whose bytes are not of a type its purpose takes, one too large
  * and an empty one are refused and nothing of them is kept; a file is reached only through its own record
  * and purpose; a purpose that asks is kept encrypted, so no byte of it lies on the disk as it was sent; a
@@ -35,7 +35,7 @@ use Tests\Support\Files\OpenStoredFile;
  */
 final class StoredFilesTest extends FilesTestCase
 {
-    public function test_a_file_is_kept_at_the_named_provider_and_opened_through_its_record(): void
+    public function test_a_file_is_kept_at_the_named_plugin_and_opened_through_its_record(): void
     {
         $person = $this->people->person();
         $bytes = $this->picture(200_000);
@@ -43,7 +43,7 @@ final class StoredFilesTest extends FilesTestCase
         $file = $this->kept(self::PICTURES, $person, $bytes);
         $opened = $this->app->make(StoredFiles::class)->open(self::PICTURES, $person, $file->public_id);
 
-        $this->assertSame([self::PICTURES, $person->id, StoredFileType::Png, strlen($bytes), hash('sha256', $bytes), $this->storage->recordId], [$file->purpose, $file->owner_id, $file->file_type, $file->size_bytes, $file->sha256, $file->provider_id]);
+        $this->assertSame([self::PICTURES, $person->id, StoredFileType::Png, strlen($bytes), hash('sha256', $bytes), $this->storage->recordId], [$file->purpose, $file->owner_id, $file->file_type, $file->size_bytes, $file->sha256, $file->plugin_id]);
         $this->assertNull($file->encrypted_key);
         $this->assertSame([$file->location], $this->folderFiles());
         $this->assertSame($bytes, file_get_contents($this->folder.'/'.$file->location), 'A purpose kept as it is lies on the disk as it was sent.');
@@ -156,7 +156,7 @@ final class StoredFilesTest extends FilesTestCase
             DB::transaction(function () use ($files, $person): void {
                 $kept = $files->keep(self::PICTURES, $person, $this->stream($this->picture()));
                 $this->assertInstanceOf(StoredFile::class, $kept);
-                $this->assertCount(1, $this->folderFiles(), 'The file is at the provider while the change runs.');
+                $this->assertCount(1, $this->folderFiles(), 'The file is at the plugin while the change runs.');
 
                 throw new \RuntimeException('The change fails after the file was kept.');
             });
@@ -218,51 +218,51 @@ final class StoredFilesTest extends FilesTestCase
         $this->assertSame([$file->public_id => $bytes], $opened->read);
     }
 
-    public function test_no_file_is_kept_while_the_named_provider_is_not_in_use_or_none_is_named_among_several(): void
+    public function test_no_file_is_kept_while_the_named_plugin_is_not_in_use_or_none_is_named_among_several(): void
     {
         $person = $this->people->person();
         $second = $this->placeStorage($this->newFolder('second'));
 
-        $this->settings->set(FilesSettings::PROVIDER, '');
+        $this->settings->set(FilesSettings::PLUGIN, '');
         $several = $this->keep(self::PICTURES, $person, $this->picture());
-        $this->settings->set(FilesSettings::PROVIDER, $this->storage->id->value);
-        $this->assertInstanceOf(InstalledProvider::class, $this->changeState($second, ProviderState::Off));
-        $closed = $this->changeState($this->storage, ProviderState::Closing);
-        $this->settings->set(FilesSettings::PROVIDER, $second->id->value);
+        $this->settings->set(FilesSettings::PLUGIN, $this->storage->id->value);
+        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($second, PluginState::Off));
+        $closed = $this->changeState($this->storage, PluginState::Closing);
+        $this->settings->set(FilesSettings::PLUGIN, $second->id->value);
         $named = $this->keep(self::PICTURES, $person, $this->picture());
 
         $this->assertInstanceOf(Refusal::class, $several);
         $this->assertSame(RefusalCode::Unavailable, $several->code);
-        $this->assertStringContainsString('More than one storage provider is in use', $several->message);
-        $this->assertInstanceOf(Refusal::class, $closed, 'The provider the setting names is not wound down.');
+        $this->assertStringContainsString('More than one storage plugin is in use', $several->message);
+        $this->assertInstanceOf(Refusal::class, $closed, 'The plugin the setting names is not wound down.');
         $this->assertSame(RefusalCode::StillDependedOn, $closed->code);
         $this->assertInstanceOf(Refusal::class, $named);
         $this->assertSame(RefusalCode::Unavailable, $named->code);
         $this->assertSame([], $this->folderFiles());
     }
 
-    public function test_a_provider_that_keeps_a_file_is_not_switched_off_and_its_files_still_open_while_it_winds_down(): void
+    public function test_a_plugin_that_keeps_a_file_is_not_switched_off_and_its_files_still_open_while_it_winds_down(): void
     {
         $person = $this->people->person();
         $file = $this->kept(self::PICTURES, $person, $this->picture());
         $second = $this->placeStorage($this->newFolder('second'));
-        $this->settings->set(FilesSettings::PROVIDER, $second->id->value);
+        $this->settings->set(FilesSettings::PLUGIN, $second->id->value);
         $files = $this->app->make(StoredFiles::class);
 
-        $historyOnly = $this->changeState($this->storage, ProviderState::HistoryOnly);
+        $historyOnly = $this->changeState($this->storage, PluginState::HistoryOnly);
         $opened = $this->app->make(StoredFiles::class)->open(self::PICTURES, $person, $file->public_id);
-        $off = $this->changeState($this->storage, ProviderState::Off);
+        $off = $this->changeState($this->storage, PluginState::Off);
         DB::transaction(static fn (): true|Refusal => $files->remove(self::PICTURES, $person, $file->public_id));
         $this->workAll();
-        $offOnceEmpty = $this->changeState($this->storage, ProviderState::Off);
+        $offOnceEmpty = $this->changeState($this->storage, PluginState::Off);
 
-        $this->assertInstanceOf(InstalledProvider::class, $historyOnly);
-        $this->assertInstanceOf(OpenedFile::class, $opened, 'A provider kept for history still gives its files back.');
+        $this->assertInstanceOf(InstalledPlugin::class, $historyOnly);
+        $this->assertInstanceOf(OpenedFile::class, $opened, 'A plugin kept for history still gives its files back.');
         $this->assertInstanceOf(Refusal::class, $off);
         $this->assertSame(RefusalCode::StillDependedOn, $off->code);
         $this->assertStringContainsString('It keeps 1 stored files', $off->message);
-        $this->assertSame([], $this->folderFiles(), 'A provider kept for history still lets a removed file go.');
-        $this->assertInstanceOf(InstalledProvider::class, $offOnceEmpty);
+        $this->assertSame([], $this->folderFiles(), 'A plugin kept for history still lets a removed file go.');
+        $this->assertInstanceOf(InstalledPlugin::class, $offOnceEmpty);
     }
 
     /**

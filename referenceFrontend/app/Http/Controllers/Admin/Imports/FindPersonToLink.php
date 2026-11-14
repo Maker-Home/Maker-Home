@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Imports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\Provider;
+use App\ApiClient\Plugin;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * `GET /admin/imports/{importRunId}/links`: find the person here that a record a run could not place is
  * (docs/design.md MIG-25), by the words of their name or email address (`listPeople`), a page at a time.
  * The record is the one the run's page names by its reference in the query, beside the run's source, read
- * with `readImportRun` and named by `readProvider` where the person may read providers. Each person found
+ * with `readImportRun` and named by `readPlugin` where the person may read plugins. Each person found
  * leads to the confirm that names them before anything is sent ({@see ConfirmImportLink}). A search the
  * API refuses is shown under the box, which stays, under the status that fits the refusal.
  */
@@ -78,17 +78,17 @@ final readonly class FindPersonToLink
     }
 
     /**
-     * The run's source by its name, where the person may read providers; null otherwise, and the page then
+     * The run's source by its name, where the person may read plugins; null otherwise, and the page then
      * names it by its id.
      *
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $permissions  Whether the person may read providers.
+     * @param  CurrentPerson  $permissions  Whether the person may read plugins.
      * @param  ImportRun  $run  The run.
      */
     public static function sourceName(ApiClient $api, CurrentPerson $permissions, ImportRun $run): ?string
     {
-        $source = $permissions->holds(PermissionKey::SystemProviderView) ? $api->readProvider($run->providerId) : null;
+        $source = $permissions->holds(PermissionKey::SystemPluginView) ? $api->readPlugin($run->pluginId) : null;
 
-        return $source instanceof Provider ? $source->name : null;
+        return $source instanceof Plugin ? $source->name : null;
     }
 }

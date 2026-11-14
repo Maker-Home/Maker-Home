@@ -116,7 +116,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count(), 'The job has no try left.');
         $this->assertSame(0, DB::table('failed_jobs')->where('queue', $queue)->count(), 'Its last try gave the messages up, so it ended.');
         $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'failed']], $this->channelStates($person), 'On the job\'s last try email was given up, and so was the next channel, tried first on that try: nothing waits for a try that never comes.');
-        $this->assertGreaterThan(0, DB::table('provider_faults')->count(), 'Each throw was recorded as a fault.');
+        $this->assertGreaterThan(0, DB::table('plugin_faults')->count(), 'Each throw was recorded as a fault.');
         $this->assertSame([], $this->outbox->carried);
         $this->assertNoSecretKept(substr($secret, -32));
     }
@@ -146,14 +146,14 @@ final class MessageRecordTest extends NotificationsTestCase
     }
 
     /**
-     * Assert that nothing kept holds a secret: not the messages, the audit trail, the provider faults,
+     * Assert that nothing kept holds a secret: not the messages, the audit trail, the plugin faults,
      * the failed jobs, the hook outbox, the stored log or the log of this test.
      *
      * @param  string  $needle  The part of the secret looked for.
      */
     private function assertNoSecretKept(string $needle): void
     {
-        foreach (['messages', 'audit_entries', 'audit_sensitive_values', 'provider_faults', 'failed_jobs', 'hook_outbox', 'log_entries'] as $table) {
+        foreach (['messages', 'audit_entries', 'audit_sensitive_values', 'plugin_faults', 'failed_jobs', 'hook_outbox', 'log_entries'] as $table) {
             foreach (DB::table($table)->get() as $row) {
                 $this->assertStringNotContainsString($needle, (string) json_encode($row), "No row of {$table} holds the secret.");
             }

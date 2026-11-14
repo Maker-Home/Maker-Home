@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 /**
- * The calls the server makes to outside addresses, as each sending part declares them in its service
- * provider's `boot()` (docs/design.md API-1): the generator writes the contract's `webhooks` block from
+ * The calls the server makes to outside addresses, as each sending part declares them in its
+ * service provider's `boot()` (docs/design.md API-1): the generator writes the contract's `webhooks` block from
  * them. One per process, bound as a singleton.
  */
 final class OutgoingWebhooks

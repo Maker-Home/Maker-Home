@@ -7,8 +7,8 @@ namespace Tests\Feature\Payments;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodKind;
-use App\Enums\Integrations\PaymentProviderAbility;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
@@ -29,9 +29,9 @@ final class PaymentOperationsTest extends PaymentsTestCase
 {
     public function test_a_payer_charges_their_own_invoice_with_no_proof_and_a_repeat_charges_nothing_more(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1500]);
         $this->proofs->given = false;
         $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
@@ -55,10 +55,10 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
     public function test_an_admin_charges_an_invoice_for_its_payer_with_a_recent_proof_and_is_named_on_the_charge(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [800]);
         $this->proofs->given = false;
 
@@ -90,9 +90,9 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
     public function test_another_person_s_invoice_charge_and_methods_are_not_found_and_an_undeclared_field_is_refused(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [600]);
         $charge = $this->payments->charge($invoice);
         [, $other] = $this->signedIn();
@@ -116,9 +116,9 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
     public function test_a_charge_sent_without_a_key_is_refused_and_charges_nothing(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1500]);
         $this->freshKeyForEachWrite = false;
 
@@ -134,7 +134,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
     public function test_an_invoice_with_no_saved_method_to_charge_is_refused_and_nothing_is_ordered(): void
     {
-        $this->fakeProvider();
+        $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
         $invoice = $this->ledgerRows->invoice($payer, [300]);
 
@@ -146,30 +146,30 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
     public function test_a_person_reads_their_saved_method_s_hints_alone_and_whether_it_runs_out_before_it_renews(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $membership = $this->fixture->inGoodStanding();
         $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
         $saved = $this->fakeMethod(expiryYear: (int) now()->subYear()->format('Y'), expiryMonth: 1);
-        $method = $this->payments->savedMethod($payer, $provider, $saved);
+        $method = $this->payments->savedMethod($payer, $plugin, $saved);
         [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
 
         $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $own)->assertStatus(200)
             ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.lastFour', '4242')->assertJsonPath('items.0.brand', 'Fake')
-            ->assertJsonPath('items.0.providerId', $provider->id->value)->assertJsonPath('items.0.runsOutBeforeNextRenewal', true)
+            ->assertJsonPath('items.0.pluginId', $plugin->id->value)->assertJsonPath('items.0.runsOutBeforeNextRenewal', true)
             ->assertHeader('Cache-Control', 'no-store');
 
         $this->assertStringNotContainsString($saved->token, (string) $response->getContent());
-        $later = $this->payments->savedMethod($payer, $provider, $this->fakeMethod());
+        $later = $this->payments->savedMethod($payer, $plugin, $this->fakeMethod());
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $own)->assertStatus(200)
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $later->public_id)->assertJsonPath('items.0.runsOutBeforeNextRenewal', false);
     }
 
     public function test_a_person_removes_their_own_saved_method_with_a_proof_each_time_and_its_removal_is_carried_out(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         [$person, $as] = $this->signedIn();
         $saved = $this->fakeMethod();
-        $method = $this->payments->savedMethod($person, $provider, $saved);
+        $method = $this->payments->savedMethod($person, $plugin, $saved);
         [, $admin] = $this->signedIn([Permission::MoneyPaymentMethodView, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
 
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $admin)->assertStatus(404);
@@ -182,11 +182,11 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/paymentMethods', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 
-    public function test_an_admin_records_methods_handed_over_to_a_provider_that_takes_them(): void
+    public function test_an_admin_records_methods_handed_over_to_a_plugin_that_takes_them(): void
     {
-        $old = $this->fakeProvider();
-        $receiving = $this->fakeProvider();
-        $plain = $this->fakeProvider(['abilities' => [PaymentProviderAbility::ChargesSavedMethod->value]]);
+        $old = $this->fakePlugin();
+        $receiving = $this->fakePlugin();
+        $plain = $this->fakePlugin(['abilities' => [PaymentAbility::ChargesSavedMethod->value]]);
         $person = $this->people->person();
         $method = $this->savedFake($person, $old);
         $newToken = 'fake-pm-succeeded-new'.bin2hex(random_bytes(3));
@@ -194,16 +194,16 @@ final class PaymentOperationsTest extends PaymentsTestCase
         [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 
-        $this->callOperation('POST', '/api/v1/paymentProviders/'.$plain->id->value.'/handedOverMethods', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'providerNotOffered');
-        $this->callOperation('POST', '/api/v1/paymentProviders/'.$receiving->id->value.'/handedOverMethods', $body, $as)->assertStatus(202)
+        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$plain->id->value.'/handedOverMethods', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $as)->assertStatus(202)
             ->assertJsonPath('ordered', 1)->assertJsonPath('unmatched', [1])->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', '/api/v1/paymentProviders/'.$receiving->id->value.'/handedOverMethods', [...$body, 'note' => 'x'], $as)->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', [...$body, 'note' => 'x'], $as)->assertStatus(400);
         [, $member] = $this->signedIn();
-        $this->callOperation('POST', '/api/v1/paymentProviders/'.$receiving->id->value.'/handedOverMethods', $body, $member)->assertStatus(403);
+        $this->callOperation('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $member)->assertStatus(403);
         $this->work();
 
         $saved = $this->app->make(PaymentMethods::class)->savedFor($person);
-        $this->assertSame([$receiving->recordId, '7777'], [$saved?->provider_id, $saved?->last_four]);
+        $this->assertSame([$receiving->recordId, '7777'], [$saved?->plugin_id, $saved?->last_four]);
         $this->assertSame(1, DB::table('payment_methods')->where('handed_over_from_id', $method->id)->count());
         $this->assertSame(PaymentsChargeState::Ordered, $this->payments->charge($this->ledgerRows->invoice($person, [100]))->state);
     }

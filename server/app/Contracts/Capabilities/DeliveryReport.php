@@ -14,23 +14,23 @@ use App\Enums\Integrations\DeliveryReportKind;
 final readonly class DeliveryReport
 {
     /**
-     * @param  string  $providerMessageId  The outside system's id of the message, as {@see SentMessage} gave it.
+     * @param  string  $outsideMessageId  The outside system's id of the message, as {@see SentMessage} gave it.
      * @param  DeliveryReportKind  $kind  What happened.
      * @param  string  $address  The address the message was sent to, never one the outside system forwarded it to.
      * @param  bool  $permanent  Whether the address will not work again, as against a passing failure.
      * @param  \DateTimeImmutable  $at  When it happened, by the outside system.
      *
-     * @throws ProviderNonsense When the id or the address is empty.
+     * @throws PluginNonsense When the id or the address is empty.
      */
     public function __construct(
-        public string $providerMessageId,
+        public string $outsideMessageId,
         public DeliveryReportKind $kind,
         public string $address,
         public bool $permanent,
         public \DateTimeImmutable $at,
     ) {
-        if (trim($providerMessageId) === '' || trim($address) === '') {
-            throw new ProviderNonsense('A delivery report names the message and the address.');
+        if (trim($outsideMessageId) === '' || trim($address) === '') {
+            throw new PluginNonsense('A delivery report names the message and the address.');
         }
     }
 }

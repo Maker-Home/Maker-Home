@@ -12,7 +12,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Queues\AddQueueItemNoteRequest;
 use App\Http\Requests\Queues\ChangeQueueRequest;
@@ -21,14 +21,14 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\People\GuardianshipService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
@@ -45,7 +45,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\TestProviderFolders;
+use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
@@ -53,7 +53,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * The base of the queues part's tests: every step real, end to end. People sign in through the sign-in
  * part's fixture and carry a token; the permission function is the real one over real roles, so which
  * queues a person reaches is exactly what the queue's roles say (D155). Fresh proofs are given and hooks
- * are recorded. Message transports are placed as provider folders of the test's own, found and guarded
+ * are recorded. Message transports are placed as plugin folders of the test's own, found and guarded
  * by the real registry, keeping what they carry in one outbox.
  *
  * The queues' records are shared by every test of the run, so each test sets the roles of a queue it
@@ -71,7 +71,7 @@ abstract class QueuesTestCase extends ApiTestCase
 
     protected TransportOutbox $outbox;
 
-    protected TestProviderFolders $folders;
+    protected TestPluginFolders $folders;
 
     /** How many addresses this run has handed out. */
     private static int $addresses = 0;
@@ -96,7 +96,7 @@ abstract class QueuesTestCase extends ApiTestCase
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->outbox = new TransportOutbox;
         $this->app->instance(TransportOutbox::class, $this->outbox);
-        $this->folders = new TestProviderFolders;
+        $this->folders = new TestPluginFolders;
         $this->readFolders();
         $this->callers = $this->app->make(CallerFixture::class);
         $this->people = $this->app->make(PersonFixture::class);
@@ -258,7 +258,7 @@ abstract class QueuesTestCase extends ApiTestCase
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */
-    protected function transport(array $abilities = ['carriesChat', 'toSharedPlace']): InstalledProvider
+    protected function transport(array $abilities = ['carriesChat', 'toSharedPlace']): InstalledPlugin
     {
         $name = $this->folders->place([
             'class' => RecordingTransport::class,
@@ -268,34 +268,34 @@ abstract class QueuesTestCase extends ApiTestCase
             'listensTo' => [],
         ]);
         $this->readFolders();
-        $administration = $this->app->make(ProviderAdministration::class);
-        $provider = DB::transaction(fn (): mixed => $administration->changeState($this->provider($name), ProviderState::InUse));
-        $this->assertInstanceOf(InstalledProvider::class, $provider);
+        $administration = $this->app->make(PluginAdministration::class);
+        $plugin = DB::transaction(fn (): mixed => $administration->changeState($this->plugin($name), PluginState::InUse));
+        $this->assertInstanceOf(InstalledPlugin::class, $plugin);
 
-        return $provider;
+        return $plugin;
     }
 
     /**
-     * An installed provider of the test's own, by name.
+     * An installed plugin of the test's own, by name.
      *
      * @param  string  $name  Its name.
      */
-    private function provider(string $name): InstalledProvider
+    private function plugin(string $name): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                return $plugin;
             }
         }
-        $this->fail("No provider {$name} is installed.");
+        $this->fail("No plugin {$name} is installed.");
     }
 
     /**
-     * Read the test's own provider folders again.
+     * Read the test's own plugin folders again.
      */
     private function readFolders(): void
     {
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
     }
 }

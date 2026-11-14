@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\BackupDestination;
-use App\Contracts\Capabilities\ProviderAbility;
+use App\Contracts\Capabilities\BackupDestinationInterface;
+use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of a {@see BackupDestination} (docs/design.md INT-4, OPS-34, OPS-35).
+ * The optional abilities of a {@see BackupDestinationInterface} (docs/design.md INT-4, OPS-34, OPS-35).
  */
-enum BackupDestinationAbility: string implements ProviderAbility
+enum BackupDestinationAbility: string implements PluginAbility
 {
     /** It gives a stored backup back, so that a restore can be tested from it. */
     case GivesBack = 'givesBack';

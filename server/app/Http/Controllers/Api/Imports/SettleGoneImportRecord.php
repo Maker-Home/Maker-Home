@@ -34,7 +34,7 @@ final readonly class SettleGoneImportRecord
      * Settle it.
      *
      * @param  SettleGoneImportRecordRequest  $request  The source, the record and the membership's last day.
-     * @return null|Refusal A refusal: `unknownReference` for a provider that is not an import source in
+     * @return null|Refusal A refusal: `unknownReference` for a plugin that is not an import source in
      *                      use, or a record its newest whole run did not list as no longer given;
      *                      `runInProgress` while a run of the source waits or runs; `malformed` naming
      *                      `endsOn` for a day given for a record that is not a membership's;
@@ -47,7 +47,7 @@ final readonly class SettleGoneImportRecord
     {
         $source = null;
         foreach ($this->runs->sources() as $one) {
-            if ($one->id->value === $request->providerId() && $one->recordId !== null) {
+            if ($one->id->value === $request->pluginId() && $one->recordId !== null) {
                 $source = $one;
             }
         }

@@ -12,11 +12,11 @@ final readonly class LinkImportedRecordRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $providerId  The import source.
+     * @param  string  $pluginId  The import source.
      * @param  string  $sourceReference  The source's own id for the record, as the run listed it.
      */
     public function __construct(
-        public string $providerId,
+        public string $pluginId,
         public string $sourceReference,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class LinkImportedRecordRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            providerId: Decode::asString(Decode::field($data, 'providerId')),
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             sourceReference: Decode::asString(Decode::field($data, 'sourceReference')),
         );
     }
@@ -43,7 +43,7 @@ final readonly class LinkImportedRecordRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['providerId'] = $this->providerId;
+        $fields['pluginId'] = $this->pluginId;
         $fields['sourceReference'] = $this->sourceReference;
 
         return $fields;

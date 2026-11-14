@@ -39,11 +39,11 @@ final class PeopleAnswersTest extends TestCase
 
     public function test_a_way_to_reach_a_person_works_while_it_has_no_reason_not_to(): void
     {
-        $providerId = PublicId::fromText(str_repeat('a', 22));
-        $this->assertInstanceOf(PublicId::class, $providerId);
+        $pluginId = PublicId::fromText(str_repeat('a', 22));
+        $this->assertInstanceOf(PublicId::class, $pluginId);
 
         $email = ContactPoint::of(new ReachablePoint(Channel::Email, null, 'person@example.org', null, null));
-        $bounced = ContactPoint::of(new ReachablePoint(Channel::ChatDirectMessage, $providerId, 'U012345', NotWorkingReason::Bounced, TiedBy::Hand));
+        $bounced = ContactPoint::of(new ReachablePoint(Channel::ChatDirectMessage, $pluginId, 'U012345', NotWorkingReason::Bounced, TiedBy::Hand));
 
         $this->assertTrue($email->working);
         $this->assertNull($email->notWorkingReason);

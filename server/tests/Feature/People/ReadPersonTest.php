@@ -43,7 +43,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame(self::OWN_FIELDS, array_keys((array) $response->json()));
         $this->assertSame($person->name, $response->json('name'));
         $this->assertSame($person->date_of_birth, $response->json('dateOfBirth'));
-        $this->assertSame(['channel' => 'email', 'providerId' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], $response->json('contactPoints.0'));
+        $this->assertSame(['channel' => 'email', 'pluginId' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], $response->json('contactPoints.0'));
         $this->assertSame(['name' => $person->emergency_contact_name, 'phone' => $person->emergency_contact_phone, 'relationship' => 'Friend'], $response->json('emergencyContact'));
         $this->assertNull($response->json('signInAddress'));
         $this->assertFalse($response->json('suspended'));

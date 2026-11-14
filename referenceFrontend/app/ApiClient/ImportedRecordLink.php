@@ -15,13 +15,13 @@ final readonly class ImportedRecordLink
      * The fields, as the contract names them.
      *
      * @param  string  $id  The link's id.
-     * @param  string  $providerId  The import source.
+     * @param  string  $pluginId  The import source.
      * @param  string  $sourceReference  The source's own id for the record.
      * @param  string  $personId  The person the record is linked to.
      */
     public function __construct(
         public string $id,
-        public string $providerId,
+        public string $pluginId,
         public string $sourceReference,
         public string $personId,
     ) {}
@@ -37,7 +37,7 @@ final readonly class ImportedRecordLink
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            providerId: Decode::asString(Decode::field($data, 'providerId')),
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             sourceReference: Decode::asString(Decode::field($data, 'sourceReference')),
             personId: Decode::asString(Decode::field($data, 'personId')),
         );
@@ -52,7 +52,7 @@ final readonly class ImportedRecordLink
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['providerId'] = $this->providerId;
+        $fields['pluginId'] = $this->pluginId;
         $fields['sourceReference'] = $this->sourceReference;
         $fields['personId'] = $this->personId;
 

@@ -15,11 +15,11 @@ use App\Support\PublicId;
 final readonly class UntiedChatAccount
 {
     /**
-     * @param  PublicId  $providerId  The message transport it was untied at, the path's `providerId` of `tieChatAccount`.
+     * @param  PublicId  $pluginId  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public string $account,
     ) {}
 
@@ -30,6 +30,6 @@ final readonly class UntiedChatAccount
      */
     public static function of(UntiedChatAccountView $untied): self
     {
-        return new self($untied->providerId, $untied->account);
+        return new self($untied->pluginId, $untied->account);
     }
 }

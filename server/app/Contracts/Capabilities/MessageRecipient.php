@@ -15,14 +15,14 @@ final readonly class MessageRecipient
      * @param  ?string  $address  A person's address on the channel.
      * @param  ?string  $place  A shared place's name at the outside system.
      *
-     * @throws ProviderNonsense When not exactly one is given, or it is empty.
+     * @throws PluginNonsense When not exactly one is given, or it is empty.
      */
     private function __construct(
         public ?string $address,
         public ?string $place,
     ) {
         if (($address === null) === ($place === null) || trim((string) ($address ?? $place)) === '') {
-            throw new ProviderNonsense('A message goes to one person or one shared place.');
+            throw new PluginNonsense('A message goes to one person or one shared place.');
         }
     }
 

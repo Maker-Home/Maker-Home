@@ -9,7 +9,7 @@ use App\ApiClient\Capability;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\ProviderList;
+use App\ApiClient\PluginList;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * person chooses otherwise, for a person the API says may run imports, and the form that brings one
  * person up to date from the source (MIG-29) for a person who may refresh one.
  *
- * The import sources offered are the providers of that capability, by `listProviders`, where the person
+ * The import sources offered are the plugins of that capability, by `listPlugins`, where the person
  * may list them; otherwise the source is typed by its id.
  */
 final readonly class ShowImportRuns
@@ -55,26 +55,26 @@ final readonly class ShowImportRuns
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with `providerId`, `state` and `cursor` in its query.
+     * @param  Request  $request  The request, with `pluginId`, `state` and `cursor` in its query.
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
-        $providerId = FormInput::query($request, 'providerId');
+        $pluginId = FormInput::query($request, 'pluginId');
         $state = ImportRunState::tryFrom(FormInput::query($request, 'state') ?? '');
-        $answer = $this->api->listImportRuns($providerId, $state, FormInput::query($request, 'cursor'));
+        $answer = $this->api->listImportRuns($pluginId, $state, FormInput::query($request, 'cursor'));
         if (! $answer instanceof ImportRunList) {
             return $this->answers->unreadable($answer, 'listImportRuns', 'Imports');
         }
-        $filters = array_filter(['providerId' => $providerId, 'state' => $state?->value]);
-        $sources = $this->permissions->holds(PermissionKey::SystemProviderView)
-            ? $this->api->listProviders(Capability::ImportSource, null, null, self::MOST_SOURCES)
+        $filters = array_filter(['pluginId' => $pluginId, 'state' => $state?->value]);
+        $sources = $this->permissions->holds(PermissionKey::SystemPluginView)
+            ? $this->api->listPlugins(Capability::ImportSourceInterface, null, null, self::MOST_SOURCES)
             : null;
 
         return $this->views->make('admin.imports.index', [
             'runs' => $answer->items,
-            'providerId' => $providerId,
+            'pluginId' => $pluginId,
             'state' => $state,
-            'sources' => $sources instanceof ProviderList ? $sources->items : null,
+            'sources' => $sources instanceof PluginList ? $sources->items : null,
             'firstPage' => $this->urls->route('admin.imports', $filters),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.imports', [...$filters, 'cursor' => $answer->nextCursor]),
             'mayRun' => $this->permissions->holds(PermissionKey::SystemImportRun),

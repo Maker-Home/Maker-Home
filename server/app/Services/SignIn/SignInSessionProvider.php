@@ -10,7 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
 
 /**
- * The provider both guards read (docs/design.md SSO-14, D167): Passport's token guard, for the subject a
+ * The user provider both guards read (docs/design.md SSO-14, D167): Passport's token guard, for the subject a
  * token names, and the sign-in pages' session guard, for the id their browser session keeps. It finds a
  * sign-in session only while it is live ({@see SignInSessions::isLive()}), so a token whose session has
  * ended, run out or whose person is suspended names nobody at its next use.

@@ -35,13 +35,13 @@ final class CurrentPersonPagesTest extends TestCase
     public function test_it_holds_what_the_api_lists_for_the_tokens_person_over_every_page_read_once(): void
     {
         $this->currentToken();
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.provider.view')], 'nextCursor' => 'second']);
+        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.plugin.view')], 'nextCursor' => 'second']);
         $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.import.view')], 'nextCursor' => null]);
         $permissions = $this->permissions(signedIn: true);
 
-        $this->assertTrue($permissions->holds(PermissionKey::SystemProviderView));
+        $this->assertTrue($permissions->holds(PermissionKey::SystemPluginView));
         $this->assertTrue($permissions->holds(PermissionKey::SystemImportView));
-        $this->assertFalse($permissions->holds(PermissionKey::SystemProviderManage));
+        $this->assertFalse($permissions->holds(PermissionKey::SystemPluginManage));
         $calls = $this->api->callsTo('GET', self::PERMISSIONS_PATH);
         $this->assertCount(2, $calls);
         $this->assertSame(['limit' => '200'], $calls[0]['query']);
@@ -51,24 +51,24 @@ final class CurrentPersonPagesTest extends TestCase
 
     public function test_nobody_signed_in_holds_nothing_and_the_api_is_not_asked(): void
     {
-        $this->assertFalse($this->permissions(signedIn: false)->holds(PermissionKey::SystemProviderView));
+        $this->assertFalse($this->permissions(signedIn: false)->holds(PermissionKey::SystemPluginView));
         $this->assertSame([], $this->api->calls);
     }
 
     public function test_a_refused_list_holds_nothing(): void
     {
         $this->currentToken();
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.provider.view')], 'nextCursor' => 'second']);
+        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.plugin.view')], 'nextCursor' => 'second']);
         $this->api->answer('GET', self::PERMISSIONS_PATH, 429, ['error' => ['code' => 'overLimit', 'message' => 'Not now.', 'devMessage' => 'Over the limit.', 'fields' => new \stdClass]]);
 
-        $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemProviderView));
+        $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemPluginView));
     }
 
     public function test_a_refused_token_holds_nothing(): void
     {
         $this->api->answer('GET', '/api/v1/tokens/current', 401, ['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'No token.', 'fields' => new \stdClass]]);
 
-        $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemProviderView));
+        $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemPluginView));
         $this->assertSame([], $this->api->callsTo('GET', self::PERMISSIONS_PATH));
     }
 

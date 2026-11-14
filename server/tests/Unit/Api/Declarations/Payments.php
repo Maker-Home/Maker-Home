@@ -35,7 +35,7 @@ final class Payments
             'ownRecords' => false,
             'namesPerson' => true,
             'idempotencyKey' => true,
-            'refusals' => ['freshProofNeeded', 'inChargeElsewhere', 'noSavedMethod', 'nothingOwed', 'providerNotOffered'],
+            'refusals' => ['freshProofNeeded', 'inChargeElsewhere', 'noSavedMethod', 'nothingOwed', 'pluginNotOffered'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],
@@ -57,7 +57,7 @@ final class Payments
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['providerNotOffered'],
+            'refusals' => ['pluginNotOffered'],
             'answerStatus' => 202,
         ],
         'removePaymentMethod' => [

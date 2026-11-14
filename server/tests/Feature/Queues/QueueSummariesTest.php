@@ -31,7 +31,7 @@ use Tests\Support\StaticSettings;
 /**
  * A queue's daily summary (docs/design.md QUE-4, SLK-6, SLK-9): the scheduled job posts each queue set to
  * a daily summary to its admin channels, through the notifications part and the message transport the
- * provider registry gives. It says the queue's name and its count and nothing about a person, posts once
+ * plugin registry gives. It says the queue's name and its count and nothing about a person, posts once
  * a day however often it runs, and posts nothing for a queue set to post nothing.
  */
 final class QueueSummariesTest extends QueuesTestCase

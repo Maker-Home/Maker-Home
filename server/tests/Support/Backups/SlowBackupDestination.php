@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Backups;
 
-use App\Contracts\Capabilities\BackupDestination;
+use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StoredBackup;
@@ -12,9 +12,9 @@ use App\Support\Refusal;
 
 /**
  * A backup destination whose every call takes the time the test gives it, moved on a clock the test
- * holds, for the limits the provider guard holds each call to. It keeps nothing.
+ * holds, for the limits the plugin guard holds each call to. It keeps nothing.
  */
-final readonly class SlowBackupDestination implements BackupDestination
+final readonly class SlowBackupDestination implements BackupDestinationInterface
 {
     /**
      * @param  \Closure(): void  $takeTime  Moves the test's clock on by the time one call takes.

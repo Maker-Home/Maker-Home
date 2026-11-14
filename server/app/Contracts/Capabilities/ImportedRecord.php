@@ -18,7 +18,7 @@ final readonly class ImportedRecord
      * @param  array<string, string|int|float|bool|null>  $fields  Its fields.
      * @param  ?\DateTimeImmutable  $changedAt  When the other system says it last changed, where it says.
      *
-     * @throws ProviderNonsense When the id is empty.
+     * @throws PluginNonsense When the id is empty.
      */
     public function __construct(
         public ImportKind $kind,
@@ -27,7 +27,7 @@ final readonly class ImportedRecord
         public ?\DateTimeImmutable $changedAt = null,
     ) {
         if (trim($outsideId) === '') {
-            throw new ProviderNonsense('An imported record has its id in the other system.');
+            throw new PluginNonsense('An imported record has its id in the other system.');
         }
     }
 }

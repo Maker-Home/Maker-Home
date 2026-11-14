@@ -92,7 +92,7 @@ final class UnsetSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, 'the default');
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $secret = 'provider-key-'.$this->ids->next()->value;
+        $secret = 'plugin-key-'.$this->ids->next()->value;
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret, 'secret' => true], $as)->assertStatus(200)->assertJson(['secret' => true]);
 
         $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(204);

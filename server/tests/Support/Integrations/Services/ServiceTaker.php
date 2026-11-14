@@ -6,7 +6,7 @@ namespace Tests\Support\Integrations\Services;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
-use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Hooks\OutboundHttp;
@@ -18,11 +18,11 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A provider for the test of what a provider is given (docs/design.md SEC-25): it takes every service a
- * provider may take, and keeps each where the test reads it, by the name the list gives it. It needs
+ * A plugin for the test of what a plugin is given (docs/design.md SEC-25): it takes every service a
+ * plugin may take, and keeps each where the test reads it, by the name the list gives it. It needs
  * nothing of its context, so it takes none.
  */
-final readonly class ServiceTaker implements MessageTransport
+final readonly class ServiceTaker implements MessageTransportInterface
 {
     /**
      * @param  ClockInterface  $clock  The clock.
@@ -72,7 +72,7 @@ final readonly class ServiceTaker implements MessageTransport
     #[\Override]
     public function send(OutgoingMessage $message): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'It carries nothing.', 'The provider is a test of what it is given.');
+        return new Refusal(RefusalCode::NoWorkingChannel, 'It carries nothing.', 'The plugin is a test of what it is given.');
     }
 
     /**

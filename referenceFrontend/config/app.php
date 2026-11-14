@@ -10,7 +10,7 @@
  * else's. Unset, the key is empty and Laravel stops at the first page that needs it; a value of
  * another shape stops the process here. key:generate is never used.
  *
- * The providers are Laravel's own less the ones for what the frontend does not have: a database, a
+ * The service providers are Laravel's own less the ones for what the frontend does not have: a database, a
  * queue, mail, notifications, broadcasting, Redis and password resets.
  */
 

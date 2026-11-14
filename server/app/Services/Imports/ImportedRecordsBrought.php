@@ -30,22 +30,22 @@ final readonly class ImportedRecordsBrought
     /**
      * When some sources last brought a record.
      *
-     * @param  list<int>  $providerIds  The sources a live link of the record is from.
+     * @param  list<int>  $pluginIds  The sources a live link of the record is from.
      * @param  string  $kind  The kind the runs' lines name it by: `people` or `memberships`.
      * @param  list<string>  $references  The sources' ids of the records that lead to it.
      * @param  list<int>  $personIds  The people whose refresh brings it, by row key.
      */
-    public function at(array $providerIds, string $kind, array $references, array $personIds): ?\DateTimeImmutable
+    public function at(array $pluginIds, string $kind, array $references, array $personIds): ?\DateTimeImmutable
     {
-        if ($providerIds === []) {
+        if ($pluginIds === []) {
             return null;
         }
-        $finished = fn (): Builder => $this->store->table(WorkingTable::ImportRuns)->whereIn('provider_id', $providerIds)
+        $finished = fn (): Builder => $this->store->table(WorkingTable::ImportRuns)->whereIn('plugin_id', $pluginIds)
             ->where('state', ImportRunState::Finished->value)->where('dry_run', false);
         $latest = $personIds === [] ? null : $finished()->whereIn('person_id', $personIds)->max('finished_at');
         $newest = [];
-        foreach ($providerIds as $providerId) {
-            $id = $finished()->where('provider_id', $providerId)->whereNull('person_id')->max('id');
+        foreach ($pluginIds as $pluginId) {
+            $id = $finished()->where('plugin_id', $pluginId)->whereNull('person_id')->max('id');
             if ($id !== null) {
                 $newest[] = (int) $id;
             }

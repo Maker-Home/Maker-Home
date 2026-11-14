@@ -163,7 +163,7 @@ final readonly class CatalogueNotifier implements Notifier
             return $message;
         }
 
-        return $message->provider_id === null
+        return $message->plugin_id === null
             ? self::noWorkingChannel()
             : new Refusal(RefusalCode::Unavailable, 'The test could not be sent now. Try again shortly.', 'The message transport refused the test, or could not be reached.');
     }

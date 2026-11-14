@@ -151,7 +151,7 @@ final class SendPathTest extends NotificationsTestCase
 
         $this->assertSame(0, $this->outbox->attempts, 'Read again under the lock, the message is found sent, and the transport is handed nothing.');
         $this->assertSame([['email', 'sent']], $this->channelStates($person));
-        $this->assertSame('sent-by-another-run', $this->messagesOf($person)[0]->provider_message_ref);
+        $this->assertSame('sent-by-another-run', $this->messagesOf($person)[0]->outside_message_ref);
     }
 
     public function test_the_tries_of_a_job_are_read_from_the_job_a_worker_starts(): void
@@ -180,7 +180,7 @@ final class SendPathTest extends NotificationsTestCase
         $bounced = $this->messagesOf($person)[0];
         $this->assertContains(SendInsteadOfBounced::class, $this->app->make(HookListeners::class)->of(HookName::MessageBounced));
 
-        $this->report((string) $bounced->provider_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, true);
+        $this->report((string) $bounced->outside_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, true);
         [$name, $about] = end($this->hooks->announced) ?: [null, []];
         $this->assertSame(HookName::MessageBounced, $name);
         $announced = $this->hook(HookName::MessageBounced, $about);
@@ -204,7 +204,7 @@ final class SendPathTest extends NotificationsTestCase
         });
         $bounced = $this->messagesOf($person)[0];
 
-        $this->report((string) $bounced->provider_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, true);
+        $this->report((string) $bounced->outside_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, true);
         [, $about] = end($this->hooks->announced) ?: [null, []];
         $this->bounced($this->hook(HookName::MessageBounced, $about));
 

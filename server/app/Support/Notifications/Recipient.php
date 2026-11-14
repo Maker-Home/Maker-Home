@@ -63,7 +63,7 @@ final readonly class Recipient
     public function identity(): string
     {
         return $this->place !== null
-            ? 'place:'.$this->place->providerId->value.':'.$this->place->place
+            ? 'place:'.$this->place->pluginId->value.':'.$this->place->place
             : 'person:'.($this->person === null ? '' : $this->person->public_id).':'.mb_strtolower($this->email ?? '');
     }
 }

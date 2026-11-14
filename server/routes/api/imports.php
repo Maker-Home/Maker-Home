@@ -80,7 +80,7 @@ Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImport
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::delete('/people/{personId}/importLinks/{providerId}', [UnlinkImportedRecord::class, '__invoke'])->middleware([
+Route::delete('/people/{personId}/importLinks/{pluginId}', [UnlinkImportedRecord::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),

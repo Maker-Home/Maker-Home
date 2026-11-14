@@ -27,19 +27,19 @@ use Illuminate\Support\Facades\DB;
 final class ImportOperationsTest extends ImportsTestCase
 {
     /** The fields of a run, in order. */
-    private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount'];
+    private const array RUN_FIELDS = ['id', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount'];
 
     public function test_a_run_whose_starter_is_merged_afterwards_names_the_person_kept(): void
     {
         $source = $this->source();
         [$starterId, $starter] = $this->signedIn([Permission::SystemImportRun]);
         [, $reader] = $this->signedIn([Permission::SystemImportView]);
-        $runId = (string) $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $starter)->assertStatus(202)->json('id');
+        $runId = (string) $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $starter)->assertStatus(202)->json('id');
         $kept = $this->people->person();
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->stored(Person::class)->where('public_id', $starterId->value)->sole()));
         $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $reader);
-        $listed = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value, headers: $reader);
+        $listed = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value, headers: $reader);
 
         $read->assertStatus(200)->assertJsonPath('startedByPersonId', $kept->public_id);
         $listed->assertStatus(200);
@@ -53,12 +53,12 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('o1', 'Kelp Sample'), self::personRecord('o2', ''));
         $jobs = $this->rows('jobs');
 
-        $response = $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $as);
+        $response = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $as);
 
         $response->assertStatus(202);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(self::RUN_FIELDS, array_keys((array) $response->json()));
-        $response->assertJsonPath('providerId', $source->id->value)->assertJsonPath('dryRun', true)->assertJsonPath('state', 'waiting')
+        $response->assertJsonPath('pluginId', $source->id->value)->assertJsonPath('dryRun', true)->assertJsonPath('state', 'waiting')
             ->assertJsonPath('startedByPersonId', $adminId->value)->assertJsonPath('personId', null)->assertJsonPath('startedAt', null)->assertJsonPath('comparison', []);
         $this->assertSame($jobs + 1, $this->rows('jobs'), 'The run is pushed to the job queue with it.');
         $runId = (string) $response->json('id');
@@ -73,9 +73,9 @@ final class ImportOperationsTest extends ImportsTestCase
             ->assertJsonPath('comparison.0', ['measure' => 'people', 'source' => 2, 'here' => 1])
             ->assertJsonPath('failure', null)->assertJsonPath('madeCount', 1)->assertJsonPath('changedCount', 0)->assertJsonPath('unchangedCount', 0)->assertJsonPath('refusedCount', 0);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
-        $this->assertSame(0, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count(), 'A dry run writes nothing.');
+        $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count(), 'A dry run writes nothing.');
 
-        $real = $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value, 'dryRun' => false], $as);
+        $real = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'dryRun' => false], $as);
         $real->assertStatus(202)->assertJsonPath('dryRun', false);
     }
 
@@ -85,16 +85,16 @@ final class ImportOperationsTest extends ImportsTestCase
         [, $as] = $this->signedIn([Permission::SystemImportRun]);
         $runs = $this->rows('import_runs');
 
-        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value, 'personId' => $this->ids->next()->value], $as)
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'personId' => $this->ids->next()->value], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value, 'dryRun' => 'no'], $as)
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'dryRun' => 'no'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dryRun']]]);
-        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $this->ids->next()->value], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['providerId']]]);
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $this->ids->next()->value], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['pluginId']]]);
         $this->assertSame($runs, $this->rows('import_runs'));
 
-        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $as)->assertStatus(202);
-        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $as)
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
         $this->assertSame($runs + 1, $this->rows('import_runs'));
     }
@@ -110,16 +110,16 @@ final class ImportOperationsTest extends ImportsTestCase
         $waiting = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $waiting);
 
-        $page = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=finished&limit=1', headers: $as);
+        $page = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value.'&state=finished&limit=1', headers: $as);
 
         $page->assertStatus(200);
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
         $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
         $page->assertJsonPath('items.0.id', $second->publicId->value);
         $this->assertSame(self::RUN_FIELDS, array_keys((array) $page->json('items.0')));
-        $next = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=finished&limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as);
+        $next = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value.'&state=finished&limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as);
         $next->assertStatus(200)->assertJsonPath('items.0.id', $first->publicId->value)->assertJsonCount(1, 'items');
-        $waitingOnly = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=waiting', headers: $as);
+        $waitingOnly = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value.'&state=waiting', headers: $as);
         $waitingOnly->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.state', ImportRunState::Waiting->value);
 
         $this->callOperation('GET', '/api/v1/importRuns?state=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
@@ -156,7 +156,7 @@ final class ImportOperationsTest extends ImportsTestCase
         [$adminId, $as] = $this->signedIn([Permission::MembersPersonRefresh]);
         $this->held->hold($source->name(), self::personRecord('w1', 'Nova Sample'));
         $this->importFrom($source);
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'w1')->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1')->sole();
         $nova = $this->stored(Person::class)->whereKey($link->localId())->sole();
         $fromNowhere = $this->people->person();
         $this->permissions->reach($adminId, $nova->public_id, $fromNowhere->public_id);
@@ -205,7 +205,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->permissions->reach($memberId, $person->public_id);
         $calls = [
             ['GET', '/api/v1/importRuns', null],
-            ['POST', '/api/v1/importRuns', ['providerId' => $source->id->value]],
+            ['POST', '/api/v1/importRuns', ['pluginId' => $source->id->value]],
             ['GET', '/api/v1/importRuns/'.$run->publicId->value, null],
             ['GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', null],
             ['POST', '/api/v1/people/'.$person->public_id.'/importRefreshes', null],

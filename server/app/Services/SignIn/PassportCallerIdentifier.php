@@ -30,15 +30,15 @@ use Laravel\Passport\Guards\TokenGuard;
  *
  * A bearer token is checked by Passport's token guard, which verifies its signature and its end, asks
  * Passport's record whether it was revoked, refuses one whose client was removed, and finds the sign-in
- * session it names through the provider over live sessions; so a token whose session has ended, or
+ * session it names through the user provider over live sessions; so a token whose session has ended, or
  * whose person is suspended, is refused at once although its signature is good. The session gives the
  * person. A token's scopes must be what its session's kind issues: everything for a browser's session,
  * the personal token's scope alone for a personal token's. A key in `MH-Integration-Key` is the key
  * verifier's to check, alone or beside a token. Only the Authorization header is read for a token,
  * and only a bearer token that is there: the guard is never asked about a request without one, an
- * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A provider's
+ * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A plugin's
  * outside system calling in is nobody, and neither header is read for it: what it sends there is its own
- * proof, for the provider's code (INT-9, SEC-26). Each good call stamps its session as used. A good key
+ * proof, for the plugin's code (INT-9, SEC-26). Each good call stamps its session as used. A good key
  * beside a refused token is kept on the request, so the refusal is counted where the key's caller is.
  */
 final readonly class PassportCallerIdentifier implements CallerIdentifier

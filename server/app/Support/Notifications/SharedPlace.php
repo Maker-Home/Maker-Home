@@ -13,11 +13,11 @@ use App\Support\PublicId;
 final readonly class SharedPlace
 {
     /**
-     * @param  PublicId  $providerId  The message transport's id.
+     * @param  PublicId  $pluginId  The message transport's id.
      * @param  string  $place  The transport's own name or id for the place.
      */
     public function __construct(
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public string $place,
     ) {}
 }

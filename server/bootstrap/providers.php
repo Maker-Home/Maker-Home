@@ -3,16 +3,16 @@
 /*
  * The server's service providers: every app/Providers/*ServiceProvider.php, in name order.
  *
- * A part adds its provider by adding the file; nobody edits this list (docs/codingStandards.md,
- * Repository layout).
+ * A part adds its service provider by adding the file; nobody edits this list
+ * (docs/codingStandards.md, Repository layout).
  */
 
 declare(strict_types=1);
 
-$providers = [];
+$serviceProviders = [];
 foreach (glob(__DIR__.'/../app/Providers/*ServiceProvider.php') ?: [] as $file) {
-    $providers[] = 'App\\Providers\\'.basename($file, '.php');
+    $serviceProviders[] = 'App\\Providers\\'.basename($file, '.php');
 }
-sort($providers);
+sort($serviceProviders);
 
-return $providers;
+return $serviceProviders;

@@ -29,8 +29,8 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-15 | Recording an outside payment, and refunding | Treasurer |
 | W-16 | A chargeback arrives | Treasurer |
 | W-17 | Month end | Treasurer |
-| W-90 | A member moves to another payment provider | Member |
-| W-91 | The hackerspace changes payment provider | Treasurer, system admin, members |
+| W-90 | A member moves to another payment company | Member |
+| W-91 | The hackerspace changes payment company | Treasurer, system admin, members |
 | W-101 | A legacy PayPal payment arrives | System, treasurer |
 | W-102 | A legacy PayPal subscriber moves to a saved card | Member |
 | W-103 | A sale at the Square register reaches the ledger | System, treasurer |
@@ -114,7 +114,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-76 | Someone shows up on the night and fills in their own details | Admin, person |
 | W-83 | Who is behind on what | Membership, treasurer |
 | W-84 | A member confirms their details (*Withdrawn*) | Member |
-| W-66 | Adding a provider | Volunteer developer, system admin |
+| W-66 | Adding a plugin | Volunteer developer, system admin |
 | W-67 | Telling an outside system when something happens | System admin |
 | W-68 | A person asks for their data, or to be forgotten | Person, system admin |
 | W-69 | Someone is testing stolen cards on the checkout | System, system admin |
@@ -157,7 +157,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 **Who:** a visitor. **Starts when:** they open the join page.
 1. They pick a plan and give their details.
 2. They sign the member agreement and the waiver, unless already current.
-3. They pay through the payment provider's fields. Where more than one provider is on offer, AffiniPay is offered first, as the setting starts. The method is saved as a token for renewals.
+3. They pay through the payment company's fields. Where more than one payment company is on offer, AffiniPay is offered first, as the setting starts. The method is saved as a token for renewals.
 4. They are a member in good standing from this moment, and what membership gives is theirs at once (MEM-5). A link sent to the address they gave sets up their sign-in (W-107). While Wild Apricot is still used, they are added there as a member, unbilled (MIG-42).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
@@ -209,7 +209,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 ### W-5 A renewal succeeds
 **Who:** the system. **Starts when:** a membership's renewal falls due.
 1. The system raises the invoice, including any services that fall due on the same day.
-2. It asks the payment provider to charge the saved method.
+2. It asks the payment company to charge the saved method.
 3. The paid-through date moves forward. A receipt is sent.
 
 A legacy PayPal subscriber's payment is W-101.
@@ -218,14 +218,14 @@ A legacy PayPal subscriber's payment is W-101.
 **Needs:** PAY-5, PAY-6, PAY-7, PAY-13, PAY-16.
 
 ### W-6 A renewal fails and is recovered
-**Who:** the member, the system, and admins if it comes to that. **Starts when:** the provider declines a renewal charge.
-1. The system reads the reason. "Try again later" schedules retries on days 3 and 7; "this method will never work" skips them. "Provider fault" is retried the same way, and "the payer must act" is not retried (proposed, PAY-21).
+**Who:** the member, the system, and admins if it comes to that. **Starts when:** the payment company declines a renewal charge.
+1. The system reads the reason. "Try again later" schedules retries on days 3 and 7; "this method will never work" skips them. "Payment company fault" is retried the same way, and "the payer must act" is not retried (proposed, PAY-21).
 2. A recovery case opens for the dues, and a separate one for each service that was on the same charge (PAY-34). The membership's standing becomes **grace** for 14 days: the member still gets in.
 3. The member gets an email and sees a banner in the portal, each with a one-tap link.
 4. If nothing changes, the next step adds a Slack direct message and a text.
 5. Each time the member badges in, the reader's display says a payment is due.
 6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. An admin contacts the member and logs it (W-83).
-7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the provider's fields and pay.
+7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the payment company's fields and pay.
 8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue on the account is tried on it at once, each case closing as its part is paid.
 9. Standing is **good** again. The case closes. Every pending message is dropped.
 
@@ -252,10 +252,10 @@ Replacing a saved card any other way asks for a fresh proof, and is W-8.
 1. For an expiring card, the member is told ahead of time.
 2. Signed in (W-107), the member opens their payment page in the portal.
 3. Replacing or removing a saved method asks for a fresh proof (W-108). Saving a method where none is saved asks for none.
-4. The member enters a new method in the provider's fields. It becomes the saved one, and the old token is removed at the provider.
+4. The member enters a new method in the payment company's fields. It becomes the saved one, and the old token is removed at the payment company.
 5. Anything overdue on the account is tried on it at once, each thing on its own case.
 
-A renewal that has already failed is W-6: the card entered from its link is saved with no proof asked. Moving to a different provider is W-90.
+A renewal that has already failed is W-6: the card entered from its link is saved with no proof asked. Moving to a different payment company is W-90.
 
 **Ends with:** a working method before the renewal needs it.
 **Goes wrong:** the member cannot give the proof (the saved method stays as it was); it is tried in a hand-over or with a personal token (a saved method cannot be replaced there, W-76, W-111).
@@ -318,35 +318,35 @@ A renewal that has already failed is W-6: the card entered from its link is save
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.
 1. For cash or a check: open the invoice, record the payment with a note. The paid-through date moves as for any payment.
-2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof every time (W-108): the sign-in page names the amount and the person. The provider then returns the money and the ledger gains a refund row. The refund moves no paid-through day by itself: where the membership should also stop, it is ended as a second act (proposed and asked, PAY-10).
+2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof every time (W-108): the sign-in page names the amount and the person. The payment company then returns the money and the ledger gains a refund row. The refund moves no paid-through day by itself: where the membership should also stop, it is ended as a second act (proposed and asked, PAY-10).
 3. To correct an invoice: open it and adjust the line, with a recent proof. Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5; the rule is ruled and not yet built).
 
 **Needs:** PAY-10, PAY-12, PAY-5, SEC-2, SEC-59.
 
 ### W-16 A chargeback arrives
-**Who:** the treasurer. **Starts when:** the payment provider reports a dispute.
+**Who:** the treasurer. **Starts when:** the payment company reports a dispute.
 1. The dispute is recorded against the payment and appears in the "Disputes" queue and the admin channel.
-2. The treasurer sees the member's history, the signed agreements and the access record for the period, and answers the provider.
-3. The outcome arrives by webhook, which is proven genuine before anything is done. Where the provider allows it, the server reads the charge's state from the provider and records what it reads.
+2. The treasurer sees the member's history, the signed agreements and the access record for the period, and answers the payment company.
+3. The outcome arrives by webhook, which is proven genuine before anything is done. Where the payment company allows it, the server reads the charge's state from the payment company and records what it reads.
 
 **Ends with:** nothing done to the member automatically.
 **Needs:** PAY-11, QUE-3, INT-9, INT-16, SEC-26.
 
 ### W-17 Month end
 **Who:** the treasurer.
-1. Open the reconciliation for the month: what each provider paid out, its fees, and the ledger, side by side.
+1. Open the reconciliation for the month: what each payment company paid out, its fees, and the ledger, side by side.
 2. Look into each difference.
 3. Export the totals for the books, which are kept in QuickBooks Online. At launch the export is a plain file.
 4. Run the tax report for the period (W-106). Sales at the Square register are already in the ledger (W-103).
 
 **Needs:** PAY-14, PAY-15, PAY-69, REP-4.
 
-### W-90 A member moves to another payment provider
+### W-90 A member moves to another payment company
 **Who:** a member. **Starts when:** they choose a different way to pay on their payment page in the portal. A link in a message takes them to that page, where they sign in (W-107).
 1. The move replaces a saved method, so they give a fresh proof (W-108).
-2. They pick the other provider and enter a payment method in that provider's own fields.
-3. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old provider.
-4. Nothing else about the membership changes (PAY-45). Their next charge goes through the new provider.
+2. They pick the other payment company and enter a payment method in that company's own fields.
+3. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old payment company.
+4. Nothing else about the membership changes (PAY-45). Their next charge goes through the new payment company.
 
 A card entered from a failed-payment link is W-6.
 
@@ -354,16 +354,16 @@ A card entered from a failed-payment link is W-6.
 **Goes wrong:** the new method is refused (the old one stays in use and the member is told); a payment was overdue (it is charged to the new method at once).
 **Needs:** PAY-45, PAY-46, PAY-47, PAY-6, PAY-9, SEC-59.
 
-### W-91 The hackerspace changes payment provider
+### W-91 The hackerspace changes payment company
 **Who:** the treasurer, a system admin, and every member who pays by a saved method. **Starts when:** the board decides to use a different payment company.
-1. The new provider is installed and tested (W-66). The old one is set to closing: it saves no new methods and goes on charging the members it already has.
+1. The new payment company's plugin is installed and tested (W-66). The old one is set to closing: it saves no new methods and goes on charging the members it already has.
 2. If the two companies will hand saved cards over between themselves, that is arranged, and each member's new reference is recorded. Those members do nothing.
-3. Everyone else is asked to save a method at the new provider, by the same widening sequence as a failed payment (W-6). The link in these messages takes the member to their payment page in the portal, where they sign in (W-90).
+3. Everyone else is asked to save a method at the new payment company, by the same widening sequence as a failed payment (W-6). The link in these messages takes the member to their payment page in the portal, where they sign in (W-90).
 4. A list shows who has moved and who has not. After a set time the ones who have not are in an admin's queue to be contacted.
 5. Each member moves as in W-90, in one step when their new method is saved. Nobody is charged by both, and nobody loses access because the move is under way.
-6. When nobody is left on the old provider, it is set to history only, so refunds and disputes on past payments can still go through it. It is switched off once nothing can come back to it.
+6. When nobody is left at the old payment company, its plugin is set to history only, so refunds and disputes on past payments can still go through it. It is switched off once nothing can come back to it.
 
-**Ends with:** every member paying through the new provider, with their memberships untouched.
+**Ends with:** every member paying through the new payment company, with their memberships untouched.
 **Needs:** PAY-45 to PAY-51, INT-15, PAY-23, PAY-26.
 
 ### W-101 A legacy PayPal payment arrives
@@ -380,7 +380,7 @@ A card entered from a failed-payment link is W-6.
 ### W-102 A legacy PayPal subscriber moves to a saved card
 **Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, from the portal or from an invitation.
 1. The portal shows that they pay through PayPal, what they pay and when the next payment is expected.
-2. Signed in, they save a card in the payment provider's fields. No method was saved before, so no fresh proof is asked (PAY-9). Nothing is charged: the first charge is set for the day they are paid through to.
+2. Signed in, they save a card in the payment company's fields. No method was saved before, so no fresh proof is asked (PAY-9). Nothing is charged: the first charge is set for the day they are paid through to.
 3. They are shown how to cancel the subscription at PayPal, with a link to the right page. If the hackerspace's PayPal account can cancel it for them, it is canceled in the same step.
 4. From then on they renew like everyone else.
 
@@ -401,7 +401,7 @@ A card entered from a failed-payment link is W-6.
 ### W-105 Someone gives a donation
 **Who:** a member or a nonmember; the treasurer reads the result. **Starts when:** they open the donate page, or tick the donation line while paying for something else.
 1. They choose an amount, and whether it is once or repeating.
-2. They pay through the payment provider's fields, alone or in the same payment as a class or their dues.
+2. They pay through the payment company's fields, alone or in the same payment as a class or their dues.
 3. A receipt is emailed, with the wording the treasurer supplied.
 4. A repeating donation is charged on its day by the member system, to the method they saved. They can stop it from the portal, or from a link in any receipt: the link shows the donation, and a press on its page stops it.
 
@@ -616,7 +616,7 @@ Building a reader is W-89.
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar and chooses Register.
 2. They give a name and email, and sign the waiver if the event needs it.
-3. A seat is held while they pay in the payment provider's fields.
+3. A seat is held while they pay in the payment company's fields.
 4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed.
 5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have.
 6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
@@ -1072,7 +1072,7 @@ When a role ends or its holder is suspended, an integration key they made with c
 ### W-76 Someone shows up on the night and fills in their own details
 **Who:** an admin and a person at the door. **Starts when:** someone arrives for a class or Open Make Night and their details are missing or out of date: no waiver, an old phone number, a card that failed.
 1. The admin, signed in on a tablet or laptop, finds the person or starts a new record, and chooses Hand over. They set a PIN for that device as they hand it over.
-2. The screen changes to that person's own forms and nothing else, and every form is empty: nothing already on file is shown. The forms are contact details, emergency contact, agreements to sign, a photo of their ID where the hackerspace keeps the image, a payment method in the provider's fields where none is saved, paying what is owed, and registration for tonight.
+2. The screen changes to that person's own forms and nothing else, and every form is empty: nothing already on file is shown. The forms are contact details, emergency contact, agreements to sign, a photo of their ID where the hackerspace keeps the image, a payment method in the payment company's fields where none is saved, paying what is owed, and registration for tonight.
 3. The person types afresh what applies and presses Done. Or the admin shows a code instead, which works once and for a few minutes, and the person does the same on their own phone. The admin's screen shows when the code has been used and when the person is done.
 4. The screen locks. The admin brings their own sign-in back with their second factor or that PIN.
 5. The admin sees what the person entered beside what was on file, and accepts it.
@@ -1096,11 +1096,11 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 
 **Needs:** PAY-36, NTF-6.
 
-### W-66 Adding a provider
-1. A volunteer developer writes the provider against the interface, starting from the fake, until the conformance suite passes. Its manifest states the least authority its key needs at the outside system, and where the outside system gives no narrower key it says that in plain words (INT-6). A provider that has been tried against no real account lists what is still to confirm (`design.md` section 8.2).
+### W-66 Adding a plugin
+1. A volunteer developer writes the plugin against the interface, starting from the fake, until the conformance suite passes. Its manifest states the least authority its key needs at the outside system, and where the outside system gives no narrower key it says that in plain words (INT-6). A plugin that has been tried against no real account lists what is still to confirm (`design.md` section 8.2).
 2. A system admin installs it and enters its settings and secrets, with a fresh proof (W-108). The set-up screen says what authority the key should have, such as a mail key that can only send.
 3. They run its test and enable it. Nothing in the core changed.
-4. A change to a provider's keys is told to the board's role afterwards.
+4. A change to a plugin's keys is told to the board's role afterwards.
 
 **Goes wrong:** an address in its settings points at a private address, such as one inside the building (the call is refused, in the test and at every call after it).
 **Needs:** INT-1 to INT-6, INT-12, SEC-25, SEC-59, SEC-65.
@@ -1155,7 +1155,7 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 **Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
 ### W-115 Something has gone wrong: the one-step responses
-**Who:** a system admin. Four of the responses are made on the server, by a system admin who has a shell there. **Starts when:** there is a sign that a credential, a key, a provider or the server is in the wrong hands, or that the system is under attack.
+**Who:** a system admin. Four of the responses are made on the server, by a system admin who has a shell there. **Starts when:** there is a sign that a credential, a key, a plugin or the server is in the wrong hands, or that the system is under attack.
 1. The system admin reads the sign and picks the response that fits it:
 
    | The sign | The response |
@@ -1164,7 +1164,7 @@ A key that has not been taken, and whose secret is to change, is replaced and no
    | Tokens or sign-in sessions may have been copied: a frontend's host or its session store was read, or a fault let one person act as another | Sign everyone out |
    | The key pair that signs tokens may have been read, or a token is accepted that the server never issued | Replace the key pair that signs tokens |
    | The master key may have been read: the server's environment was seen by someone who should not have, or a sealed copy is missing | Replace the master key, then the key pair that signs tokens |
-   | A provider's account at the outside system was taken, the provider sends what it should not, or it faults without end | Disable the provider |
+   | A plugin's account at the outside system was taken, the plugin sends what it should not, or it faults without end | Disable the plugin |
    | Requests flood in, or guesses are made, from one address or one range | Block the address range |
    | Stolen cards are tested on the checkout (W-69) | Pause public checkout |
    | An attack from the internet that none of these stops, or the server itself is not trusted | Take the system off the internet |
@@ -1172,18 +1172,18 @@ A key that has not been taken, and whose secret is to change, is replaced and no
    One person's sign-in in the wrong hands is not one of these. That person is suspended, which ends every sign-in session they have, or their second factor is reset (W-14, W-109).
 2. They make the response, the narrowest one first. Each is one action, and none waits for a second person. What each is, as it is built:
    - **Revoke a key.** *Who:* a system admin, with a fresh proof given in the last few minutes (W-108). *Action:* on the admin screens, Integration keys, the key's page, "Revoke the key". *Ends:* that key, at once and for good. It stays on the list as revoked. *Does not end:* any other key, any token or any sign-in session. *Undone:* it is not. A new key is made and put where the program keeps it. A frontend whose own key is revoked stops working until that is done, and nobody can sign in on it meanwhile. So for a frontend's key the new one is made first, on the server, with `mh client add-key`, which offers to revoke the old one in the same step (W-113; not yet built).
-   - **Sign everyone out.** *Who:* a system admin with a shell on the server. No screen, no operation and no permission does it. *Action:* `mh admin sign-everyone-out --for=<person id>`, naming the system admin it is run for. On a terminal it asks to confirm. *Ends:* every sign-in session and every personal token, with every token, renewal value and one-time code issued under them. It also uses up every unused link of the sign-in pages (SEC-20). *Does not end:* any integration key, a frontend's included, any client's secret or any provider's keys. *Undone:* it is not. Everyone signs in again, admins with their second factor, and a member makes their personal tokens again.
+   - **Sign everyone out.** *Who:* a system admin with a shell on the server. No screen, no operation and no permission does it. *Action:* `mh admin sign-everyone-out --for=<person id>`, naming the system admin it is run for. On a terminal it asks to confirm. *Ends:* every sign-in session and every personal token, with every token, renewal value and one-time code issued under them. It also uses up every unused link of the sign-in pages (SEC-20). *Does not end:* any integration key, a frontend's included, any client's secret or any plugin's keys. *Undone:* it is not. Everyone signs in again, admins with their second factor, and a member makes their personal tokens again.
    - **Replace the key pair that signs tokens.** *Who:* a system admin with a shell on the server. *Action:* `mh signIn make-signing-key --replace`. *Ends:* every token and every personal token, at once, because the server checks a token against the one public key. *Does not end:* sign-in sessions, renewal values or keys. A client renews and carries on, and nobody signs in again. *Undone:* it is not. A member makes their personal tokens again.
-   - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version, and a sealed copy of it is put where the old one's is kept before it is used. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server service is made again, with `--force-recreate`, because a service that is only restarted keeps the environment it was made with. `mh oneoff reencrypt-secrets <new version>` first says which master key its process holds, and refuses to go on where that is not the new version. It lists what is still kept under the old key, and `mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<person id>` encrypts it again. The run encrypts again every store of encrypted values, the values the audit trail keeps apart (AUD-9) and the kept answers of idempotent calls among them. When a dry run then lists nothing left under the old key and says that the retired key can leave, the old key is taken out of the environment, every server service is made again the same way, and the sealed copies are replaced. The sealed copy of the old key is kept until no kept backup was made before the run. The same steps are written with the server's configuration, where an operator finds them (SEC-64). *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a provider's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
-   - **Disable a provider.** *Who:* a system admin, with a fresh proof each time. *Action:* on the admin screens, Providers, the provider's page, "Change the state", Off. *Ends:* everything the provider does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A provider that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A provider that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the provider (INT-15). *Does not end:* the keys the provider holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
+   - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version, and a sealed copy of it is put where the old one's is kept before it is used. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server service is made again, with `--force-recreate`, because a service that is only restarted keeps the environment it was made with. `mh oneoff reencrypt-secrets <new version>` first says which master key its process holds, and refuses to go on where that is not the new version. It lists what is still kept under the old key, and `mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<person id>` encrypts it again. The run encrypts again every store of encrypted values, the values the audit trail keeps apart (AUD-9) and the kept answers of idempotent calls among them. When a dry run then lists nothing left under the old key and says that the retired key can leave, the old key is taken out of the environment, every server service is made again the same way, and the sealed copies are replaced. The sealed copy of the old key is kept until no kept backup was made before the run. The same steps are written with the server's configuration, where an operator finds them (SEC-64). *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a plugin's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
+   - **Disable a plugin.** *Who:* a system admin, with a fresh proof each time. *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
    - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no fresh proof is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
    - **Pause public checkout.** *Not built.* There is no public checkout until payments are built in phase 2, and the pause, its alert and the step that resumes it are built with it (W-69, SEC-12).
-   - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet. *Ends:* every request from outside the building, calls from providers included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
+   - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet. *Ends:* every request from outside the building, calls from outside systems included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
 3. They read what was done with the credential while it was in the wrong hands, in the audit trail and the logs, and tell the board.
 4. They put back what the response took away: a new key in its program's settings, a frontend given its new key, people told to sign in again.
 
 **Ends with:** the credential, the key or the route that was in the wrong hands no longer works, and the record says who closed it and when.
-**Goes wrong:** the only system admin cannot sign in (the command line restores access and resets their second factor, W-113); the admin blocks a range that holds their own address (refused unless they say to, and a block made by mistake is lifted from another address); a provider cannot be switched off yet (History only meanwhile); a response made on the server is needed and nobody who has a shell can be reached (the list of who has one is kept short on purpose, and is reviewed with the report of roles, OPS-31).
+**Goes wrong:** the only system admin cannot sign in (the command line restores access and resets their second factor, W-113); the admin blocks a range that holds their own address (refused unless they say to, and a block made by mistake is lifted from another address); a plugin cannot be switched off yet (History only meanwhile); a response made on the server is needed and nobody who has a shell can be reached (the list of who has one is kept short on purpose, and is reviewed with the report of roles, OPS-31).
 **Needs:** SEC-29, SEC-4, SEC-7, SEC-12, SEC-20, SEC-21, SEC-51, SEC-59, SEC-63, SEC-64, API-15, API-17, API-22, INT-15, OPS-14, OPS-19, OPS-28, OPS-30, OPS-31, AUD-1, AUD-9, PRM-12, PRM-14.
 
 ### W-99 A request from outside the building
@@ -1292,7 +1292,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 
 ### W-73 A saved card that cannot be taken over
 1. The member is asked to enter a card, by the same widening sequence as a failed payment (W-6). Nothing is owed, so the message carries no one-tap link: it leads to their payment page in the portal, where they sign in, as in W-91 (proposed and asked, PAY-49).
-2. Signed in, they save a card in the provider's fields. No method was saved before, so no fresh proof is asked (PAY-9).
+2. Signed in, they save a card in the payment company's fields. No method was saved before, so no fresh proof is asked (PAY-9).
 3. Until they do, their membership stays billed by Wild Apricot, or is handled by the membership role if Wild Apricot is about to be shut down. Meanwhile they are an item of the "Payments to recover" queue.
 
 **Needs:** MIG-5, PAY-9, PAY-23, PAY-26, PAY-49, SEC-32, QUE-3.

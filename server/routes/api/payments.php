@@ -51,7 +51,7 @@ Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMeth
     RateLimit::using(RateLimitClass::Checkout),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FreshProofNeeded, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::ProviderNotOffered, RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::FreshProofNeeded, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere),
     KeepIdempotency::class,
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -63,11 +63,11 @@ Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
-Route::post('/paymentProviders/{providerId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
+Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneySwitchManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ProviderNotOffered),
+    DeclareRefusals::using(RefusalCode::PluginNotOffered),
     AnswerStatus::using(202),
 ]);

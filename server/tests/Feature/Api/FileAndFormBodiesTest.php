@@ -15,7 +15,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
 use App\Enums\Files\StoredFileType;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
@@ -23,22 +23,22 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
 use App\Support\Files\FilesSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Providers\LocalDisk\LocalDiskStorage;
+use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\Api\Operations\KeepSamplePicture;
@@ -82,7 +82,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $settings);
         $this->app->make(FilePurposes::class)->declare(new FilePurpose(KeepSamplePicture::PURPOSE, Person::class, [StoredFileType::Png], 100_000, false));
-        $settings->set(FilesSettings::PROVIDER, $this->placeStorage()->id->value);
+        $settings->set(FilesSettings::PLUGIN, $this->placeStorage()->id->value);
 
         $people = $this->app->make(PersonFixture::class);
         [$this->owner, $this->other] = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): array => [$people->person(), $people->person()]);
@@ -206,33 +206,33 @@ final class FileAndFormBodiesTest extends ApiTestCase
     }
 
     /**
-     * A copy of the local disk provider under a name of its own, writing to a folder of the test's own,
+     * A copy of the local disk plugin under a name of its own, writing to a folder of the test's own,
      * turned on as an admin would.
      */
-    private function placeStorage(): InstalledProvider
+    private function placeStorage(): InstalledPlugin
     {
         $name = 'Disk'.$this->app->make(PublicIdGenerator::class)->next()->value;
-        $root = $this->newFolder('providers');
+        $root = $this->newFolder('plugins');
         $folder = $this->newFolder('files');
         mkdir($root.'/'.$name);
-        $manifest = json_decode((string) file_get_contents(base_path('providers/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
+        $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(StoredFiles::class);
         $installed = null;
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            $installed = $provider->name() === $name ? $provider : $installed;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            $installed = $plugin->name() === $name ? $plugin : $installed;
         }
         $this->assertNotNull($installed);
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledProvider => DB::transaction(function () use ($administration, $installed, $folder): InstalledProvider {
+        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin => DB::transaction(function () use ($administration, $installed, $folder): InstalledPlugin {
             $changed = $administration->changeSettings($installed, [LocalDiskStorage::FOLDER_SETTING => $folder]);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
-            $changed = $administration->changeState($changed, ProviderState::InUse);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+            $changed = $administration->changeState($changed, PluginState::InUse);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
             return $changed;
         }));

@@ -18,14 +18,14 @@ final readonly class ReachablePoint
 {
     /**
      * @param  Channel  $channel  What a message to it travels on.
-     * @param  ?PublicId  $providerId  For a chat account, the message transport it is at; null for email.
+     * @param  ?PublicId  $pluginId  For a chat account, the message transport it is at; null for email.
      * @param  string  $address  The email address, or the transport's own id for the person's account.
      * @param  ?NotWorkingReason  $notWorkingReason  Why it stopped working; null while it works.
      * @param  ?TiedBy  $tiedBy  For a chat account, how it was tied; null for email.
      */
     public function __construct(
         public Channel $channel,
-        public ?PublicId $providerId,
+        public ?PublicId $pluginId,
         public string $address,
         public ?NotWorkingReason $notWorkingReason,
         public ?TiedBy $tiedBy,

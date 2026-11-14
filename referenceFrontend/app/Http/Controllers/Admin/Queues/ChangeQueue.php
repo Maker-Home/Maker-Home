@@ -126,17 +126,17 @@ final readonly class ChangeQueue
      * The shared places of the rows that are not left empty, in the order of the rows, each by the
      * form's row it was typed in.
      *
-     * @param  array<array-key, mixed>  $rows  The field as sent: rows with `providerId` and `place`.
+     * @param  array<array-key, mixed>  $rows  The field as sent: rows with `pluginId` and `place`.
      * @return array<array-key, SharedPlaceInput>
      */
     private static function places(array $rows): array
     {
         $places = [];
         foreach ($rows as $index => $row) {
-            $providerId = is_array($row) && is_string($row['providerId'] ?? null) ? $row['providerId'] : '';
+            $pluginId = is_array($row) && is_string($row['pluginId'] ?? null) ? $row['pluginId'] : '';
             $place = is_array($row) && is_string($row['place'] ?? null) ? $row['place'] : '';
-            if ($providerId !== '' || $place !== '') {
-                $places[$index] = new SharedPlaceInput($providerId, $place);
+            if ($pluginId !== '' || $place !== '') {
+                $places[$index] = new SharedPlaceInput($pluginId, $place);
             }
         }
 

@@ -191,9 +191,9 @@ final readonly class MessageDelivery
             $rendered->text,
             $rendered->html,
         ));
-        $recordId = (int) $handed->provider->recordId;
+        $recordId = (int) $handed->plugin->recordId;
         if ($sent instanceof Refusal) {
-            $context = [...$context, 'providerId' => $handed->provider->id->value, 'code' => $sent->code->value];
+            $context = [...$context, 'pluginId' => $handed->plugin->id->value, 'code' => $sent->code->value];
             if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! self::failsAtOnce($entry) && ! $this->givenUp($message, $entry)) {
                 if ($entry->lastingLink) {
                     $this->records->markFailed($message, $recordId);
@@ -210,7 +210,7 @@ final readonly class MessageDelivery
             return;
         }
         $this->records->markSent($message, $recordId, $sent);
-        $this->log->info('Message sent', [...$context, 'providerId' => $handed->provider->id->value]);
+        $this->log->info('Message sent', [...$context, 'pluginId' => $handed->plugin->id->value]);
     }
 
     /**

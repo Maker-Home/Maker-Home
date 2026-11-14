@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -22,7 +22,7 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * Saved payment methods and charges for tests and for sample data (docs/codingStandards.md, Tests),
  * written through the payments part's own services as a checkout or an operation would write them, never
- * by writing rows. A method's token is one its provider gave, through its own checkout; the caller sets
+ * by writing rows. A method's token is one its plugin gave, through its own checkout; the caller sets
  * who is acting.
  */
 final readonly class PaymentsFixture
@@ -45,14 +45,14 @@ final readonly class PaymentsFixture
      * replaced.
      *
      * @param  Person  $person  Whose it is.
-     * @param  InstalledProvider  $provider  The provider that gave it.
-     * @param  PaymentSavedMethod  $saved  Its token and hints, as the provider gave them.
+     * @param  InstalledPlugin  $plugin  The plugin that gave it.
+     * @param  PaymentSavedMethod  $saved  Its token and hints, as the payment company gave them.
      *
      * @throws \LogicException When it is refused.
      */
-    public function savedMethod(Person $person, InstalledProvider $provider, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod
+    public function savedMethod(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod
     {
-        $method = $this->methods->replace($person, $provider, $saved);
+        $method = $this->methods->replace($person, $plugin, $saved);
         if ($method instanceof Refusal) {
             throw new \LogicException("The sample method was refused: {$method->devMessage}");
         }

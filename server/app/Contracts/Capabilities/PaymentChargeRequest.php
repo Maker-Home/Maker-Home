@@ -8,8 +8,8 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What the core asks a payment provider to charge to a saved method, with the payer away (docs/design.md
- * section 8.2, PAY-16): an amount, under the system's own id for the charge, which the provider keeps as
+ * What the core asks a payment plugin to charge to a saved method, with the payer away (docs/design.md
+ * section 8.2, PAY-16): an amount, under the system's own id for the charge, which the plugin keeps as
  * its reference, and an idempotency key made from the row the charge serves. A repeat of the same
  * request charges once. No dump, log or JSON of it shows the method's token.
  */
@@ -18,7 +18,7 @@ final readonly class PaymentChargeRequest implements \JsonSerializable
     /**
      * @param  string  $reference  The system's own id for the charge.
      * @param  string  $idempotencyKey  The key the call is made under, made from the row it serves.
-     * @param  string  $methodToken  The saved method's token, as the provider gave it.
+     * @param  string  $methodToken  The saved method's token, as the payment company gave it.
      * @param  Money  $amount  What to charge, above nothing.
      * @param  string  $description  What the charge is for, as the payer's statement may show it.
      *

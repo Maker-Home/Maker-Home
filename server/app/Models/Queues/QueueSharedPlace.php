@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\WritesMoments;
 use App\Services\Queues\QueueSettings;
 use App\Support\Audit\AuditReference;
@@ -25,13 +25,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $queue_id The queue.
- * @property int $provider_id The message transport.
+ * @property int $plugin_id The message transport.
  * @property string $place The transport's own name or id for the place.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('queue_shared_places')]
-#[Fillable(['queue_id', 'provider_id', 'place'])]
+#[Fillable(['queue_id', 'plugin_id', 'place'])]
 final class QueueSharedPlace extends Model implements AuditedRecord
 {
     use Audited;
@@ -49,7 +49,7 @@ final class QueueSharedPlace extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'queue_id' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'place' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -66,7 +66,7 @@ final class QueueSharedPlace extends Model implements AuditedRecord
     {
         return [
             'queue_id' => AuditReference::toRecord(Queue::class),
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
     }
 
@@ -80,7 +80,7 @@ final class QueueSharedPlace extends Model implements AuditedRecord
     {
         return [
             'queue_id' => 'integer',
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

@@ -28,7 +28,7 @@ final class Hooks
         'membership.reinstated' => 'membership',
         'integration.quiet' => 'integrations',
         'integration.heard' => 'integrations',
-        'provider.changed' => 'integrations',
+        'plugin.changed' => 'integrations',
         'message.bounced' => 'messages',
         'message.complained' => 'messages',
         'signIn.newDevice' => 'signInAndSecurity',

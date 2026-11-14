@@ -59,7 +59,7 @@ final class FileArchiveReader
             throw new \UnexpectedValueException('The stored files of the backup are not in the form this system writes.');
         }
         $description = json_decode($this->take($this->length()), true);
-        if (! is_array($description) || ! is_int($description['provider'] ?? null) || ! is_string($description['location'] ?? null) || ! is_int($description['sizeBytes'] ?? null) || ! is_string($description['sha256'] ?? null)) {
+        if (! is_array($description) || ! is_int($description['plugin'] ?? null) || ! is_string($description['location'] ?? null) || ! is_int($description['sizeBytes'] ?? null) || ! is_string($description['sha256'] ?? null)) {
             throw new \UnexpectedValueException('A stored file of the backup is described in a form this system does not write.');
         }
         $digest = hash_init('sha256');
@@ -77,7 +77,7 @@ final class FileArchiveReader
             throw new \UnexpectedValueException('A stored file of the backup ends in a form this system does not write.');
         }
 
-        return new ArchivedFile($description['provider'], $description['location'], $description['sizeBytes'], $description['sha256'], $status, $size, hash_final($digest));
+        return new ArchivedFile($description['plugin'], $description['location'], $description['sizeBytes'], $description['sha256'], $status, $size, hash_final($digest));
     }
 
     /**

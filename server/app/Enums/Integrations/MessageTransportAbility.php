@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\MessageTransport;
-use App\Contracts\Capabilities\ProviderAbility;
+use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of a {@see MessageTransport} (docs/design.md INT-4, section 14.1).
+ * The optional abilities of a {@see MessageTransportInterface} (docs/design.md INT-4, section 14.1).
  */
-enum MessageTransportAbility: string implements ProviderAbility
+enum MessageTransportAbility: string implements PluginAbility
 {
     /** It carries a message by email. */
     case CarriesEmail = 'carriesEmail';

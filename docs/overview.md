@@ -81,8 +81,8 @@ The last column gives the requirement, decision, section or question in `design.
 ### Payments
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| No card data held: provider-hosted entry, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 |
-| Payment providers as drop-in parts: AffiniPay, PayPal and Square | Launch | Asked | PAY-4, section 8.2 |
+| No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 |
+| Payment plugins: AffiniPay, PayPal and Square | Launch | Asked | PAY-4, section 8.2 |
 | Legacy PayPal subscriptions: each payment PayPal reports is recorded against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 |
 | A legacy PayPal subscriber can move to a saved card when they choose | Launch | Asked | PAY-59 |
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 |
@@ -93,12 +93,12 @@ The last column gives the requirement, decision, section or question in `design.
 | The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 |
 | Updating payment and details in the portal, with an admin's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 |
 | Automatic renewals on the system's own schedule, never the payment company's | Launch | Asked | PAY-6, PAY-7 |
-| A member moved from one payment provider to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 |
+| A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 |
 | The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 |
 | Refunds, outside payments, one-off charges | Launch | WA | PAY-10, PAY-12, PAY-19, D197 |
 | Plan changes prorated to the day, with the figures shown before confirming | Launch | Asked | PAY-38 to PAY-44 |
 | Disputes recorded and queued | Launch | Safe | PAY-11 |
-| Reconciliation against provider payouts | Launch | Hand | PAY-14 |
+| Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 |
 | Plain file export for accounting | Launch | WA | PAY-15 |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 |
 | Discount codes | Launch | WA | PAY-17 |
@@ -344,7 +344,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | A PHP interface per capability | Launch | Asked | INT-1 |
-| Drop-in provider directories with a manifest | Launch | Asked | INT-2 |
+| Plugins as drop-in directories with a manifest | Launch | Asked | INT-2 |
 | Dependency injection | Launch | Asked | INT-3 |
 | Conformance suite and fake for each interface | Launch | Useful | INT-5 |
 | Hooks through an outbox | Launch | Asked | INT-7 |
@@ -503,7 +503,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Board election voting | Not replaced. The voting roll comes from the member system (MEM-17), and the vote is run by other means (section 22.1, question 50) |
 | Forums or discussion | Dropped: Slack does this |
 | Online store | Moved: the store is on Square |
-| Anything outside Wild Apricot that reads from it through its API | Each one becomes a provider or a webhook, or is dropped |
+| Anything outside Wild Apricot that reads from it through its API | Each one becomes a plugin or a webhook, or is dropped |
 
 ## Appendix B. The other systems in use
 
@@ -511,17 +511,17 @@ Ids, sections and questions are those of `design.md`.
 
 | System | Used for today | What happens |
 |---|---|---|
-| Square | Storage fees, the store, donations | Becomes one of the payment providers. The store stays in Square, and what is taken there is read into the member system's ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
-| PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment provider for one-time payments. |
+| Square | Storage fees, the store, donations | Becomes one of the payment companies. The store stays in Square, and what is taken there is read into the member system's ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
+| PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment company for one-time payments. |
 | The legacy PayPal program | Receives PayPal's notifications and tries to record each payment in Wild Apricot | Replaced by the member system. |
-| AffiniPay | The payment company Wild Apricot charges members' saved cards through, in an account the hackerspace owns | Stays, as the first payment provider. The saved cards are taken over where they are (section 16.1). |
+| AffiniPay | The payment company Wild Apricot charges members' saved cards through, in an account the hackerspace owns | Stays, as the first payment company. The saved cards are taken over where they are (section 16.1). |
 | QuickBooks Online | The treasurer's books | Stays. It gets a plain file export at launch and a direct export after (PAY-15). |
 | Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and an admin posts it, because the group's standard plan gives a program no way in (EVT-38). |
 | Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
-| Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningProvider` (CERT-14). Question 24. |
+| Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Question 24. |
 | Wiki | Policies, tool pages, how-to | Stays. The member system links to tool pages from devices. |
 | Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
-| Text message service | Announcements and reminders to people who opted in | Becomes the SMS provider of `messageTransport`, or is replaced by one. Question 34. |
+| Text message service | Announcements and reminders to people who opted in | Reached through a text transport (`messageTransportInterface`), or replaced by a service that is. Question 34. |
 | Access card system | Reads the access cards and looks them up in a database of its own | Stays. It will ask the member system's API about each card and learn only yes or no (ACC-21). Most likely retired over time (ACC-22). |
 | The public website | Information, links to join and to classes | Stays, and can embed the calendar (EVT-16). |
 
@@ -562,7 +562,7 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 
 - **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key. Many different programs are meant to connect, and the website is only the first example of one. So the description of the API that they all build against is written from what the code declares, with nothing guessed, and a check stops any change that would break a program already using it.
 - **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
-- **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
+- **A plugin for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each outside system is connected by a separate part, called a plugin, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
 - **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows. The server runs MakerHome in containers, which are packaged copies of each part that run the same on any machine, and a developer's machine runs the same ones. That is the one supported way to run it (D196).
 - **One address for the website, and one place that checks a sign-in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its own sign-in page. A person signs in on the website itself, which passes what they type to the server: the server checks it, and the website keeps none of it. Any other program sends the person to the server's sign-in page and never sees the password. Either way the program receives the person's sign-in by OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.

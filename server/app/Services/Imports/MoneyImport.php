@@ -81,42 +81,42 @@ final readonly class MoneyImport
     /**
      * The import's key for an invoice of a source: the ledger's origin key of the invoice it brings.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $outsideId  The source's id for the invoice.
      */
-    public static function invoiceKey(int $providerId, string $outsideId): string
+    public static function invoiceKey(int $pluginId, string $outsideId): string
     {
-        return "import:{$providerId}:invoice:{$outsideId}";
+        return "import:{$pluginId}:invoice:{$outsideId}";
     }
 
     /**
      * The import's reference for a payment of a source: the ledger's reference of the payment it brings.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $outsideId  The source's id for the payment.
      */
-    public static function paymentKey(int $providerId, string $outsideId): string
+    public static function paymentKey(int $pluginId, string $outsideId): string
     {
-        return "import:{$providerId}:payment:{$outsideId}";
+        return "import:{$pluginId}:payment:{$outsideId}";
     }
 
     /**
      * Place every invoice a run read, then every payment, and answer what the comparison needs.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ?list<ImportedRecord>  $invoices  The invoices read, in the source's order; null when the source reads none.
      * @param  ?list<ImportedRecord>  $payments  The payments read, in the source's order; null when the source reads none.
      * @param  ImportTally  $tally  What the run has done.
      */
-    public function placeAll(int $providerId, ?array $invoices, ?array $payments, ImportTally $tally): ImportedMoneyFigures
+    public function placeAll(int $pluginId, ?array $invoices, ?array $payments, ImportTally $tally): ImportedMoneyFigures
     {
         $figures = new ImportedMoneyFigures($invoices !== null, $payments !== null);
         $currency = $this->reader->currency();
         foreach ($invoices ?? [] as $record) {
-            $this->placeInvoice($providerId, $record, $currency, $tally, $figures);
+            $this->placeInvoice($pluginId, $record, $currency, $tally, $figures);
         }
         foreach ($payments ?? [] as $record) {
-            $this->placePayment($providerId, $record, $currency, $tally, $figures);
+            $this->placePayment($pluginId, $record, $currency, $tally, $figures);
         }
 
         return $figures;
@@ -128,20 +128,20 @@ final readonly class MoneyImport
      * the invoices come to, what is owed of them and what the payments come to, on both sides (MIG-3). A
      * refresh of one person counts by kind alone, since its totals would be that person's account (SEC-10).
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedMoneyFigures  $figures  What the run read.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @return list<array{measure: string, source: int, here: int}>
      */
-    public function comparisonRows(int $providerId, ImportedMoneyFigures $figures, bool $wholeRun): array
+    public function comparisonRows(int $pluginId, ImportedMoneyFigures $figures, bool $wholeRun): array
     {
         $rows = [];
         if ($figures->readsInvoices) {
             $read = array_values(array_unique($figures->invoices));
-            $brought = $this->broughtInvoices($providerId, $read);
+            $brought = $this->broughtInvoices($pluginId, $read);
             $rows[] = ['measure' => 'invoices', 'source' => count($read), 'here' => count($brought)];
             if ($wholeRun) {
-                $all = Invoice::query()->where('origin_key', 'like', self::invoiceKey($providerId, '').'%')->count();
+                $all = Invoice::query()->where('origin_key', 'like', self::invoiceKey($pluginId, '').'%')->count();
                 $rows[] = ['measure' => 'invoices here that the source no longer gives', 'source' => 0, 'here' => $all - count($brought)];
                 [$invoiced, $owed] = $this->invoiceTotals($brought);
                 $rows[] = ['measure' => 'invoiced total', 'source' => $figures->invoiced, 'here' => $invoiced];
@@ -150,10 +150,10 @@ final readonly class MoneyImport
         }
         if ($figures->readsPayments) {
             $read = array_values(array_unique($figures->payments));
-            $brought = $this->broughtPayments($providerId, $read);
+            $brought = $this->broughtPayments($pluginId, $read);
             $rows[] = ['measure' => 'payments', 'source' => count($read), 'here' => count($brought)];
             if ($wholeRun) {
-                $all = Payment::query()->where('reference', 'like', self::paymentKey($providerId, '').'%')->count();
+                $all = Payment::query()->where('reference', 'like', self::paymentKey($pluginId, '').'%')->count();
                 $rows[] = ['measure' => 'payments here that the source no longer gives', 'source' => 0, 'here' => $all - count($brought)];
                 $rows[] = ['measure' => 'paid total', 'source' => $figures->paid, 'here' => array_sum(array_map(static fn (Payment $payment): int => $payment->amount, $brought))];
             }
@@ -165,16 +165,16 @@ final readonly class MoneyImport
     /**
      * Place one record of invoices.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedRecord  $record  The record.
      * @param  string  $currency  The organization's currency.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ImportedMoneyFigures  $figures  What the run read; added to.
      */
-    private function placeInvoice(int $providerId, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures): void
+    private function placeInvoice(int $pluginId, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures): void
     {
         $kind = ImportKind::Invoices->value;
-        $key = self::invoiceKey($providerId, $record->outsideId);
+        $key = self::invoiceKey($pluginId, $record->outsideId);
         $imported = ImportedInvoice::from($record, $currency, $key);
         $reference = self::referenceOf($record);
         $tally->read(ImportKind::Invoices, $reference);
@@ -186,7 +186,7 @@ final readonly class MoneyImport
         }
         $figures->invoiced += $imported->total();
         $figures->owed += $imported->owedAtSource();
-        $payer = $this->payerOf($providerId, $imported->personReference);
+        $payer = $this->payerOf($pluginId, $imported->personReference);
         if ($payer === null) {
             $tally->unplaced($kind, $reference, 'The person who pays it is not placed.');
 
@@ -215,13 +215,13 @@ final readonly class MoneyImport
     /**
      * Place one record of payments.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedRecord  $record  The record.
      * @param  string  $currency  The organization's currency.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ImportedMoneyFigures  $figures  What the run read; added to.
      */
-    private function placePayment(int $providerId, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures): void
+    private function placePayment(int $pluginId, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures): void
     {
         $kind = ImportKind::Payments->value;
         $imported = ImportedPayment::from($record, $currency);
@@ -234,13 +234,13 @@ final readonly class MoneyImport
             return;
         }
         $figures->paid += $imported->amount;
-        $payer = $this->payerOf($providerId, $imported->personReference);
+        $payer = $this->payerOf($pluginId, $imported->personReference);
         if ($payer === null) {
             $tally->unplaced($kind, $reference, 'The person who paid is not placed.');
 
             return;
         }
-        $key = self::paymentKey($providerId, $record->outsideId);
+        $key = self::paymentKey($pluginId, $record->outsideId);
         $existing = $this->reader->paymentByReference($key);
         if ($existing !== null) {
             if ($existing->payer_person_id !== $payer->id || $existing->amount !== $imported->amount || $existing->currency !== $imported->currency || $existing->received_on !== $imported->receivedOn || $existing->method !== $imported->method) {
@@ -255,7 +255,7 @@ final readonly class MoneyImport
         }
         $lines = [];
         foreach ($imported->invoiceReferences as $invoiceReference) {
-            $invoice = Invoice::query()->where('origin_key', self::invoiceKey($providerId, $invoiceReference))->first();
+            $invoice = Invoice::query()->where('origin_key', self::invoiceKey($pluginId, $invoiceReference))->first();
             if ($invoice === null || ! $invoice->brought_by_import) {
                 $tally->unplaced($kind, $reference, "It pays an invoice that is not brought here, {$invoiceReference}.");
 
@@ -321,12 +321,12 @@ final readonly class MoneyImport
     /**
      * The person here a source's person is linked to; null when they are not placed.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $personReference  The source's id for the person.
      */
-    private function payerOf(int $providerId, string $personReference): ?Person
+    private function payerOf(int $pluginId, string $personReference): ?Person
     {
-        $link = $this->links->find($providerId, ImportLinkKind::Person, $personReference);
+        $link = $this->links->find($pluginId, ImportLinkKind::Person, $personReference);
 
         return $link === null ? null : Person::query()->whereKey($link->localId())->first();
     }
@@ -383,15 +383,15 @@ final readonly class MoneyImport
     /**
      * The invoices brought here from a source for some of its ids.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $references  The source's ids.
      * @return list<Invoice>
      */
-    private function broughtInvoices(int $providerId, array $references): array
+    private function broughtInvoices(int $pluginId, array $references): array
     {
         $invoices = [];
         foreach (array_chunk($references, self::CHUNK) as $chunk) {
-            $keys = array_map(static fn (string $reference): string => self::invoiceKey($providerId, $reference), $chunk);
+            $keys = array_map(static fn (string $reference): string => self::invoiceKey($pluginId, $reference), $chunk);
             foreach (Invoice::query()->whereIn('origin_key', $keys)->where('brought_by_import', true)->orderBy('id')->get() as $invoice) {
                 $invoices[] = $invoice;
             }
@@ -403,15 +403,15 @@ final readonly class MoneyImport
     /**
      * The payments brought here from a source for some of its ids.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $references  The source's ids.
      * @return list<Payment>
      */
-    private function broughtPayments(int $providerId, array $references): array
+    private function broughtPayments(int $pluginId, array $references): array
     {
         $payments = [];
         foreach (array_chunk($references, self::CHUNK) as $chunk) {
-            $keys = array_map(static fn (string $reference): string => self::paymentKey($providerId, $reference), $chunk);
+            $keys = array_map(static fn (string $reference): string => self::paymentKey($pluginId, $reference), $chunk);
             foreach (Payment::query()->whereIn('reference', $keys)->where('brought_by_import', true)->orderBy('id')->get() as $payment) {
                 $payments[] = $payment;
             }

@@ -238,7 +238,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->actors->actAs(self::importActor());
         $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0), originKey: 'import.invoice.'.$payer->public_id));
         $this->assertInstanceOf(Invoice::class, $invoice);
-        $payment = $this->ledger()->bringPayment(new NewPayment($payer, $this->ledgerRows->money(3000), LedgerPaymentMethod::Provider, 'import.payment.'.$payer->public_id, $this->ledgerRows->day(0), $this->linesOf($invoice)));
+        $payment = $this->ledger()->bringPayment(new NewPayment($payer, $this->ledgerRows->money(3000), LedgerPaymentMethod::Plugin, 'import.payment.'.$payer->public_id, $this->ledgerRows->day(0), $this->linesOf($invoice)));
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertRefused(fn (): Invoice|Refusal => $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0))), 'An import run writes through its own writer alone.');
         $this->actors->actAs(FakeActorContext::person());
@@ -521,7 +521,7 @@ final class LedgerWriterTest extends LedgerTestCase
 
         $answers = [
             $this->ledger()->raise(new NewInvoice($merged, LedgerInvoiceKind::ByHand, [$line], $this->ledgerRows->day(0))),
-            $this->ledger()->recordPayment(new NewPayment($merged, $this->ledgerRows->money(1000), LedgerPaymentMethod::Provider, 'charge.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->linesOf($invoice))),
+            $this->ledger()->recordPayment(new NewPayment($merged, $this->ledgerRows->money(1000), LedgerPaymentMethod::Plugin, 'charge.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->linesOf($invoice))),
             $this->ledger()->giveCredit($merged, $this->ledgerRows->money(100), 'Goodwill.'),
             $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, $kept),
         ];
@@ -577,7 +577,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $payer = $this->payerOf($invoice);
 
         $this->actors->actAs(self::importActor());
-        $this->assertRefused(fn (): Payment|Refusal => $this->ledger()->bringPayment(new NewPayment($payer, $this->ledgerRows->money(5000), LedgerPaymentMethod::Provider, 'import.payment.here.'.$payer->public_id, $this->ledgerRows->day(0), $this->linesOf($invoice))), 'A line raised here is paid in full with its handler.');
+        $this->assertRefused(fn (): Payment|Refusal => $this->ledger()->bringPayment(new NewPayment($payer, $this->ledgerRows->money(5000), LedgerPaymentMethod::Plugin, 'import.payment.here.'.$payer->public_id, $this->ledgerRows->day(0), $this->linesOf($invoice))), 'A line raised here is paid in full with its handler.');
         $this->actors->actAs(FakeActorContext::person());
 
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count());
@@ -615,7 +615,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $invoice = $this->ledgerRows->invoice(amounts: [900]);
         $payer = $this->payerOf($invoice);
         $reference = 'charge.awaiting.'.$payer->public_id;
-        $payment = new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Provider, $reference, $this->ledgerRows->day(0), $this->linesOf($invoice));
+        $payment = new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Plugin, $reference, $this->ledgerRows->day(0), $this->linesOf($invoice));
 
         $first = $this->ledger()->recordAwaitingDecision($payment);
         $again = $this->ledger()->recordAwaitingDecision($payment);
@@ -634,7 +634,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $paid = $this->ledgerRows->pay($invoice, 900, $paidReference);
         $rows = fn (): array => [$this->stored(Payment::class)->count(), $this->stored(Credit::class)->count(), $this->stored(PaymentAllocation::class)->count()];
         $before = $rows();
-        $answer = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Provider, $paidReference, $this->ledgerRows->day(0), []));
+        $answer = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Plugin, $paidReference, $this->ledgerRows->day(0), []));
         $this->assertInstanceOf(Payment::class, $answer);
         $this->assertSame($paid->id, $answer->id);
         $this->assertSame($before, $rows());

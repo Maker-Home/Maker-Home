@@ -22,9 +22,9 @@ final class ChargeOrderRacesTest extends PaymentsTestCase
 {
     public function test_two_orders_of_one_invoice_sent_together_make_one_charge(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1700]);
 
         $answers = $this->runTogether($invoice->public_id, 2);

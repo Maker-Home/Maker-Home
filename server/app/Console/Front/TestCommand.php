@@ -12,7 +12,7 @@ namespace App\Console\Front;
  * the command at its failure: the server's where the database driver is, the frontend's here or in its
  * own container ({@see Workplace}). `unit` and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a coverage driver
  * is there; a named suite runs without one. Arguments after the suite go to PHPUnit unchanged. It brings
- * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call providers' sandboxes,
+ * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call the outside systems' own test systems,
  * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
  * which no other run includes either. The server's suites handed to its container are told the host and
  * the account at the terminal as an artisan command is, since a test runs commands that record them

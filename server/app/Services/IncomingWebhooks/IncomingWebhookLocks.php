@@ -15,22 +15,22 @@ final readonly class IncomingWebhookLocks
     /**
      * The lock held while a call about the record is stored.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  string  $recordKey  The record.
      */
-    public static function arrival(int $providerRecordId, string $recordKey): string
+    public static function arrival(int $pluginRecordId, string $recordKey): string
     {
-        return 'incomingWebhooks.arrive:'.$providerRecordId.':'.hash('sha256', $recordKey);
+        return 'incomingWebhooks.arrive:'.$pluginRecordId.':'.hash('sha256', $recordKey);
     }
 
     /**
      * The lock held while the record's calls are worked.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  string  $recordKey  The record.
      */
-    public static function work(int $providerRecordId, string $recordKey): string
+    public static function work(int $pluginRecordId, string $recordKey): string
     {
-        return 'incomingWebhooks.work:'.$providerRecordId.':'.hash('sha256', $recordKey);
+        return 'incomingWebhooks.work:'.$pluginRecordId.':'.hash('sha256', $recordKey);
     }
 }

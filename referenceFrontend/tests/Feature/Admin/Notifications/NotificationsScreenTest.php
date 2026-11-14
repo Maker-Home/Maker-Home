@@ -150,13 +150,13 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_shared_places_changed_since_by_another_admin_are_not_put_back_and_unshown_places_are_never_sent(): void
     {
         $this->holding(PermissionKey::MessagesNotificationManage);
-        $this->api->answer('GET', self::PATH, 200, self::posted([['providerId' => 'ChatProviderId00000001', 'place' => 'placeAddedMeanwhile']]));
-        $this->api->answer('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'sampleChannel']]]));
+        $this->api->answer('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'placeAddedMeanwhile']]));
+        $this->api->answer('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]]));
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
             'shortVersion' => ['body' => 'A class was published.'],
-            'places' => [['providerId' => '', 'place' => '']],
+            'places' => [['pluginId' => '', 'place' => '']],
             'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0'],
         ])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
@@ -169,7 +169,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_a_notification_told_to_a_shared_place_edits_its_places_and_its_short_version_alone(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
-        $shared = self::posted([['providerId' => 'ChatProviderId00000001', 'place' => 'sampleChannel']]);
+        $shared = self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]);
         $this->api->always('GET', self::PATH, 200, $shared);
 
         $this->get('/admin/notifications/'.self::KEY)
@@ -182,9 +182,9 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
             'shortVersion' => ['body' => 'A class was published.'],
-            'places' => [['providerId' => '', 'place' => ''], ['providerId' => 'ChatProviderId00000001', 'place' => 'anotherChannel']],
+            'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']],
         ]);
-        $this->assertSame(['sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+        $this->assertSame(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
     }
 
     public function test_a_refused_wording_is_marked_on_its_field_and_kept_in_the_form(): void
@@ -220,22 +220,22 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $page->assertSee('class="form-control is-invalid" id="body0"', false)->assertSee('The notification has no long version.');
     }
 
-    public function test_a_refused_shared_place_is_marked_on_its_row_and_its_provider_is_chosen_by_name(): void
+    public function test_a_refused_shared_place_is_marked_on_its_row_and_its_plugin_is_chosen_by_name(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage, PermissionKey::SystemPluginView);
         $this->api->always('GET', self::PATH, 200, self::posted([]));
-        $this->api->always('GET', '/api/v1/providers', 200, ['items' => [self::transport()], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'nextCursor' => null]);
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [
             'shortVersion' => ['body' => 'A class was published.'],
-            'places' => [['providerId' => '', 'place' => ''], ['providerId' => 'ChatProviderId00000001', 'place' => 'noSuchChannel']],
+            'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'noSuchChannel']],
         ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
         $page = $this->get('/admin/notifications/'.self::KEY);
 
         $page->assertSee('There is no such place.')->assertSee('class="form-control is-invalid" id="placeName1" name="places[1][place]" value="noSuchChannel"', false);
-        $page->assertSee('<option value="ChatProviderId00000001" selected>Sample chat</option>', false);
-        $this->assertSame(['capability' => 'messageTransport', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/providers')[0]['query']);
+        $page->assertSee('<option value="ChatPluginId0000000001" selected>Sample chat</option>', false);
+        $this->assertSame(['capability' => 'messageTransportInterface', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
     }
 
     public function test_saving_asks_for_a_recent_proof_and_finishes_with_the_kept_wording(): void
@@ -346,7 +346,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     /**
      * A notification posted to shared places as `readNotification` answers it: a short version alone.
      *
-     * @param  list<array{providerId: string, place: string}>  $places  Its shared places.
+     * @param  list<array{pluginId: string, place: string}>  $places  Its shared places.
      * @return array<string, mixed>
      */
     private static function posted(array $places): array
@@ -358,16 +358,16 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     }
 
     /**
-     * A message transport as `listProviders` answers it.
+     * A message transport as `listPlugins` answers it.
      *
      * @return array<string, mixed>
      */
     private static function transport(): array
     {
         return [
-            'id' => 'ChatProviderId00000001',
+            'id' => 'ChatPluginId0000000001',
             'name' => 'Sample chat',
-            'capability' => 'messageTransport',
+            'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',
             'state' => 'inUse',
             'fits' => true,

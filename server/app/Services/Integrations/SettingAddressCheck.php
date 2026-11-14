@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * The check of an address a provider's setting is given, as it is saved (docs/design.md SEC-65): an https
+ * The check of an address a plugin's setting is given, as it is saved (docs/design.md SEC-65): an https
  * address with a host, no credentials in it, and no host that names this machine, its network or an
  * address kept for private use. The check that counts is made again at every call by the one function
  * that calls out, which also resolves the name then, so a name that later points inside is refused there.

@@ -41,9 +41,9 @@ final class ChargerTest extends PaymentsTestCase
 {
     public function test_a_charge_s_job_run_twice_charges_once_and_pays_its_lines(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1500, 1000]);
         $charge = $this->payments->charge($invoice);
 
@@ -58,15 +58,15 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(2500, $stored->amount);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count(), 'One payment, under the charge\'s own id.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
-        $this->assertNotNull($stored->provider_reference);
+        $this->assertNotNull($stored->company_reference);
         $this->assertSame(1, $this->hooksAbout('payment.succeeded', 'paymentId', $this->stored(Payment::class)->where('reference', $charge->public_id)->sole()->public_id));
     }
 
     public function test_an_order_rolled_back_leaves_no_charge_no_job_and_no_hook(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [900]);
         $hooks = DB::table('hook_outbox')->count();
 
@@ -87,9 +87,9 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_the_same_order_made_twice_is_one_charge_and_an_open_charge_answers_another_order_of_its_lines(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [700]);
         $key = 'renewal:'.$this->unknownId()->value;
 
@@ -103,17 +103,17 @@ final class ChargerTest extends PaymentsTestCase
         $this->work();
         $this->assertSame([$first->public_id => 1], $this->company->taken);
         $stranger = $this->people->person();
-        $this->savedFake($stranger, $provider);
+        $this->savedFake($stranger, $plugin);
         $this->expectException(\LogicException::class);
         $this->payments->charge($this->ledgerRows->invoice($stranger, [100]), originKey: $key);
     }
 
     public function test_a_line_for_a_membership_billed_elsewhere_is_refused_and_an_order_outside_a_transaction_throws(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $membership = $this->fixture->inGoodStanding();
         $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [4000], InvoiceLineKind::MembershipTerm, forId: $membership->public_id);
         DB::transaction(fn (): bool => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource));
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
@@ -130,9 +130,9 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_an_order_made_with_the_payer_there_is_dropped_unsent_past_its_life_and_a_renewal_s_never_is(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $present = $this->payments->charge($this->ledgerRows->invoice($payer, [500]), payerPresent: true);
         $renewal = $this->payments->charge($this->ledgerRows->invoice($payer, [600]));
         $told = [];
@@ -151,11 +151,11 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertContains([$present->public_id, PaymentsChargeState::Dropped], $told);
     }
 
-    public function test_a_pending_charge_is_settled_by_reading_it_at_its_provider(): void
+    public function test_a_pending_charge_is_settled_by_reading_it_at_its_plugin(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider, 'pending');
+        $this->savedFake($payer, $plugin, 'pending');
         $invoice = $this->ledgerRows->invoice($payer, [1200]);
         $charge = $this->payments->charge($invoice);
         $this->work();
@@ -175,9 +175,9 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_a_charge_whose_answer_was_lost_stays_in_sending_and_the_settling_job_records_the_one_charge(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [3000]);
         $charge = $this->payments->charge($invoice);
         $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
@@ -197,19 +197,19 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
     }
 
-    public function test_a_charge_sent_that_its_provider_never_had_is_sent_again_under_the_same_key(): void
+    public function test_a_charge_sent_that_its_plugin_never_had_is_sent_again_under_the_same_key(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [800]));
-        $this->script->misbehave($provider->name(), 'chargeSavedMethod', 'throw');
+        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'throw');
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame([], $this->company->taken);
 
-        $this->script->misbehave($provider->name(), 'chargeSavedMethod', 'none');
+        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'none');
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $this->settle();
         $this->work();
@@ -220,18 +220,18 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_an_answer_after_the_guard_s_limit_is_recorded_as_it_came_and_charges_once(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1100]));
-        $this->script->misbehave($provider->name(), 'chargeSavedMethod', 'slow');
+        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'slow');
 
         $this->work();
 
         $stored = $this->stored(Charge::class)->whereKey($charge->id)->sole();
         $this->assertSame(PaymentsChargeState::Succeeded, $stored->state, 'A late answer is an answer.');
         $this->assertSame([$charge->public_id => 1], $this->company->taken);
-        $this->assertGreaterThan(0, DB::table('provider_faults')->where('provider_id', $provider->recordId)->count(), 'Its lateness is recorded against the provider.');
+        $this->assertGreaterThan(0, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count(), 'Its lateness is recorded against the plugin.');
         $this->settle();
         $this->work();
         $this->assertSame([$charge->public_id => 1], $this->company->taken);
@@ -239,9 +239,9 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_a_charge_that_fails_is_announced_and_told_to_its_origin_and_pays_nothing(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider, PaymentFailureReason::TryAgainLater->value);
+        $this->savedFake($payer, $plugin, PaymentFailureReason::TryAgainLater->value);
         $invoice = $this->ledgerRows->invoice($payer, [2000]);
         $told = [];
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Renewal, static function (Charge $charge) use (&$told): void {
@@ -259,11 +259,11 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(2000, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
-    public function test_a_refusal_of_a_provider_that_cannot_take_it_now_orders_it_again_and_it_goes_through_later(): void
+    public function test_a_refusal_of_a_plugin_that_cannot_take_it_now_orders_it_again_and_it_goes_through_later(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [400]));
         $this->company->answersWrong['chargeSavedMethod'] = 'emptyRefusal';
 
@@ -279,9 +279,9 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_a_handler_that_throws_leaves_the_payment_recorded_as_credit_awaiting_a_decision(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ServiceTerm, static fn (): PaidLineHandler => new class implements PaidLineHandler
         {
             /**
@@ -310,9 +310,9 @@ final class ChargerTest extends PaymentsTestCase
 
     public function test_a_charge_whose_line_was_paid_meanwhile_is_recorded_awaiting_a_decision(): void
     {
-        $provider = $this->fakeProvider();
+        $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $this->savedFake($payer, $provider);
+        $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1300]);
         $charge = $this->payments->charge($invoice);
         $this->ledgerRows->pay($invoice);

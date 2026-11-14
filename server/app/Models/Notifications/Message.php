@@ -13,7 +13,7 @@ use App\Http\Resources\Messages\MessageRecord;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Notifications\MessageRecords;
@@ -46,8 +46,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property Channel $channel
  * @property ?string $address The address it went to, for a person.
  * @property ?string $place The shared place it went to.
- * @property ?int $provider_id The transport that took it, or was tried.
- * @property ?string $provider_message_ref The transport's own id for it, once taken.
+ * @property ?int $plugin_id The transport that took it, or was tried.
+ * @property ?string $outside_message_ref The transport's own id for it, once taken.
  * @property MessageState $state
  * @property CarbonImmutable $state_changed_at When its state last changed.
  * @property ?CarbonImmutable $sent_at When a transport took it.
@@ -58,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('messages')]
-#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'provider_id', 'provider_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test'])]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test'])]
 final class Message extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -80,8 +80,8 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'channel' => AuditClass::Ordinary,
             'address' => AuditClass::Sensitive,
             'place' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
-            'provider_message_ref' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
+            'outside_message_ref' => AuditClass::Ordinary,
             'state' => AuditClass::Ordinary,
             'state_changed_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
@@ -103,7 +103,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
     }
 
@@ -156,7 +156,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'channel' => Channel::class,
             'state' => MessageState::class,
             'test' => 'boolean',

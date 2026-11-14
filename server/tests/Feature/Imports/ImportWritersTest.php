@@ -24,7 +24,7 @@ use App\Services\Imports\HandLinks;
 use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -122,7 +122,7 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->importFrom($source);
 
-        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'e1:one')->sole()->localId())->sole();
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'e1:one')->sole()->localId())->sole();
         $memberships = $this->app->make(Memberships::class);
         $read = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all());
         $this->assertSame([[$this->day(-10), $this->day(5)], [$this->day(-20), $this->day(5)]], array_values($read), 'The span with the old first day is corrected too.');
@@ -160,7 +160,7 @@ final class ImportWritersTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('w1', 'Pending Sample'), self::membershipRecord('w1:one', 'w1', 'one', $this->day(-5), $this->day(25)));
         $this->importFrom($source);
         $person = $this->linked($source, 'w1');
-        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'w1:one')->sole()->localId())->sole();
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1:one')->sole()->localId())->sole();
         $window = $this->app->make(MigrationWindow::class);
         $app = $this->app;
 
@@ -188,7 +188,7 @@ final class ImportWritersTest extends ImportsTestCase
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::Unavailable, $refused->code);
         }
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'w1')->sole()->ended_at, 'Nothing was ended.');
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1')->sole()->ended_at, 'Nothing was ended.');
     }
 
     public function test_a_household_is_closed_only_once_its_payer_is_alone_and_a_place_starts_in_order(): void
@@ -230,12 +230,12 @@ final class ImportWritersTest extends ImportsTestCase
     /**
      * The person a source's record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function linked(InstalledProvider $source, string $outsideId): Person
+    private function linked(InstalledPlugin $source, string $outsideId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole()->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole()->localId())->sole();
     }
 
     /**

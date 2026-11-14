@@ -32,7 +32,7 @@ use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Database\Fixtures\CallerFixture;
@@ -69,16 +69,16 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $refreshed = $this->stored(Person::class)->whereKey($this->link($source, 'w3')->localId())->sole();
         $this->importFrom($source, false, $refreshed);
 
-        $linked = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'w1'], $as);
+        $linked = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'w1'], $as);
 
         $linked->assertStatus(201)->assertJsonPath('personId', $person->public_id);
         $entry = DB::table('audit_entries')->where('record_kind', 'importLink')->where('record_public_id', (string) $linked->json('id'))->where('action', 'created')->sole();
         $this->assertSame([$admin->public_id, 'linkImportedRecord'], [$entry->actor_person_id, $entry->operation_id], 'The entry names the admin who linked it.');
         $this->assertStringContainsString($person->public_id, (string) $entry->changes, 'And the person the record is linked to.');
-        $this->callOperation('POST', '/api/v1/people/'.$signsIn->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'w2'], $as)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$signsIn->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'w2'], $as)->assertStatus(201);
         $merged = $this->people->person();
         $this->actors->actingAs(FakeActorContext::person(), fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($other, $merged)));
-        $this->callOperation('POST', '/api/v1/people/'.$merged->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'w2'], $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$merged->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'w2'], $as)->assertStatus(404);
 
         $this->importFrom($source);
         $again = $this->importFrom($source);
@@ -115,7 +115,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
 
         $this->permissions->reach($adminId, $third->public_id, $signsIn->public_id);
         foreach ([[$third, 'k1'], [$signsIn, 'k2']] as [$person, $reference]) {
-            $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => $reference], $as)->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => $reference], $as)->assertStatus(201);
         }
         $this->importFrom($source);
 
@@ -150,7 +150,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $undone->assertStatus(200)->assertJsonPath('personId', $person->public_id)->assertJsonPath('sourceReferences', ['u1'])
             ->assertJsonPath('membershipIds', [])->assertJsonPath('householdId', null);
         $this->assertSame('no-store', $undone->headers->get('Cache-Control'));
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'u1')->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'u1')->sole();
         $this->assertSame(ImportLinkEnd::Undone, $link->end_kind);
         $this->assertSame('Undone Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->name, 'The details stay as they stand.');
         $this->assertFalse($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person), 'The source is in charge of them no more.');
@@ -159,7 +159,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame([0, 1], [$next->madeCount, $next->unplacedCount], 'The record matches nobody and makes nobody.');
         $this->callOperation('GET', '/api/v1/importRuns/'.$next->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.linkable', true)->assertJsonPath('items.0.reason', 'Its link to a person here was undone by hand, so it matches nobody and waits to be linked by hand again.');
-        $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'u1'], $as)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'u1'], $as)->assertStatus(201);
         $this->assertSame([$right->id, null], [$this->link($source, 'u1')->person_id, $this->link($source, 'u1')->end_kind], 'Its one row now leads to the right person.');
     }
 
@@ -191,7 +191,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertContains(['memberships', 'x1:one', 'The person who holds it is not placed.'], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference, $line->reason], $this->notPlacedOf($between)));
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'Nothing is written to the wrong person\'s membership.');
 
-        $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'x1'], $as)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'x1'], $as)->assertStatus(201);
         $placed = $this->importFrom($source);
         $again = $this->importFrom($source);
 
@@ -216,8 +216,8 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->permissions->reach($adminId, $kept->public_id);
         $this->callOperation('DELETE', '/api/v1/people/'.$kept->public_id.'/importLinks/'.$source->id->value, headers: $as)->assertStatus(200)->assertJsonPath('sourceReferences', ['d1', 'd2']);
 
-        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'd1'], $as)->assertStatus(201);
-        $second = $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/importLinks', ['providerId' => $source->id->value, 'sourceReference' => 'd2'], $as);
+        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'd1'], $as)->assertStatus(201);
+        $second = $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'd2'], $as);
 
         $second->assertStatus(201);
         $this->assertSame([$kept->id, $kept->id], [$this->link($source, 'd1')->person_id, $this->link($source, 'd2')->person_id]);
@@ -256,7 +256,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('s1', 'Settled Sample'));
         $run = $this->importFrom($source);
         $this->assertSame('memberships 0 1', $this->goneLine($run, 'memberships here that the source no longer gives'), $this->dump($run));
-        $body = ['providerId' => $source->id->value, 'kind' => 'memberships', 'sourceReference' => 's1:one', 'endsOn' => $this->day(-1)];
+        $body = ['pluginId' => $source->id->value, 'kind' => 'memberships', 'sourceReference' => 's1:one', 'endsOn' => $this->day(-1)];
 
         $this->callOperation('POST', '/api/v1/importSettlements', [...$body, 'reason' => 'x'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('POST', '/api/v1/importSettlements', [...$body, 'kind' => 'people', 'sourceReference' => 's1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -300,7 +300,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), $bundle('t1', null, false), $bundle('t2', null, false), $bundle('p1', 'hb', true), $bundle('q2', 'hc', false), $bundle('r1', null, false));
         $run = $this->importFrom($source);
-        $settle = fn (string $kind, string $reference, ?string $endsOn = null): TestResponse => $this->callOperation('POST', '/api/v1/importSettlements', ['providerId' => $source->id->value, 'kind' => $kind, 'sourceReference' => $reference, ...($endsOn === null ? [] : ['endsOn' => $endsOn])], $as);
+        $settle = fn (string $kind, string $reference, ?string $endsOn = null): TestResponse => $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'kind' => $kind, 'sourceReference' => $reference, ...($endsOn === null ? [] : ['endsOn' => $endsOn])], $as);
         $counts = $this->counts();
 
         $settle('memberships', 't2:one', $this->day(-1))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
@@ -414,7 +414,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([1, 0], [$run->unplacedCount, $run->madeCount], 'A typed address shows only that its owner reads mail there.');
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'c1')->first());
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'c1')->first());
     }
 
     /**
@@ -467,13 +467,13 @@ final class ImportHandSettlementsTest extends ImportsTestCase
     /**
      * A source's link of a kind.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      * @param  ImportLinkKind  $kind  The kind.
      */
-    private function link(InstalledProvider $source, string $outsideId, ImportLinkKind $kind = ImportLinkKind::Person): ImportLink
+    private function link(InstalledPlugin $source, string $outsideId, ImportLinkKind $kind = ImportLinkKind::Person): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
     }
 
     /**

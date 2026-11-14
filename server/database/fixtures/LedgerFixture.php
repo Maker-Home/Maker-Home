@@ -76,7 +76,7 @@ final readonly class LedgerFixture
     }
 
     /**
-     * A payment through a provider of an amount against an invoice, paying its lines that charge something
+     * A payment through a plugin of an amount against an invoice, paying its lines that charge something
      * in order.
      *
      * @param  Invoice  $invoice  The invoice.
@@ -91,11 +91,11 @@ final readonly class LedgerFixture
         $payment = $this->ledger->recordPayment(new NewPayment(
             $payer,
             $this->money($amount ?? $this->reader->view($invoice)->owed()),
-            LedgerPaymentMethod::Provider,
+            LedgerPaymentMethod::Plugin,
             $reference ?? 'charge.'.$this->ids->next()->value,
             $this->day(0),
             array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0)),
-            providerId: $this->ids->next()->value,
+            pluginId: $this->ids->next()->value,
         ));
         if ($payment instanceof Refusal) {
             throw new \LogicException("The sample payment was refused: {$payment->devMessage}");

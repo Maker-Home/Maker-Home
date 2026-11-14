@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Laravel's mailer. Messages leave through a message transport provider, which builds its own mailer
+ * Laravel's mailer. Messages leave through a message transport plugin, which builds its own mailer
  * from its own settings; this default sends nothing anywhere (array), so no environment can send real
  * mail by accident (docs/design.md OPS-6).
  */

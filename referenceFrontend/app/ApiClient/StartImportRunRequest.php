@@ -12,11 +12,11 @@ final readonly class StartImportRunRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $providerId  The import source to read.
+     * @param  string  $pluginId  The import source to read.
      * @param  bool|Omitted  $dryRun  A dry run writes nothing. It is the default (MIG-3).
      */
     public function __construct(
-        public string $providerId,
+        public string $pluginId,
         public bool|Omitted $dryRun = Omitted::Field,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class StartImportRunRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            providerId: Decode::asString(Decode::field($data, 'providerId')),
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             dryRun: array_key_exists('dryRun', $data) ? (Decode::asBool($data['dryRun'])) : Omitted::Field,
         );
     }
@@ -43,7 +43,7 @@ final readonly class StartImportRunRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['providerId'] = $this->providerId;
+        $fields['pluginId'] = $this->pluginId;
         if ($this->dryRun !== Omitted::Field) {
             $fields['dryRun'] = $this->dryRun;
         }

@@ -41,7 +41,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertSame(['board.personalDataKeyMade', 'board.personalDataToNewAddress'], array_column((array) $first->json('items'), 'key'));
         $this->assertSame(self::FIELDS, array_keys((array) $first->json('items.0')));
         $next = $this->callOperation('GET', '/api/v1/notifications?limit=2&cursor='.$first->json('nextCursor'), headers: $as);
-        $this->assertSame(['board.providerSettingsChanged', 'board.systemAdminMade'], array_column((array) $next->json('items'), 'key'));
+        $this->assertSame(['board.pluginSettingsChanged', 'board.systemAdminMade'], array_column((array) $next->json('items'), 'key'));
         $all = $this->callOperation('GET', '/api/v1/notifications?limit=200', headers: $as);
         $this->assertCount(count($this->app->make(NotificationCatalogue::class)->all()), (array) $all->json('items'), 'Every notification every part declares is listed.');
         $this->assertNull($all->json('nextCursor'));
@@ -180,7 +180,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $byChannel = $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'email', 'subject' => 'S', 'body' => 'Hi.']]], $as);
         $byChannel->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertNotSame([], array_filter(array_keys((array) $byChannel->json('error.fields')), static fn (string $field): bool => str_starts_with($field, 'wording')), 'A wording by channel is a field the operation does not declare.');
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['providerId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
         $this->callOperation('PATCH', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, ['shortVersion' => ['body' => 'Your link: {link}']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion']]]);
@@ -222,14 +222,14 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $directOnly = $this->transport(['carriesChat']);
         $path = '/api/v1/notifications/'.$entry->key;
 
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['providerId' => $directOnly->id->value, 'place' => 'placeholderChannel']]], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sharedPlaces.0.providerId']]]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['providerId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $directOnly->id->value, 'place' => 'placeholderChannel']]], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sharedPlaces.0.pluginId']]]);
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $changed = $this->callOperation('PATCH', $path, ['sharedPlaces' => [['providerId' => $posting->id->value, 'place' => 'placeholderChannel'], ['providerId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $as);
-        $changed->assertStatus(200)->assertJsonPath('sharedPlaces', [['providerId' => $posting->id->value, 'place' => 'placeholderChannel'], ['providerId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['providerId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $as)
-            ->assertStatus(200)->assertJsonPath('sharedPlaces', [['providerId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
+        $changed = $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $as);
+        $changed->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $as)
+            ->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
     }
 
     public function test_a_preview_fills_the_saved_or_the_unsaved_version_with_made_up_values_and_stores_nothing(): void

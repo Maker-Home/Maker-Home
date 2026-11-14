@@ -6,7 +6,7 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\ProviderNonsense;
+use App\Contracts\Capabilities\PluginNonsense;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -45,7 +45,7 @@ final class CallAnswerTest extends TestCase
     #[DataProvider('notPlainText')]
     public function test_a_text_that_is_not_short_plain_ascii_is_nonsense(string $text): void
     {
-        $this->expectException(ProviderNonsense::class);
+        $this->expectException(PluginNonsense::class);
 
         CallProof::proven('record', $text);
     }

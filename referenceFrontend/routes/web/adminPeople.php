@@ -46,7 +46,7 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::post('/{personId}/guardians/{guardianPersonId}/removal', RemoveGuardian::class)->name('guardians.remove');
     Route::post('/{personId}/signInAddress', ChangeSignInAddress::class)->name('signInAddress');
     Route::post('/{personId}/chatAccounts', TieChatAccount::class)->name('chatAccounts.tie');
-    Route::post('/{personId}/chatAccounts/{providerId}/removal', UntieChatAccount::class)->name('chatAccounts.untie');
+    Route::post('/{personId}/chatAccounts/{pluginId}/removal', UntieChatAccount::class)->name('chatAccounts.untie');
     Route::post('/{personId}/importRefresh', RefreshFromImport::class)->name('importRefresh');
     Route::get('/{personId}/merges/{mergedPersonId}', ShowMerge::class)->name('merge');
     Route::post('/{personId}/merges', MergePeople::class)->name('merges');

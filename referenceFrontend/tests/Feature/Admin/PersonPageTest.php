@@ -120,13 +120,13 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 409, self::refusal('chatAccountTaken', 'Another person already holds that chat account.'));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'])->assertSessionHas('admin.done', 'The chat account was tied to the person.');
-        $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE02'])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'])->assertSessionHas('admin.done', 'The chat account was tied to the person.');
+        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE02'])->assertRedirect('http://localhost'.self::PAGE);
         $this->get(self::PAGE)->assertSee('Another person already holds that chat account.')->assertSee('value="U0SAMPLE02"', false);
-        $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03'])->assertSessionHas('admin.refusal.fields.providerId', 'Choose the chat transport.');
+        $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03'])->assertSessionHas('admin.refusal.fields.pluginId', 'Choose the chat transport.');
 
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/chatTransports')[0]['query']);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/providers'), 'A holder of the tie permission need not see providers.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plugins'), 'A holder of the tie permission need not see plugins.');
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*>Sample chat</option>#', (string) $page->getContent());
         $page->assertDontSee('<option value="WindWindWindWindWind01"', false)->assertSee('data-testid="noTiesAt"', false)->assertSee('Takes no new tie now: Winding down chat.');
         $page->assertDontSee('data-testid="tieReplaces"', false);
@@ -157,9 +157,9 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [
-            [...self::chatPoint(), 'providerId' => 'ChatChatChatChatChat01', 'address' => 'U0BYHAND', 'tiedBy' => 'hand'],
-            [...self::chatPoint(), 'providerId' => 'ChatChatChatChatChat02', 'address' => 'U0BYMATCH', 'tiedBy' => 'match'],
-            [...self::chatPoint(), 'providerId' => 'ChatChatChatChatChat03', 'address' => 'U0BYIMPORT', 'tiedBy' => 'import'],
+            [...self::chatPoint(), 'pluginId' => 'ChatChatChatChatChat01', 'address' => 'U0BYHAND', 'tiedBy' => 'hand'],
+            [...self::chatPoint(), 'pluginId' => 'ChatChatChatChatChat02', 'address' => 'U0BYMATCH', 'tiedBy' => 'match'],
+            [...self::chatPoint(), 'pluginId' => 'ChatChatChatChatChat03', 'address' => 'U0BYIMPORT', 'tiedBy' => 'import'],
         ]]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -354,16 +354,16 @@ final class PersonPageTest extends AdminTestCase
             self::chatTransport('OtherChatOtherChatOt01', 'Another chat', true),
             self::chatTransport(self::TRANSPORT, 'Sample chat', true),
         ]));
-        $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['providerId' => 'That transport cannot tie an account.']));
+        $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['pluginId' => 'That transport cannot tie an account.']));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE09'])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE09'])->assertRedirect('http://localhost'.self::PAGE);
         $refused = $this->get(self::PAGE)->assertOk();
 
         $page->assertSee('Sample chat, replacing U0SAMPLE01')->assertSee('data-testid="tieReplaces"', false)->assertSee('At Sample chat the person already has the account U0SAMPLE01.');
         $page->assertDontSee('Another chat, replacing');
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*selected#', (string) $refused->getContent());
-        $refused->assertSee('class="form-select is-invalid" id="chatAccount-providerId"', false)->assertSee('That transport cannot tie an account.');
+        $refused->assertSee('class="form-select is-invalid" id="chatAccount-pluginId"', false)->assertSee('That transport cannot tie an account.');
     }
 
     public function test_the_cards_show_their_times_in_the_organizations_time_zone(): void
@@ -389,7 +389,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatPoint(): array
     {
-        return ['channel' => 'chatDirectMessage', 'providerId' => self::TRANSPORT, 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
+        return ['channel' => 'chatDirectMessage', 'pluginId' => self::TRANSPORT, 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
     }
 
     /**
@@ -402,7 +402,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatTransport(string $id, string $name, bool $takesTies): array
     {
-        return ['providerId' => $id, 'name' => $name, 'state' => $takesTies ? 'inUse' : 'closing', 'takesTies' => $takesTies, 'findsAccounts' => true];
+        return ['pluginId' => $id, 'name' => $name, 'state' => $takesTies ? 'inUse' : 'closing', 'takesTies' => $takesTies, 'findsAccounts' => true];
     }
 
     /**
@@ -414,7 +414,7 @@ final class PersonPageTest extends AdminTestCase
     private static function importRun(array $fields = []): array
     {
         return [
-            'id' => 'RunRunRunRunRunRunRun01', 'providerId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
+            'id' => 'RunRunRunRunRunRunRun01', 'pluginId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
             'startedByPersonId' => self::ME, 'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0,
             'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0,
             ...$fields,

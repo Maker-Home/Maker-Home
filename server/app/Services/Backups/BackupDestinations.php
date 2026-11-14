@@ -8,47 +8,47 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\BackupDestinationAbility;
 use App\Enums\Integrations\Capability;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\ChosenDestination;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Which destination the backups go to (docs/design.md OPS-34): the backup destination provider the
- * setting names, handed out by the provider registry, guarded. With the setting empty it is the one
+ * Which destination the backups go to (docs/design.md OPS-34): the backup destination plugin the
+ * setting names, handed out by the plugin registry, guarded. With the setting empty it is the one
  * destination that is not off, when there is exactly one; with none, or several and none named, no
  * backup is made, and the refusal says which to set.
  */
 final readonly class BackupDestinations
 {
     /**
-     * @param  ProviderRegistry  $registry  The providers.
+     * @param  PluginRegistry  $registry  The plugins.
      * @param  SettingsReader  $settings  The destination's name.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private SettingsReader $settings,
     ) {}
 
     /**
-     * Whether backups go to a provider: the setting names it, or names none and it is the one destination
+     * Whether backups go to a plugin: the setting names it, or names none and it is the one destination
      * handed out. While they do, it is not switched off (INT-15).
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    public function dependsOn(InstalledProvider $provider): bool
+    public function dependsOn(InstalledPlugin $plugin): bool
     {
-        if ($provider->manifest->capability !== Capability::BackupDestination) {
+        if ($plugin->manifest->capability !== Capability::BackupDestinationInterface) {
             return false;
         }
         $named = trim($this->settings->text(BackupSettings::DESTINATION));
         if ($named !== '') {
-            return $named === $provider->name();
+            return $named === $plugin->name();
         }
-        $handed = $this->registry->ofCapability(Capability::BackupDestination);
+        $handed = $this->registry->ofCapability(Capability::BackupDestinationInterface);
 
-        return count($handed) === 1 && $handed[0]->name() === $provider->name();
+        return count($handed) === 1 && $handed[0]->name() === $plugin->name();
     }
 
     /**
@@ -65,8 +65,8 @@ final readonly class BackupDestinations
         if ($named === '') {
             return null;
         }
-        foreach ($this->registry->ofCapability(Capability::BackupDestination) as $provider) {
-            if ($provider->name() === $named) {
+        foreach ($this->registry->ofCapability(Capability::BackupDestinationInterface) as $plugin) {
+            if ($plugin->name() === $named) {
                 return null;
             }
         }
@@ -83,25 +83,25 @@ final readonly class BackupDestinations
     public function current(): ChosenDestination|Refusal
     {
         $named = trim($this->settings->text(BackupSettings::DESTINATION));
-        $handed = $this->registry->ofCapability(Capability::BackupDestination);
+        $handed = $this->registry->ofCapability(Capability::BackupDestinationInterface);
         $chosen = null;
         if ($named === '') {
             if (count($handed) !== 1) {
                 return new Refusal(
                     RefusalCode::Unavailable,
                     $handed === [] ? 'No backup destination is in use, so no backup can be made.' : 'More than one backup destination is in use, and the setting '.BackupSettings::DESTINATION.' names none of them.',
-                    'A backup goes to the backup destination provider the setting names; turn one on, or name one.',
+                    'A backup goes to the backup destination plugin the setting names; turn one on, or name one.',
                 );
             }
             $chosen = $handed[0];
         } else {
-            foreach ($handed as $provider) {
-                if ($provider->name() === $named) {
-                    $chosen = $provider;
+            foreach ($handed as $plugin) {
+                if ($plugin->name() === $named) {
+                    $chosen = $plugin;
                 }
             }
             if ($chosen === null) {
-                return new Refusal(RefusalCode::Unavailable, "The backup destination {$named} is not installed or is off, so no backup can be made.", 'The setting '.BackupSettings::DESTINATION.' names a provider that is not handed out.');
+                return new Refusal(RefusalCode::Unavailable, "The backup destination {$named} is not installed or is off, so no backup can be made.", 'The setting '.BackupSettings::DESTINATION.' names a plugin that is not handed out.');
             }
         }
         $destination = $this->registry->backupDestination($chosen);

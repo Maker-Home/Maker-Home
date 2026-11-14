@@ -9,8 +9,8 @@ use App\Enums\Catalogue\HookName;
 use Closure;
 
 /**
- * Who listens for each hook (docs/design.md INT-7): each part registers its listeners in its own service
- * provider's `boot()`, and nowhere else.
+ * Who listens for each hook (docs/design.md INT-7): each part registers its listeners in its own
+ * service provider's `boot()`, and nowhere else.
  *
  *     $this->app->make(HookListeners::class)->listen(HookName::PersonCreated, WelcomeNewPerson::class);
  *

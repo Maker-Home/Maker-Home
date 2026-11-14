@@ -10,13 +10,13 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
  * The permission function for the integrations and incoming webhooks tests: the test says which
- * permissions a person holds, and which providers and stored calls they reach. Anything not said is
+ * permissions a person holds, and which plugins and stored calls they reach. Anything not said is
  * refused, and no field of a person is shown.
  */
 final class IntegrationsPermissions implements PermissionAnswer
@@ -39,7 +39,7 @@ final class IntegrationsPermissions implements PermissionAnswer
     }
 
     /**
-     * Let a person reach a provider or a stored call.
+     * Let a person reach a plugin or a stored call.
      *
      * @param  PublicId  $personId  The person.
      * @param  PublicId  $recordId  The record's id.
@@ -84,7 +84,7 @@ final class IntegrationsPermissions implements PermissionAnswer
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
         $id = match (true) {
-            $record instanceof InstalledProvider => $record->id->value,
+            $record instanceof InstalledPlugin => $record->id->value,
             $record instanceof IncomingWebhookRow => $record->publicId->value,
             default => null,
         };

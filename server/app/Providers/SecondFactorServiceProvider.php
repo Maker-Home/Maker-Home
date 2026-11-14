@@ -58,7 +58,7 @@ use PragmaRX\Google2FA\Google2FA;
  * one from there fails rather than check for the wrong address.
  *
  * The part binds {@see RolePowers} and {@see SecondFactorStates}, and nothing else does: neither has a
- * stand-in, so without this provider the container cannot make the sign-in pages, the permission function
+ * stand-in, so without this service provider the container cannot make the sign-in pages, the permission function
  * or anything else that asks whether a person has a second factor, and nobody is ever answered as having
  * none because the part is missing. It declares its setting and the notice of a reset to every system admin (the
  * notice to the person, on every channel they have, is declared with the other security notices), and

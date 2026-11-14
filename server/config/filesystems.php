@@ -2,7 +2,7 @@
 
 /*
  * Laravel's disks. Only the local disk, inside the process's storage folder (LARAVEL_STORAGE_PATH, on a
- * volume of each service's own). Files that the system keeps for people go through a storage provider,
+ * volume of each service's own). Files that the system keeps for people go through a storage plugin,
  * never through a disk named here.
  */
 

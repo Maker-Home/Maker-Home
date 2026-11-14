@@ -55,12 +55,12 @@ final readonly class ImportComparison
     /**
      * The comparison's lines, in order.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportTally  $tally  What the run read and did.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @return list<array{measure: string, source: int, here: int}>
      */
-    public function rows(int $providerId, ImportTally $tally, bool $wholeRun): array
+    public function rows(int $pluginId, ImportTally $tally, bool $wholeRun): array
     {
         $rows = [];
         $kinds = [
@@ -69,14 +69,14 @@ final readonly class ImportComparison
             [ImportLinkKind::Membership, $tally->readOf(ImportKind::Memberships)],
         ];
         foreach ($kinds as [$linkKind, $read]) {
-            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($read)), 'here' => $this->links->countLinked($providerId, $linkKind, $read)];
+            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($read)), 'here' => $this->links->countLinked($pluginId, $linkKind, $read)];
             if ($wholeRun) {
-                $gone = $this->links->notAmong($providerId, $linkKind, $read);
+                $gone = $this->links->notAmong($pluginId, $linkKind, $read);
                 if ($linkKind === ImportLinkKind::Membership) {
-                    $gone = $this->stillLedTo($providerId, $gone, $read);
+                    $gone = $this->stillLedTo($pluginId, $gone, $read);
                 }
                 $rows[] = ['measure' => self::kindName($linkKind).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
-                $this->listGone($providerId, $linkKind, $gone, $tally);
+                $this->listGone($pluginId, $linkKind, $gone, $tally);
             }
         }
 
@@ -86,17 +86,17 @@ final readonly class ImportComparison
         }
 
         // A refresh counts one person, so its lines by plan and by standing would say that person's plan and standing (SEC-10).
-        return $wholeRun ? [...$rows, ...$this->byPlan($providerId, $tally)] : $rows;
+        return $wholeRun ? [...$rows, ...$this->byPlan($pluginId, $tally)] : $rows;
     }
 
     /**
      * The memberships by plan, and by plan and standing where the source gives one.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportTally  $tally  What the run read.
      * @return list<array{measure: string, source: int, here: int}>
      */
-    private function byPlan(int $providerId, ImportTally $tally): array
+    private function byPlan(int $pluginId, ImportTally $tally): array
     {
         $read = $tally->memberships();
         $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
@@ -116,7 +116,7 @@ final readonly class ImportComparison
         foreach ($memberships as $membership) {
             $onPlan[$membership->id] = $membership->plan_id;
         }
-        $recordPeople = $this->recordPeople($providerId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
+        $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
 
         $rows = [];
         foreach ($plans as $plan) {
@@ -156,15 +156,15 @@ final readonly class ImportComparison
     /**
      * The people here that some source records of people are linked to, by the source's id.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $references  The source's ids for the people.
      * @return array<string, int> The people's row keys.
      */
-    private function recordPeople(int $providerId, array $references): array
+    private function recordPeople(int $pluginId, array $references): array
     {
         $people = [];
         foreach (array_values(array_unique($references)) as $reference) {
-            $link = $this->links->find($providerId, ImportLinkKind::Person, $reference);
+            $link = $this->links->find($pluginId, ImportLinkKind::Person, $reference);
             if ($link !== null) {
                 $people[$reference] = $link->localId();
             }
@@ -178,15 +178,15 @@ final readonly class ImportComparison
      * the run leads to (R251): a household's membership that one member's record no longer leads to is
      * still given by the others'.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<ImportLink>  $gone  The links the source no longer gave.
      * @param  list<string>  $read  The source's ids it gave.
      * @return list<ImportLink>
      */
-    private function stillLedTo(int $providerId, array $gone, array $read): array
+    private function stillLedTo(int $pluginId, array $gone, array $read): array
     {
         $ledTo = [];
-        foreach ($this->links->toMemberships($providerId, array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->localId(), $gone)))) as $link) {
+        foreach ($this->links->toMemberships($pluginId, array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->localId(), $gone)))) as $link) {
             if (in_array($link->source_reference, $read, true)) {
                 $ledTo[$link->localId()] = true;
             }
@@ -202,12 +202,12 @@ final readonly class ImportComparison
      * pays for it now. A membership the run ended because its holder moved to another plan at the source
      * is listed where it was ended, not again here.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  list<ImportLink>  $gone  The links the source no longer gave, and no record read leads to.
      * @param  ImportTally  $tally  What the run did.
      */
-    private function listGone(int $providerId, ImportLinkKind $kind, array $gone, ImportTally $tally): void
+    private function listGone(int $pluginId, ImportLinkKind $kind, array $gone, ImportTally $tally): void
     {
         $listedAs = match ($kind) {
             ImportLinkKind::Person => ImportKind::People->value,
@@ -227,7 +227,7 @@ final readonly class ImportComparison
                 ImportLinkKind::Household => $payers[$link->localId()] ?? null,
                 ImportLinkKind::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
             };
-            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($kind === ImportLinkKind::Person ? $this->householdWords($providerId, $link) : ''), is_int($personId) ? $personId : null);
+            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($kind === ImportLinkKind::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
         }
     }
 
@@ -235,14 +235,14 @@ final readonly class ImportComparison
      * What a gone person's line adds where they are still in a household the source brought, which
      * settling their record takes them out of, unless they pay for it (R117).
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLink  $link  The link of the person's record.
      */
-    private function householdWords(int $providerId, ImportLink $link): string
+    private function householdWords(int $pluginId, ImportLink $link): string
     {
         $person = Person::query()->whereKey($link->localId())->first();
         $household = $person === null ? null : $this->households->of($person);
-        if ($person === null || $household === null || ! $this->links->isLinked($providerId, ImportLinkKind::Household, $household->id)) {
+        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id)) {
             return '';
         }
 

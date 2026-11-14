@@ -22,7 +22,7 @@ use App\Models\People\SignInAddressCheck;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountService;
 use App\Support\Hooks\HookListeners;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\ChatAccountTie;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
@@ -374,7 +374,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->signInAddressChanged($person);
 
         $this->assertSame([], $this->tiesOf($person));
-        $this->assertSame(0, (new UntiedChatAccount)->newQuery()->where('person_id', $person->id)->where('provider_id', $chat->recordId)->count(), 'Nothing is recorded as untied by hand.');
+        $this->assertSame(0, (new UntiedChatAccount)->newQuery()->where('person_id', $person->id)->where('plugin_id', $chat->recordId)->count(), 'Nothing is recorded as untied by hand.');
     }
 
     public function test_the_runs_share_their_calls_between_two_transports_by_taking_turns_at_the_head(): void
@@ -491,9 +491,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
      * Forget where a run stopped at the transport, so the turn starts from the newest, as after a turn
      * that read everyone.
      *
-     * @param  InstalledProvider  $chat  The transport.
+     * @param  InstalledPlugin  $chat  The transport.
      */
-    private function forgetEarlierTurns(InstalledProvider $chat): void
+    private function forgetEarlierTurns(InstalledPlugin $chat): void
     {
         $this->app->make(Repository::class)->forget('notifications.chatAccountMatches.before.'.$chat->recordId);
         $this->app->make(Repository::class)->forget('notifications.chatAccountMatches.ledBy');
@@ -502,10 +502,10 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     /**
      * Untie people's matches at a transport, as the system does, leaving no mark of an untie by hand.
      *
-     * @param  InstalledProvider  $chat  The transport.
+     * @param  InstalledPlugin  $chat  The transport.
      * @param  list<Person>  $people  The people.
      */
-    private function untieEveryone(InstalledProvider $chat, array $people): void
+    private function untieEveryone(InstalledPlugin $chat, array $people): void
     {
         foreach ($people as $person) {
             $this->app->make(ChatAccountService::class)->untieMatch($person, (int) $chat->recordId);
@@ -515,7 +515,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     /**
      * A chat transport of the test's own that finds accounts by email address, in use.
      */
-    private function finder(): InstalledProvider
+    private function finder(): InstalledPlugin
     {
         return $this->transport(['carriesChat', 'findsAccountByEmail']);
     }
@@ -586,6 +586,6 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
      */
     private function tiesOf(Person $person): array
     {
-        return array_map(static fn (ChatAccount $tie): array => [$tie->provider_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->of($person));
+        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->of($person));
     }
 }

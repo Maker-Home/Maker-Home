@@ -216,7 +216,7 @@ final class StageCommand extends Command
         // Started before the frontend, so one that fails as it boots has had that long to show it.
         $worker = StageProcess::start('the worker', [
             'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
-            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PROVIDER_CALLS,
+            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PLUGIN_CALLS,
         ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
         // Import runs go by a queue connection of their own (RunImport::CONNECTION), with a worker of their own.

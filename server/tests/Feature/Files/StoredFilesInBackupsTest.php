@@ -10,16 +10,16 @@ use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunKind;
 use App\Enums\Files\StoredFileType;
 use App\Enums\Integrations\BackupKind;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\BackupRestorer;
 use App\Services\Backups\RestoreTester;
 use App\Services\Files\StoredFiles;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\Backups\EncryptedBackupFile;
 use App\Support\Backups\EncryptedBackupReader;
@@ -27,11 +27,11 @@ use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
 use App\Support\Files\FilesSettings;
 use App\Support\Files\OpenedFile;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
-use Providers\LocalDisk\LocalDiskStorage;
+use Plugins\LocalDisk\LocalDiskStorage;
 use Tests\Feature\Backups\BackupsTestCase;
 use Tests\Support\FakeActorContext;
 
@@ -40,7 +40,7 @@ use Tests\Support\FakeActorContext;
  * bytes of every file its database records, sealed with the backups' key, so neither a picture kept as it
  * is nor a paper kept encrypted can be read at the destination; the restore test proves the backup holds,
  * whole, every file the restored database records; and after a lost disk a restore puts each file back at
- * the provider its record names, so it opens as it was kept, and says of every record whether its file is
+ * the plugin its record names, so it opens as it was kept, and says of every record whether its file is
  * held. A restore test fails when the stored files made with the backup are gone.
  */
 final class StoredFilesInBackupsTest extends BackupsTestCase
@@ -54,11 +54,11 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
     /** A PNG's first bytes. */
     private const string PNG = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR";
 
-    /** The folder the test's storage provider keeps files in. */
+    /** The folder the test's storage plugin keeps files in. */
     private string $files;
 
-    /** The test's storage provider. */
-    private InstalledProvider $storage;
+    /** The test's storage plugin. */
+    private InstalledPlugin $storage;
 
     #[\Override]
     protected function setUp(): void
@@ -69,7 +69,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $purposes->declare(new FilePurpose(self::PAPERS, Person::class, [StoredFileType::Text], 1_000_000, true));
         $this->files = $this->newFolder('files');
         $this->storage = $this->placeStorage($this->files);
-        $this->settings->set(FilesSettings::PROVIDER, $this->storage->id->value);
+        $this->settings->set(FilesSettings::PLUGIN, $this->storage->id->value);
     }
 
     public function test_a_backup_carries_every_stored_file_sealed_and_its_restore_test_proves_them_whole(): void
@@ -93,7 +93,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $this->assertStringNotContainsString(substr($picture, 20, 64), $atDestination, 'A file kept as it is is sealed with the backups\' key.');
         $this->assertStringNotContainsString('A signed paper', $atDestination);
         $this->assertSame(BackupOutcome::Succeeded, $test->outcome, (string) $test->detail);
-        $this->assertStringContainsString('The stored files made with it hold 2 of the files it records whole', (string) $test->detail, 'The files of every other provider are not installed here, so they are counted as not read.');
+        $this->assertStringContainsString('The stored files made with it hold 2 of the files it records whole', (string) $test->detail, 'The files of every other plugin are not installed here, so they are counted as not read.');
     }
 
     public function test_after_a_lost_disk_a_restore_puts_each_file_back_where_its_record_says_and_it_opens_as_kept(): void
@@ -131,7 +131,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $this->assertSame($paper, $opened->contents());
     }
 
-    public function test_a_restore_names_and_fails_on_a_file_its_record_names_and_no_provider_holds(): void
+    public function test_a_restore_names_and_fails_on_a_file_its_record_names_and_no_plugin_holds(): void
     {
         $person = $this->member();
         $this->travelPastEveryRun();
@@ -142,8 +142,8 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $run = $this->app->make(BackupRestorer::class)->restoreFiles((string) $backup->name, null, static function (EncryptedBackupReader $reader, StoredBackup $stored): void {});
 
         $this->assertSame(BackupOutcome::Failed, $run->outcome);
-        $this->assertStringContainsString('files the database records are not held by their provider', (string) $run->detail);
-        $this->assertStringContainsString('provider: '.$after->location, (string) $run->detail, 'The newest such record is named first.');
+        $this->assertStringContainsString('files the database records are not held by their plugin', (string) $run->detail);
+        $this->assertStringContainsString('plugin: '.$after->location, (string) $run->detail, 'The newest such record is named first.');
     }
 
     public function test_a_restore_test_fails_when_the_stored_files_made_with_the_backup_are_gone(): void
@@ -193,29 +193,29 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
     }
 
     /**
-     * Install a copy of the local disk provider under a name of its own beside the test's destination,
+     * Install a copy of the local disk plugin under a name of its own beside the test's destination,
      * writing to a folder, and turn it on as an admin would.
      *
      * @param  string  $folder  Its folder setting.
      */
-    private function placeStorage(string $folder): InstalledProvider
+    private function placeStorage(string $folder): InstalledPlugin
     {
         $name = 'Disk'.$this->ids->next()->value;
-        mkdir($this->providerRoot.'/'.$name);
-        $manifest = json_decode((string) file_get_contents(base_path('providers/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
+        mkdir($this->pluginRoot.'/'.$name);
+        $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
-        file_put_contents($this->providerRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->providerRoot], $this->log));
-        foreach ([ProviderRegistry::class, StoredFiles::class, BackupMaker::class, RestoreTester::class, BackupRestorer::class] as $made) {
+        file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        foreach ([PluginRegistry::class, StoredFiles::class, BackupMaker::class, RestoreTester::class, BackupRestorer::class] as $made) {
             $this->app->forgetInstance($made);
         }
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return $this->acting(fn (): InstalledProvider => DB::transaction(function () use ($administration, $name, $folder): InstalledProvider {
+        return $this->acting(fn (): InstalledPlugin => DB::transaction(function () use ($administration, $name, $folder): InstalledPlugin {
             $changed = $administration->changeSettings($this->installed($name), [LocalDiskStorage::FOLDER_SETTING => $folder]);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
-            $changed = $administration->changeState($this->installed($name), ProviderState::InUse);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+            $changed = $administration->changeState($this->installed($name), PluginState::InUse);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
             return $changed;
         }));
@@ -245,17 +245,17 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
     }
 
     /**
-     * An installed provider, by name.
+     * An installed plugin, by name.
      *
      * @param  string  $name  Its name.
      */
-    private function installed(string $name): InstalledProvider
+    private function installed(string $name): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                return $plugin;
             }
         }
-        $this->fail("No provider {$name} is installed.");
+        $this->fail("No plugin {$name} is installed.");
     }
 }

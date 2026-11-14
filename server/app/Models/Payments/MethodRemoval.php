@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The removal of a saved method's token at its provider (docs/design.md PAY-9, PAY-16, PAY-47): ordered
+ * The removal of a saved method's token at its payment company (docs/design.md PAY-9, PAY-16, PAY-47): ordered
  * in the transaction that ends the method, one for each method, and carried out by a worker, which sends
- * it again until the provider says it no longer holds the token. Written only through
+ * it again until the plugin says it no longer holds the token. Written only through
  * {@see PaymentMethods} and its worker.
  *
  * @property int $id

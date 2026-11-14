@@ -8,24 +8,24 @@ use App\Http\Requests\Hooks\ListIncomingWebhooksRequest;
 use App\Http\Resources\Hooks\IncomingWebhook;
 use App\Http\Resources\Hooks\IncomingWebhookList;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
-use App\Services\Integrations\ProviderRecords;
+use App\Services\Integrations\PluginRecords;
 use App\Support\Refusal;
 
 /**
- * Read the log of incoming webhooks (docs/design.md INT-9, OPS-13, ADM-5): every call a provider's
- * outside system made, the newest first, and where its processing stands, without the bodies. A provider
- * id that names no provider lists nothing. A call that is done with, refused or processed, is removed
+ * Read the log of incoming webhooks (docs/design.md INT-9, OPS-13, ADM-5): every call a plugin's
+ * outside system made, the newest first, and where its processing stands, without the bodies. A plugin
+ * id that names no plugin lists nothing. A call that is done with, refused or processed, is removed
  * once it is older than a setting keeps calls; one that waits or has failed stays.
  */
 final readonly class ListIncomingWebhooks
 {
     /**
      * @param  IncomingWebhookRows  $rows  The webhook queue.
-     * @param  ProviderRecords  $records  The providers' ids.
+     * @param  PluginRecords  $records  The plugins' ids.
      */
     public function __construct(
         private IncomingWebhookRows $rows,
-        private ProviderRecords $records,
+        private PluginRecords $records,
     ) {}
 
     /**
@@ -37,24 +37,24 @@ final readonly class ListIncomingWebhooks
     public function __invoke(ListIncomingWebhooksRequest $request): IncomingWebhookList|Refusal
     {
         $ids = $this->records->publicIds();
-        $providerRecordId = null;
-        if ($request->providerId() !== null) {
-            $providerRecordId = 0;
+        $pluginRecordId = null;
+        if ($request->pluginId() !== null) {
+            $pluginRecordId = 0;
             foreach ($ids as $recordId => $publicId) {
-                if ($publicId->value === $request->providerId()) {
-                    $providerRecordId = $recordId;
+                if ($publicId->value === $request->pluginId()) {
+                    $pluginRecordId = $recordId;
                 }
             }
         }
-        $page = $this->rows->page($providerRecordId, $request->state(), $request->page());
+        $page = $this->rows->page($pluginRecordId, $request->state(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
         $items = [];
         foreach ($page->items as $row) {
-            $providerId = $ids[$row->providerRecordId] ?? null;
-            if ($providerId !== null) {
-                $items[] = IncomingWebhook::of($row, $providerId, false);
+            $pluginId = $ids[$row->pluginRecordId] ?? null;
+            if ($pluginId !== null) {
+                $items[] = IncomingWebhook::of($row, $pluginId, false);
             }
         }
 

@@ -44,7 +44,7 @@ final class ImportMembershipsTest extends ImportsTestCase
 
         $shared = $this->linkedMembership($source->recordId, 'h1');
         $this->assertSame($shared->id, $this->linkedMembership($source->recordId, 'h2')->id, 'The member\'s record is linked to the household\'s one membership.');
-        $payer = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', 'h1')->sole();
+        $payer = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', 'h1')->sole();
         $this->assertSame($payer->localId(), $shared->person_id, 'It is opened from the payer\'s record.');
         $this->assertNotNull($shared->household_id);
         $this->assertSame(1, $this->stored(Membership::class)->where('household_id', $shared->household_id)->count(), 'No second membership is opened.');
@@ -74,7 +74,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame('Its household has no membership on this plan from the record of the person who pays for it.', $this->notPlacedOf($run)[0]->reason);
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first());
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first());
     }
 
     public function test_family_plan_records_in_a_household_that_is_not_placed_open_nothing_and_are_listed_with_why(): void
@@ -98,7 +98,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         }
         $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n1'] ?? null);
         $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n2'] ?? null);
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first(), 'No membership is opened for either.');
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first(), 'No membership is opened for either.');
     }
 
     public function test_a_plan_changed_at_the_source_shows_as_a_difference_on_both_plans(): void
@@ -167,12 +167,12 @@ final class ImportMembershipsTest extends ImportsTestCase
     /**
      * The membership a source's membership record is linked to.
      *
-     * @param  ?int  $providerId  The source's provider record.
+     * @param  ?int  $pluginId  The source's plugin record.
      * @param  string  $outsideId  The source's id.
      */
-    private function linkedMembership(?int $providerId, string $outsideId): Membership
+    private function linkedMembership(?int $pluginId, string $outsideId): Membership
     {
-        $link = $this->stored(ImportLink::class)->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Membership::class)->whereKey($link->localId())->sole();
     }

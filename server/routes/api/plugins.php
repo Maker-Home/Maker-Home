@@ -1,0 +1,69 @@
+<?php
+
+/*
+ * The operations of the plugins tag (docs/design.md INT-2, INT-4, INT-6, INT-11, INT-12, INT-15,
+ * ADM-4): the installed plugins, their settings, their state, their test and their faults. Loaded
+ * under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Plugins\ChangePluginSettings;
+use App\Http\Controllers\Api\Plugins\ChangePluginState;
+use App\Http\Controllers\Api\Plugins\ListPluginFaults;
+use App\Http\Controllers\Api\Plugins\ListPlugins;
+use App\Http\Controllers\Api\Plugins\ReadPlugin;
+use App\Http\Controllers\Api\Plugins\TestPlugin;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/plugins', [ListPlugins::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemPluginView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemPluginView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/plugins/{pluginId}/settings', [ChangePluginSettings::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemPluginChangeKeys),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AddressRefused),
+]);
+Route::put('/plugins/{pluginId}/state', [ChangePluginState::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemPluginManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment),
+]);
+Route::post('/plugins/{pluginId}/tests', [TestPlugin::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemPluginManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AddressRefused),
+    KeepIdempotency::class,
+]);
+Route::get('/plugins/{pluginId}/faults', [ListPluginFaults::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemPluginView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);

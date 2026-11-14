@@ -7,7 +7,7 @@ namespace App\Services\Notifications;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\ChatAccounts;
 use App\Enums\Notifications\Channel;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\UntiedChatAccount;
 use App\Models\People\Person;
@@ -48,14 +48,14 @@ final readonly class ChatAccountPoints implements ChatAccounts
     public function of(Person $person): array
     {
         $accounts = $this->accounts->of($person);
-        $providerIds = ProviderRecord::query()->whereKey(array_map(static fn (ChatAccount $account): int => $account->provider_id, $accounts))->pluck('public_id', 'id')->all();
+        $pluginIds = PluginRecord::query()->whereKey(array_map(static fn (ChatAccount $account): int => $account->plugin_id, $accounts))->pluck('public_id', 'id')->all();
         $points = [];
         foreach ($accounts as $account) {
-            $providerId = PublicId::fromText((string) ($providerIds[$account->provider_id] ?? ''));
-            if (! $providerId instanceof PublicId) {
+            $pluginId = PublicId::fromText((string) ($pluginIds[$account->plugin_id] ?? ''));
+            if (! $pluginId instanceof PublicId) {
                 throw new \LogicException('A chat account names its transport.');
             }
-            $points[] = new ReachablePoint(Channel::ChatDirectMessage, $providerId, $account->account, $this->doNotSend->reasonFor($account->account), $account->tied_by);
+            $points[] = new ReachablePoint(Channel::ChatDirectMessage, $pluginId, $account->account, $this->doNotSend->reasonFor($account->account), $account->tied_by);
         }
 
         return $points;
@@ -76,15 +76,15 @@ final readonly class ChatAccountPoints implements ChatAccounts
         if ($untied === []) {
             return [];
         }
-        $providerIds = ProviderRecord::query()->whereKey(array_map(static fn (UntiedChatAccount $one): int => $one->provider_id, $untied))->pluck('public_id', 'id')->all();
+        $pluginIds = PluginRecord::query()->whereKey(array_map(static fn (UntiedChatAccount $one): int => $one->plugin_id, $untied))->pluck('public_id', 'id')->all();
 
-        return array_map(static function (UntiedChatAccount $one) use ($providerIds): UntiedChatAccountView {
-            $providerId = PublicId::fromText((string) ($providerIds[$one->provider_id] ?? ''));
-            if (! $providerId instanceof PublicId) {
+        return array_map(static function (UntiedChatAccount $one) use ($pluginIds): UntiedChatAccountView {
+            $pluginId = PublicId::fromText((string) ($pluginIds[$one->plugin_id] ?? ''));
+            if (! $pluginId instanceof PublicId) {
                 throw new \LogicException('An untied chat account names its transport.');
             }
 
-            return new UntiedChatAccountView($providerId, $one->account);
+            return new UntiedChatAccountView($pluginId, $one->account);
         }, $untied);
     }
 

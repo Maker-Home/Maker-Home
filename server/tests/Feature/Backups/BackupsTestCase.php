@@ -12,7 +12,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Services\Backups\BackupDecrypter;
 use App\Services\Backups\BackupDestinations;
 use App\Services\Backups\BackupKeySource;
@@ -20,18 +20,18 @@ use App\Services\Backups\BackupMaker;
 use App\Services\Backups\BackupRestorer;
 use App\Services\Backups\BackupWork;
 use App\Services\Backups\RestoreTester;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
 use App\Support\Backups\BackupSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Providers\FolderBackup\FolderBackupDestination;
+use Plugins\FolderBackup\FolderBackupDestination;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
@@ -42,7 +42,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * The base of the backups part's tests: each test has a folder destination of its own, a copy of the
- * folder provider under a name of its own writing to a folder of its own that holds the operator's
+ * folder plugin under a name of its own writing to a folder of its own that holds the operator's
  * marker, turned on and named in the settings; a backup key of its own; a database host with room for a
  * scratch copy; a log in memory; and callers named by bearer token with the part's own permission fake. The run's database keeps what every earlier test made, so a test reads only what
  * its own destination holds.
@@ -62,7 +62,7 @@ abstract class BackupsTestCase extends ApiTestCase
     /** The folder the test's destination writes to. */
     protected string $folder;
 
-    /** The test's destination provider's name. */
+    /** The test's destination plugin's name. */
     protected string $destination;
 
     /** The test's backup key, in the environment's form. */
@@ -71,8 +71,8 @@ abstract class BackupsTestCase extends ApiTestCase
     /** The database host's free disk, as the test sets it. */
     protected FakeDatabaseHostDisk $disk;
 
-    /** The folder that holds the test's provider folders. */
-    protected string $providerRoot;
+    /** The folder that holds the test's plugin folders. */
+    protected string $pluginRoot;
 
     #[\Override]
     protected function setUp(): void
@@ -96,8 +96,8 @@ abstract class BackupsTestCase extends ApiTestCase
         $this->disk = new FakeDatabaseHostDisk(1 << 50);
         $this->app->instance(DatabaseHostDisk::class, $this->disk);
         $this->useKey('1:'.bin2hex(random_bytes(32)));
-        $this->providerRoot = $this->newFolder('providers');
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->providerRoot], $this->log));
+        $this->pluginRoot = $this->newFolder('plugins');
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
         $this->folder = $this->newFolder('backups');
         touch($this->folder.'/'.FolderBackupDestination::MARKER);
         $this->destination = $this->placeDestination($this->folder);
@@ -118,31 +118,31 @@ abstract class BackupsTestCase extends ApiTestCase
     }
 
     /**
-     * Install a copy of the folder provider under a name of its own, writing to a folder, and turn it on
+     * Install a copy of the folder plugin under a name of its own, writing to a folder, and turn it on
      * as an admin would.
      *
      * @param  string  $folder  Its folder setting.
-     * @return string The provider's name.
+     * @return string The plugin's name.
      */
     protected function placeDestination(string $folder): string
     {
         $name = 'Folder'.$this->ids->next()->value;
-        mkdir($this->providerRoot.'/'.$name);
-        $manifest = json_decode((string) file_get_contents(base_path('providers/FolderBackup/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
+        mkdir($this->pluginRoot.'/'.$name);
+        $manifest = json_decode((string) file_get_contents(base_path('plugins/FolderBackup/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         $manifest['name'] = $name;
-        file_put_contents($this->providerRoot.'/'.$name.'/manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->forgetInstance(ProviderFolders::class);
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->providerRoot], $this->log));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $this->app->forgetInstance(PluginFolders::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->app->forgetInstance(PluginRegistry::class);
         $this->forgetBackupServices();
 
-        $administration = $this->app->make(ProviderAdministration::class);
-        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledProvider => DB::transaction(function () use ($administration, $name, $folder): InstalledProvider {
-            $changed = $administration->changeSettings($this->provider($name), [FolderBackupDestination::FOLDER_SETTING => $folder]);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
-            $changed = $administration->changeState($this->provider($name), ProviderState::InUse);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
+        $administration = $this->app->make(PluginAdministration::class);
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin => DB::transaction(function () use ($administration, $name, $folder): InstalledPlugin {
+            $changed = $administration->changeSettings($this->plugin($name), [FolderBackupDestination::FOLDER_SETTING => $folder]);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+            $changed = $administration->changeState($this->plugin($name), PluginState::InUse);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
             return $changed;
         }));
@@ -227,18 +227,18 @@ abstract class BackupsTestCase extends ApiTestCase
     }
 
     /**
-     * An installed provider, by name.
+     * An installed plugin, by name.
      *
      * @param  string  $name  Its name.
      */
-    private function provider(string $name): InstalledProvider
+    private function plugin(string $name): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                return $plugin;
             }
         }
-        $this->fail("No provider {$name} is installed.");
+        $this->fail("No plugin {$name} is installed.");
     }
 
     /**

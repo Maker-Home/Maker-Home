@@ -17,7 +17,7 @@ final class KeyringTest extends TestCase
         $keyring = $this->keyring();
         $purpose = new KeyPurpose('settings', 1);
 
-        $this->assertSame('provider secret', $keyring->decrypt($purpose, $keyring->encrypt($purpose, 'provider secret')));
+        $this->assertSame('plugin secret', $keyring->decrypt($purpose, $keyring->encrypt($purpose, 'plugin secret')));
         $this->assertSame('', $keyring->decrypt($purpose, $keyring->encrypt($purpose, '')));
     }
 
@@ -45,7 +45,7 @@ final class KeyringTest extends TestCase
         $stored = $keyring->encrypt(new KeyPurpose('settings', 1), 'value');
 
         $this->expectException(\RuntimeException::class);
-        $keyring->decrypt(new KeyPurpose('providerState', 1), $stored);
+        $keyring->decrypt(new KeyPurpose('pluginState', 1), $stored);
     }
 
     public function test_a_damaged_value_does_not_decrypt(): void

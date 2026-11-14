@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ProviderState;
-use App\Services\Integrations\ProviderAdministration;
-use App\Support\Integrations\InstalledProvider;
+use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginAdministration;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
@@ -20,12 +20,12 @@ use Tests\Support\FakeActorContext;
  * LOG-5): the one a setting names is not switched off while the setting names it, nor the one transport in
  * use that carries email while no setting names one, nor wound down, since closing and history only take
  * on no new work either; each setting takes only a transport in use, fitting, that carries its channel;
- * and a stored value that names one not in use is named by the check of waiting providers.
+ * and a stored value that names one not in use is named by the check of waiting plugins.
  */
 final class TransportSettingDependentsTest extends NotificationsTestCase
 {
-    /** @var list<ProviderState> The states that take on no new work, each asked of a setting's dependent. */
-    private const array WINDING_DOWN = [ProviderState::Closing, ProviderState::HistoryOnly, ProviderState::Off];
+    /** @var list<PluginState> The states that take on no new work, each asked of a setting's dependent. */
+    private const array WINDING_DOWN = [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off];
 
     public function test_the_transport_the_email_setting_names_is_neither_wound_down_nor_switched_off_until_the_setting_changes(): void
     {
@@ -33,17 +33,17 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $this->transport(['carriesEmail']);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $named->id->value);
 
-        $refusals = array_map(fn (ProviderState $state): InstalledProvider|Refusal => $this->changeState($named, $state), self::WINDING_DOWN);
+        $refusals = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($named, $state), self::WINDING_DOWN);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');
-        $switched = $this->changeState($this->provider($named->name()), ProviderState::Off);
+        $switched = $this->changeState($this->plugin($named->name()), PluginState::Off);
 
         foreach ($refusals as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
             $this->assertStringContainsString(NotificationSettings::EMAIL_TRANSPORT, $refused->message);
         }
-        $this->assertInstanceOf(InstalledProvider::class, $switched);
-        $this->assertSame(ProviderState::Off, $switched->state);
+        $this->assertInstanceOf(InstalledPlugin::class, $switched);
+        $this->assertSame(PluginState::Off, $switched->state);
     }
 
     public function test_the_one_transport_in_use_that_carries_email_is_not_switched_off_while_no_setting_names_one(): void
@@ -52,13 +52,13 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $this->transport(['carriesChat']);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');
 
-        $refused = $this->changeState($only, ProviderState::Off);
+        $refused = $this->changeState($only, PluginState::Off);
         $this->transport(['carriesEmail']);
-        $switched = $this->changeState($this->provider($only->name()), ProviderState::Off);
+        $switched = $this->changeState($this->plugin($only->name()), PluginState::Off);
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertStringContainsString('the only provider in use that carries email', $refused->message);
-        $this->assertInstanceOf(InstalledProvider::class, $switched, 'With another in use that carries email, it may go.');
+        $this->assertStringContainsString('the only plugin in use that carries email', $refused->message);
+        $this->assertInstanceOf(InstalledPlugin::class, $switched, 'With another in use that carries email, it may go.');
     }
 
     public function test_the_transport_alerts_are_posted_at_is_neither_wound_down_nor_switched_off_until_the_setting_changes(): void
@@ -67,16 +67,16 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $posting = $this->transport(['carriesChat', 'toSharedPlace']);
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
 
-        $refusals = array_map(fn (ProviderState $state): InstalledProvider|Refusal => $this->changeState($posting, $state), self::WINDING_DOWN);
+        $refusals = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($posting, $state), self::WINDING_DOWN);
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, '');
-        $switched = $this->changeState($this->provider($posting->name()), ProviderState::Off);
+        $switched = $this->changeState($this->plugin($posting->name()), PluginState::Off);
 
         foreach ($refusals as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
             $this->assertStringContainsString(SystemSettings::ALERT_TRANSPORT, $refused->message);
         }
-        $this->assertInstanceOf(InstalledProvider::class, $switched);
+        $this->assertInstanceOf(InstalledPlugin::class, $switched);
     }
 
     public function test_the_alert_setting_takes_an_installed_transport_that_posts_to_a_shared_place_or_nothing(): void
@@ -95,17 +95,17 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
     {
         $checks = $this->app->make(SettingChecks::class);
         $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace'];
-        $notInUse = array_map(fn (ProviderState $state): InstalledProvider => $this->transport($abilities, $state), self::WINDING_DOWN);
+        $notInUse = array_map(fn (PluginState $state): InstalledPlugin => $this->transport($abilities, $state), self::WINDING_DOWN);
         $waiting = $this->transport($abilities);
         $manifest = $this->folders->root.'/'.$waiting->name().'/manifest.json';
         file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
         $this->transport(['carriesText']);
-        $notInUse[] = $this->provider($waiting->name());
+        $notInUse[] = $this->plugin($waiting->name());
         $inUse = $this->transport($abilities);
 
         foreach ([NotificationSettings::EMAIL_TRANSPORT, SystemSettings::ALERT_TRANSPORT] as $setting) {
-            foreach ($notInUse as $provider) {
-                $this->assertNotNull($checks->problem($setting, $provider->id->value), "{$setting} names a transport that is {$provider->state->value}.");
+            foreach ($notInUse as $plugin) {
+                $this->assertNotNull($checks->problem($setting, $plugin->id->value), "{$setting} names a transport that is {$plugin->state->value}.");
             }
             $this->assertNull($checks->problem($setting, $inUse->id->value), 'Enabled first, then named.');
         }
@@ -113,14 +113,14 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $this->assertStringContainsString('does not fit', (string) $checks->problem(SystemSettings::ALERT_TRANSPORT, $notInUse[3]->id->value));
     }
 
-    public function test_the_check_of_waiting_providers_names_a_setting_that_already_names_a_transport_not_in_use(): void
+    public function test_the_check_of_waiting_plugins_names_a_setting_that_already_names_a_transport_not_in_use(): void
     {
-        $closing = $this->transport(['carriesEmail'], ProviderState::Closing);
+        $closing = $this->transport(['carriesEmail'], PluginState::Closing);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $closing->id->value);
 
-        [$exit, $output] = $this->runCommand('mh:providers:waiting');
+        [$exit, $output] = $this->runCommand('mh:plugins:waiting');
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');
-        [$exitAfter, $outputAfter] = $this->runCommand('mh:providers:waiting');
+        [$exitAfter, $outputAfter] = $this->runCommand('mh:plugins:waiting');
 
         $this->assertSame(1, $exit, $output);
         $this->assertStringContainsString('The setting '.NotificationSettings::EMAIL_TRANSPORT.": The transport {$closing->name()} is closing", $output);
@@ -129,15 +129,15 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
     }
 
     /**
-     * Give a provider a state as an admin would.
+     * Give a plugin a state as an admin would.
      *
-     * @param  InstalledProvider  $provider  The provider.
-     * @param  ProviderState  $state  The state.
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginState  $state  The state.
      */
-    private function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
+    private function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin|Refusal
     {
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, $state)));
+        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state)));
     }
 }

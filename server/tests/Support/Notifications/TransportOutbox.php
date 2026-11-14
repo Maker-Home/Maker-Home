@@ -10,11 +10,11 @@ use App\Contracts\Capabilities\OutgoingMessage;
  * What every {@see RecordingTransport} of one test carried, the addresses the test makes them refuse,
  * find unavailable for a number of tries, or throw for, and the accounts they find by email address
  * (docs/design.md INT-5): one per test,
- * bound in the container, since the registry makes a provider afresh for each hand-out.
+ * bound in the container, since the registry makes a plugin afresh for each hand-out.
  */
 final class TransportOutbox
 {
-    /** @var list<array{provider: string, message: OutgoingMessage}> Every message carried, in order. */
+    /** @var list<array{plugin: string, message: OutgoingMessage}> Every message carried, in order. */
     public array $carried = [];
 
     /** How many times a transport was handed a message, a repeat of one it carried included. */

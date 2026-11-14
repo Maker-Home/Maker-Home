@@ -77,14 +77,14 @@ Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middlewa
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/people/{personId}/chatAccounts/{providerId}', [TieChatAccount::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
 ]);
-Route::delete('/people/{personId}/chatAccounts/{providerId}', [UntieChatAccount::class, '__invoke'])->middleware([
+Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),

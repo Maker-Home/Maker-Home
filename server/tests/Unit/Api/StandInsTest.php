@@ -41,13 +41,13 @@ final class StandInsTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $identifier->identify($key));
     }
 
-    public function test_a_provider_calling_in_is_nobody_whatever_its_credential_headers_carry(): void
+    public function test_a_plugin_calling_in_is_nobody_whatever_its_credential_headers_carry(): void
     {
         $identifier = new KeyOnlyCallerIdentifier(new NoIntegrationKeys);
-        $call = Request::create('/api/v1/providers/someProvider/incomingWebhooks', 'POST');
+        $call = Request::create('/api/v1/plugins/somePlugin/incomingWebhooks', 'POST');
         $call->headers->set('Authorization', 'Basic c2VuZGVyOnNlY3JldA==');
         $call->headers->set('MH-Integration-Key', 'mhk_something');
-        $route = new Route('POST', 'api/v1/providers/{providerId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke']);
+        $route = new Route('POST', 'api/v1/plugins/{pluginId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke']);
         $call->setRouteResolver(static fn (): Route => $route);
 
         $this->assertTrue($this->callerOf($identifier->identify($call))->isNobody());

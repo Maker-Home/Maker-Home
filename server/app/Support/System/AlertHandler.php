@@ -26,11 +26,11 @@ use Psr\Log\LoggerInterface;
  * line's context, which may name a person (SLK-9). What is the line's own message where it is one of the
  * project's own constant lines; where the line reports an exception, it is the exception's class and the
  * file and line it was thrown at, and never the exception's message, which may carry a value it failed on;
- * where a provider wrote the line through the log it is given ({@see PROVIDER_LINE}), it is one constant
- * text, since its message is the provider's and may carry anything. What it is about is the one context
+ * where a plugin wrote the line through the log it is given ({@see PLUGIN_LINE}), it is one constant
+ * text, since its message is the plugin's and may carry anything. What it is about is the one context
  * field {@see ABOUT}, which a line that many faults share fills with a value that names no person (a
- * provider's name, a job's kind, a migration, an operation's id, a subscription's id), so two such faults
- * are two alerts, each saying which; a provider's line is about that provider.
+ * plugin's name, a job's kind, a migration, an operation's id, a subscription's id), so two such faults
+ * are two alerts, each saying which; a plugin's line is about that plugin.
  *
  * A line logged while the database's default connection is inside a transaction is posted once that
  * transaction has ended: after a failed statement the transaction is aborted, and reading where alerts go
@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
  * ({@see SystemSettings::ALERT_REPEAT_SECONDS}), counted from the moment it was first posted, by whichever
  * process claims it first. The span's start is kept beside the claim, and the idempotency key is the
  * fault and that start, so a retry of the same post is the same post. A claim is taken for a little longer
- * than one call to a provider may take ({@see IntegrationSettings::CALL_SECONDS}) and lengthened to the
+ * than one call to a plugin may take ({@see IntegrationSettings::CALL_SECONDS}) and lengthened to the
  * span's end only once the post is taken, so a process that dies while it posts holds the fault back for
  * moments, not for the span; one that ends in the post lets its claim go at {@see shutDown()}. Each fault
  * keeps two entries, and the minute's count is one entry that holds its minute of the clock, so the cache
@@ -83,15 +83,15 @@ final class AlertHandler implements HandlerInterface
     public const string ABOUT = 'about';
 
     /**
-     * The context field that says a provider wrote the line, through the log it is given, with the
-     * provider's name: the line is then alerted by a constant text about that provider.
+     * The context field that says a plugin wrote the line, through the log it is given, with the
+     * plugin's name: the line is then alerted by a constant text about that plugin.
      */
-    public const string PROVIDER_LINE = 'loggedByProvider';
+    public const string PLUGIN_LINE = 'loggedByPlugin';
 
-    /** What an alert says was logged, for a line a provider wrote. */
-    public const string PROVIDER_LINE_TEXT = 'A provider logged an error';
+    /** What an alert says was logged, for a line a plugin wrote. */
+    public const string PLUGIN_LINE_TEXT = 'A plugin logged an error';
 
-    /** The seconds a claim outlasts one call to a provider, before its post is taken. */
+    /** The seconds a claim outlasts one call to a plugin, before its post is taken. */
     public const int CLAIM_MARGIN_SECONDS = 15;
 
     /** The most characters of a message an alert carries. */
@@ -410,7 +410,7 @@ final class AlertHandler implements HandlerInterface
     /**
      * How long a claim is first taken for: a little longer than one call to the transport may take.
      *
-     * @param  SettingsReader  $settings  The provider call's limit.
+     * @param  SettingsReader  $settings  The plugin call's limit.
      */
     private function claimSeconds(SettingsReader $settings): int
     {
@@ -541,15 +541,15 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * What an alert says was logged, on one line: a constant text for a provider's line, an exception's
+     * What an alert says was logged, on one line: a constant text for a plugin's line, an exception's
      * class and where it was thrown, or else the line's own message.
      *
      * @param  LogRecord  $record  The line.
      */
     private function what(LogRecord $record): string
     {
-        if (is_string($record->context[self::PROVIDER_LINE] ?? null)) {
-            return self::PROVIDER_LINE_TEXT;
+        if (is_string($record->context[self::PLUGIN_LINE] ?? null)) {
+            return self::PLUGIN_LINE_TEXT;
         }
         $exception = $record->context['exception'] ?? null;
         if ($exception instanceof \Throwable) {
@@ -565,15 +565,15 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * What a line says it is about, on one line: the provider that wrote it, or else its {@see ABOUT};
+     * What a line says it is about, on one line: the plugin that wrote it, or else its {@see ABOUT};
      * empty when it names nothing.
      *
      * @param  LogRecord  $record  The line.
      */
     private function about(LogRecord $record): string
     {
-        $provider = $record->context[self::PROVIDER_LINE] ?? null;
-        $about = is_string($provider) ? 'provider '.$provider : $record->context[self::ABOUT] ?? null;
+        $plugin = $record->context[self::PLUGIN_LINE] ?? null;
+        $about = is_string($plugin) ? 'plugin '.$plugin : $record->context[self::ABOUT] ?? null;
 
         return is_string($about) ? mb_substr(trim((string) preg_replace('/\s+/', ' ', $about)), 0, self::ABOUT_LIMIT) : '';
     }

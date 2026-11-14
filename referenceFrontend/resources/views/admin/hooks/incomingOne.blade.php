@@ -28,8 +28,8 @@
                 <div class="card-header"><h2 class="card-title" id="processingTitle">Its processing</h2></div>
                 <div class="card-body">
                     <dl class="row mb-0">
-                        <dt class="col-sm-5">Provider</dt>
-                        <dd class="col-sm-7"><a href="{{ route('admin.providers.show', ['providerId' => $call->providerId]) }}"><code>{{ $call->providerId }}</code></a></dd>
+                        <dt class="col-sm-5">Plugin</dt>
+                        <dd class="col-sm-7"><a href="{{ route('admin.plugins.show', ['pluginId' => $call->pluginId]) }}"><code>{{ $call->pluginId }}</code></a></dd>
                         <dt class="col-sm-5">Tries</dt>
                         <dd class="col-sm-7">{{ $call->attempts }}</dd>
                         <dt class="col-sm-5">Last error</dt>

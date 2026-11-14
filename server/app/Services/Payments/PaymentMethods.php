@@ -7,18 +7,18 @@ namespace App\Services\Payments;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PaymentProviderAbility;
-use App\Enums\Integrations\ProviderWork;
+use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PluginWork;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Enums\Payments\PaymentsRemovalState;
 use App\Jobs\Payments\CarryOutHandOver;
 use App\Jobs\Payments\CarryOutMethodRemoval;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderRegistry;
-use App\Support\Integrations\InstalledProvider;
+use App\Services\Integrations\PluginRegistry;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\HandOverOrdered;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Payments\SavedMethodFollowUps;
@@ -34,16 +34,16 @@ use Psr\Log\LoggerInterface;
 /**
  * The saved payment methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13): the one method each
  * person's renewals are charged to, saved, replaced in one step, removed, and handed from one payment
- * company to another. A method is a provider's token, kept encrypted under the keyring, with the hints the
- * provider gave; it stays with the provider that gave it, and several providers keep methods at once.
+ * company to another. A method is a payment company's token, kept encrypted under the keyring, with the hints the
+ * plugin gave; it stays with the plugin that gave it, and several plugins keep methods at once.
  *
  * Every write takes the person's lock for its transaction, so two saves at once leave one method. A
- * method that stops being the saved one has its removal at its provider ordered in the same transaction,
+ * method that stops being the saved one has its removal at its payment company ordered in the same transaction,
  * and a worker carries it out on the queue of calls to a payment company ({@see MethodWorker}): no
  * transaction waits on a payment company. The transaction that makes a method the saved one tells
  * {@see SavedMethodFollowUps}, so what is overdue is retried at once. A method handed over between
  * companies is recorded first as waiting, and becomes the saved one only once the receiving company says
- * it holds the new token, which {@see MethodWorker} reads. The token is read only to be handed to its provider, and
+ * it holds the new token, which {@see MethodWorker} reads. The token is read only to be handed to its plugin, and
  * never reaches a log line or a job's payload.
  */
 final readonly class PaymentMethods
@@ -61,7 +61,7 @@ final readonly class PaymentMethods
      * @param  ConnectionInterface  $database  The database the methods are in.
      * @param  NamedLock  $locks  Each person's lock.
      * @param  Keyring  $keyring  Keeps the tokens.
-     * @param  ProviderRegistry  $registry  The providers.
+     * @param  PluginRegistry  $registry  The plugins.
      * @param  SavedMethodFollowUps  $followUps  Told of each method that becomes the saved one.
      * @param  Dispatcher  $jobs  Pushes the removals and the reads of handed-over methods.
      * @param  PaymentsQueue  $queue  The queue they go on.
@@ -72,7 +72,7 @@ final readonly class PaymentMethods
         private ConnectionInterface $database,
         private NamedLock $locks,
         private Keyring $keyring,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private SavedMethodFollowUps $followUps,
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
@@ -119,51 +119,51 @@ final readonly class PaymentMethods
     }
 
     /**
-     * The provider that keeps a method, as installed; null for one no longer installed.
+     * The plugin that keeps a method, as installed; null for one no longer installed.
      *
      * @param  PaymentMethod  $method  The method.
      */
-    public function providerOf(PaymentMethod $method): ?InstalledProvider
+    public function pluginOf(PaymentMethod $method): ?InstalledPlugin
     {
-        return $this->installedProvider($method->provider_id);
+        return $this->installedPlugin($method->plugin_id);
     }
 
     /**
-     * A provider as installed, by its record's row key; null for one no longer installed.
+     * A plugin as installed, by its record's row key; null for one no longer installed.
      *
-     * @param  int  $providerKey  The row key of its record.
+     * @param  int  $pluginKey  The row key of its record.
      */
-    public function installedProvider(int $providerKey): ?InstalledProvider
+    public function installedPlugin(int $pluginKey): ?InstalledPlugin
     {
-        $publicId = $this->providerIdOf($providerKey);
+        $publicId = $this->pluginIdOf($pluginKey);
 
         return $publicId === null ? null : $this->registry->find($publicId);
     }
 
     /**
-     * The public id of a provider, by its record's row key; null for none.
+     * The public id of a plugin, by its record's row key; null for none.
      *
-     * @param  int  $providerKey  The row key of its record.
+     * @param  int  $pluginKey  The row key of its record.
      */
-    public function providerIdOf(int $providerKey): ?string
+    public function pluginIdOf(int $pluginKey): ?string
     {
-        return ProviderRecord::query()->whereKey($providerKey)->first()?->public_id;
+        return PluginRecord::query()->whereKey($pluginKey)->first()?->public_id;
     }
 
     /**
-     * A provider's record, by its row key, which a method or a charge always names.
+     * A plugin's record, by its row key, which a method or a charge always names.
      *
-     * @param  int  $providerKey  The row key of its record.
+     * @param  int  $pluginKey  The row key of its record.
      *
      * @throws ModelNotFoundException When there is none, which a foreign key prevents.
      */
-    public function providerRecord(int $providerKey): ProviderRecord
+    public function pluginRecord(int $pluginKey): PluginRecord
     {
-        return ProviderRecord::query()->whereKey($providerKey)->firstOrFail();
+        return PluginRecord::query()->whereKey($pluginKey)->firstOrFail();
     }
 
     /**
-     * The token of a method, as its provider gave it, to hand back to that provider and nothing else.
+     * The token of a method, as its plugin gave it, to hand back to that plugin and nothing else.
      *
      * @param  PaymentMethod  $method  The method.
      */
@@ -174,20 +174,20 @@ final readonly class PaymentMethods
 
     /**
      * Save a method for a person who has none (PAY-9: saving where none is saved asks for no proof). Its
-     * provider must take on new work, since a closing provider saves nothing new (INT-15).
+     * plugin must take on new work, since a closing plugin saves nothing new (INT-15).
      *
      * @param  Person  $person  Whose it is.
-     * @param  InstalledProvider  $provider  The provider that gave it.
+     * @param  InstalledPlugin  $plugin  The plugin that gave it.
      * @param  PaymentSavedMethod  $saved  The token and its hints.
      * @return PaymentMethod|Refusal A refusal with code `methodAlreadySaved` for a person who has one,
-     *                               which is replaced and never added to (PAY-46), or `providerNotOffered`
-     *                               for a provider that takes on nothing new.
+     *                               which is replaced and never added to (PAY-46), or `pluginNotOffered`
+     *                               for a plugin that takes on nothing new.
      */
-    public function save(Person $person, InstalledProvider $provider, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
+    public function save(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
     {
-        return $this->database->transaction(function () use ($person, $provider, $saved): PaymentMethod|Refusal {
+        return $this->database->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
             $this->lock($person);
-            $refusal = $this->refusalToSaveAt($provider);
+            $refusal = $this->refusalToSaveAt($plugin);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -195,24 +195,24 @@ final readonly class PaymentMethods
                 return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The person has a saved method; replace it, in one step (PAY-46).');
             }
 
-            return $this->becomeSaved($this->write($person, $provider, $saved, null, true));
+            return $this->becomeSaved($this->write($person, $plugin, $saved, null, true));
         });
     }
 
     /**
      * Replace a person's saved method in one step (PAY-46, PAY-47): the new one is saved, the old one is
-     * ended and its removal at its own provider is ordered. With none saved it saves the new one.
+     * ended and its removal at its own plugin is ordered. With none saved it saves the new one.
      *
      * @param  Person  $person  Whose it is.
-     * @param  InstalledProvider  $provider  The provider that gave the new one, which may be another.
+     * @param  InstalledPlugin  $plugin  The plugin that gave the new one, which may be another.
      * @param  PaymentSavedMethod  $saved  The new token and its hints.
-     * @return PaymentMethod|Refusal A refusal with code `providerNotOffered` for a provider that takes on nothing new.
+     * @return PaymentMethod|Refusal A refusal with code `pluginNotOffered` for a plugin that takes on nothing new.
      */
-    public function replace(Person $person, InstalledProvider $provider, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
+    public function replace(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
     {
-        return $this->database->transaction(function () use ($person, $provider, $saved): PaymentMethod|Refusal {
+        return $this->database->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
             $this->lock($person);
-            $refusal = $this->refusalToSaveAt($provider);
+            $refusal = $this->refusalToSaveAt($plugin);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -222,12 +222,12 @@ final readonly class PaymentMethods
                 $this->orderRemoval($old);
             }
 
-            return $this->becomeSaved($this->write($person, $provider, $saved, null, true));
+            return $this->becomeSaved($this->write($person, $plugin, $saved, null, true));
         });
     }
 
     /**
-     * Remove a person's saved method: it is ended now and its removal at its provider ordered (PAY-9). A
+     * Remove a person's saved method: it is ended now and its removal at its payment company ordered (PAY-9). A
      * method no longer saved is left as it is.
      *
      * @param  PaymentMethod  $method  The method.
@@ -247,22 +247,22 @@ final readonly class PaymentMethods
     }
 
     /**
-     * Record methods another payment company handed over to this provider (PAY-48): each pair names a
+     * Record methods another payment company handed over to this plugin (PAY-48): each pair names a
      * saved method by its old token and gives its new token here. Each method found is recorded as
-     * waiting, and the read that proves the new token is at the provider is pushed, which makes it the
-     * saved one in place of the old. A pair whose old token names no saved method at another provider is
+     * waiting, and the read that proves the new token is at the payment company is pushed, which makes it the
+     * saved one in place of the old. A pair whose old token names no saved method at another payment company is
      * not recorded, and a pair already waiting is not recorded twice.
      *
-     * @param  InstalledProvider  $receiving  The provider the methods were handed to.
+     * @param  InstalledPlugin  $receiving  The plugin the methods were handed to.
      * @param  list<array{oldToken: string, newToken: string}>  $pairs  The old token and the new, by place.
-     * @return HandOverOrdered|Refusal A refusal with code `providerNotOffered` for a provider that does
+     * @return HandOverOrdered|Refusal A refusal with code `pluginNotOffered` for a plugin that does
      *                                 not declare that it receives handed-over methods, or takes on
      *                                 nothing new.
      */
-    public function orderHandOver(InstalledProvider $receiving, #[\SensitiveParameter] array $pairs): HandOverOrdered|Refusal
+    public function orderHandOver(InstalledPlugin $receiving, #[\SensitiveParameter] array $pairs): HandOverOrdered|Refusal
     {
-        if (! $receiving->can(PaymentProviderAbility::ReceivesHandedOverMethods)) {
-            return new Refusal(RefusalCode::ProviderNotOffered, "The {$receiving->name()} provider does not take methods handed over from another company.", 'The provider does not declare '.PaymentProviderAbility::ReceivesHandedOverMethods->value.' (PAY-48).');
+        if (! $receiving->can(PaymentAbility::ReceivesHandedOverMethods)) {
+            return new Refusal(RefusalCode::PluginNotOffered, "The {$receiving->name()} plugin does not take methods handed over from another company.", 'The plugin does not declare '.PaymentAbility::ReceivesHandedOverMethods->value.' (PAY-48).');
         }
         $refusal = $this->refusalToSaveAt($receiving);
         if ($refusal !== null) {
@@ -289,7 +289,7 @@ final readonly class PaymentMethods
                 }
                 $ordered++;
             }
-            $this->log->info('Handed-over payment methods recorded', ['providerId' => $receiving->id->value, 'ordered' => $ordered, 'unmatched' => count($unmatched)]);
+            $this->log->info('Handed-over payment methods recorded', ['pluginId' => $receiving->id->value, 'ordered' => $ordered, 'unmatched' => count($unmatched)]);
 
             return new HandOverOrdered($ordered, $unmatched);
         });
@@ -297,11 +297,11 @@ final readonly class PaymentMethods
 
     /**
      * Make a waiting handed-over method the saved one in place of the one it was handed over from, with
-     * the hints its new provider gave; or give it up, where the old one is no longer the saved one or the
-     * provider does not hold it. Called by the hand-over's worker, outside any transaction.
+     * the hints its new plugin gave; or give it up, where the old one is no longer the saved one or the
+     * plugin does not hold it. Called by the hand-over's worker, outside any transaction.
      *
      * @param  PaymentMethod  $waiting  The method waiting.
-     * @param  ?PaymentSavedMethod  $held  What the provider holds under its token; null for nothing.
+     * @param  ?PaymentSavedMethod  $held  What the plugin holds under its token; null for nothing.
      */
     public function settleHandOver(PaymentMethod $waiting, #[\SensitiveParameter] ?PaymentSavedMethod $held): void
     {
@@ -326,28 +326,28 @@ final readonly class PaymentMethods
     }
 
     /**
-     * How many methods a provider keeps that are saved or waiting, for whether it may be switched off.
+     * How many methods a plugin keeps that are saved or waiting, for whether it may be switched off.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    public function keptAt(InstalledProvider $provider): int
+    public function keptAt(InstalledPlugin $plugin): int
     {
-        return $provider->recordId === null ? 0 : PaymentMethod::query()->where('provider_id', $provider->recordId)->whereNull('ended_at')->count();
+        return $plugin->recordId === null ? 0 : PaymentMethod::query()->where('plugin_id', $plugin->recordId)->whereNull('ended_at')->count();
     }
 
     /**
-     * How many removals at a provider are not yet done.
+     * How many removals at a payment company are not yet done.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    public function removalsWaitingAt(InstalledProvider $provider): int
+    public function removalsWaitingAt(InstalledPlugin $plugin): int
     {
-        if ($provider->recordId === null) {
+        if ($plugin->recordId === null) {
             return 0;
         }
 
         return MethodRemoval::query()->where('state', '!=', PaymentsRemovalState::Done->value)
-            ->whereIn('payment_method_id', PaymentMethod::query()->where('provider_id', $provider->recordId)->select('id'))->count();
+            ->whereIn('payment_method_id', PaymentMethod::query()->where('plugin_id', $plugin->recordId)->select('id'))->count();
     }
 
     /**
@@ -363,7 +363,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * Order the removal of a method's token at its provider, once, and push its worker. The caller is in
+     * Order the removal of a method's token at its payment company, once, and push its worker. The caller is in
      * the transaction that ended the method.
      *
      * @param  PaymentMethod  $method  The method, ended.
@@ -382,21 +382,21 @@ final readonly class PaymentMethods
      * Write a method, saved or waiting, its token encrypted.
      *
      * @param  Person  $person  Whose it is.
-     * @param  InstalledProvider  $provider  The provider that keeps it.
+     * @param  InstalledPlugin  $plugin  The plugin that keeps it.
      * @param  PaymentSavedMethod  $saved  The token and its hints.
      * @param  ?PaymentMethod  $from  The method it was handed over from.
      * @param  bool  $savedNow  Whether it is the saved one at once.
      *
-     * @throws \LogicException When the provider has no record, which one in use always has.
+     * @throws \LogicException When the plugin has no record, which one in use always has.
      */
-    private function write(Person $person, InstalledProvider $provider, #[\SensitiveParameter] PaymentSavedMethod $saved, ?PaymentMethod $from, bool $savedNow): PaymentMethod
+    private function write(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved, ?PaymentMethod $from, bool $savedNow): PaymentMethod
     {
-        if ($provider->recordId === null) {
-            throw new \LogicException('A provider that keeps a method has a record.');
+        if ($plugin->recordId === null) {
+            throw new \LogicException('A plugin that keeps a method has a record.');
         }
         $method = new PaymentMethod([
             'person_id' => $person->id,
-            'provider_id' => $provider->recordId,
+            'plugin_id' => $plugin->recordId,
             'token' => $this->keyring->encrypt(self::tokenPurpose(), $saved->token),
             'kind' => $saved->kind,
             'brand' => $saved->brand,
@@ -431,29 +431,29 @@ final readonly class PaymentMethods
     }
 
     /**
-     * The refusal of saving at a provider that takes on nothing new; null where it may.
+     * The refusal of saving at a plugin that takes on nothing new; null where it may.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    private function refusalToSaveAt(InstalledProvider $provider): ?Refusal
+    private function refusalToSaveAt(InstalledPlugin $plugin): ?Refusal
     {
-        if ($provider->fits() === true && ProviderWork::New->allowedIn($provider->state) && $provider->recordId !== null) {
+        if ($plugin->fits() === true && PluginWork::New->allowedIn($plugin->state) && $plugin->recordId !== null) {
             return null;
         }
 
-        return new Refusal(RefusalCode::ProviderNotOffered, "The {$provider->name()} provider saves no new payment method now.", "A provider saves a new method only while it fits and takes on new work; it is {$provider->state->value} (INT-15).");
+        return new Refusal(RefusalCode::PluginNotOffered, "The {$plugin->name()} plugin saves no new payment method now.", "A plugin saves a new method only while it fits and takes on new work; it is {$plugin->state->value} (INT-15).");
     }
 
     /**
-     * The saved methods at providers other than one, by their token.
+     * The saved methods at plugins other than one, by their token.
      *
-     * @param  InstalledProvider  $receiving  The provider they were handed to.
+     * @param  InstalledPlugin  $receiving  The plugin they were handed to.
      * @return array<string, PaymentMethod>
      */
-    private function liveElsewhereByToken(InstalledProvider $receiving): array
+    private function liveElsewhereByToken(InstalledPlugin $receiving): array
     {
         $found = [];
-        foreach (PaymentMethod::query()->whereNotNull('saved_at')->whereNull('ended_at')->where('provider_id', '!=', (int) $receiving->recordId)->orderBy('id')->lazyById() as $method) {
+        foreach (PaymentMethod::query()->whereNotNull('saved_at')->whereNull('ended_at')->where('plugin_id', '!=', (int) $receiving->recordId)->orderBy('id')->lazyById() as $method) {
             $found[$this->tokenOf($method)] = $method;
         }
 

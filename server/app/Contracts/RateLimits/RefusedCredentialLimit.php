@@ -8,7 +8,7 @@ use App\Support\Api\RefusalResponse;
 
 /**
  * The limit on refused credentials (docs/design.md SEC-7, SEC-26, SEC-28): a credential that was sent and
- * is unknown, ended or run out, and a provider's call that could not be proven, is counted against the
+ * is unknown, ended or run out, and a plugin's call that could not be proven, is counted against the
  * caller's address, so that guessing tokens or keys, or sending forged calls, is limited as a call with
  * no credential is.
  *

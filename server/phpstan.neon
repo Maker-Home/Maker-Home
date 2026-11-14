@@ -11,7 +11,7 @@ parameters:
         - bootstrap
         - config
         - database
-        - providers
+        - plugins
         - routes
         - tests
         # The three entry points: the files with no suffix are named one by one.

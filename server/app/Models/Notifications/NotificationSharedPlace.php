@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\WritesMoments;
 use App\Services\Notifications\NotificationWordings;
 use App\Support\Audit\AuditReference;
@@ -26,13 +26,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property string $notification_key
- * @property int $provider_id The message transport.
+ * @property int $plugin_id The message transport.
  * @property string $place
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('notification_shared_places')]
-#[Fillable(['notification_key', 'provider_id', 'place'])]
+#[Fillable(['notification_key', 'plugin_id', 'place'])]
 final class NotificationSharedPlace extends Model implements AuditedRecord
 {
     use Audited;
@@ -50,7 +50,7 @@ final class NotificationSharedPlace extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'notification_key' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'place' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -65,7 +65,7 @@ final class NotificationSharedPlace extends Model implements AuditedRecord
     #[\Override]
     public static function auditReferences(): array
     {
-        return ['provider_id' => AuditReference::toRecord(ProviderRecord::class)];
+        return ['plugin_id' => AuditReference::toRecord(PluginRecord::class)];
     }
 
     /**
@@ -77,7 +77,7 @@ final class NotificationSharedPlace extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

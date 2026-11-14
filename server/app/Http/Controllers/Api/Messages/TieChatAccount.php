@@ -11,7 +11,7 @@ use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * transport found none by matching their email address. It takes the place of any account tied at that
  * transport before, and clears a mark that the account was untied from them by hand. An account another
  * person holds is refused, without saying who (R78), and so is a transport being wound down or off after
- * it was in use (R212). The provider in the path is the message transport; one that does not carry chat
+ * it was in use (R212). The plugin in the path is the message transport; one that does not carry chat
  * is not found. It answers the person as reading them does.
  */
 final readonly class TieChatAccount
@@ -38,14 +38,14 @@ final readonly class TieChatAccount
      *
      * @param  TieChatAccountRequest  $request  The account.
      * @param  PersonRecord  $personId  The person the path named.
-     * @param  InstalledProvider  $providerId  The transport the path named.
-     * @return Person|Refusal A refusal with code `notFound` for a provider that is not a chat transport;
+     * @param  InstalledPlugin  $pluginId  The transport the path named.
+     * @return Person|Refusal A refusal with code `notFound` for a plugin that is not a chat transport;
      *                        `chatAccountTaken` for an account another person holds there;
      *                        `chatTransportWindingDown` for a transport that takes no new tie.
      */
-    public function __invoke(TieChatAccountRequest $request, PersonRecord $personId, InstalledProvider $providerId): Person|Refusal
+    public function __invoke(TieChatAccountRequest $request, PersonRecord $personId, InstalledPlugin $pluginId): Person|Refusal
     {
-        $tied = $this->chatAccounts->tie($personId, $providerId, $request->account(), TiedBy::Hand);
+        $tied = $this->chatAccounts->tie($personId, $pluginId, $request->account(), TiedBy::Hand);
         if ($tied instanceof Refusal) {
             return $tied;
         }

@@ -34,7 +34,7 @@ use Illuminate\Routing\Route;
  * - Security. A public operation takes no credential or a key; another takes a person's token, with or
  *   without a frontend's key, and a key alone where the permission is not a person's alone
  *   ({@see Permission::personOnly()}) and no fresh proof is asked, since a key can give none. A
- *   public operation with an opaque body is a provider's outside system calling in, and has no key. An
+ *   public operation with an opaque body is a plugin's outside system calling in, and has no key. An
  *   operation that only a first-party frontend may call requires the key: alone where it is public, and
  *   beside the person's token where it is not (API-13).
  * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
@@ -411,7 +411,7 @@ final readonly class OperationDescriber
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
-     * @param  bool  $opaque  Whether it may answer a provider's short text, beside no body.
+     * @param  bool  $opaque  Whether it may answer a plugin's short text, beside no body.
      * @param  bool  $file  Whether it answers a stored file.
      * @return array<int, array<string, mixed>> By status.
      */
@@ -439,7 +439,7 @@ final readonly class OperationDescriber
         $responses = [$status => $success];
         if ($opaque) {
             $responses[200] = [
-                'description' => 'The provider\'s own answer to a call it proved, for its outside system to read; a call that is not proven is never answered so.',
+                'description' => 'The plugin\'s own answer to a call it proved, for its outside system to read; a call that is not proven is never answered so.',
                 'headers' => $headers,
                 'content' => ['text/plain' => ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => CallAnswer::MAX_LENGTH, 'pattern' => CallAnswer::PATTERN]]],
             ];

@@ -6,15 +6,15 @@ namespace Tests\Feature\Backups;
 
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ProviderState;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderRegistry;
+use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Backups\BackupSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\Facades\DB;
-use Providers\FolderBackup\FolderBackupDestination;
+use Plugins\FolderBackup\FolderBackupDestination;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -30,11 +30,11 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
         touch($other.'/'.FolderBackupDestination::MARKER);
         $second = $this->placeDestination($other);
 
-        $named = array_map(fn (ProviderState $state): InstalledProvider|Refusal => $this->changeState($this->destination, $state), [ProviderState::Closing, ProviderState::HistoryOnly, ProviderState::Off]);
+        $named = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($this->destination, $state), [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off]);
         $this->settings->set(BackupSettings::DESTINATION, $second);
-        $elsewhere = $this->changeState($this->destination, ProviderState::Off);
+        $elsewhere = $this->changeState($this->destination, PluginState::Off);
         $this->settings->set(BackupSettings::DESTINATION, '');
-        $theOneLeft = $this->changeState($second, ProviderState::Off);
+        $theOneLeft = $this->changeState($second, PluginState::Off);
 
         foreach ($named as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
@@ -42,8 +42,8 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
             $this->assertStringContainsString('Backups go to it', $refused->message);
             $this->assertStringContainsString(BackupSettings::DESTINATION, $refused->message);
         }
-        $this->assertInstanceOf(InstalledProvider::class, $elsewhere);
-        $this->assertSame(ProviderState::Off, $elsewhere->state);
+        $this->assertInstanceOf(InstalledPlugin::class, $elsewhere);
+        $this->assertSame(PluginState::Off, $elsewhere->state);
         $this->assertInstanceOf(Refusal::class, $theOneLeft, 'With no destination named, the one in use is where backups go.');
         $this->assertSame(RefusalCode::StillDependedOn, $theOneLeft->code);
     }
@@ -52,12 +52,12 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
     {
         $checks = $this->app->make(SettingChecks::class);
         $folders = [];
-        foreach ([ProviderState::Closing, ProviderState::Off] as $state) {
+        foreach ([PluginState::Closing, PluginState::Off] as $state) {
             $folder = $this->newFolder('other');
             touch($folder.'/'.FolderBackupDestination::MARKER);
             $name = $this->placeDestination($folder);
             $this->settings->set(BackupSettings::DESTINATION, $this->destination);
-            $this->assertInstanceOf(InstalledProvider::class, $this->changeState($name, $state));
+            $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($name, $state));
             $folders[$state->value] = $name;
         }
 
@@ -69,22 +69,22 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
     }
 
     /**
-     * Give a provider a state as an admin would.
+     * Give a plugin a state as an admin would.
      *
-     * @param  string  $name  The provider's name.
-     * @param  ProviderState  $state  The state.
+     * @param  string  $name  The plugin's name.
+     * @param  PluginState  $state  The state.
      */
-    private function changeState(string $name, ProviderState $state): InstalledProvider|Refusal
+    private function changeState(string $name, PluginState $state): InstalledPlugin|Refusal
     {
-        $provider = null;
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $installed) {
+        $plugin = null;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $installed) {
             if ($installed->name() === $name) {
-                $provider = $installed;
+                $plugin = $installed;
             }
         }
-        $this->assertNotNull($provider);
-        $administration = $this->app->make(ProviderAdministration::class);
+        $this->assertNotNull($plugin);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, $state)));
+        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state)));
     }
 }

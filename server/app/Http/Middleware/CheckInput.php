@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  * validated twice. A field it does not declare is refused (`App\Http\Requests\ApiRequest`). An operation
  * with no form request takes no input, so any query field or body is refused.
  *
- * A body is JSON, but for three kinds of form request: an opaque body, a provider's outside system calling
+ * A body is JSON, but for three kinds of form request: an opaque body, a plugin's outside system calling
  * in, taken as it arrived; a file ({@see FileBodyRequest}), taken as its bytes whatever it is said to be;
  * and a form ({@see FormBodyRequest}), which is refused sent as anything but a form. An operation that
  * takes a body takes its fields there and not in the query, but for the one field a POST declares in its

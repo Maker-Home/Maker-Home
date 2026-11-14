@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
  * and the source's own id for the record. Whether the source is one in use, and the record one its latest
  * run could not place, is the operation's to answer, with `unknownReference`.
  */
-#[Describes('The import source.', field: 'providerId')]
+#[Describes('The import source.', field: 'pluginId')]
 #[Describes('The source\'s own id for the record, as the run listed it.', field: 'sourceReference')]
 final class LinkImportedRecordRequest extends ApiRequest
 {
@@ -25,7 +25,7 @@ final class LinkImportedRecordRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'providerId' => ['required', 'string', ListImportRunsRequest::ID_PATTERN],
+            'pluginId' => ['required', 'string', ListImportRunsRequest::ID_PATTERN],
             'sourceReference' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
@@ -33,9 +33,9 @@ final class LinkImportedRecordRequest extends ApiRequest
     /**
      * The import source's public id.
      */
-    public function providerId(): string
+    public function pluginId(): string
     {
-        return (string) $this->validated('providerId');
+        return (string) $this->validated('pluginId');
     }
 
     /**

@@ -14,7 +14,7 @@ use App\Jobs\Payments\SettlePendingCharges;
 use App\Models\Payments\Charge;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Payments\PaymentsSettings;
 use Carbon\CarbonImmutable;
@@ -27,8 +27,8 @@ use Psr\Log\LoggerInterface;
  * What waits on a payment company, handed back to the worker (docs/design.md PAY-16): the work of
  * {@see SettlePendingCharges}. A charge that is pending is pushed each run; one sent, or ordered, longer
  * ago than the setting is pushed too, as is a removal not done and a hand-over not read in that time. One
- * still within the setting is left alone, so a worker waiting on its provider is never overtaken. It
- * decides nothing: the worker reads each at its provider under its lock, and a job pushed twice is worked
+ * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. It
+ * decides nothing: the worker reads each at its payment company under its lock, and a job pushed twice is worked
  * once.
  */
 final readonly class ChargeSettling
@@ -52,13 +52,13 @@ final readonly class ChargeSettling
     ) {}
 
     /**
-     * How many charges a provider has that are not yet settled, for whether it may be switched off.
+     * How many charges a plugin has that are not yet settled, for whether it may be switched off.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    public function chargesWaitingAt(InstalledProvider $provider): int
+    public function chargesWaitingAt(InstalledPlugin $plugin): int
     {
-        return $provider->recordId === null ? 0 : Charge::query()->where('provider_id', $provider->recordId)
+        return $plugin->recordId === null ? 0 : Charge::query()->where('plugin_id', $plugin->recordId)
             ->whereIn('state', [PaymentsChargeState::Ordered->value, PaymentsChargeState::Sending->value, PaymentsChargeState::Pending->value])->count();
     }
 
@@ -92,7 +92,7 @@ final readonly class ChargeSettling
             $this->jobs->dispatch((new CarryOutHandOver((string) $methodId))->onQueue($this->queue->name));
         }
         $pushed = count($charges) + count($removals) + count($handOvers);
-        $this->log->info('Payment work waiting on providers pushed again', ['charges' => count($charges), 'removals' => count($removals), 'handOvers' => count($handOvers)]);
+        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => count($charges), 'removals' => count($removals), 'handOvers' => count($handOvers)]);
 
         return $pushed;
     }

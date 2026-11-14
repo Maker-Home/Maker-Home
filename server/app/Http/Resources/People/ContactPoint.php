@@ -17,7 +17,7 @@ final readonly class ContactPoint
 {
     /**
      * @param  Channel  $channel  What a message to it travels on.
-     * @param  ?PublicId  $providerId  For a chat account, the message transport it is at. Null for email.
+     * @param  ?PublicId  $pluginId  For a chat account, the message transport it is at. Null for email.
      * @param  string  $address  The email address, or the transport's own id for the person's account.
      * @param  bool  $working  False once the transport reported that the address fails or that the person complained. Every later send obeys it.
      * @param  ?NotWorkingReason  $notWorkingReason  Why it stopped working; null while it works.
@@ -25,7 +25,7 @@ final readonly class ContactPoint
      */
     public function __construct(
         public Channel $channel,
-        public ?PublicId $providerId,
+        public ?PublicId $pluginId,
         public string $address,
         public bool $working,
         public ?NotWorkingReason $notWorkingReason,
@@ -39,6 +39,6 @@ final readonly class ContactPoint
      */
     public static function of(ReachablePoint $point): self
     {
-        return new self($point->channel, $point->providerId, $point->address, $point->notWorkingReason === null, $point->notWorkingReason, $point->tiedBy);
+        return new self($point->channel, $point->pluginId, $point->address, $point->notWorkingReason === null, $point->notWorkingReason, $point->tiedBy);
     }
 }

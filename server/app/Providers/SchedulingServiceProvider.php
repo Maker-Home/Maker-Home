@@ -34,7 +34,7 @@ use Illuminate\Support\ServiceProvider;
  * It listens to Laravel's scheduled-task events for the run rows; registers the schedulable jobs of its
  * own; schedules the daily purge of run rows, which runs in the tick itself, so its run row is the
  * purge's own; adds every row of `scheduled_jobs` to the schedule each time it is built, in this
- * provider's callback, so among the built-in jobs, each row in the background so that no row's run holds
+ * plugin's callback, so among the built-in jobs, each row in the background so that no row's run holds
  * up the jobs after it; resolves `scheduledJobId`; and binds the scheduler of a migration's deferred
  * steps, so that they run as a one-off scheduled job at the next tick.
  */

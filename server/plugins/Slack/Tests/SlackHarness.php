@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Plugins\Slack\Tests;
+
+use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
+use Plugins\Slack\EventProof;
+use Plugins\Slack\SlackApi;
+use Plugins\Slack\SlackTransport;
+use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\StoppedClock;
+use Tests\Support\MemoryLogger;
+
+/**
+ * The Slack plugin as a test drives it: made as the registry makes it, with complete settings unless a
+ * test changes them, its store in memory and Slack's Web API recorded; and calls signed as Slack signs
+ * them.
+ */
+final class SlackHarness
+{
+    /** The signing secret, which a test looks for where it must not be. */
+    public const string SIGNING_SECRET = '8f742231b10e8888abcd99edabcd85a5';
+
+    /** Slack's Web API, recorded. */
+    public readonly RecordedSlack $slack;
+
+    /** The plugin's own store. */
+    public readonly MemoryPluginStore $store;
+
+    /** The log. */
+    public readonly MemoryLogger $log;
+
+    /**
+     * Everything the plugin is given, fresh.
+     */
+    public function __construct()
+    {
+        $this->slack = new RecordedSlack;
+        $this->store = new MemoryPluginStore;
+        $this->log = new MemoryLogger;
+    }
+
+    /**
+     * Complete settings, as an admin saves them.
+     *
+     * @return array<string, string>
+     */
+    public static function settings(): array
+    {
+        return [
+            'botToken' => RecordedSlack::TOKEN,
+            'signingSecret' => self::SIGNING_SECRET,
+            'channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::OTHER_CHANNEL,
+        ];
+    }
+
+    /**
+     * The plugin, with the settings changed as given: a null value is a setting left unset.
+     *
+     * @param  array<string, ?string>  $changes  The settings to change.
+     * @param  \DateTimeImmutable  $now  The time its clock shows.
+     */
+    public function transport(array $changes = [], \DateTimeImmutable $now = new \DateTimeImmutable('@1800000000')): SlackTransport
+    {
+        $settings = array_filter([...self::settings(), ...$changes], static fn (?string $value): bool => $value !== null);
+
+        return new SlackTransport(
+            new PluginContext('Slack', new PluginSettings($settings), $this->store),
+            new SlackApi($this->slack->http),
+            new EventProof,
+            new StoppedClock($now),
+            $this->log,
+        );
+    }
+
+    /**
+     * An event Slack posts about an account, as its Events API documents the outer call.
+     *
+     * @param  string  $eventType  The event's type.
+     * @param  string|array<string, mixed>  $user  The account's id, or the user object the event carries.
+     * @param  string  $eventId  The call's id.
+     * @param  \DateTimeImmutable  $at  When Slack sent it.
+     * @return string The body, as it is posted.
+     */
+    public static function event(string $eventType, string|array $user, string $eventId, \DateTimeImmutable $at): string
+    {
+        return (string) json_encode([
+            'token' => 'Jhj5dZrVaK7ZwHHjRyZWjbDl',
+            'team_id' => 'T0123ABCDE',
+            'api_app_id' => 'A0123ABCDE',
+            'event' => ['type' => $eventType, 'user' => $user, 'event_ts' => $at->format('U').'.000200'],
+            'type' => 'event_callback',
+            'authorizations' => [['enterprise_id' => null, 'team_id' => 'T0123ABCDE', 'user_id' => 'U0999NOTICE', 'is_bot' => true, 'is_enterprise_install' => false]],
+            'event_id' => $eventId,
+            'event_time' => (int) $at->format('U'),
+            'event_context' => '4-eyJldCI6InRlYW1fam9pbiJ9',
+        ], JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Slack's check of the app's address.
+     *
+     * @param  string  $challenge  The challenge it carries.
+     * @return string The body, as it is posted.
+     */
+    public static function urlVerification(string $challenge): string
+    {
+        return (string) json_encode(['token' => 'Jhj5dZrVaK7ZwHHjRyZWjbDl', 'challenge' => $challenge, 'type' => 'url_verification']);
+    }
+
+    /**
+     * A call as it arrives at the door, with the headers Slack sends, signed as Slack signs it.
+     *
+     * @param  string  $body  The body.
+     * @param  \DateTimeImmutable  $sentAt  When Slack sent it, which its timestamp says.
+     * @param  \DateTimeImmutable  $arrivedAt  When it arrives.
+     * @param  ?string  $secret  The secret it is signed with; the app's when null.
+     */
+    public static function call(string $body, \DateTimeImmutable $sentAt, \DateTimeImmutable $arrivedAt, ?string $secret = null): IncomingCall
+    {
+        $timestamp = $sentAt->format('U');
+
+        return new IncomingCall($body, 'application/json', [
+            'x-slack-request-timestamp' => $timestamp,
+            'x-slack-signature' => EventProof::signature($secret ?? self::SIGNING_SECRET, $timestamp, $body),
+            'user-agent' => 'Slackbot 1.0 (+https://api.slack.com/robots)',
+        ], $arrivedAt);
+    }
+
+    /**
+     * A call as it is stored: its body and its type, and no headers.
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     */
+    public static function stored(IncomingCall $call): IncomingCall
+    {
+        return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+    }
+}

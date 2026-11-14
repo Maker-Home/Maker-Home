@@ -12,7 +12,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * A person's own authenticator apps and recovery codes on a first-party frontend (docs/design.md API-13,
  * SEC-2): the operations of the tag `frontendAuthenticators`, listed in `routes/api/frontendAuthenticators.php`.
- * This provider registers the one path parameter they bring, `authenticatorId` ({@see AuthenticatorPathResolver}).
+ * This service provider registers the one path parameter they bring, `authenticatorId` ({@see AuthenticatorPathResolver}).
  */
 final class FrontendAuthenticatorsServiceProvider extends ServiceProvider
 {

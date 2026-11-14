@@ -17,14 +17,14 @@ use Psr\Log\LoggerInterface;
  * The stored files' part of a backup (docs/design.md OPS-3, OPS-30, OPS-35, SEC-17): every file a backup's
  * database records goes with it, so a restore brings back the bytes beside the rows and the keys.
  *
- * The files are those the database records in the backup's own snapshot, each read from the provider
+ * The files are those the database records in the backup's own snapshot, each read from the plugin
  * that keeps it in the form it is kept in, so a file kept encrypted stays under its own key; the stream
- * they are written to is sealed with the backups' key ({@see FileArchiveWriter}). A file its provider does
+ * they are written to is sealed with the backups' key ({@see FileArchiveWriter}). A file its plugin does
  * not give, or gives other than its record says, is written as such and the backup says how many: the
  * database's backup is never given up for a file. The restore test proves that the backup holds, whole,
- * the bytes of every file its restored database records; a restore puts back at its provider every file
- * the live database records and its provider does not hold, and then says of every record whether its
- * provider holds it.
+ * the bytes of every file its restored database records; a restore puts back at its plugin every file
+ * the live database records and its plugin does not hold, and then says of every record whether its
+ * plugin holds it.
  */
 final readonly class StoredFilesBackup
 {
@@ -32,7 +32,7 @@ final readonly class StoredFilesBackup
     private const int NAMED = 5;
 
     /**
-     * @param  StoredFiles  $files  Reaches the providers that keep the files.
+     * @param  StoredFiles  $files  Reaches the plugins that keep the files.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -45,21 +45,21 @@ final readonly class StoredFilesBackup
      * backup's snapshot, it is the files of that backup.
      *
      * @param  ConnectionInterface  $database  The database, the live one or one restored.
-     * @return list<array{0: int, 1: StorageEntry}> Each file's provider record and where it keeps it.
+     * @return list<array{0: int, 1: StorageEntry}> Each file's plugin record and where it keeps it.
      */
     public function recordsIn(ConnectionInterface $database): array
     {
         $records = [];
-        foreach ($database->table((new StoredFile)->getTable())->orderBy('id')->get(['provider_id', 'location', 'kept_size_bytes', 'kept_sha256']) as $row) {
+        foreach ($database->table((new StoredFile)->getTable())->orderBy('id')->get(['plugin_id', 'location', 'kept_size_bytes', 'kept_sha256']) as $row) {
             $values = (array) $row;
-            $records[] = [(int) $values['provider_id'], new StorageEntry((string) $values['location'], (int) $values['kept_size_bytes'], (string) $values['kept_sha256'])];
+            $records[] = [(int) $values['plugin_id'], new StorageEntry((string) $values['location'], (int) $values['kept_size_bytes'], (string) $values['kept_sha256'])];
         }
 
         return $records;
     }
 
     /**
-     * Write the files to a backup's stream, each read from its provider.
+     * Write the files to a backup's stream, each read from its plugin.
      *
      * @param  list<array{0: int, 1: StorageEntry}>  $records  The files, as {@see recordsIn()} gives them.
      * @param  \Closure(string): void  $write  Takes the stream's bytes, in order.
@@ -68,11 +68,11 @@ final readonly class StoredFilesBackup
     public function write(array $records, \Closure $write): array
     {
         $archive = new FileArchiveWriter($write);
-        foreach ($records as [$providerRecordId, $entry]) {
-            $opened = $this->files->openKept($providerRecordId, $entry);
-            $status = $archive->file($providerRecordId, $entry->location, $entry->sizeBytes, $entry->sha256, $opened instanceof Refusal ? null : self::parts($opened));
+        foreach ($records as [$pluginRecordId, $entry]) {
+            $opened = $this->files->openKept($pluginRecordId, $entry);
+            $status = $archive->file($pluginRecordId, $entry->location, $entry->sizeBytes, $entry->sha256, $opened instanceof Refusal ? null : self::parts($opened));
             if ($status !== FileArchiveWriter::WHOLE) {
-                $this->log->warning('A stored file is not in the backup whole', ['providerRecordId' => $providerRecordId, 'location' => $entry->location, 'read' => $status === FileArchiveWriter::NOT_READ ? 'not given' : 'not as recorded']);
+                $this->log->warning('A stored file is not in the backup whole', ['pluginRecordId' => $pluginRecordId, 'location' => $entry->location, 'read' => $status === FileArchiveWriter::NOT_READ ? 'not given' : 'not as recorded']);
             }
         }
         $written = $archive->finish();
@@ -98,8 +98,8 @@ final readonly class StoredFilesBackup
     public function check(array $records, FileArchiveReader $archive): array
     {
         $recorded = [];
-        foreach ($records as [$providerRecordId, $entry]) {
-            $recorded[$providerRecordId.'/'.$entry->location] = $entry;
+        foreach ($records as [$pluginRecordId, $entry]) {
+            $recorded[$pluginRecordId.'/'.$entry->location] = $entry;
         }
         $whole = 0;
         $notRead = 0;
@@ -133,21 +133,21 @@ final readonly class StoredFilesBackup
     }
 
     /**
-     * Put back, at its provider, every file of a backup that the live database records and its provider
-     * no longer holds; then ask of every file the live database records whether its provider holds it.
+     * Put back, at its plugin, every file of a backup that the live database records and its plugin
+     * no longer holds; then ask of every file the live database records whether its plugin holds it.
      *
      * @param  FileArchiveReader  $archive  The backup's files.
      * @return array{restored: int, held: int, unrecorded: int, notRead: int, missing: list<string>, problems: list<string>}
      *                                                                                                                       How many were put back, already held, not recorded now, and not read when the backup was made; the
-     *                                                                                                                       records whose provider still does not hold them, the newest first; and what could not be done, in words.
+     *                                                                                                                       records whose plugin still does not hold them, the newest first; and what could not be done, in words.
      *
      * @throws \UnexpectedValueException When the stream is not of its form.
      */
     public function restore(FileArchiveReader $archive): array
     {
         $recorded = [];
-        foreach ($this->recordsIn(StoredFile::query()->getConnection()) as [$providerRecordId, $entry]) {
-            $recorded[$providerRecordId.'/'.$entry->location] = [$providerRecordId, $entry];
+        foreach ($this->recordsIn(StoredFile::query()->getConnection()) as [$pluginRecordId, $entry]) {
+            $recorded[$pluginRecordId.'/'.$entry->location] = [$pluginRecordId, $entry];
         }
         $counts = ['restored' => 0, 'held' => 0, 'unrecorded' => 0, 'notRead' => 0];
         $problems = [];
@@ -170,25 +170,25 @@ final readonly class StoredFilesBackup
 
                 continue;
             }
-            $holds = $this->files->holdsKept($file->providerRecordId, $record[1]);
+            $holds = $this->files->holdsKept($file->pluginRecordId, $record[1]);
             if ($holds === true) {
                 $counts['held']++;
 
                 continue;
             }
-            $put = $holds instanceof Refusal ? $holds : $this->files->putKept($file->providerRecordId, new StorageObject($file->location, $stream, $file->sizeBytes, $file->sha256));
+            $put = $holds instanceof Refusal ? $holds : $this->files->putKept($file->pluginRecordId, new StorageObject($file->location, $stream, $file->sizeBytes, $file->sha256));
             if ($put instanceof Refusal) {
                 $problems[] = "{$file->location}: {$put->message}";
             } elseif ($put->location !== $file->location) {
-                $this->files->removeKept($file->providerRecordId, $put);
-                $problems[] = "{$file->location}: its provider keeps it now under another location, which its record does not name.";
+                $this->files->removeKept($file->pluginRecordId, $put);
+                $problems[] = "{$file->location}: its plugin keeps it now under another location, which its record does not name.";
             } else {
                 $counts['restored']++;
             }
         }
         $missing = [];
-        foreach ($recorded as [$providerRecordId, $entry]) {
-            if ($this->files->holdsKept($providerRecordId, $entry) !== true) {
+        foreach ($recorded as [$pluginRecordId, $entry]) {
+            if ($this->files->holdsKept($pluginRecordId, $entry) !== true) {
                 $missing[] = $entry->location;
             }
         }
@@ -200,7 +200,7 @@ final readonly class StoredFilesBackup
     /**
      * A kept object's bytes, a part at a time, from its start.
      *
-     * @param  \SplFileObject  $kept  What the provider gave.
+     * @param  \SplFileObject  $kept  What the plugin gave.
      * @return \Generator<int, string>
      *
      * @throws \RuntimeException When it cannot be read.

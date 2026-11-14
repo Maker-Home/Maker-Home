@@ -8,28 +8,28 @@ use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
-use App\Contracts\Capabilities\PaymentProvider;
+use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodKind;
-use App\Enums\Integrations\PaymentProviderAbility;
-use App\Enums\Integrations\ProviderState;
-use App\Enums\Integrations\ProviderWork;
+use App\Enums\Integrations\PluginState;
+use App\Enums\Integrations\PluginWork;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Payments\RecordHandedOverMethodsRequest;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
-use App\Services\Integrations\GuardedPaymentProvider;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\GuardedPaymentPlugin;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\MethodWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Payments\PaymentsReader;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsQueue;
 use Database\Fixtures\PaymentsFixture;
@@ -40,17 +40,17 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Ledger\LedgerTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\DevelopmentProviders\SamplePayments\SamplePayments;
+use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
 use Tests\Support\Integrations\FakePaymentCompany;
-use Tests\Support\Integrations\FakePaymentProvider;
-use Tests\Support\Integrations\ProviderScript;
-use Tests\Support\Integrations\TestProviderFolders;
+use Tests\Support\Integrations\FakePaymentPlugin;
+use Tests\Support\Integrations\PluginScript;
+use Tests\Support\Integrations\TestPluginFolders;
 
 /**
  * The base of the payments part's integration and operation tests, on the ledger's base: real people,
- * callers and permission function, real ledger rows, and payment providers placed in folders of the
+ * callers and permission function, real ledger rows, and payment plugins placed in folders of the
  * test's own, handed out by the real registry inside their guard. The fake payment company is shared by
- * every fake provider the test is handed, so a test reads what the company took. The worker's jobs go on
+ * every fake plugin the test is handed, so a test reads what the company took. The worker's jobs go on
  * a queue of the test's own, and a test works them as the worker would, as a job.
  */
 abstract class PaymentsTestCase extends LedgerTestCase
@@ -60,9 +60,9 @@ abstract class PaymentsTestCase extends LedgerTestCase
 
     protected FakePaymentCompany $company;
 
-    protected ProviderScript $script;
+    protected PluginScript $script;
 
-    protected TestProviderFolders $folders;
+    protected TestPluginFolders $folders;
 
     protected PaymentsFixture $payments;
 
@@ -74,10 +74,10 @@ abstract class PaymentsTestCase extends LedgerTestCase
         parent::setUp();
         $this->company = new FakePaymentCompany;
         $this->app->instance(FakePaymentCompany::class, $this->company);
-        $this->script = new ProviderScript;
-        $this->app->instance(ProviderScript::class, $this->script);
-        $this->folders = new TestProviderFolders;
-        $this->queue = 'providerCalls-'.bin2hex(random_bytes(6));
+        $this->script = new PluginScript;
+        $this->app->instance(PluginScript::class, $this->script);
+        $this->folders = new TestPluginFolders;
+        $this->queue = 'pluginCalls-'.bin2hex(random_bytes(6));
         $this->app->instance(PaymentsQueue::class, new PaymentsQueue($this->queue));
         $this->readFolders();
         $this->payments = $this->app->make(PaymentsFixture::class);
@@ -104,18 +104,18 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * Place the fake payment provider, in use, with what the test changes of its manifest.
+     * Place the fake payment plugin, in use, with what the test changes of its manifest.
      *
      * @param  array<string, mixed>  $changes  What differs from the fake's manifest.
-     * @param  ProviderState  $state  Its state.
+     * @param  PluginState  $state  Its state.
      */
-    protected function fakeProvider(array $changes = [], ProviderState $state = ProviderState::InUse): InstalledProvider
+    protected function fakePlugin(array $changes = [], PluginState $state = PluginState::InUse): InstalledPlugin
     {
         $name = $this->folders->place([
-            'capability' => Capability::PaymentProvider->value,
-            'contractVersion' => PaymentProvider::VERSION,
-            'class' => FakePaymentProvider::class,
-            'abilities' => array_map(static fn (PaymentProviderAbility $ability): string => $ability->value, PaymentProviderAbility::cases()),
+            'capability' => Capability::PaymentInterface->value,
+            'contractVersion' => PaymentInterface::VERSION,
+            'class' => FakePaymentPlugin::class,
+            'abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, PaymentAbility::cases()),
             'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',
@@ -126,70 +126,70 @@ abstract class PaymentsTestCase extends LedgerTestCase
         ]);
         $this->readFolders();
 
-        return $this->enable($name, $state, [FakePaymentProvider::SECRET_SETTING => self::SECRET]);
+        return $this->enable($name, $state, [FakePaymentPlugin::SECRET_SETTING => self::SECRET]);
     }
 
     /**
-     * Place the development payment provider, in use.
+     * Place the development payment plugin, in use.
      */
-    protected function sampleProvider(): InstalledProvider
+    protected function samplePlugin(): InstalledPlugin
     {
-        $manifest = json_decode((string) file_get_contents(base_path('tests/Support/Integrations/DevelopmentProviders/SamplePayments/manifest.json')), true, 512, JSON_THROW_ON_ERROR);
+        $manifest = json_decode((string) file_get_contents(base_path('tests/Support/Integrations/DevelopmentPlugins/SamplePayments/manifest.json')), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         unset($manifest['name']);
         $name = $this->folders->place([...$manifest, 'class' => SamplePayments::class, 'webhook' => null]);
-        copy(base_path('tests/Support/Integrations/DevelopmentProviders/SamplePayments/checkout.js'), $this->folders->root.'/'.$name.'/checkout.js');
+        copy(base_path('tests/Support/Integrations/DevelopmentPlugins/SamplePayments/checkout.js'), $this->folders->root.'/'.$name.'/checkout.js');
         $this->readFolders();
 
         return $this->enable($name);
     }
 
     /**
-     * Give a provider a state, and settings first, as an admin would.
+     * Give a plugin a state, and settings first, as an admin would.
      *
-     * @param  string  $name  The provider's name.
-     * @param  ProviderState  $state  Its state.
+     * @param  string  $name  The plugin's name.
+     * @param  PluginState  $state  Its state.
      * @param  array<string, string|int|float|bool|null>  $settings  Its settings.
      */
-    protected function enable(string $name, ProviderState $state = ProviderState::InUse, array $settings = []): InstalledProvider
+    protected function enable(string $name, PluginState $state = PluginState::InUse, array $settings = []): InstalledPlugin
     {
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return DB::transaction(function () use ($administration, $name, $state, $settings): InstalledProvider {
+        return DB::transaction(function () use ($administration, $name, $state, $settings): InstalledPlugin {
             if ($settings !== []) {
-                $this->assertInstanceOf(InstalledProvider::class, $administration->changeSettings($this->installed($name), $settings));
+                $this->assertInstanceOf(InstalledPlugin::class, $administration->changeSettings($this->installed($name), $settings));
             }
             $changed = $administration->changeState($this->installed($name), $state);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
             return $changed;
         });
     }
 
     /**
-     * A provider as installed now, by name.
+     * A plugin as installed now, by name.
      *
      * @param  string  $name  Its name.
      */
-    protected function installed(string $name): InstalledProvider
+    protected function installed(string $name): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                return $plugin;
             }
         }
-        $this->fail("No provider {$name} is installed.");
+        $this->fail("No plugin {$name} is installed.");
     }
 
     /**
-     * The provider as the registry hands it, guarded.
+     * The plugin as the registry hands it, guarded.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    protected function handed(InstalledProvider $provider): GuardedPaymentProvider
+    protected function handed(InstalledPlugin $plugin): GuardedPaymentPlugin
     {
-        $handed = $this->app->make(ProviderRegistry::class)->paymentProvider($provider, ProviderWork::New);
-        $this->assertInstanceOf(GuardedPaymentProvider::class, $handed);
+        $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($plugin, PluginWork::New);
+        $this->assertInstanceOf(GuardedPaymentPlugin::class, $handed);
 
         return $handed;
     }
@@ -209,19 +209,19 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * A token saved through a checkout of a provider that charges nothing, its later charges ending as a word chooses.
+     * A token saved through a checkout of a plugin that charges nothing, its later charges ending as a word chooses.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $later  How its later charges end.
      */
-    protected function checkoutMethod(InstalledProvider $provider, string $later = 'succeeded'): PaymentSavedMethod
+    protected function checkoutMethod(InstalledPlugin $plugin, string $later = 'succeeded'): PaymentSavedMethod
     {
-        $payments = $this->handed($provider);
+        $payments = $this->handed($plugin);
         $reference = 'save-'.bin2hex(random_bytes(10));
         $request = new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, self::CURRENCY), true, 'Saving a method', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12)));
         $start = $payments->beginCheckout($request);
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $outcome = $payments->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, $request->amount, true, 'Saving a method', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'laterOutcome' => $later], $start->providerReference));
+        $outcome = $payments->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, $request->amount, true, 'Saving a method', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded', 'laterOutcome' => $later], $start->companyReference));
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
         $this->assertNotNull($outcome->savedMethod);
 
@@ -229,15 +229,15 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * A person's saved method at a provider, whose charges end as a word chooses.
+     * A person's saved method at a payment company, whose charges end as a word chooses.
      *
      * @param  Person  $person  Whose.
-     * @param  InstalledProvider  $provider  The fake provider.
+     * @param  InstalledPlugin  $plugin  The fake plugin.
      * @param  string  $word  How its charges end.
      */
-    protected function savedFake(Person $person, InstalledProvider $provider, string $word = 'succeeded'): PaymentMethod
+    protected function savedFake(Person $person, InstalledPlugin $plugin, string $word = 'succeeded'): PaymentMethod
     {
-        return $this->payments->savedMethod($person, $provider, $this->fakeMethod($word));
+        return $this->payments->savedMethod($person, $plugin, $this->fakeMethod($word));
     }
 
     /**
@@ -263,7 +263,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * Run the job that hands what waits on a provider back to the worker, as the scheduler does.
+     * Run the job that hands what waits on a plugin back to the worker, as the scheduler does.
      */
     protected function settle(): void
     {
@@ -279,12 +279,12 @@ abstract class PaymentsTestCase extends LedgerTestCase
     }
 
     /**
-     * Read the provider folders again: the test's own and the test support folder's.
+     * Read the plugin folders again: the test's own and the test support folder's.
      */
     private function readFolders(): void
     {
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root, base_path('tests/Support/Integrations/Providers')], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
         foreach ([PaymentMethods::class, Charger::class, ChargeWorker::class, MethodWorker::class, PaymentsReader::class, PaymentsFixture::class] as $holdsRegistry) {
             $this->app->forgetInstance($holdsRegistry);
         }

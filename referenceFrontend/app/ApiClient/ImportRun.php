@@ -15,7 +15,7 @@ final readonly class ImportRun
      * The fields, as the contract names them.
      *
      * @param  string  $id  The run's id.
-     * @param  string  $providerId  The import source.
+     * @param  string  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
      * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29).
      * @param  ImportRunState|string  $state  Where the run is.
@@ -34,7 +34,7 @@ final readonly class ImportRun
      */
     public function __construct(
         public string $id,
-        public string $providerId,
+        public string $pluginId,
         public bool $dryRun,
         public ?string $personId,
         public ImportRunState|string $state,
@@ -63,7 +63,7 @@ final readonly class ImportRun
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            providerId: Decode::asString(Decode::field($data, 'providerId')),
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             dryRun: Decode::asBool(Decode::field($data, 'dryRun')),
             personId: (Decode::field($data, 'personId')) === null ? null : Decode::asString(Decode::field($data, 'personId')),
             state: Decode::caseOrValue(ImportRunState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -91,7 +91,7 @@ final readonly class ImportRun
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['providerId'] = $this->providerId;
+        $fields['pluginId'] = $this->pluginId;
         $fields['dryRun'] = $this->dryRun;
         $fields['personId'] = $this->personId;
         $fields['state'] = ($this->state instanceof ImportRunState ? $this->state->value : $this->state);

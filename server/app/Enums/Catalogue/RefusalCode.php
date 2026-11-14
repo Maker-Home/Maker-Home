@@ -125,15 +125,15 @@ enum RefusalCode: string
     /** A key that reads personal data carries an end date (PRM-12). */
     case EndDateNeeded = 'endDateNeeded';
 
-    /** The provider was built for another version of its interface (INT-12). */
+    /** The plugin was built for another version of its interface (INT-12). */
     case InterfaceVersionMismatch = 'interfaceVersionMismatch';
 
-    /** Something still depends on the provider (INT-15). */
+    /** Something still depends on the plugin (INT-15). */
     case StillDependedOn = 'stillDependedOn';
 
     /**
-     * This is a developer's machine, and the provider reaches an outside system: a developer's machine
-     * runs on fake providers (OPS-6).
+     * This is a developer's machine, and the plugin reaches an outside system: a developer's machine
+     * runs on fake plugins (OPS-6).
      */
     case RealSystemInDevelopment = 'realSystemInDevelopment';
 
@@ -242,8 +242,8 @@ enum RefusalCode: string
     /** There is no saved payment method to charge (PAY-3). */
     case NoSavedMethod = 'noSavedMethod';
 
-    /** That payment provider is not offered for this (PAY-4, INT-15). */
-    case ProviderNotOffered = 'providerNotOffered';
+    /** That payment plugin is not offered for this (PAY-4, INT-15). */
+    case PluginNotOffered = 'pluginNotOffered';
 
     /** Nothing is owed on this, so there is nothing to pay. */
     case NothingOwed = 'nothingOwed';
@@ -253,7 +253,7 @@ enum RefusalCode: string
     /** The refund is more than what is left of the payment to refund (PAY-10). */
     case RefundTooLarge = 'refundTooLarge';
 
-    /** The payment provider cannot refund part of this payment, only the whole of it (PAY-10). */
+    /** The payment plugin cannot refund part of this payment, only the whole of it (PAY-10). */
     case PartRefundNotOffered = 'partRefundNotOffered';
 
     // The sign-in part.
@@ -467,7 +467,7 @@ enum RefusalCode: string
             self::MethodAlreadySaved,
             self::NothingOwed => RefusalKind::Conflict,
             self::NoSavedMethod,
-            self::ProviderNotOffered => RefusalKind::Rule,
+            self::PluginNotOffered => RefusalKind::Rule,
             // The payment reports part.
             self::RefundTooLarge,
             self::PartRefundNotOffered => RefusalKind::Rule,

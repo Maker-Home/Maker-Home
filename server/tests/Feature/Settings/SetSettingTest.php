@@ -45,7 +45,7 @@ final class SetSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, '', true);
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $secret = 'provider-key-'.$this->ids->next()->value;
+        $secret = 'plugin-key-'.$this->ids->next()->value;
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret], $as);
 
@@ -96,7 +96,7 @@ final class SetSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Text, 'plain');
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
-        $secret = 'provider-key-'.$this->ids->next()->value;
+        $secret = 'plugin-key-'.$this->ids->next()->value;
         $uri = '/api/v1/settings/'.$setting->name;
 
         $asNumber = $this->callOperation('PUT', $uri, ['value' => $secret, 'secret' => 1], $as);

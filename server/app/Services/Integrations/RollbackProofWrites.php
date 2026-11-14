@@ -9,9 +9,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Writes working state that must outlast the transaction it is written in (docs/design.md INT-11,
- * SEC-26): a provider's fault, and an incoming call refused at the door. Each is a fact about something
+ * SEC-26): a plugin's fault, and an incoming call refused at the door. Each is a fact about something
  * that happened, so it is kept when the operation or the job around it rolls back, which a refused call
- * and a provider that failed usually make it do.
+ * and a plugin that failed usually make it do.
  *
  * A write runs at once, and again just after each transaction around it rolls back, until it stands
  * outside every transaction that was undone. A transaction that commits keeps the first write, so a write

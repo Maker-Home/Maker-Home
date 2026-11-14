@@ -2099,17 +2099,17 @@ final readonly class ApiClient
     /**
      * Tie a person to their account at a chat transport by hand, where the transport found none by matching their email address.
      *
-     * `PUT /api/v1/people/{personId}/chatAccounts/{providerId}`, permission messages.chatAccount.tie.
+     * `PUT /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.tie.
      *
      * @param  string  $personId  The person's id.
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      * @param  TieChatAccountRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function tieChatAccount(string $personId, string $providerId, TieChatAccountRequest $body): Person|Refusal
+    public function tieChatAccount(string $personId, string $pluginId, TieChatAccountRequest $body): Person|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/chatAccounts/{providerId}', ['{personId}' => rawurlencode((string) $personId), '{providerId}' => rawurlencode((string) $providerId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2120,16 +2120,16 @@ final readonly class ApiClient
     /**
      * Untie a person's account at a chat transport.
      *
-     * `DELETE /api/v1/people/{personId}/chatAccounts/{providerId}`, permission messages.chatAccount.tie.
+     * `DELETE /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.tie.
      *
      * @param  string  $personId  The person's id.
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function untieChatAccount(string $personId, string $providerId): true|Refusal
+    public function untieChatAccount(string $personId, string $pluginId): true|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/chatAccounts/{providerId}', ['{personId}' => rawurlencode((string) $personId), '{providerId}' => rawurlencode((string) $providerId)]), [], null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2305,18 +2305,18 @@ final readonly class ApiClient
     }
 
     /**
-     * List the installed providers.
+     * List the installed plugins.
      *
-     * `GET /api/v1/providers`, permission system.provider.view.
+     * `GET /api/v1/plugins`, permission system.plugin.view.
      *
-     * @param  Capability|null  $capability  Only providers of this capability.
-     * @param  ProviderState|null  $state  Only providers in this state.
+     * @param  Capability|null  $capability  Only plugins of this capability.
+     * @param  PluginState|null  $state  Only plugins in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listProviders(?Capability $capability = null, ?ProviderState $state = null, ?string $cursor = null, ?int $limit = null): ProviderList|Refusal
+    public function listPlugins(?Capability $capability = null, ?PluginState $state = null, ?string $cursor = null, ?int $limit = null): PluginList|Refusal
     {
         $query = [];
         if ($capability !== null) {
@@ -2331,45 +2331,45 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/providers', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/plugins', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProviderList::fromArray(Decode::asObject($response->object()));
+        return PluginList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read one provider.
+     * Read one plugin.
      *
-     * `GET /api/v1/providers/{providerId}`, permission system.provider.view.
+     * `GET /api/v1/plugins/{pluginId}`, permission system.plugin.view.
      *
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readProvider(string $providerId): Provider|Refusal
+    public function readPlugin(string $pluginId): Plugin|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/providers/{providerId}', ['{providerId}' => rawurlencode((string) $providerId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/plugins/{pluginId}', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Provider::fromArray(Decode::asObject($response->object()));
+        return Plugin::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * List a provider's recent faults.
+     * List a plugin's recent faults.
      *
-     * `GET /api/v1/providers/{providerId}/faults`, permission system.provider.view.
+     * `GET /api/v1/plugins/{pluginId}/faults`, permission system.plugin.view.
      *
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listProviderFaults(string $providerId, ?string $cursor = null, ?int $limit = null): ProviderFaultList|Refusal
+    public function listPluginFaults(string $pluginId, ?string $cursor = null, ?int $limit = null): PluginFaultList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -2378,76 +2378,76 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', strtr('/api/v1/providers/{providerId}/faults', ['{providerId}' => rawurlencode((string) $providerId)]), $query, null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/plugins/{pluginId}/faults', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProviderFaultList::fromArray(Decode::asObject($response->object()));
+        return PluginFaultList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Change a provider's keys and settings.
+     * Change a plugin's keys and settings.
      *
-     * `PUT /api/v1/providers/{providerId}/settings`, permission system.provider.changeKeys.
+     * `PUT /api/v1/plugins/{pluginId}/settings`, permission system.plugin.changeKeys.
      *
-     * @param  string  $providerId  The provider's id.
-     * @param  ChangeProviderSettingsRequest  $body  What the operation takes.
+     * @param  string  $pluginId  The plugin's id.
+     * @param  ChangePluginSettingsRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeProviderSettings(string $providerId, ChangeProviderSettingsRequest $body): Provider|Refusal
+    public function changePluginSettings(string $pluginId, ChangePluginSettingsRequest $body): Plugin|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/providers/{providerId}/settings', ['{providerId}' => rawurlencode((string) $providerId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/plugins/{pluginId}/settings', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Provider::fromArray(Decode::asObject($response->object()));
+        return Plugin::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Enable a provider, wind it down or switch it off.
+     * Enable a plugin, wind it down or switch it off.
      *
-     * `PUT /api/v1/providers/{providerId}/state`, permission system.provider.manage.
+     * `PUT /api/v1/plugins/{pluginId}/state`, permission system.plugin.manage.
      *
-     * @param  string  $providerId  The provider's id.
-     * @param  ChangeProviderStateRequest  $body  What the operation takes.
+     * @param  string  $pluginId  The plugin's id.
+     * @param  ChangePluginStateRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeProviderState(string $providerId, ChangeProviderStateRequest $body): Provider|Refusal
+    public function changePluginState(string $pluginId, ChangePluginStateRequest $body): Plugin|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/providers/{providerId}/state', ['{providerId}' => rawurlencode((string) $providerId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/plugins/{pluginId}/state', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Provider::fromArray(Decode::asObject($response->object()));
+        return Plugin::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Run a provider's test.
+     * Run a plugin's test.
      *
-     * `POST /api/v1/providers/{providerId}/tests`, permission system.provider.manage.
+     * `POST /api/v1/plugins/{pluginId}/tests`, permission system.plugin.manage.
      *
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function testProvider(string $providerId, ?string $idempotencyKey = null): ProviderTestResult|Refusal
+    public function testPlugin(string $pluginId, ?string $idempotencyKey = null): PluginTestResult|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/providers/{providerId}/tests', ['{providerId}' => rawurlencode((string) $providerId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/tests', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProviderTestResult::fromArray(Decode::asObject($response->object()));
+        return PluginTestResult::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2455,18 +2455,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/incomingWebhooks`, permission system.incomingWebhook.view.
      *
-     * @param  string|null  $providerId  Only calls to this provider.
+     * @param  string|null  $pluginId  Only calls to this plugin.
      * @param  IncomingWebhookState|null  $state  Only calls in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listIncomingWebhooks(?string $providerId = null, ?IncomingWebhookState $state = null, ?string $cursor = null, ?int $limit = null): IncomingWebhookList|Refusal
+    public function listIncomingWebhooks(?string $pluginId = null, ?IncomingWebhookState $state = null, ?string $cursor = null, ?int $limit = null): IncomingWebhookList|Refusal
     {
         $query = [];
-        if ($providerId !== null) {
-            $query['providerId'] = $providerId;
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
         }
         if ($state !== null) {
             $query['state'] = $state->value;
@@ -2505,7 +2505,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Give up a stored incoming webhook that failed, or one that waits for a provider that is off or does not fit, which nothing would work.
+     * Give up a stored incoming webhook that failed, or one that waits for a plugin that is off or does not fit, which nothing would work.
      *
      * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refusals`, permission system.incomingWebhook.replay.
      *
@@ -2543,21 +2543,21 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a call from a provider's outside system.
+     * Take a call from a plugin's outside system.
      *
-     * `POST /api/v1/providers/{providerId}/incomingWebhooks`, public.
+     * `POST /api/v1/plugins/{pluginId}/incomingWebhooks`, public.
      *
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      * @param  string  $body  The body, sent as it is.
      * @param  string  $contentType  What the body is.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function receiveIncomingWebhook(string $providerId, string $body, string $contentType): string|Refusal
+    public function receiveIncomingWebhook(string $pluginId, string $body, string $contentType): string|Refusal
     {
         $headers = [];
         $headers['Content-Type'] = $contentType;
-        $response = $this->transport->send('POST', strtr('/api/v1/providers/{providerId}/incomingWebhooks', ['{providerId}' => rawurlencode((string) $providerId)]), [], $body, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/incomingWebhooks', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3282,18 +3282,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/importRuns`, permission system.import.view.
      *
-     * @param  string|null  $providerId  Only runs from this import source.
+     * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listImportRuns(?string $providerId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null): ImportRunList|Refusal
+    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null): ImportRunList|Refusal
     {
         $query = [];
-        if ($providerId !== null) {
-            $query['providerId'] = $providerId;
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
         }
         if ($state !== null) {
             $query['state'] = $state->value;
@@ -3420,16 +3420,16 @@ final readonly class ApiClient
     /**
      * Undo a link of a source's record to a person made by mistake, with a fresh proof each time.
      *
-     * `DELETE /api/v1/people/{personId}/importLinks/{providerId}`, permission system.import.run.
+     * `DELETE /api/v1/people/{personId}/importLinks/{pluginId}`, permission system.import.run.
      *
      * @param  string  $personId  The person's id.
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function unlinkImportedRecord(string $personId, string $providerId): UndoneImportLinks|Refusal
+    public function unlinkImportedRecord(string $personId, string $pluginId): UndoneImportLinks|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/importLinks/{providerId}', ['{personId}' => rawurlencode((string) $personId), '{providerId}' => rawurlencode((string) $providerId)]), [], null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/importLinks/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4304,18 +4304,18 @@ final readonly class ApiClient
     }
 
     /**
-     * Record saved methods another payment company handed over to this provider.
+     * Record saved methods another payment company handed over to this plugin.
      *
-     * `POST /api/v1/paymentProviders/{providerId}/handedOverMethods`, permission money.switch.manage.
+     * `POST /api/v1/paymentPlugins/{pluginId}/handedOverMethods`, permission money.switch.manage.
      *
-     * @param  string  $providerId  The provider's id.
+     * @param  string  $pluginId  The plugin's id.
      * @param  RecordHandedOverMethodsRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function recordHandedOverMethods(string $providerId, RecordHandedOverMethodsRequest $body): PaymentsHandOver|Refusal
+    public function recordHandedOverMethods(string $pluginId, RecordHandedOverMethodsRequest $body): PaymentsHandOver|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/paymentProviders/{providerId}/handedOverMethods', ['{providerId}' => rawurlencode((string) $providerId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/paymentPlugins/{pluginId}/handedOverMethods', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

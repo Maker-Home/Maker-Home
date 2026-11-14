@@ -5,25 +5,25 @@ declare(strict_types=1);
 namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\MessageRecipient;
-use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\ProviderContext;
-use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Support\Refusal;
-use Tests\Support\Integrations\Conformance\MessageTransportConformance;
-use Tests\Support\Integrations\DevelopmentProviders\DevelopmentMail\DevelopmentMailTransport;
-use Tests\Support\Integrations\MemoryProviderStore;
+use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
+use Tests\Support\Integrations\DevelopmentPlugins\DevelopmentMail\DevelopmentMailTransport;
+use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
  * The development machine's message transport (docs/design.md INT-5, OPS-6) passes its contract's
  * conformance suite, and keeps each message as a file a developer can read, once for each key.
  */
-final class DevelopmentMailTransportTest extends MessageTransportConformance
+final class DevelopmentMailTransportTest extends MessageTransportInterfaceConformance
 {
     private string $folder = '';
 
@@ -47,13 +47,13 @@ final class DevelopmentMailTransportTest extends MessageTransportConformance
         $this->assertSame("Channel: email\nTo: someone@example.org\nSubject: Your sign-in link\n\nOpen this link to sign in:\nhttps://server.example.org/signIn/link/abc\n", file_get_contents($files[0]));
         $this->assertInstanceOf(SentMessage::class, $first);
         $this->assertInstanceOf(SentMessage::class, $second);
-        $this->assertSame($first->providerMessageId, $second->providerMessageId);
+        $this->assertSame($first->outsideMessageId, $second->outsideMessageId);
     }
 
     public function test_with_no_folder_it_fails_its_test_and_refuses_to_carry(): void
     {
         $transport = new DevelopmentMailTransport(
-            new ProviderContext('DevelopmentMail', new ProviderSettings([]), new MemoryProviderStore),
+            new PluginContext('DevelopmentMail', new PluginSettings([]), new MemoryPluginStore),
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
 
@@ -65,13 +65,13 @@ final class DevelopmentMailTransportTest extends MessageTransportConformance
     }
 
     /**
-     * The provider, writing to the test's own folder.
+     * The plugin, writing to the test's own folder.
      */
     #[\Override]
-    protected function transport(): MessageTransport
+    protected function transport(): MessageTransportInterface
     {
         return new DevelopmentMailTransport(
-            new ProviderContext('DevelopmentMail', new ProviderSettings([DevelopmentMailTransport::FOLDER_SETTING => $this->folder]), new MemoryProviderStore),
+            new PluginContext('DevelopmentMail', new PluginSettings([DevelopmentMailTransport::FOLDER_SETTING => $this->folder]), new MemoryPluginStore),
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
     }

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ProviderState;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderRegistry;
-use App\Support\Integrations\InstalledProvider;
+use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginRegistry;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -24,37 +24,37 @@ final class QueuePlaceDependentsTest extends QueuesTestCase
         $manager = $this->manager();
         $transport = $this->transport();
         $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', [
-            'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['providerId' => $transport->id->value, 'place' => 'placeholderChannel']]],
+            'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]],
         ], $manager['headers'])->assertStatus(200);
 
         try {
-            $refusals = array_map(fn (ProviderState $state): InstalledProvider|Refusal => $this->changeState($transport, $state), [ProviderState::Closing, ProviderState::HistoryOnly, ProviderState::Off]);
+            $refusals = array_map(fn (PluginState $state): InstalledPlugin|Refusal => $this->changeState($transport, $state), [PluginState::Closing, PluginState::HistoryOnly, PluginState::Off]);
         } finally {
             $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers'])->assertStatus(200);
         }
-        $closing = $this->changeState($transport, ProviderState::Closing);
+        $closing = $this->changeState($transport, PluginState::Closing);
 
         foreach ($refusals as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
             $this->assertStringContainsString('post to places at it', $refused->message);
         }
-        $this->assertInstanceOf(InstalledProvider::class, $closing, 'A queue that posts nothing leaves nothing at it.');
-        $this->assertSame(ProviderState::Closing, $closing->state);
+        $this->assertInstanceOf(InstalledPlugin::class, $closing, 'A queue that posts nothing leaves nothing at it.');
+        $this->assertSame(PluginState::Closing, $closing->state);
     }
 
     /**
      * Give a transport a state as an admin would, through the service the operation uses.
      *
-     * @param  InstalledProvider  $transport  The transport.
-     * @param  ProviderState  $state  The state.
+     * @param  InstalledPlugin  $transport  The transport.
+     * @param  PluginState  $state  The state.
      */
-    private function changeState(InstalledProvider $transport, ProviderState $state): InstalledProvider|Refusal
+    private function changeState(InstalledPlugin $transport, PluginState $state): InstalledPlugin|Refusal
     {
-        $provider = $this->app->make(ProviderRegistry::class)->find($transport->id->value);
-        $this->assertInstanceOf(InstalledProvider::class, $provider);
-        $administration = $this->app->make(ProviderAdministration::class);
+        $plugin = $this->app->make(PluginRegistry::class)->find($transport->id->value);
+        $this->assertInstanceOf(InstalledPlugin::class, $plugin);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, $state));
+        return DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state));
     }
 }

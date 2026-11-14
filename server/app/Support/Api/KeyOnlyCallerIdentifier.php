@@ -25,7 +25,7 @@ final readonly class KeyOnlyCallerIdentifier implements CallerIdentifier
     public function __construct(private IntegrationKeyVerifier $keys) {}
 
     /**
-     * A key alone, or nobody; any token is refused. A provider's outside system calling in is nobody,
+     * A key alone, or nobody; any token is refused. A plugin's outside system calling in is nobody,
      * whatever headers it sends ({@see OpaqueBodyOperation}).
      *
      * @param  Request  $request  The request.

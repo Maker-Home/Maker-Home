@@ -8,32 +8,32 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
-use App\Contracts\Capabilities\PaymentProvider;
-use App\Contracts\Capabilities\ProviderContext;
-use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
-use App\Enums\Integrations\PaymentProviderAbility;
-use App\Support\Integrations\MemoryProviderCache;
-use App\Support\Integrations\ProviderManifest;
+use App\Support\Integrations\MemoryPluginCache;
+use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
-use Tests\Support\Integrations\Conformance\PaymentProviderConformance;
-use Tests\Support\Integrations\DevelopmentProviders\SamplePayments\SamplePayments;
-use Tests\Support\Integrations\MemoryProviderStore;
+use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
+use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
+use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
 
 /**
- * The payment provider of a developer's machine and the browser stage (docs/design.md INT-5, OPS-6,
+ * The payment plugin of a developer's machine and the browser stage (docs/design.md INT-5, OPS-6,
  * PAY-1) passes its contract's conformance suite: its test fields choose each outcome, it remembers what
  * it did in the memory every process shares, a pending charge settles once it has waited, and it takes
  * no card. Its manifest is the one the suite is told of. Its suite runs a second time over the memory
  * the registry gives it, each call in a transaction ({@see SamplePaymentsInTransactionsTest}).
  */
-class SamplePaymentsTest extends PaymentProviderConformance
+class SamplePaymentsTest extends PaymentInterfaceConformance
 {
-    protected ProviderContext $context;
+    protected PluginContext $context;
 
     protected MovingClock $clock;
 
@@ -42,48 +42,48 @@ class SamplePaymentsTest extends PaymentProviderConformance
     {
         parent::setUp();
         $this->clock = new MovingClock(new \DateTimeImmutable('@1800000000'));
-        $this->context = new ProviderContext('SamplePayments', new ProviderSettings([]), new MemoryProviderStore, new MemoryProviderCache($this->clock));
+        $this->context = new PluginContext('SamplePayments', new PluginSettings([]), new MemoryPluginStore, new MemoryPluginCache($this->clock));
     }
 
     public function test_its_manifest_says_what_the_suite_is_told(): void
     {
-        $manifest = ProviderManifest::read((string) file_get_contents(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentProviders/SamplePayments/manifest.json'), 'SamplePayments');
+        $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentPlugins/SamplePayments/manifest.json'), 'SamplePayments');
 
         $this->assertSame(SamplePayments::class, $manifest->class);
         $this->assertSame($this->abilities(), $manifest->abilities);
         $this->assertSame([PaymentPresentationKind::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertSame([[], [], [], []], [$manifest->checkoutHosts->scriptHosts, $manifest->checkoutHosts->frameHosts, $manifest->checkoutHosts->connectHosts, $manifest->checkoutHosts->imageHosts], 'Its fields load nothing from outside.');
-        $this->assertFileExists(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentProviders/SamplePayments/checkout.js');
+        $this->assertFileExists(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentPlugins/SamplePayments/checkout.js');
     }
 
     public function test_a_pending_charge_is_read_as_succeeded_once_it_has_waited_a_minute(): void
     {
-        $provider = $this->provider();
+        $plugin = $this->plugin();
         $request = $this->checkout($this->reference('waits'), 900);
-        $start = $provider->beginCheckout($request);
+        $start = $plugin->beginCheckout($request);
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A wait', ['checkout' => $start->providerReference, 'testOutcome' => 'pending'], $start->providerReference));
+        $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A wait', ['checkout' => $start->companyReference, 'testOutcome' => 'pending'], $start->companyReference));
 
         $this->clock->advance(59);
-        $waiting = $provider->readCharge($request->reference);
+        $waiting = $plugin->readCharge($request->reference);
         $this->clock->advance(1);
-        $settled = $provider->readCharge($request->reference);
+        $settled = $plugin->readCharge($request->reference);
 
         $this->assertInstanceOf(PaymentCharge::class, $waiting);
         $this->assertInstanceOf(PaymentCharge::class, $settled);
         $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$waiting->outcome, $settled->outcome]);
-        $this->assertNotNull($settled->providerReference);
+        $this->assertNotNull($settled->companyReference);
     }
 
     public function test_an_entry_that_holds_a_card_number_is_refused_and_charges_nothing(): void
     {
-        $provider = $this->provider();
+        $plugin = $this->plugin();
         $request = $this->checkout($this->reference('card'), 900);
 
-        $start = $provider->beginCheckout($request);
+        $start = $plugin->beginCheckout($request);
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
 
-        $answer = $provider->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->providerReference));
+        $answer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->companyReference));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Malformed, $answer->code);
@@ -91,10 +91,10 @@ class SamplePaymentsTest extends PaymentProviderConformance
     }
 
     /**
-     * The provider over the test's own memory, as each process of the machine makes it.
+     * The plugin over the test's own memory, as each process of the machine makes it.
      */
     #[\Override]
-    protected function provider(): PaymentProvider
+    protected function plugin(): PaymentInterface
     {
         return new SamplePayments($this->context, $this->clock);
     }
@@ -102,12 +102,12 @@ class SamplePaymentsTest extends PaymentProviderConformance
     /**
      * What its manifest declares.
      *
-     * @return list<PaymentProviderAbility>
+     * @return list<PaymentAbility>
      */
     #[\Override]
     protected function abilities(): array
     {
-        return [PaymentProviderAbility::ChargesSavedMethod, PaymentProviderAbility::RefundsInPart];
+        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart];
     }
 
     /**
@@ -130,7 +130,7 @@ class SamplePaymentsTest extends PaymentProviderConformance
     #[\Override]
     protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        return ['checkout' => $start->providerReference, 'testOutcome' => $reason->value ?? $outcome->value];
+        return ['checkout' => $start->companyReference, 'testOutcome' => $reason->value ?? $outcome->value];
     }
 
     /**

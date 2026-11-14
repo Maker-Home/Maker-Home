@@ -31,7 +31,7 @@
                     <form class="modal-content" method="post" action="{{ route('admin.imports.unlink', ['importRunId' => $run->id, 'personId' => $record->personId]) }}" data-testid="unlinkForm">
                         @csrf
                         @method('DELETE')
-                        <input type="hidden" name="providerId" value="{{ $run->providerId }}">
+                        <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
                         <div class="modal-header">
                             <h2 class="modal-title h3" id="unlink-{{ $rowId }}Title">Undo the link of {{ $record->sourceReference }}?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -61,7 +61,7 @@
         <div class="modal-dialog modal-dialog-centered" role="document">
             <form class="modal-content" method="post" action="{{ route('admin.imports.settle', ['importRunId' => $run->id]) }}" data-testid="settleForm" novalidate>
                 @csrf
-                <input type="hidden" name="providerId" value="{{ $run->providerId }}">
+                <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
                 <input type="hidden" name="kind" value="{{ $record->kind }}">
                 <input type="hidden" name="sourceReference" value="{{ $record->sourceReference }}">
                 <div class="modal-header">

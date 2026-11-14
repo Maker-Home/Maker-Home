@@ -10,7 +10,7 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Queues\PostingMode;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Permissions\Role;
 use App\Models\Queues\Queue;
 use App\Models\Queues\QueueRole;
@@ -138,14 +138,14 @@ final readonly class QueueSettings
             $roleIds[] = $role->publicId();
         }
         $rows = QueueSharedPlace::query()->where('queue_id', $record->id)->orderBy('id')->get();
-        $providerIds = ProviderRecord::query()->whereKey($rows->pluck('provider_id')->all())->pluck('public_id', 'id')->all();
+        $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
         $places = [];
         foreach ($rows as $row) {
-            $providerId = PublicId::fromText((string) ($providerIds[$row->provider_id] ?? ''));
-            if (! $providerId instanceof PublicId) {
+            $pluginId = PublicId::fromText((string) ($pluginIds[$row->plugin_id] ?? ''));
+            if (! $pluginId instanceof PublicId) {
                 throw new \LogicException('A queue\'s shared place names its transport.');
             }
-            $places[] = new SharedPlace($providerId, $row->place);
+            $places[] = new SharedPlace($pluginId, $row->place);
         }
 
         return new QueueInPath($declaration, $record, $roleKeys, $roleIds, new QueuePosting($record->posting_mode, $places));
@@ -155,13 +155,13 @@ final readonly class QueueSettings
      * The names of the queues that post to a shared place at a transport: what would stop being posted if
      * it took on no new work (INT-15, R213). A queue that posts nothing does not count.
      *
-     * @param  int  $providerRecordId  The transport's record.
+     * @param  int  $pluginRecordId  The transport's record.
      * @return list<string> In the catalogue's order.
      */
-    public function postingAt(int $providerRecordId): array
+    public function postingAt(int $pluginRecordId): array
     {
         $keys = Queue::query()->whereIn('posting_mode', [PostingMode::DailySummary->value, PostingMode::EachItem->value])
-            ->whereIn('id', QueueSharedPlace::query()->where('provider_id', $providerRecordId)->select('queue_id'))
+            ->whereIn('id', QueueSharedPlace::query()->where('plugin_id', $pluginRecordId)->select('queue_id'))
             ->toBase()->pluck('queue_key')->all();
         $names = [];
         foreach ($this->declarations->all() as $declaration) {
@@ -196,11 +196,11 @@ final readonly class QueueSettings
         }
         $placeRows = [];
         foreach ($posting === null ? [] : $posting->places as $index => $place) {
-            $provider = $this->transports->installed($place->providerId);
-            if ($provider?->recordId === null || ! MessageTransports::carries($provider, Channel::ChatChannel)) {
-                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["posting.sharedPlaces.{$index}.providerId" => 'No such transport posts to a shared place.']);
+            $plugin = $this->transports->installed($place->pluginId);
+            if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
+                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["posting.sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
             }
-            $placeRows[] = ['provider_id' => $provider->recordId, 'place' => $place->place];
+            $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
         }
 
         $this->database->transaction(function () use ($queue, $roleIds, $roleKeys, $posting, $placeRows): void {
@@ -230,10 +230,10 @@ final readonly class QueueSettings
      */
     private function countWaitingAtNewPlaces(QueueInPath $queue, array $before): void
     {
-        $known = array_map(static fn (SharedPlace $place): string => $place->providerId->value."\n".$place->place, $before);
+        $known = array_map(static fn (SharedPlace $place): string => $place->pluginId->value."\n".$place->place, $before);
         $origins = null;
         foreach ($this->eachItemPlaces($queue) as $place) {
-            if (in_array($place->providerId->value."\n".$place->place, $known, true)) {
+            if (in_array($place->pluginId->value."\n".$place->place, $known, true)) {
                 continue;
             }
             $origins ??= array_map(static fn (QueueFact $fact): string => CountedQueueItems::itemOrigin($queue->declaration->key, $fact), $this->items->facts($queue));
@@ -356,12 +356,12 @@ final readonly class QueueSettings
      * ones it has.
      *
      * @param  Queue  $record  The queue's record.
-     * @param  list<array{provider_id: int, place: string}>  $placeRows  The places.
+     * @param  list<array{plugin_id: int, place: string}>  $placeRows  The places.
      */
     private function replacePlaces(Queue $record, array $placeRows): void
     {
         $rows = QueueSharedPlace::query()->where('queue_id', $record->id)->orderBy('id')->get();
-        $stored = array_values(array_map(static fn (QueueSharedPlace $row): array => ['provider_id' => $row->provider_id, 'place' => $row->place], $rows->all()));
+        $stored = array_values(array_map(static fn (QueueSharedPlace $row): array => ['plugin_id' => $row->plugin_id, 'place' => $row->place], $rows->all()));
         if ($stored === $placeRows) {
             return;
         }

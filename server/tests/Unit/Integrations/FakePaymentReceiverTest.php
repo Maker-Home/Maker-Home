@@ -6,21 +6,21 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\ProviderContext;
-use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\FakePaymentCompany;
-use Tests\Support\Integrations\FakePaymentProvider;
+use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\FakeWebhookReceiver;
-use Tests\Support\Integrations\MemoryProviderStore;
-use Tests\Support\Integrations\ProviderScript;
+use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake payment provider's incoming calls pass the webhook receiver's conformance suite
+ * The fake payment plugin's incoming calls pass the webhook receiver's conformance suite
  * (docs/design.md INT-5, INT-9, SEC-26): processing answers what the call reports and changes nothing of
  * its own, so a call processed twice has no further effect, and the core takes the same report once.
  */
@@ -44,10 +44,10 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function receiver(): WebhookReceiver
     {
-        return new FakePaymentProvider(
-            new ProviderContext('FakePayments', new ProviderSettings([FakePaymentProvider::SECRET_SETTING => self::SECRET]), new MemoryProviderStore),
+        return new FakePaymentPlugin(
+            new PluginContext('FakePayments', new PluginSettings([FakePaymentPlugin::SECRET_SETTING => self::SECRET]), new MemoryPluginStore),
             $this->company,
-            new ProviderScript,
+            new PluginScript,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
     }
@@ -166,7 +166,7 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
      */
     private function body(string $record, string $callId): string
     {
-        return FakePaymentProvider::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1799999990')));
+        return FakePaymentPlugin::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1799999990')));
     }
 
     /**

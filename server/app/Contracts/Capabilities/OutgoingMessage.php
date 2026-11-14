@@ -23,7 +23,7 @@ final readonly class OutgoingMessage
      * @param  string  $text  Its text, as plain text.
      * @param  ?string  $html  Its HTML form, for a channel that takes one.
      *
-     * @throws ProviderNonsense When the key or the text is empty.
+     * @throws PluginNonsense When the key or the text is empty.
      */
     public function __construct(
         public string $idempotencyKey,
@@ -34,7 +34,7 @@ final readonly class OutgoingMessage
         #[\SensitiveParameter] public ?string $html = null,
     ) {
         if (trim($idempotencyKey) === '' || $text === '') {
-            throw new ProviderNonsense('A message has an idempotency key and a text.');
+            throw new PluginNonsense('A message has an idempotency key and a text.');
         }
     }
 }

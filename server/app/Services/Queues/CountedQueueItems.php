@@ -80,7 +80,7 @@ final readonly class CountedQueueItems
         foreach (array_chunk(array_values(array_unique($itemOrigins)), self::CHUNK) as $chunk) {
             $rows = array_map(static fn (string $origin): array => [
                 'queue_key' => $queue->value,
-                'transport_id' => $place->providerId->value,
+                'transport_id' => $place->pluginId->value,
                 'place' => $place->place,
                 'item_origin' => $origin,
                 'line_origin' => $lineOrigin,
@@ -124,6 +124,6 @@ final readonly class CountedQueueItems
      */
     private function scoped(Builder $table, QueueKey $queue, SharedPlace $place): Builder
     {
-        return $table->where('queue_key', $queue->value)->where('transport_id', $place->providerId->value)->where('place', $place->place);
+        return $table->where('queue_key', $queue->value)->where('transport_id', $place->pluginId->value)->where('place', $place->place);
     }
 }

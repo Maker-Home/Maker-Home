@@ -6,7 +6,7 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Integrations\ImportKind;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\LedgerInvoiceKind;
 use App\Enums\Ledger\LedgerPaymentMethod;
@@ -20,16 +20,16 @@ use App\Models\Ledger\PaymentAllocation;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
 use App\Services\Imports\MoneyImport;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRowProblem;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -73,7 +73,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey((int) $source->recordId, 'pay-1'))->sole();
         $this->assertTrue($paid->brought_by_import);
-        $this->assertSame([6375, LedgerPaymentMethod::Provider, $this->day(-29)], [$paid->amount, $paid->method, $paid->received_on]);
+        $this->assertSame([6375, LedgerPaymentMethod::Plugin, $this->day(-29)], [$paid->amount, $paid->method, $paid->received_on]);
         $this->assertSame(6375, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $paid->id)->sum('amount'), 'It pays the lines of the invoice it names.');
         $detail = $this->stored(ImportedPaymentDetail::class)->where('payment_id', $paid->id)->sole();
         $this->assertSame(['ch_00000000000000000001', '4242'], [$detail->company_reference, $detail->card_last_digits]);
@@ -274,10 +274,10 @@ final class ImportMoneyTest extends ImportsTestCase
     /**
      * An import source of the test's own, in use, that reads people, memberships, invoices and payments.
      */
-    private function moneySource(): InstalledProvider
+    private function moneySource(): InstalledPlugin
     {
         $name = $this->folders->place([
-            'capability' => 'importSource',
+            'capability' => 'importSourceInterface',
             'contractVersion' => '1',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
@@ -286,18 +286,18 @@ final class ImportMoneyTest extends ImportsTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                $installed = $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                $installed = $plugin;
             }
         }
         $this->assertNotNull($installed);
-        $administration = $this->app->make(ProviderAdministration::class);
-        $enabled = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($installed, ProviderState::InUse)));
-        $this->assertInstanceOf(InstalledProvider::class, $enabled);
+        $administration = $this->app->make(PluginAdministration::class);
+        $enabled = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($installed, PluginState::InUse)));
+        $this->assertInstanceOf(InstalledPlugin::class, $enabled);
 
         return $enabled;
     }
@@ -366,7 +366,7 @@ final class ImportMoneyTest extends ImportsTestCase
      */
     private static function payment(string $outsideId, string $personRef, int $amount, string $receivedOn, array $pays, array $more = []): ImportedRecord
     {
-        $fields = [ImportFields::PERSON_REFERENCE => $personRef, ImportFields::AMOUNT => $amount, ImportFields::RECEIVED_ON => $receivedOn, ImportFields::PAYMENT_METHOD => 'provider'];
+        $fields = [ImportFields::PERSON_REFERENCE => $personRef, ImportFields::AMOUNT => $amount, ImportFields::RECEIVED_ON => $receivedOn, ImportFields::PAYMENT_METHOD => 'plugin'];
         foreach ($pays as $index => $invoice) {
             $fields[ImportFields::paysField($index)] = $invoice;
         }
@@ -377,12 +377,12 @@ final class ImportMoneyTest extends ImportsTestCase
     /**
      * The person here a source's person record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $reference  The source's id for the person.
      */
-    private function personOf(InstalledProvider $source, string $reference): Person
+    private function personOf(InstalledPlugin $source, string $reference): Person
     {
-        $link = DB::table('import_links')->where('provider_id', $source->recordId)->where('kind', 'person')->where('source_reference', $reference)->first();
+        $link = DB::table('import_links')->where('plugin_id', $source->recordId)->where('kind', 'person')->where('source_reference', $reference)->first();
         $this->assertNotNull($link);
 
         return $this->stored(Person::class)->whereKey($link->person_id)->sole();

@@ -19,7 +19,7 @@ final readonly class ImportRunRecord
     /**
      * @param  int  $id  The row's key, which never leaves the server.
      * @param  PublicId  $publicId  The run's id.
-     * @param  int  $providerId  The import source's provider record.
+     * @param  int  $pluginId  The import source's plugin record.
      * @param  ?int  $personId  The row key of the one person it brings up to date; null for a whole run.
      * @param  ?string  $startedByPerson  The public id of who started it; null for a run on a schedule.
      * @param  bool  $dryRun  Whether it writes nothing.
@@ -38,7 +38,7 @@ final readonly class ImportRunRecord
     public function __construct(
         public int $id,
         public PublicId $publicId,
-        public int $providerId,
+        public int $pluginId,
         public ?int $personId,
         public ?string $startedByPerson,
         public bool $dryRun,

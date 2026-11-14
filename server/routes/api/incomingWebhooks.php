@@ -2,7 +2,7 @@
 
 /*
  * The incoming-webhook operations of the hooks tag (docs/design.md INT-9, OPS-13, D164): the one address a
- * provider's outside system calls, and the log of what it called with, with replay and giving up a
+ * plugin's outside system calls, and the log of what it called with, with replay and giving up a
  * failed call. Loaded under /api/v1 in the api group.
  */
 
@@ -26,7 +26,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/providers/{providerId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke'])->middleware([
+Route::post('/plugins/{pluginId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::IncomingNotification),
     CheckFreshProof::using(FreshProof::None),

@@ -11,7 +11,7 @@ use App\Enums\Notifications\TiedBy;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Notifications\ChatAccountService;
@@ -31,14 +31,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id
- * @property int $provider_id The chat transport.
+ * @property int $plugin_id The chat transport.
  * @property string $account The transport's own id for the account.
  * @property TiedBy $tied_by
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('chat_accounts')]
-#[Fillable(['person_id', 'provider_id', 'account', 'tied_by'])]
+#[Fillable(['person_id', 'plugin_id', 'account', 'tied_by'])]
 final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -56,7 +56,7 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'account' => AuditClass::Sensitive,
             'tied_by' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -74,7 +74,7 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
     }
 
@@ -107,7 +107,7 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'tied_by' => TiedBy::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -67,7 +67,7 @@ final readonly class TypeSchemas
      * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool, file?: bool} The body's schema; null
      *                                                                                                        when it answers with no body;
      *                                                                                                        `opaque` when it answers with no
-     *                                                                                                        body or a body of a provider's;
+     *                                                                                                        body or a body of a plugin's;
      *                                                                                                        `withheld` when the record it
      *                                                                                                        answers may not be given, which
      *                                                                                                        is answered as not found;
@@ -100,9 +100,9 @@ final readonly class TypeSchemas
         // A refusal, or a refusal answered with headers of its own (`Retry-After`), is not the answer's body.
         $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class && $name !== RefusalResponse::class));
         if (in_array(OpaqueAnswer::class, $names, true)) {
-            // A provider's own answer, or none: the one answer that is either.
+            // A plugin's own answer, or none: the one answer that is either.
             if (array_diff($names, [OpaqueAnswer::class, 'null']) !== [] || ! in_array('null', $names, true)) {
-                throw new ContractError(["{$where} answers a provider's body, and so answers it or none and nothing else"]);
+                throw new ContractError(["{$where} answers a plugin's body, and so answers it or none and nothing else"]);
             }
 
             return ['schema' => null, 'opaque' => true];

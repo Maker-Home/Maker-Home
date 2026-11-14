@@ -9,8 +9,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 /**
- * One value of a provider's setting in a request (docs/design.md INT-6): text, a number, or true or false.
- * Which type a key takes is its provider's manifest's, checked once the provider is known.
+ * One value of a plugin's setting in a request (docs/design.md INT-6): text, a number, or true or false.
+ * Which type a key takes is its plugin's manifest's, checked once the plugin is known.
  */
 final readonly class PlainSettingValue implements DeclaresSchema, ValidationRule
 {

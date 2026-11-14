@@ -184,7 +184,7 @@ final class SignInSessionOperationsTest extends SignInTestCase
 
     /**
      * The test client as a browser signed in to a session at the sign-in pages, the way the session guard
-     * keeps it: the session's id in the browser session, read through the provider at each request.
+     * keeps it: the session's id in the browser session, read through the user provider at each request.
      *
      * @param  SignInSession  $session  The session.
      */

@@ -13,7 +13,7 @@ use App\Support\SettingDeclaration;
  * notifications a person may switch off are sent to one person in one day, and how many messages of any
  * kind go to one email address that is not known to be the person's in one day, each counted from
  * midnight UTC. Notices a person may not switch off are never capped at an address known to be theirs.
- * And which message transport sends email, where more than one carries it (INT-13): the provider's id,
+ * And which message transport sends email, where more than one carries it (INT-13): the plugin's id,
  * or empty for the first that carries email in name order, which is the one there is.
  */
 final readonly class NotificationSettings
@@ -51,7 +51,7 @@ final readonly class NotificationSettings
     }
 
     /**
-     * What is wrong with a value of the email transport's setting, or null: it is empty or a provider's id.
+     * What is wrong with a value of the email transport's setting, or null: it is empty or a plugin's id.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value.
      */

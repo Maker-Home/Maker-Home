@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * Where a charge or a refund stands at a payment provider, in the system's own terms whatever the
- * provider calls it (docs/design.md section 8.2).
+ * Where a charge or a refund stands at a payment company, in the system's own terms whatever the
+ * plugin calls it (docs/design.md section 8.2).
  */
 enum PaymentOutcome: string
 {
@@ -16,7 +16,7 @@ enum PaymentOutcome: string
      */
     case Succeeded = 'succeeded';
 
-    /** The provider has it and has not said yet; it is read again later, never taken as failed. */
+    /** The plugin has it and has not said yet; it is read again later, never taken as failed. */
     case Pending = 'pending';
 
     /** The money did not move, for a reason of {@see PaymentFailureReason}. */

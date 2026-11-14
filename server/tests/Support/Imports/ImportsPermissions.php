@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportRunRecord;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -81,7 +81,7 @@ final class ImportsPermissions implements PermissionAnswer
     }
 
     /**
-     * Whether the caller reaches the record: any run, any provider, and the people the test named.
+     * Whether the caller reaches the record: any run, any plugin, and the people the test named.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -89,7 +89,7 @@ final class ImportsPermissions implements PermissionAnswer
      */
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
-        return $record instanceof ImportRunRecord || $record instanceof InstalledProvider
+        return $record instanceof ImportRunRecord || $record instanceof InstalledPlugin
             || ($record instanceof Person && in_array($record->public_id, $this->reached[$caller->personId->value ?? ''] ?? [], true));
     }
 

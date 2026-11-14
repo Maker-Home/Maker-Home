@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\PaymentProviderAbility;
+use App\Enums\Integrations\PaymentAbility;
 use App\Support\Refusal;
 
 /**
- * The call of {@see PaymentProviderAbility::ReportsSettlements} (docs/design.md PAY-51, SEC-45): what the
+ * The call of {@see PaymentAbility::ReportsSettlements} (docs/design.md PAY-51, SEC-45): what the
  * payment company paid out over a period, the fees it kept, and the charges each payout carried. It only
  * reads.
  */

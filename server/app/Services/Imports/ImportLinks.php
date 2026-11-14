@@ -38,30 +38,30 @@ final readonly class ImportLinks
     /**
      * The link of one source's record, if there is one.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id for the record.
      */
-    public function find(int $providerId, ImportLinkKind $kind, string $outsideId): ?ImportLink
+    public function find(int $pluginId, ImportLinkKind $kind, string $outsideId): ?ImportLink
     {
-        return $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->first();
+        return $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->first();
     }
 
     /**
      * The link of one source's record that has ended, if its record's link ended and is not live again;
      * none while the end of a link cannot be read.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id for the record.
      */
-    public function ended(int $providerId, ImportLinkKind $kind, string $outsideId): ?ImportLink
+    public function ended(int $pluginId, ImportLinkKind $kind, string $outsideId): ?ImportLink
     {
         if (! $this->columns->ends()) {
             return null;
         }
 
-        return ImportLink::query()->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->whereNotNull('ended_at')->first();
+        return ImportLink::query()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->whereNotNull('ended_at')->first();
     }
 
     /**
@@ -69,17 +69,17 @@ final readonly class ImportLinks
      * person reads, with the membership records whose person is one of those records (MIG-29), so that a
      * person merged from two records keeps both.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<int>  $personIds  The people's row keys.
      * @return list<string> The source's ids for the people's records.
      */
-    public function personReferences(int $providerId, array $personIds): array
+    public function personReferences(int $pluginId, array $personIds): array
     {
         if ($personIds === []) {
             return [];
         }
 
-        return array_values(array_map(strval(...), $this->live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Person->value)
+        return array_values(array_map(strval(...), $this->live()->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Person->value)
             ->whereIn('person_id', $personIds)->orderBy('id')->pluck('source_reference')->all()));
     }
 
@@ -118,17 +118,17 @@ final readonly class ImportLinks
      * The live links of the membership records of some of a source's people, by the source's ids for the
      * people's records, in the order they were made; none while a link keeps no person.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $personReferences  The source's ids for the people's records.
      * @return list<ImportLink>
      */
-    public function ofPersonRecords(int $providerId, array $personReferences): array
+    public function ofPersonRecords(int $pluginId, array $personReferences): array
     {
         if ($personReferences === [] || ! $this->columns->keepsPerson()) {
             return [];
         }
 
-        return array_values($this->live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->whereIn('person_reference', $personReferences)->orderBy('id')->get()->all());
+        return array_values($this->live()->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Membership->value)->whereIn('person_reference', $personReferences)->orderBy('id')->get()->all());
     }
 
     /**
@@ -136,19 +136,19 @@ final readonly class ImportLinks
      * membership covering a household they leave, inside the transaction that takes them out (R251):
      * whether or not those records came in the run, so the household's membership is theirs no more.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  int  $householdId  The household's row key.
      * @param  list<string>  $personReferences  The source's ids for the person's records.
      * @return list<ImportLink> The links ended.
      */
-    public function leaveHousehold(int $providerId, int $householdId, array $personReferences): array
+    public function leaveHousehold(int $pluginId, int $householdId, array $personReferences): array
     {
         if (! $this->canEnd()) {
             return [];
         }
         $covering = array_fill_keys(Membership::query()->where('household_id', $householdId)->pluck('id')->all(), true);
         $ended = [];
-        foreach ($this->ofPersonRecords($providerId, $personReferences) as $link) {
+        foreach ($this->ofPersonRecords($pluginId, $personReferences) as $link) {
             if (isset($covering[$link->localId()])) {
                 $ended[] = $this->end($link, ImportLinkEnd::LeftHousehold);
             }
@@ -170,55 +170,55 @@ final readonly class ImportLinks
     /**
      * The live links of the membership records that lead to some memberships, from one source.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<int>  $membershipIds  The memberships' row keys.
      * @return list<ImportLink>
      */
-    public function toMemberships(int $providerId, array $membershipIds): array
+    public function toMemberships(int $pluginId, array $membershipIds): array
     {
         if ($membershipIds === []) {
             return [];
         }
 
-        return array_values($this->live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->whereIn('membership_id', $membershipIds)->orderBy('id')->get()->all());
+        return array_values($this->live()->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Membership->value)->whereIn('membership_id', $membershipIds)->orderBy('id')->get()->all());
     }
 
     /**
      * The link that names a local record, from one source, if there is one.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  int  $localId  The local record's row key.
      */
-    public function to(int $providerId, ImportLinkKind $kind, int $localId): ?ImportLink
+    public function to(int $pluginId, ImportLinkKind $kind, int $localId): ?ImportLink
     {
-        return $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->where($kind->column(), $localId)->orderBy('id')->first();
+        return $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where($kind->column(), $localId)->orderBy('id')->first();
     }
 
     /**
      * Whether a local record is linked from a source.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  int  $localId  The local record's row key.
      */
-    public function isLinked(int $providerId, ImportLinkKind $kind, int $localId): bool
+    public function isLinked(int $pluginId, ImportLinkKind $kind, int $localId): bool
     {
-        return $this->to($providerId, $kind, $localId) !== null;
+        return $this->to($pluginId, $kind, $localId) !== null;
     }
 
     /**
      * Link a source's record to a local record. Called inside the transaction that made or found it.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id for the record.
      * @param  int  $localId  The local record's row key.
      * @param  ?string  $personReference  For a membership's record, the source's id for its person's record; null otherwise.
      */
-    public function link(int $providerId, ImportLinkKind $kind, string $outsideId, int $localId, ?string $personReference = null): ImportLink
+    public function link(int $pluginId, ImportLinkKind $kind, string $outsideId, int $localId, ?string $personReference = null): ImportLink
     {
-        $ended = $this->ended($providerId, $kind, $outsideId);
+        $ended = $this->ended($pluginId, $kind, $outsideId);
         if ($ended !== null) {
             // A source's record is linked once per source and kind: its ended row leads to the new record.
             $ended->setAttribute($kind->column(), $localId);
@@ -231,7 +231,7 @@ final readonly class ImportLinks
             return $ended;
         }
         $link = new ImportLink([
-            'provider_id' => $providerId,
+            'plugin_id' => $pluginId,
             'kind' => $kind,
             'source_reference' => $outsideId,
             'person_id' => $kind === ImportLinkKind::Person ? $localId : null,
@@ -280,16 +280,16 @@ final readonly class ImportLinks
     /**
      * Link a source's membership record to a membership, moving the link it has where it has one.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  string  $outsideId  The source's id for the record.
      * @param  int  $membershipId  The membership's row key.
      * @param  string  $personReference  The source's id for the record of the person the record is of, which the link keeps.
      */
-    public function linkMembership(int $providerId, string $outsideId, int $membershipId, string $personReference): ImportLink
+    public function linkMembership(int $pluginId, string $outsideId, int $membershipId, string $personReference): ImportLink
     {
-        $link = $this->find($providerId, ImportLinkKind::Membership, $outsideId);
+        $link = $this->find($pluginId, ImportLinkKind::Membership, $outsideId);
         if ($link === null) {
-            return $this->link($providerId, ImportLinkKind::Membership, $outsideId, $membershipId, $personReference);
+            return $this->link($pluginId, ImportLinkKind::Membership, $outsideId, $membershipId, $personReference);
         }
         if ($this->columns->keepsPerson() && $link->person_reference !== $personReference) {
             $link->person_reference = $personReference;
@@ -305,16 +305,16 @@ final readonly class ImportLinks
      * The links of a kind from a source that name a record the source did not give in a run, in the
      * order they were made.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  list<string>  $outsideIds  The source's ids it gave.
      * @return list<ImportLink>
      */
-    public function notAmong(int $providerId, ImportLinkKind $kind, array $outsideIds): array
+    public function notAmong(int $pluginId, ImportLinkKind $kind, array $outsideIds): array
     {
         $given = array_fill_keys($outsideIds, true);
         $gone = [];
-        foreach ($this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->lazyById(1000) as $link) {
+        foreach ($this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->lazyById(1000) as $link) {
             if (! isset($given[$link->source_reference])) {
                 $gone[] = $link;
             }
@@ -326,15 +326,15 @@ final readonly class ImportLinks
     /**
      * How many of some source ids are linked.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  list<string>  $outsideIds  The source's ids.
      */
-    public function countLinked(int $providerId, ImportLinkKind $kind, array $outsideIds): int
+    public function countLinked(int $pluginId, ImportLinkKind $kind, array $outsideIds): int
     {
         $linked = 0;
         foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
-            $linked += $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->whereIn('source_reference', $chunk)->count();
+            $linked += $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->whereIn('source_reference', $chunk)->count();
         }
 
         return $linked;
@@ -343,15 +343,15 @@ final readonly class ImportLinks
     /**
      * How many links of a kind from a source name a record the source did not give in a run.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  list<string>  $outsideIds  The source's ids it gave.
      */
-    public function countNotAmong(int $providerId, ImportLinkKind $kind, array $outsideIds): int
+    public function countNotAmong(int $pluginId, ImportLinkKind $kind, array $outsideIds): int
     {
-        $all = $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->count();
+        $all = $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->count();
 
-        return $all - $this->countLinked($providerId, $kind, $outsideIds);
+        return $all - $this->countLinked($pluginId, $kind, $outsideIds);
     }
 
     /**

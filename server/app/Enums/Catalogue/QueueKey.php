@@ -20,7 +20,7 @@ enum QueueKey: string
     /** An integration key that should call regularly and has not (INT-14). */
     case GoneQuiet = 'goneQuiet';
 
-    /** A failed job, a failed hook delivery or a provider fault (LOG-5). */
+    /** A failed job, a failed hook delivery or a plugin fault (LOG-5). */
     case SystemFaults = 'systemFaults';
 
     /** A security event counted past the number its kind's setting gives, or a key calling from a new address (SEC-28). */
@@ -54,7 +54,7 @@ enum QueueKey: string
     // The legacy subscriptions part.
 
     /**
-     * A payment a provider reported that matched nobody or arrived after the member moved to another method,
+     * A payment a plugin reported that matched nobody or arrived after the member moved to another method,
      * or a credit waiting for a decision (PAY-54, PAY-55, PAY-59, R163).
      */
     case PaymentsWithNoMember = 'paymentsWithNoMember';

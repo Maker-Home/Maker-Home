@@ -27,7 +27,7 @@ enum HookName: string
     case MembershipReinstated = 'membership.reinstated';
     case IntegrationQuiet = 'integration.quiet';
     case IntegrationHeard = 'integration.heard';
-    case ProviderChanged = 'provider.changed';
+    case PluginChanged = 'plugin.changed';
     case MessageBounced = 'message.bounced';
     case MessageComplained = 'message.complained';
     case SignInNewDevice = 'signIn.newDevice';

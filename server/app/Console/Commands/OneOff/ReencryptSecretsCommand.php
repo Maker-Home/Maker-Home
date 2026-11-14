@@ -57,7 +57,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * only that walk says whether anything is left under an old key.
  *
  * Every store of values kept under the master key is registered and encrypts its values again: the
- * settings, provider settings and stores, authenticator secrets, webhook signing secrets, the token
+ * settings, plugin settings and stores, authenticator secrets, webhook signing secrets, the token
  * signing pair, the audit trail's kept-apart values and the kept idempotent answers. A store whose part
  * could only count its values would have them listed as not covered, and the run, dry or not, would end
  * in failure, because the retired key still decrypts them. A run, dry or not, ends in failure while a

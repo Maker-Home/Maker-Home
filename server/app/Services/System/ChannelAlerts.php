@@ -24,7 +24,7 @@ use App\Support\System\SystemSettings;
  * address is what reports that (OPS-4).
  *
  * The transport is the one the setting names by its id, only while it is on and carries posts to a
- * shared place; the core never names a provider. Nothing is posted while either setting is empty.
+ * shared place; the core never names a plugin. Nothing is posted while either setting is empty.
  */
 final readonly class ChannelAlerts implements Alerts
 {
@@ -46,9 +46,9 @@ final readonly class ChannelAlerts implements Alerts
     #[\Override]
     public function post(string $text, string $idempotencyKey): true|Refusal
     {
-        $providerId = PublicId::fromText($this->settings->text(SystemSettings::ALERT_TRANSPORT));
+        $pluginId = PublicId::fromText($this->settings->text(SystemSettings::ALERT_TRANSPORT));
         $place = trim($this->settings->text(SystemSettings::ALERT_PLACE));
-        $installed = $providerId instanceof PublicId ? $this->transports->installed($providerId) : null;
+        $installed = $pluginId instanceof PublicId ? $this->transports->installed($pluginId) : null;
         $handed = $installed === null || $installed->recordId === null || $place === ''
             ? null
             : $this->transports->for(Channel::ChatChannel, new Destination(null, $place, $installed->recordId));

@@ -39,7 +39,7 @@ use Illuminate\Support\ServiceProvider;
  * Every default carries the mark {@see SeamDefault}, and a default that guards refuses: so `mh seams
  * waiting` names a seam whose part never bound its own, and nothing is let through meanwhile. Each
  * default the container makes is noted in {@see SeamDefaultsMade}, so one a wrapper holds is named too.
- * The defaults of the reports a provider's call carries are bound by the integrations part, and carry the
+ * The defaults of the reports a plugin's call carries are bound by the integrations part, and carry the
  * mark as these do.
  */
 final class SeamsServiceProvider extends ServiceProvider

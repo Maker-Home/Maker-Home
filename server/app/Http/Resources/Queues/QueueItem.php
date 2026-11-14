@@ -20,8 +20,8 @@ use App\Support\Queues\QueueItemState;
  * only to a caller who may see what it tells of them, so the person is always shown; who took it and who
  * wrote each note are named only to a caller who may see their names. What leads to where the item is
  * worked is given as far as the caller may see it (W-62): an item of security events gives its counts,
- * what they were counted against only to a caller who may see what is limited; a provider's fault names
- * its provider to a caller who may see providers; and a line of the log says whether it is the backup
+ * what they were counted against only to a caller who may see what is limited; a plugin's fault names
+ * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
  * watch's to a caller who may see backups.
  */
 final readonly class QueueItem
@@ -36,7 +36,7 @@ final readonly class QueueItem
      * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
      * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item.
-     * @param  ?PublicId  $providerId  The provider a provider's fault was at; null for any other item, and when the caller may not see providers.
+     * @param  ?PublicId  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
      * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
      */
     public function __construct(
@@ -49,7 +49,7 @@ final readonly class QueueItem
         public ?\DateTimeInterface $takenAt,
         public array $notes,
         public ?QueueItemSecurityEvent $securityEvent,
-        public ?PublicId $providerId,
+        public ?PublicId $pluginId,
         public ?bool $staleBackup,
     ) {}
 
@@ -77,7 +77,7 @@ final readonly class QueueItem
             $state->takenAt,
             array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $nameShown), $state->notes),
             $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
-            $factsShown->providers ? $fact->providerId : null,
+            $factsShown->plugins ? $fact->pluginId : null,
             $fact->kind === QueueRecordKind::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
         );
     }

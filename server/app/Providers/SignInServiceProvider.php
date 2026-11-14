@@ -85,7 +85,7 @@ use League\OAuth2\Server\ResourceServer;
  * on the sign-in pages' browser session ({@see StartPagesSession}, so a session a frontend's key opened is
  * unknown there) and the PKCE check, which sends a browser that is not signed in to `/signIn` and back; and `POST /oauth/token`, under the sign-in rate limit class, acting as the
  * system. The device grant is off, and so are the password and implicit grants, by Passport's default.
- * What Passport signs in is the sign-in session, through the one provider over live sessions. Its
+ * What Passport signs in is the sign-in session, through the one user provider over live sessions. Its
  * client model is ours, its two scopes are the catalogue's, the two stores whose reuse it does not act
  * on are ours ({@see ReuseRefusingAuthCodeRepository}, {@see ReuseRefusingRefreshTokenRepository}), and so
  * is its check of a client's secret, against a fingerprint and not a slow hash
@@ -147,7 +147,7 @@ final class SignInServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, give Passport its scopes, lifetimes, keys and provider, register the two
+     * Declare the settings, give Passport its scopes, lifetimes, keys and user provider, register the two
      * OAuth addresses, resolve the part's path parameters, schedule the daily purge of the library's rows,
      * and forget a fresh proof named for a call that ended without claiming it.
      */
@@ -188,7 +188,7 @@ final class SignInServiceProvider extends ServiceProvider
     }
 
     /**
-     * Passport's scopes, provider, lifetimes and keys.
+     * Passport's scopes, user provider, lifetimes and keys.
      */
     private function setUpPassport(): void
     {

@@ -25,7 +25,7 @@ final readonly class BackupRunRecord
      * @param  ?string  $name  The backup's name; null when it failed before it had one.
      * @param  ?int  $sizeBytes  The encrypted file's size.
      * @param  ?string  $sha256  The encrypted file's SHA-256, in hex.
-     * @param  ?string  $destination  The destination provider's name.
+     * @param  ?string  $destination  The destination plugin's name.
      * @param  ?string  $location  Where the destination keeps it, in its own terms.
      * @param  ?\DateTimeImmutable  $storedAt  When the destination stored it.
      * @param  ?array<string, int>  $tableRows  For a database backup, each table's rows at the dump.

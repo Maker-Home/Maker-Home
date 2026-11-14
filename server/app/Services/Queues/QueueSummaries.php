@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Posts each queue's daily summary, or each of its new items, to the admin channels it is set to
  * (docs/design.md QUE-4, SLK-6, SLK-9), through the notifications part, which hands it to the message
- * transport the provider registry gives for each place.
+ * transport the plugin registry gives for each place.
  *
  * A summary says the queue's name and how many items it has, and nothing about any person. A queue with
  * no items posts nothing. Each post's origin is the queue and the organization's day, and the

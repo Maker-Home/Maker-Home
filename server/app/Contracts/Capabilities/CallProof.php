@@ -8,7 +8,7 @@ use App\Enums\Integrations\CallProofVerdict;
 
 /**
  * What a receiver found when it proved a call (docs/design.md SEC-26, PAY-54), and the record the call
- * is about: the key its calls are ordered and held by. The key is the provider's own, such as the id of
+ * is about: the key its calls are ordered and held by. The key is the plugin's own, such as the id of
  * a subscription at the outside system; a call that is about no one record names itself. A proven call
  * may carry the short text the door answers it with ({@see CallAnswer}); every other is answered with no
  * body. A proven call may also carry the sender's own id for it, such as an event's id, read from the
@@ -34,8 +34,8 @@ final readonly class CallProof
      * @param  ?string  $senderCallId  The sender's own id for a proven call; null where it gives none.
      * @param  bool  $signed  For a call to be asked back: whether its signature verified.
      *
-     * @throws ProviderNonsense When a key is missing, empty or too long, a refusal gives no reason, or a
-     *                          sender's id is empty or too long.
+     * @throws PluginNonsense When a key is missing, empty or too long, a refusal gives no reason, or a
+     *                        sender's id is empty or too long.
      */
     private function __construct(
         public CallProofVerdict $verdict,
@@ -46,17 +46,17 @@ final readonly class CallProof
         public bool $signed = false,
     ) {
         if ($senderCallId !== null && (trim($senderCallId) === '' || mb_strlen($senderCallId) > self::SENDER_CALL_ID_MAX_LENGTH)) {
-            throw new ProviderNonsense('A sender\'s id for a call has 1 to '.self::SENDER_CALL_ID_MAX_LENGTH.' characters.');
+            throw new PluginNonsense('A sender\'s id for a call has 1 to '.self::SENDER_CALL_ID_MAX_LENGTH.' characters.');
         }
         if ($verdict === CallProofVerdict::Refused) {
             if ($reason === null || trim($reason) === '') {
-                throw new ProviderNonsense('A refused call says why.');
+                throw new PluginNonsense('A refused call says why.');
             }
 
             return;
         }
         if ($recordKey === null || trim($recordKey) === '' || mb_strlen($recordKey) > self::RECORD_KEY_MAX_LENGTH) {
-            throw new ProviderNonsense('A call that is not refused names its record in 1 to '.self::RECORD_KEY_MAX_LENGTH.' characters.');
+            throw new PluginNonsense('A call that is not refused names its record in 1 to '.self::RECORD_KEY_MAX_LENGTH.' characters.');
         }
     }
 
@@ -71,7 +71,7 @@ final readonly class CallProof
      * @param  ?string  $senderCallId  The sender's own id for the call, the same each time it sends that
      *                                 call, read from the proven call; null where the sender gives none.
      *
-     * @throws ProviderNonsense When the text is not such a text, or the id is empty or too long.
+     * @throws PluginNonsense When the text is not such a text, or the id is empty or too long.
      */
     public static function proven(string $recordKey, ?string $answerText = null, ?string $senderCallId = null): self
     {
@@ -80,8 +80,8 @@ final readonly class CallProof
 
     /**
      * The call can be proven only by asking its sender back. The key is read from a call nobody has
-     * proven yet, so a key that is empty or too long is the caller's doing, not the provider's: the call
-     * is refused, and is no fault of the provider's (SEC-26).
+     * proven yet, so a key that is empty or too long is the caller's doing, not the plugin's: the call
+     * is refused, and is no fault of the plugin's (SEC-26).
      *
      * @param  string  $recordKey  The record it says it is about, read from the unproven call.
      * @param  bool  $signed  Whether the call's signature verified, its sender being still to be asked.

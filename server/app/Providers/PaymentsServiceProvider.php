@@ -10,7 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Jobs\Payments\SettlePendingCharges;
-use App\Services\Integrations\ProviderDependents;
+use App\Services\Integrations\PluginDependents;
 use App\Services\Payments\ChargePathResolver;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeSettling;
@@ -22,7 +22,7 @@ use App\Services\Payments\PaymentMethodTokens;
 use App\Services\Payments\PaymentsReader;
 use App\Services\Payments\PaymentsReferenceHolder;
 use App\Support\Api\PathRecords;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\PaymentsQueue;
@@ -37,14 +37,14 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The payments part (docs/design.md PAY-1, PAY-3, PAY-9, PAY-16, PAY-46 to PAY-48, INT-13, INT-15,
- * MIG-14): the saved methods, and the charger, the one place a payment provider is told to charge, with
+ * MIG-14): the saved methods, and the charger, the one place a payment plugin is told to charge, with
  * the worker that carries each charge out on the queue of calls to a payment company and the job that
- * settles what waits on a provider every ten minutes.
+ * settles what waits on a plugin every ten minutes.
  *
  * It binds the registries later parts add to: who bills a line's thing elsewhere ({@see BilledElsewhere},
  * to which it adds memberships), what follows a charge's outcome by its origin ({@see ChargeFollowUps}),
  * and what follows a method becoming the saved one ({@see SavedMethodFollowUps}). It resolves `chargeId`
- * and `paymentMethodId`, declares its settings, keeps a provider that holds a saved method or work not
+ * and `paymentMethodId`, declares its settings, keeps a plugin that holds a saved method or work not
  * yet settled from being switched off, registers the tokens as a re-encryptable store, and moves a merged
  * person's methods and charges to the person kept.
  */
@@ -85,16 +85,16 @@ final class PaymentsServiceProvider extends ServiceProvider
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
         $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
 
-        // A provider that keeps a saved method, or has a charge, a removal or a hand-over not yet settled,
+        // A plugin that keeps a saved method, or has a charge, a removal or a hand-over not yet settled,
         // is not switched off under it (INT-15, R150, R213).
-        $this->app->make(ProviderDependents::class)->add(function (InstalledProvider $provider): ?string {
-            if ($provider->manifest->capability !== Capability::PaymentProvider) {
+        $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
+            if ($plugin->manifest->capability !== Capability::PaymentInterface) {
                 return null;
             }
             $methods = $this->app->make(PaymentMethods::class);
-            $kept = $methods->keptAt($provider);
-            $charges = $this->app->make(ChargeSettling::class)->chargesWaitingAt($provider);
-            $removals = $methods->removalsWaitingAt($provider);
+            $kept = $methods->keptAt($plugin);
+            $charges = $this->app->make(ChargeSettling::class)->chargesWaitingAt($plugin);
+            $removals = $methods->removalsWaitingAt($plugin);
             if ($kept + $charges + $removals === 0) {
                 return null;
             }

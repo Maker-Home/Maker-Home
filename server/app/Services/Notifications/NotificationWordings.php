@@ -7,7 +7,7 @@ namespace App\Services\Notifications;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\WordingVersion;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Support\Api\StandardRefusals;
@@ -79,10 +79,10 @@ final readonly class NotificationWordings
     public function sharedPlacesOf(NotificationEntry $entry): array
     {
         $rows = NotificationSharedPlace::query()->where('notification_key', $entry->key)->orderBy('id')->get();
-        $providerIds = ProviderRecord::query()->whereKey($rows->pluck('provider_id')->all())->pluck('public_id', 'id')->all();
+        $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
         $places = [];
         foreach ($rows as $row) {
-            $id = PublicId::fromText((string) ($providerIds[$row->provider_id] ?? ''));
+            $id = PublicId::fromText((string) ($pluginIds[$row->plugin_id] ?? ''));
             if (! $id instanceof PublicId) {
                 throw new \LogicException('A shared place names its transport.');
             }
@@ -154,7 +154,7 @@ final readonly class NotificationWordings
      *                      place given to a notification that tells people (SLK-9);
      *                      `wordingDropsParameter` for wording of a notice to a starting role that leaves
      *                      out a parameter its default in that version names; `unknownReference` for a
-     *                      place at a provider that is not a transport able to post to one.
+     *                      place at a plugin that is not a transport able to post to one.
      *
      * @throws \LogicException When two wordings sent are of one version, which the request prevents.
      */
@@ -186,11 +186,11 @@ final readonly class NotificationWordings
         }
         $placeRows = [];
         foreach ($places ?? [] as $index => $place) {
-            $provider = $this->transports->installed($place->providerId);
-            if ($provider?->recordId === null || ! MessageTransports::carries($provider, Channel::ChatChannel)) {
-                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["sharedPlaces.{$index}.providerId" => 'No such transport posts to a shared place.']);
+            $plugin = $this->transports->installed($place->pluginId);
+            if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
+                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
             }
-            $placeRows[] = ['provider_id' => $provider->recordId, 'place' => $place->place];
+            $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
         }
 
         return $this->database->transaction(function () use ($entry, $wordings, $places, $placeRows): true {
@@ -231,16 +231,16 @@ final readonly class NotificationWordings
      * Replace the shared places with the ones given, keeping those that stay.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  list<array{provider_id: int, place: string}>  $placeRows  The places, by transport row key.
+     * @param  list<array{plugin_id: int, place: string}>  $placeRows  The places, by transport row key.
      */
     private function replacePlaces(NotificationEntry $entry, array $placeRows): void
     {
         $wanted = [];
         foreach ($placeRows as $row) {
-            $wanted[$row['provider_id'].':'.$row['place']] = $row;
+            $wanted[$row['plugin_id'].':'.$row['place']] = $row;
         }
         foreach (NotificationSharedPlace::query()->where('notification_key', $entry->key)->orderBy('id')->lockForUpdate()->get() as $existing) {
-            $key = $existing->provider_id.':'.$existing->place;
+            $key = $existing->plugin_id.':'.$existing->place;
             if (isset($wanted[$key])) {
                 unset($wanted[$key]);
 

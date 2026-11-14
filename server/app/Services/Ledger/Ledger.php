@@ -811,7 +811,7 @@ final readonly class Ledger
         return $this->create(new Payment, [
             'payer_person_id' => $payment->payer->id,
             'method' => $payment->method,
-            'provider' => $payment->providerId,
+            'plugin' => $payment->pluginId,
             'reference' => $payment->reference,
             'amount' => $payment->amount->amount,
             'currency' => $payment->amount->currency,

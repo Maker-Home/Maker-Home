@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * The payments part's references to people, for a merge (docs/design.md MEM-14, PAY-46): whose a saved
  * method is, whose money a charge is, and the admin who ordered a charge. Each is moved to the person kept
  * through the row's audit path. A person has one saved method, so where both people have one the person
- * kept keeps their own, and the other is ended and its removal at its provider ordered, in the merge's
+ * kept keeps their own, and the other is ended and its removal at its payment company ordered, in the merge's
  * transaction. Nothing here stops a merge.
  */
 final readonly class PaymentsReferenceHolder implements PersonReferenceHolder

@@ -15,7 +15,7 @@ enum BackupKind: string
     /** The copy of the audit trail. */
     case AuditTrail = 'auditTrail';
 
-    /** The stored files the database records, each as its storage provider keeps it. */
+    /** The stored files the database records, each as its storage plugin keeps it. */
     case StoredFiles = 'storedFiles';
 
     /**

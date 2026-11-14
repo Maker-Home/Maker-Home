@@ -31,10 +31,10 @@ interface CheckoutGuard
      * Note how a checkout ended.
      *
      * @param  CheckoutAttempt  $attempt  Who started it, as given to {@see self::mayStart()}.
-     * @param  ?string  $methodFingerprint  The provider's fingerprint of the payment method used, which
-     *                                      names a card without being one; null where the provider gives
+     * @param  ?string  $methodFingerprint  The plugin's fingerprint of the payment method used, which
+     *                                      names a card without being one; null where the plugin gives
      *                                      none.
-     * @param  bool  $paid  Whether it was paid; false for a charge the provider refused.
+     * @param  bool  $paid  Whether it was paid; false for a charge the plugin refused.
      */
     public function noteOutcome(CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void;
 }

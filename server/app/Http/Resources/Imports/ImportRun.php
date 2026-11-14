@@ -15,7 +15,7 @@ final readonly class ImportRun
 {
     /**
      * @param  PublicId  $id  The run's id.
-     * @param  PublicId  $providerId  The import source.
+     * @param  PublicId  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
      * @param  ?PublicId  $personId  Set where the run brought one person up to date (MIG-29).
      * @param  ImportRunState  $state  Where the run is.
@@ -34,7 +34,7 @@ final readonly class ImportRun
      */
     public function __construct(
         public PublicId $id,
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public bool $dryRun,
         public ?PublicId $personId,
         public ImportRunState $state,
@@ -63,7 +63,7 @@ final readonly class ImportRun
 
         return new self(
             $run->publicId,
-            $view->providerId,
+            $view->pluginId,
             $run->dryRun,
             $view->personId,
             $run->state,

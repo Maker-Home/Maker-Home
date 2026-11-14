@@ -11,17 +11,17 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * What the core asks a payment provider to complete a checkout with (docs/design.md section 8.2): the
- * checkout as it was begun, the provider's own id for it as the beginning answered it, which the core
+ * What the core asks a payment plugin to complete a checkout with (docs/design.md section 8.2): the
+ * checkout as it was begun, the payment company's own id for it as the beginning answered it, which the core
  * kept from the start, and what the payer's entry gave, passed on unread. For fields, that is the object
- * the provider's own script handed back; for a redirect, the query the payer came back with. A provider
+ * the plugin's own script handed back; for a redirect, the query the payer came back with. A plugin
  * completes only the checkout it began under that id, for what it was begun with, so an entry the payer
  * brings back from another checkout completes nothing here. The core holds no card, so an entry that
- * holds what could be a card's number is refused before any provider is asked (PAY-1).
+ * holds what could be a card's number is refused before any plugin is asked (PAY-1).
  *
  * Whether a payer's entry may be taken at all is decided once, by {@see refusalOfEntry()}: the operation
  * that orders a completion asks it before it records anything, and the guarded wrapper asks it again
- * before the provider is asked, so an entry with a card's number in it is never at rest here. The entry
+ * before the plugin is asked, so an entry with a card's number in it is never at rest here. The entry
  * carries the payment company's single-use token for the payer's card, so no dump, log or JSON of a
  * completion shows it.
  */
@@ -38,7 +38,7 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
      * @param  string  $description  What the charge is for.
      * @param  array<string, mixed>  $entry  What the payer's entry gave: text, whole numbers, yes or no,
      *                                       nothing, and lists and maps of them.
-     * @param  ?string  $providerReference  The provider's own id for the checkout, as its beginning answered it; null where it gave none.
+     * @param  ?string  $companyReference  The payment company's own id for the checkout, as its beginning answered it; null where it gave none.
      *
      * @throws \InvalidArgumentException When a value is not of its shape, or the entry holds too much or
      *                                   something other than those: {@see refusalOfEntry()} is asked first.
@@ -50,7 +50,7 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
         public bool $saveMethod,
         public string $description,
         #[\SensitiveParameter] public array $entry,
-        public ?string $providerReference = null,
+        public ?string $companyReference = null,
     ) {
         if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey)) {
             throw new \InvalidArgumentException('A completion names its reference and its key in letters, digits and . _ : -.');
@@ -62,8 +62,8 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
         if ($unreadable !== null) {
             throw new \InvalidArgumentException($unreadable->devMessage);
         }
-        if ($providerReference !== null && ! PaymentFields::isProviderReference($providerReference)) {
-            throw new \InvalidArgumentException('A completion names the provider\'s own id for its checkout in printable characters.');
+        if ($companyReference !== null && ! PaymentFields::isCompanyReference($companyReference)) {
+            throw new \InvalidArgumentException('A completion names the plugin\'s own id for its checkout in printable characters.');
         }
     }
 
@@ -93,7 +93,7 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
             'saveMethod' => $this->saveMethod,
             'description' => $this->description,
             'entry' => '(hidden)',
-            'providerReference' => $this->providerReference,
+            'companyReference' => $this->companyReference,
         ];
     }
 

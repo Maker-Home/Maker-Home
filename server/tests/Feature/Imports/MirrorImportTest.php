@@ -37,8 +37,8 @@ final class MirrorImportTest extends ImportsTestCase
         $jobs = $this->app->make(SchedulableJobs::class);
 
         $this->assertSame(MirrorImport::class, $jobs->find('imports.mirror'));
-        $this->assertSame([['providerId', JobParameterType::String, true], ['dryRun', JobParameterType::Boolean, false]], array_map(static fn (JobParameter $parameter): array => [$parameter->name, $parameter->type, $parameter->required], MirrorImport::parameters()));
-        $made = $jobs->make('imports.mirror', ['providerId' => $this->ids->next()->value]);
+        $this->assertSame([['pluginId', JobParameterType::String, true], ['dryRun', JobParameterType::Boolean, false]], array_map(static fn (JobParameter $parameter): array => [$parameter->name, $parameter->type, $parameter->required], MirrorImport::parameters()));
+        $made = $jobs->make('imports.mirror', ['pluginId' => $this->ids->next()->value]);
         $this->assertInstanceOf(MirrorImport::class, $made);
         $this->assertTrue($made->dryRun);
         $this->assertInstanceOf(Refusal::class, $jobs->make('imports.mirror', []));
@@ -59,7 +59,7 @@ final class MirrorImportTest extends ImportsTestCase
         $this->assertSame([2, 0], [$runs[0]->madeCount, $runs[1]->madeCount]);
         $this->assertSame(2, $runs[1]->unchangedCount);
         $this->assertNull($runs[0]->startedByPerson, 'A run on a schedule has nobody as its starter.');
-        $this->assertSame(2, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count());
+        $this->assertSame(2, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count());
     }
 
     public function test_what_a_scheduled_run_writes_is_audited_for_the_person_who_scheduled_it(): void
@@ -69,9 +69,9 @@ final class MirrorImportTest extends ImportsTestCase
         $scheduler = $this->ids->next()->value;
         $tick = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, forPersonId: $scheduler, cause: 'scheduledJob:mirror');
 
-        $this->actors->actingAs($tick, fn (): mixed => $this->app->call([MirrorImport::fromArguments(new JobArguments(['providerId' => $source->id->value, 'dryRun' => false])), 'handle']));
+        $this->actors->actingAs($tick, fn (): mixed => $this->app->call([MirrorImport::fromArguments(new JobArguments(['pluginId' => $source->id->value, 'dryRun' => false])), 'handle']));
 
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->sole();
         $made = $this->stored(Person::class)->whereKey($link->localId())->sole();
         $entry = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $made->public_id)->orderBy('id')->first();
         $this->assertNotNull($entry);
@@ -105,20 +105,20 @@ final class MirrorImportTest extends ImportsTestCase
         $this->assertSame(ImportRunState::Failed, $this->runsOf($source->recordId)[0]->state);
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('The mirror names no installed provider.');
+        $this->expectExceptionMessage('The mirror names no installed plugin.');
         $bus->dispatchNow(new MirrorImport($this->ids->next()->value, true));
     }
 
     /**
      * Every run of a source, the oldest first.
      *
-     * @param  ?int  $providerId  The source's provider record.
+     * @param  ?int  $pluginId  The source's plugin record.
      * @return list<ImportRunRecord>
      */
-    private function runsOf(?int $providerId): array
+    private function runsOf(?int $pluginId): array
     {
         $runs = [];
-        foreach (DB::table('import_runs')->where('provider_id', $providerId)->orderBy('id')->pluck('public_id') as $publicId) {
+        foreach (DB::table('import_runs')->where('plugin_id', $pluginId)->orderBy('id')->pluck('public_id') as $publicId) {
             $run = $this->runs()->find((string) $publicId);
             $this->assertNotNull($run);
             $runs[] = $run;

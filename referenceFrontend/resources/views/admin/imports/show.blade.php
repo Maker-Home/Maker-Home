@@ -40,7 +40,7 @@
                 <div class="card-body">
                     <dl class="row mb-0" data-testid="runFacts">
                         <dt class="col-sm-6">Import source</dt>
-                        <dd class="col-sm-6"><a href="{{ route('admin.providers.show', ['providerId' => $run->providerId]) }}">@if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->providerId }}</code>@endif</a></dd>
+                        <dd class="col-sm-6"><a href="{{ route('admin.plugins.show', ['pluginId' => $run->pluginId]) }}">@if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->pluginId }}</code>@endif</a></dd>
                         @if ($run->personId !== null)
                             <dt class="col-sm-6">Person</dt>
                             <dd class="col-sm-6"><code>{{ $run->personId }}</code></dd>
@@ -153,13 +153,13 @@
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <form class="modal-content" method="post" action="{{ route('admin.imports.startReal') }}" data-testid="realRunForm">
                     @csrf
-                    <input type="hidden" name="providerId" value="{{ $run->providerId }}">
+                    <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
                     <div class="modal-header">
-                        <h2 class="modal-title h3" id="realRunModalTitle">Bring in {{ $sourceName ?? $run->providerId }} for real?</h2>
+                        <h2 class="modal-title h3" id="realRunModalTitle">Bring in {{ $sourceName ?? $run->pluginId }} for real?</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p>A real run reads {{ $sourceName ?? $run->providerId }} again and writes what it finds here. This dry run found that it would make {{ $run->madeCount }} records, change {{ $run->changedCount }} and be refused {{ $run->refusedCount }}; the source may have changed since.</p>
+                        <p>A real run reads {{ $sourceName ?? $run->pluginId }} again and writes what it finds here. This dry run found that it would make {{ $run->madeCount }} records, change {{ $run->changedCount }} and be refused {{ $run->refusedCount }}; the source may have changed since.</p>
                         <p class="mb-0">It starts at once and is worked in the background.</p>
                     </div>
                     <div class="modal-footer">

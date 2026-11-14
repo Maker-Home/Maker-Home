@@ -10,7 +10,7 @@ use Symfony\Component\Mime\Email;
 
 /**
  * One of Laravel's mailers, offering its send and nothing else of it (docs/design.md SEC-25): the mailer,
- * whose view factory reaches the container, is kept here, out of every provider's reach.
+ * whose view factory reaches the container, is kept here, out of every plugin's reach.
  */
 final readonly class LaravelMailSender implements MailSender
 {

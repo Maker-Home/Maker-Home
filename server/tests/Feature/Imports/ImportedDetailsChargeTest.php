@@ -11,7 +11,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
 
 /**
@@ -58,7 +58,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
 
         $this->travelTo($start);
         $this->importFrom($source);
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'm1:one')->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'm1:one')->sole();
         $membership = $this->stored(Membership::class)->whereKey($link->localId())->sole();
         $this->travelTo($start->addHour());
         $this->importFrom($source, dryRun: true);
@@ -78,7 +78,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->travelTo($start);
         $this->importFrom($source);
         $gone = $this->linked($source, 'g1');
-        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'g1:one')->sole()->localId())->sole();
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1:one')->sole()->localId())->sole();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('g2', 'Kept Sample'));
 
@@ -101,7 +101,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $start = CarbonImmutable::now()->startOfSecond();
         $this->travelTo($start);
         $this->importFrom($source);
-        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'f1:fam')->sole()->localId())->sole();
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'f1:fam')->sole()->localId())->sole();
 
         $this->travelTo($start->addHour());
         $this->importFrom($source, person: $this->linked($source, 'f2'));
@@ -112,12 +112,12 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
     /**
      * The person a source's record was placed as.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The record's id at the source.
      */
-    private function linked(InstalledProvider $source, string $outsideId): Person
+    private function linked(InstalledPlugin $source, string $outsideId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

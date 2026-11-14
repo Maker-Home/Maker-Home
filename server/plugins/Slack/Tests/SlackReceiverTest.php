@@ -1,0 +1,352 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Plugins\Slack\Tests;
+
+use App\Contracts\Capabilities\CallProof;
+use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\CallProofVerdict;
+use App\Support\Refusal;
+use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
+
+/**
+ * The events Slack posts to the app (docs/design.md SEC-26, SLK-11) pass the `webhookReceiver`
+ * conformance suite, and are proven as Slack documents: the HMAC-SHA256 under the signing secret of
+ * `v0:<timestamp>:<body>`, a timestamp within five minutes of arrival, and nothing fetched. The address
+ * check is answered with its challenge once it is proven.
+ */
+final class SlackReceiverTest extends WebhookReceiverConformance
+{
+    /** The plugin's world, fresh for each test. */
+    private SlackHarness $harness;
+
+    /**
+     * A fresh world.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->harness = new SlackHarness;
+    }
+
+    /**
+     * The plugin, with complete settings.
+     */
+    #[\Override]
+    protected function receiver(): WebhookReceiver
+    {
+        return $this->harness->transport();
+    }
+
+    /**
+     * A change to the record's account, signed with the app's secret.
+     *
+     * @param  string  $record  The account's id.
+     * @param  string  $callId  Made into the call's event id.
+     * @param  \DateTimeImmutable  $at  When it arrives, a moment after Slack sent it.
+     */
+    #[\Override]
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return SlackHarness::call(SlackHarness::event('user_change', ['id' => $record, 'deleted' => false], self::eventId($callId), $at), $at->modify('-2 seconds'), $at);
+    }
+
+    /**
+     * The same call signed with a secret that is not the app's.
+     *
+     * @param  string  $record  The account's id.
+     * @param  string  $callId  Made into the call's event id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return SlackHarness::call(SlackHarness::event('user_change', ['id' => $record, 'deleted' => false], self::eventId($callId), $at), $at->modify('-2 seconds'), $at, str_repeat('0', 32));
+    }
+
+    /**
+     * A genuine call signed an hour before it arrives.
+     *
+     * @param  string  $record  The account's id.
+     * @param  string  $callId  Made into the call's event id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return SlackHarness::call(SlackHarness::event('user_change', ['id' => $record, 'deleted' => false], self::eventId($callId), $at), $at->modify('-1 hour'), $at);
+    }
+
+    /**
+     * A genuine call with another account put in its body after it was signed.
+     *
+     * @param  string  $record  The account's id.
+     * @param  string  $callId  Made into the call's event id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $signed = $this->genuineCall($record, $callId, $at);
+        $changed = SlackHarness::event('user_change', ['id' => $record.'-other', 'deleted' => false], self::eventId($callId), $at);
+
+        return new IncomingCall($changed, $signed->contentType, $signed->headers, $at);
+    }
+
+    /**
+     * Slack does not ask back, so no call goes unconfirmed.
+     *
+     * @param  string  $record  Unused.
+     * @param  string  $callId  Unused.
+     * @param  \DateTimeImmutable  $at  Unused.
+     */
+    #[\Override]
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * Slack signs every call, so none is unsigned.
+     *
+     * @param  string  $record  Unused.
+     * @param  string  $callId  Unused.
+     * @param  \DateTimeImmutable  $at  Unused.
+     */
+    #[\Override]
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * Slack names each event by its own id, under the signature.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return true;
+    }
+
+    /**
+     * What processing has done: the warnings it logged, since nothing else is acted on.
+     *
+     * @param  WebhookReceiver  $receiver  The plugin.
+     */
+    #[\Override]
+    protected function effects(WebhookReceiver $receiver): string
+    {
+        return implode(',', $this->harness->log->messages('warning'));
+    }
+
+    /**
+     * An event with the account's id is about the account and one without is about itself.
+     */
+    public function test_an_event_with_the_account_s_id_is_about_the_account_and_one_without_is_about_itself(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+
+        $byId = $transport->prove(SlackHarness::call(SlackHarness::event('app_home_opened', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at));
+        $byNone = $transport->prove(SlackHarness::call(SlackHarness::event('tokens_revoked', '', 'Ev0456ABCDE', $at), $at, $at));
+
+        $this->assertInstanceOf(CallProof::class, $byId);
+        $this->assertSame([CallProofVerdict::Proven, 'U0123ABCDE'], [$byId->verdict, $byId->recordKey]);
+        $this->assertInstanceOf(CallProof::class, $byNone);
+        $this->assertSame([CallProofVerdict::Proven, 'Ev0456ABCDE'], [$byNone->verdict, $byNone->recordKey]);
+    }
+
+    /**
+     * A call sent more than five minutes before it arrives is refused.
+     */
+    public function test_a_call_sent_more_than_five_minutes_before_it_arrives_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $proof = $this->harness->transport()->prove(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at->modify('-301 seconds'), $at));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::Refused, 'The call was not sent recently.'], [$proof->verdict, $proof->reason]);
+    }
+
+    /**
+     * A call that says it was sent more than five minutes ahead is refused.
+     */
+    public function test_a_call_that_says_it_was_sent_more_than_five_minutes_ahead_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $proof = $this->harness->transport()->prove(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at->modify('+301 seconds'), $at));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+    }
+
+    /**
+     * A body changed after it was signed is refused.
+     */
+    public function test_a_body_changed_after_it_was_signed_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $signed = SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at);
+        $changed = new IncomingCall(str_replace('U0123ABCDE', 'U0999OTHERX', $signed->body), $signed->contentType, $signed->headers, $at);
+
+        $proof = $this->harness->transport()->prove($changed);
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::Refused, 'The call\'s signature does not verify under the signing secret in the settings.'], [$proof->verdict, $proof->reason]);
+    }
+
+    /**
+     * A call with no signature is refused.
+     */
+    public function test_a_call_with_no_signature_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $proof = $this->harness->transport()->prove(new IncomingCall(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), 'application/json', [], $at));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::Refused, 'The call carries no signature of Slack\'s.'], [$proof->verdict, $proof->reason]);
+    }
+
+    /**
+     * Without the signing secret nothing can be told.
+     */
+    public function test_without_the_signing_secret_nothing_can_be_told(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $proof = $this->harness->transport(['signingSecret' => null])->prove(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at));
+
+        $this->assertInstanceOf(Refusal::class, $proof);
+        $this->assertSame(RefusalCode::Unavailable, $proof->code);
+    }
+
+    /**
+     * A signed body that is no call of Slack's is refused.
+     */
+    public function test_a_signed_body_that_is_no_call_of_slack_s_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $proof = $this->harness->transport()->prove(SlackHarness::call('{"type":"something_else"}', $at, $at));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+    }
+
+    /**
+     * An event is named by Slack's own id for it, which a retry carries unchanged, and the address check,
+     * which carries none, by nothing.
+     */
+    public function test_an_event_is_named_by_slack_s_event_id_and_the_address_check_by_none(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+
+        $event = $transport->prove($this->genuineCall('U0123ABCDE', 'named', $at));
+        $check = $transport->prove(SlackHarness::call(SlackHarness::urlVerification('3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'), $at, $at));
+
+        $this->assertInstanceOf(CallProof::class, $event);
+        $this->assertSame(self::eventId('named'), $event->senderCallId, 'Slack sends a retry with the same event id.');
+        $this->assertInstanceOf(CallProof::class, $check);
+        $this->assertNull($check->senderCallId);
+    }
+
+    /**
+     * The address check is answered with its challenge once it is proven.
+     */
+    public function test_the_address_check_is_answered_with_its_challenge_once_it_is_proven(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $challenge = '3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P';
+        $transport = $this->harness->transport();
+
+        $proof = $transport->prove(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at));
+        $forged = $transport->prove(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at, str_repeat('0', 32)));
+        $notTheCheck = $transport->prove($this->genuineCall('U0123ABCDE', 'check', $at));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::Proven, 'urlVerification'], [$proof->verdict, $proof->recordKey]);
+        $this->assertSame([$challenge, 'text/plain; charset=utf-8'], [$proof->answer?->body, $proof->answer?->contentType]);
+        $this->assertInstanceOf(CallProof::class, $forged);
+        $this->assertSame(CallProofVerdict::Refused, $forged->verdict);
+        $this->assertNull($forged->answer, 'A call not proven is given no answer.');
+        $this->assertInstanceOf(CallProof::class, $notTheCheck);
+        $this->assertNull($notTheCheck->answer, 'Any other call is answered with no body.');
+    }
+
+    /**
+     * No call is asked back.
+     */
+    public function test_no_call_is_asked_back(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $proof = $this->harness->transport()->askBack(SlackHarness::stored($this->genuineCall('U0123ABCDE', 'asked', $at)));
+
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertSame([], $this->harness->slack->requests());
+    }
+
+    /**
+     * Word that the app was removed or its token revoked is warned of.
+     */
+    public function test_word_that_the_app_was_removed_or_its_token_revoked_is_warned_of(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+
+        $uninstalled = $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::event('app_uninstalled', '', 'Ev0789ABCDE', $at), $at, $at)));
+        $limited = $transport->process(SlackHarness::stored(SlackHarness::call('{"token":"Jhj5dZrVaK7ZwHHjRyZWjbDl","type":"app_rate_limited","team_id":"T0123ABCDE","minute_rate_limited":1800000000,"api_app_id":"A0123ABCDE"}', $at, $at)));
+
+        $this->assertInstanceOf(ProcessedCall::class, $uninstalled);
+        $this->assertStringContainsString('removed from the workspace', $uninstalled->summary);
+        $this->assertInstanceOf(ProcessedCall::class, $limited);
+        $this->assertTrue($this->harness->log->has('warning', 'The Slack app was removed or its token revoked'));
+        $this->assertTrue($this->harness->log->has('warning', 'Slack held back events to the app, which was over its limit'));
+    }
+
+    /**
+     * Nothing of a call or a secret reaches the log.
+     */
+    public function test_nothing_of_a_call_or_a_secret_reaches_the_log(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+        $call = $this->genuineCall('U0123ABCDE', 'logged', $at);
+        $transport->prove($call);
+        $transport->process(SlackHarness::stored($call));
+        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::event('tokens_revoked', '', 'Ev0999ABCDE', $at), $at, $at)));
+
+        $logged = (string) json_encode($this->harness->log->entries());
+        foreach (['U0123ABCDE', 'Jhj5dZrVaK7ZwHHjRyZWjbDl', SlackHarness::SIGNING_SECRET] as $secret) {
+            $this->assertStringNotContainsString($secret, $logged);
+        }
+    }
+
+    /**
+     * An event id of Slack's form, made from an id of the call's own.
+     *
+     * @param  string  $callId  The id.
+     */
+    private static function eventId(string $callId): string
+    {
+        return 'Ev'.strtoupper(substr(hash('sha256', $callId), 0, 10));
+    }
+
+    /**
+     * Slack signs every event, so each is proven at the door.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
+}

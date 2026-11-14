@@ -10,7 +10,7 @@ use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $provider_id The import source's provider record.
+ * @property int $plugin_id The import source's plugin record.
  * @property ImportLinkKind $kind
  * @property string $source_reference The source's own id for the record.
  * @property ?int $person_id
@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('import_links')]
-#[Fillable(['provider_id', 'kind', 'source_reference', 'person_id', 'household_id', 'membership_id', 'tied_chat_account', 'ended_at', 'end_kind', 'person_reference'])]
+#[Fillable(['plugin_id', 'kind', 'source_reference', 'person_id', 'household_id', 'membership_id', 'tied_chat_account', 'ended_at', 'end_kind', 'person_reference'])]
 final class ImportLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -63,7 +63,7 @@ final class ImportLink extends Model implements AuditedRecord
     {
         return [
             'public_id' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'kind' => AuditClass::Ordinary,
             'source_reference' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
@@ -87,7 +87,7 @@ final class ImportLink extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'household_id' => AuditReference::toRecord(Household::class),
             'membership_id' => AuditReference::toRecord(Membership::class),
@@ -126,7 +126,7 @@ final class ImportLink extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'kind' => ImportLinkKind::class,
             'person_id' => 'integer',
             'household_id' => 'integer',

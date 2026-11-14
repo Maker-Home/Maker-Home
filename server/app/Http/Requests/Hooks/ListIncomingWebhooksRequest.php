@@ -11,10 +11,10 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of reading the log of incoming webhooks (docs/design.md OPS-13, INT-9): one provider's calls,
+ * The input of reading the log of incoming webhooks (docs/design.md OPS-13, INT-9): one plugin's calls,
  * or the calls in one state, a page at a time.
  */
-#[Describes('Only calls to this provider.', field: 'providerId')]
+#[Describes('Only calls to this plugin.', field: 'pluginId')]
 #[Describes('Only calls in this state.', field: 'state')]
 final class ListIncomingWebhooksRequest extends ApiRequest
 {
@@ -29,20 +29,20 @@ final class ListIncomingWebhooksRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'providerId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'pluginId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
             'state' => ['sometimes', Rule::enum(IncomingWebhookState::class)],
             ...$this->pageRules(),
         ];
     }
 
     /**
-     * Only calls to the provider of this id; null for every provider's.
+     * Only calls to the plugin of this id; null for every plugin's.
      */
-    public function providerId(): ?string
+    public function pluginId(): ?string
     {
-        $providerId = $this->validated('providerId');
+        $pluginId = $this->validated('pluginId');
 
-        return is_string($providerId) ? $providerId : null;
+        return is_string($pluginId) ? $pluginId : null;
     }
 
     /**

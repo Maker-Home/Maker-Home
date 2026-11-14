@@ -30,6 +30,6 @@ enum Area: string
     /** The reports and the exports (PRM-1). */
     case Reports = 'reports';
 
-    /** Roles, settings, keys, providers and the running of the system (PRM-1). */
+    /** Roles, settings, keys, plugins and the running of the system (PRM-1). */
     case System = 'system';
 }

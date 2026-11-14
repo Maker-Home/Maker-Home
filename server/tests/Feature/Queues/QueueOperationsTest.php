@@ -107,7 +107,7 @@ final class QueueOperationsTest extends QueuesTestCase
 
         $changed = $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', [
             'roleIds' => [$worker['role']->public_id],
-            'posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => $transport->id->value, 'place' => 'placeholderChannel']]],
+            'posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]],
         ], $manager['headers']);
         $read = $this->callOperation('GET', '/api/v1/queues/goneQuiet', headers: $manager['headers']);
 
@@ -119,7 +119,7 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->assertSame($changed->json(), $read->json());
         $this->assertSame([$worker['role']->public_id], $read->json('roleIds'));
-        $this->assertSame(['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => $transport->id->value, 'place' => 'placeholderChannel']]], $read->json('posting'));
+        $this->assertSame(['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]], $read->json('posting'));
         $this->assertGreaterThan($before, DB::table('audit_entries')->whereIn('record_table', ['queues', 'queue_roles', 'queue_shared_places'])->count());
 
         $afterRoles = $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers']);
@@ -136,12 +136,12 @@ final class QueueOperationsTest extends QueuesTestCase
 
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => $emailOnly->id->value, 'place' => 'placeholderChannel']]]], $manager['headers'])
+        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value, 'place' => 'placeholderChannel']]]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value.'x']], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => $emailOnly->id->value.'x', 'place' => 'placeholderChannel']]]], $manager['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.sharedPlaces.0.providerId']]]);
+        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value.'x', 'place' => 'placeholderChannel']]]], $manager['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.sharedPlaces.0.pluginId']]]);
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', [], $manager['headers'])->assertStatus(400);
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [], 'colour' => 'red'], $manager['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);

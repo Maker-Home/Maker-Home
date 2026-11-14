@@ -8,9 +8,9 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What the core asks a payment provider to begin a checkout for (docs/design.md section 8.2): an amount
- * to charge, a method to save, or both, under the system's own id for the checkout, which the provider
- * keeps as its reference for the charge the checkout makes. A provider that sends the payer away is
+ * What the core asks a payment plugin to begin a checkout for (docs/design.md section 8.2): an amount
+ * to charge, a method to save, or both, under the system's own id for the checkout, which the plugin
+ * keeps as its reference for the charge the checkout makes. A plugin that sends the payer away is
  * also given the two addresses they come back to, exactly as a registered frontend holds them, and the
  * `state` value that names the checkout on the way back; the core finds the checkout by that value and
  * never by anything in the address (R247).
@@ -24,7 +24,7 @@ final readonly class PaymentCheckoutRequest
     public const int STATE_MAX_LENGTH = 200;
 
     /**
-     * @param  string  $reference  The system's own id for the checkout's charge, which the provider keeps as its reference.
+     * @param  string  $reference  The system's own id for the checkout's charge, which the payment company keeps as its reference.
      * @param  string  $idempotencyKey  The key the call is made under, made from the row it serves.
      * @param  Money  $amount  What to charge; nothing (0) only when the checkout saves a method and charges nothing.
      * @param  bool  $saveMethod  Whether the method the payer enters is saved, to be charged later.

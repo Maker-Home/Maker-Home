@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\ProviderAbility;
+use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\WebhookReceiver;
 
 /**
  * The optional abilities of a {@see WebhookReceiver} (docs/design.md INT-4, SEC-26, PAY-54).
  */
-enum WebhookReceiverAbility: string implements ProviderAbility
+enum WebhookReceiverAbility: string implements PluginAbility
 {
     /**
      * It proves a call that carries no signature by asking its sender back, from an address fixed in its

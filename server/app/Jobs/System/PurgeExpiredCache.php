@@ -8,8 +8,8 @@ use App\Services\System\ExpiredCacheEntries;
 use Psr\Log\LoggerInterface;
 
 /**
- * Removes the cache's entries whose time is past ({@see ExpiredCacheEntries}). The system part's service
- * provider schedules it daily; it carries no data, so a run is the same whenever it comes. It is not a
+ * Removes the cache's entries whose time is past ({@see ExpiredCacheEntries}). The system part's
+ * service provider schedules it daily; it carries no data, so a run is the same whenever it comes. It is not a
  * queued job: the scheduler runs it in the tick, so the run row the tick writes is the purge's own, with
  * its real end and its error.
  */

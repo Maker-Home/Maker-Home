@@ -15,7 +15,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Channel;
 use App\Jobs\Notifications\MatchChatAccounts;
 use App\Listeners\Notifications\MatchChatAccountsOnSignInAddress;
@@ -24,7 +24,7 @@ use App\Listeners\Notifications\SendInsteadOfBounced;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
 use App\Models\Notifications\UntiedChatAccount;
-use App\Services\Integrations\ProviderDependents;
+use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountPoints;
@@ -41,7 +41,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Hooks\HookListeners;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSettings;
@@ -141,19 +141,19 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class, UntiedChatAccount::class);
         // A chat transport people's accounts are tied to still serves them (INT-15), until it is history
         // only, when its ties are about the past.
-        $this->app->make(ProviderDependents::class)->add(function (InstalledProvider $provider): ?string {
-            $tied = $provider->recordId === null || $provider->state === ProviderState::HistoryOnly ? 0 : $this->app->make(ChatAccountService::class)->countAt($provider->recordId);
+        $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
+            $tied = $plugin->recordId === null || $plugin->state === PluginState::HistoryOnly ? 0 : $this->app->make(ChatAccountService::class)->countAt($plugin->recordId);
 
             return $tied === 0 ? null : "{$tied} people's chat accounts are tied to it; untie them, or wind it down to history only, first.";
         });
         // The transport email goes by still serves sign-in links and every notice (INT-13, INT-15): the one
         // the setting names, or, while it names none, the one transport in use that carries email.
-        $this->app->make(ProviderDependents::class)->namedBySetting(
+        $this->app->make(PluginDependents::class)->namedBySetting(
             NotificationSettings::EMAIL_TRANSPORT,
-            static fn (InstalledProvider $provider): bool => MessageTransports::carries($provider, Channel::Email),
+            static fn (InstalledPlugin $plugin): bool => MessageTransports::carries($plugin, Channel::Email),
             'that carries email',
         );
-        $this->app->make(ProviderDependents::class)->choosingSetting(NotificationSettings::EMAIL_TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email));
+        $this->app->make(PluginDependents::class)->choosingSetting(NotificationSettings::EMAIL_TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email));
 
         $this->app->booted(function (): void {
             $listeners = $this->app->make(HookListeners::class);

@@ -12,15 +12,15 @@ use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
-use App\Enums\Integrations\PaymentProviderAbility;
 
 /**
- * The payment company behind {@see FakePaymentProvider}, in memory (docs/design.md INT-5): what it has
- * taken, given back, saved and been asked, kept apart from the provider, which the registry makes afresh
- * for each hand-out. A test binds one in the container, so every fake provider it is handed sees the same
+ * The payment company behind {@see FakePaymentPlugin}, in memory (docs/design.md INT-5): what it has
+ * taken, given back, saved and been asked, kept apart from the plugin, which the registry makes afresh
+ * for each hand-out. A test binds one in the container, so every fake plugin it is handed sees the same
  * company, and reads what the company did.
  *
  * A word chooses an outcome: `succeeded`, `pending`, or a reason of {@see PaymentFailureReason}. A payer's
@@ -29,7 +29,7 @@ use App\Enums\Integrations\PaymentProviderAbility;
  * or of a later charge to its method, ends.
  *
  * It signs the calls it sends unless a test says it signs nothing ({@see $signsCalls}); then it keeps
- * each call it sends ({@see send()}), so its provider proves a call only by asking it back for the call
+ * each call it sends ({@see send()}), so its plugin proves a call only by asking it back for the call
  * by its id.
  */
 final class FakePaymentCompany
@@ -43,10 +43,10 @@ final class FakePaymentCompany
     /** The host of its own page, which a payer is sent to. */
     public const string PAGE_HOST = 'pay.fake-payments.example';
 
-    /** @var list<PaymentProviderAbility> The abilities its provider has; all of them unless a test says otherwise. */
+    /** @var list<PaymentAbility> The abilities its plugin has; all of them unless a test says otherwise. */
     public array $declared;
 
-    /** How its provider shows a checkout. */
+    /** How its plugin shows a checkout. */
     public PaymentPresentationKind $presents = PaymentPresentationKind::Fields;
 
     /** @var array<string, PaymentCharge> Every charge and hold it has, by the system's own reference. */
@@ -98,7 +98,7 @@ final class FakePaymentCompany
     public array $outside = [];
 
     /**
-     * @var array<string, string> What a call of its provider answers wrongly, by the call's name, for a
+     * @var array<string, string> What a call of its plugin answers wrongly, by the call's name, for a
      *                            test of the guard: `amount` (another amount), `held` (a checkout's
      *                            charge held and not taken), `method` (a method saved that nobody asked
      *                            to save), `refusal` (a refusal whose words hold a card's number, of a
@@ -106,7 +106,7 @@ final class FakePaymentCompany
      *                            `emptyRefusal` (a refusal with no words for a developer),
      *                            `throwsWords` (a contract exception whose message holds one, of a charge or its own test) or
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
-     *                            database failed under it and it kept going, as a careless provider might).
+     *                            database failed under it and it kept going, as a careless plugin might).
      */
     public array $answersWrong = [];
 
@@ -114,9 +114,9 @@ final class FakePaymentCompany
     public array $completed = [];
 
     /**
-     * @var list<string> The calls of its provider that are to act and then give no answer, each once:
+     * @var list<string> The calls of its plugin that are to act and then give no answer, each once:
      *                   `completeCheckout`, `chargeSavedMethod` or `refund`. The money moves, and the
-     *                   provider throws as one does that timed out reading the answer.
+     *                   plugin throws as one does that timed out reading the answer.
      */
     public array $actsWithoutAnswering = [];
 
@@ -127,19 +127,19 @@ final class FakePaymentCompany
     public array $sentCalls = [];
 
     /**
-     * @param  ?list<PaymentProviderAbility>  $declared  The abilities its provider has; null for all.
+     * @param  ?list<PaymentAbility>  $declared  The abilities its plugin has; null for all.
      */
     public function __construct(?array $declared = null)
     {
-        $this->declared = $declared ?? PaymentProviderAbility::cases();
+        $this->declared = $declared ?? PaymentAbility::cases();
     }
 
     /**
-     * Whether its provider has an ability.
+     * Whether its plugin has an ability.
      *
-     * @param  PaymentProviderAbility  $ability  The ability.
+     * @param  PaymentAbility  $ability  The ability.
      */
-    public function has(PaymentProviderAbility $ability): bool
+    public function has(PaymentAbility $ability): bool
     {
         return in_array($ability, $this->declared, true);
     }
@@ -192,7 +192,7 @@ final class FakePaymentCompany
     {
         $pending = $this->refunds[$reference] ?? null;
         if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
-            $this->refunds[$reference] = new PaymentRefund($reference, $pending->providerReference ?? 'fake-re-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+            $this->refunds[$reference] = new PaymentRefund($reference, $pending->companyReference ?? 'fake-re-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
         }
     }
 
@@ -223,7 +223,7 @@ final class FakePaymentCompany
     {
         $pending = $this->charges[$reference] ?? null;
         if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
-            $this->charges[$reference] = new PaymentCharge($reference, $pending->providerReference ?? 'fake-ch-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+            $this->charges[$reference] = new PaymentCharge($reference, $pending->companyReference ?? 'fake-ch-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
         }
     }
 }

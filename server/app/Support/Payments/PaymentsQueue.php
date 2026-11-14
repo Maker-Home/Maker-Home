@@ -14,10 +14,10 @@ namespace App\Support\Payments;
 final readonly class PaymentsQueue
 {
     /** The queue of calls to a payment company, which its own worker drains. */
-    public const string PROVIDER_CALLS = 'providerCalls';
+    public const string PLUGIN_CALLS = 'pluginCalls';
 
     /**
      * @param  string  $name  The queue of calls to a payment company.
      */
-    public function __construct(public string $name = self::PROVIDER_CALLS) {}
+    public function __construct(public string $name = self::PLUGIN_CALLS) {}
 }

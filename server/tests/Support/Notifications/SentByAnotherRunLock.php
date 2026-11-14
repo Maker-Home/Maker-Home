@@ -21,12 +21,12 @@ final readonly class SentByAnotherRunLock implements NamedLock
     /**
      * @param  NamedLock  $locks  The real locks.
      * @param  MessageRecords  $records  Marks the message sent.
-     * @param  int  $providerRecordId  The transport the other run handed it to.
+     * @param  int  $pluginRecordId  The transport the other run handed it to.
      */
     public function __construct(
         private NamedLock $locks,
         private MessageRecords $records,
-        private int $providerRecordId,
+        private int $pluginRecordId,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class SentByAnotherRunLock implements NamedLock
         if (str_starts_with($name, MessageDelivery::LOCK)) {
             $message = $this->records->find(substr($name, strlen(MessageDelivery::LOCK)));
             if ($message !== null) {
-                $this->records->markSent($message, $this->providerRecordId, new SentMessage('sent-by-another-run', new \DateTimeImmutable));
+                $this->records->markSent($message, $this->pluginRecordId, new SentMessage('sent-by-another-run', new \DateTimeImmutable));
             }
         }
 

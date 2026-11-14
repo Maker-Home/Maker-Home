@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * The outside hosts a checkout page must allow for a payment provider's fields, each under the
+ * The outside hosts a checkout page must allow for a payment plugin's fields, each under the
  * directive of the page's policy it is for (docs/design.md SEC-18, PAY-2): scripts, frames, connections
- * and images. A provider's manifest declares the most it will ever need; a checkout's presentation names
+ * and images. A plugin's manifest declares the most it will ever need; a checkout's presentation names
  * what that checkout needs, which is never more than the manifest declares, so a page allows only the
- * hosts that provider's manifest names.
+ * hosts that plugin's manifest names.
  *
  * A host is a name alone, served over HTTPS, lower case, with a wildcard only as its first label
  * (`*.example.com`); never an address with a scheme, a path or a port, which the frontend adds.
@@ -25,7 +25,7 @@ final readonly class PaymentCheckoutHosts
      * @param  list<string>  $connectHosts  What the fields' scripts call.
      * @param  list<string>  $imageHosts  Where its pictures load from.
      *
-     * @throws ProviderNonsense When a host is not a host's name, or a directive names too many.
+     * @throws PluginNonsense When a host is not a host's name, or a directive names too many.
      */
     public function __construct(
         public array $scriptHosts = [],
@@ -35,11 +35,11 @@ final readonly class PaymentCheckoutHosts
     ) {
         foreach ([$scriptHosts, $frameHosts, $connectHosts, $imageHosts] as $hosts) {
             if (count($hosts) > self::MAX_PER_DIRECTIVE) {
-                throw new ProviderNonsense('A directive names at most '.self::MAX_PER_DIRECTIVE.' hosts.');
+                throw new PluginNonsense('A directive names at most '.self::MAX_PER_DIRECTIVE.' hosts.');
             }
             foreach ($hosts as $host) {
                 if (! self::isHost($host)) {
-                    throw new ProviderNonsense('A checkout host is a lower-case host name, with a wildcard only as its first label.');
+                    throw new PluginNonsense('A checkout host is a lower-case host name, with a wildcard only as its first label.');
                 }
             }
         }
@@ -60,7 +60,7 @@ final readonly class PaymentCheckoutHosts
      * Whether every host this names, under each directive, is one the other names there, or one a
      * wildcard of the other covers.
      *
-     * @param  self  $declared  The hosts a provider's manifest declares.
+     * @param  self  $declared  The hosts a plugin's manifest declares.
      */
     public function within(self $declared): bool
     {

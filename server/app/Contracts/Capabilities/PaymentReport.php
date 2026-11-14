@@ -12,14 +12,14 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What a payment provider's incoming call reports, in the system's own terms and never as the call's
+ * What a payment plugin's incoming call reports, in the system's own terms and never as the call's
  * body (docs/design.md INT-16, section 8.2): a charge, a refund, a dispute or a saved method, by the
- * provider's own id and, where the call carries it, the system's own reference, so the core finds the
- * charge by either. A report is a prompt: where the provider can be asked, the core reads the charge and
- * acts on what it reads; the outcome here is what the call said, for a provider that cannot be asked. A
+ * plugin's own id and, where the call carries it, the system's own reference, so the core finds the
+ * charge by either. A report is a prompt: where the plugin can be asked, the core reads the charge and
+ * acts on what it reads; the outcome here is what the call said, for a plugin that cannot be asked. A
  * report can arrive before the charge it names is recorded here, and the core keeps it until it is. A
- * dispute says how it stands. A provider hands its reports over in what processing a call answers
- * ({@see ProcessedCall}), and the core takes them with the provider's name.
+ * dispute says how it stands. A plugin hands its reports over in what processing a call answers
+ * ({@see ProcessedCall}), and the core takes them with the plugin's name.
  *
  * A report of a saved method names it by its token, so no dump, log or JSON of a report shows that.
  */
@@ -27,25 +27,25 @@ final readonly class PaymentReport implements \JsonSerializable
 {
     /**
      * @param  PaymentReportKind  $kind  What it is about.
-     * @param  string  $providerReference  The provider's own id for what it is about: the charge, the
-     *                                     refund, the dispute, or the saved method's token.
-     * @param  \DateTimeImmutable  $at  When it happened, by the provider, which orders one report against another.
+     * @param  string  $companyReference  The payment company's own id for what it is about: the charge, the
+     *                                    refund, the dispute, or the saved method's token.
+     * @param  \DateTimeImmutable  $at  When it happened, by the plugin, which orders one report against another.
      * @param  ?string  $reference  The system's own id for the charge or the refund, where the call carries it.
-     * @param  ?string  $chargeProviderReference  For a refund or a dispute, the provider's own id for its charge.
+     * @param  ?string  $chargeCompanyReference  For a refund or a dispute, the payment company's own id for its charge.
      * @param  ?PaymentOutcome  $outcome  Where a charge or a refund stands, as the call said; given for those two.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  ?Money  $amount  The amount the call names: charged, given back, or disputed.
-     * @param  ?PaymentSavedMethod  $method  The method as it now is; given for a method the provider updated.
+     * @param  ?PaymentSavedMethod  $method  The method as it now is; given for a method the plugin updated.
      * @param  ?PaymentDisputeStatus  $disputeStatus  Where a dispute stands; given for a dispute and only then.
      *
-     * @throws ProviderNonsense When it does not hold what its kind needs, or a value is not of its shape.
+     * @throws PluginNonsense When it does not hold what its kind needs, or a value is not of its shape.
      */
     public function __construct(
         public PaymentReportKind $kind,
-        #[\SensitiveParameter] public string $providerReference,
+        #[\SensitiveParameter] public string $companyReference,
         public \DateTimeImmutable $at,
         public ?string $reference = null,
-        public ?string $chargeProviderReference = null,
+        public ?string $chargeCompanyReference = null,
         public ?PaymentOutcome $outcome = null,
         public ?PaymentFailureReason $failureReason = null,
         public ?Money $amount = null,
@@ -53,31 +53,31 @@ final readonly class PaymentReport implements \JsonSerializable
         public ?PaymentDisputeStatus $disputeStatus = null,
     ) {
         $aboutMethod = $kind === PaymentReportKind::MethodUpdated || $kind === PaymentReportKind::MethodRemoved;
-        if ($aboutMethod ? ! PaymentSavedMethod::isToken($providerReference) : ! PaymentFields::isProviderRecordId($providerReference)) {
-            throw new ProviderNonsense('A report names what it is about by the provider\'s own id, or a method by its token.');
+        if ($aboutMethod ? ! PaymentSavedMethod::isToken($companyReference) : ! PaymentFields::isCompanyRecordId($companyReference)) {
+            throw new PluginNonsense('A report names what it is about by the plugin\'s own id, or a method by its token.');
         }
-        if ($method !== null && $method->token !== $providerReference) {
-            throw new ProviderNonsense('A report of a method names it by its token.');
+        if ($method !== null && $method->token !== $companyReference) {
+            throw new PluginNonsense('A report of a method names it by its token.');
         }
         if (($reference !== null && ! PaymentFields::isReference($reference))
-            || ($chargeProviderReference !== null && ! PaymentFields::isProviderRecordId($chargeProviderReference))) {
-            throw new ProviderNonsense('A report\'s ids are of their shapes.');
+            || ($chargeCompanyReference !== null && ! PaymentFields::isCompanyRecordId($chargeCompanyReference))) {
+            throw new PluginNonsense('A report\'s ids are of their shapes.');
         }
         $movesMoney = $kind === PaymentReportKind::Charge || $kind === PaymentReportKind::Refund;
         if ($movesMoney !== ($outcome !== null) || (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null))) {
-            throw new ProviderNonsense('A report of a charge or a refund says where it stands, with a reason when it failed, and no other report does.');
+            throw new PluginNonsense('A report of a charge or a refund says where it stands, with a reason when it failed, and no other report does.');
         }
-        if (($kind === PaymentReportKind::Refund || $kind === PaymentReportKind::Dispute) && $chargeProviderReference === null) {
-            throw new ProviderNonsense('A report of a refund or a dispute names its charge.');
+        if (($kind === PaymentReportKind::Refund || $kind === PaymentReportKind::Dispute) && $chargeCompanyReference === null) {
+            throw new PluginNonsense('A report of a refund or a dispute names its charge.');
         }
         if (($kind === PaymentReportKind::MethodUpdated) !== ($method !== null)) {
-            throw new ProviderNonsense('A report of a method the provider updated carries the method as it now is, and no other report does.');
+            throw new PluginNonsense('A report of a method the plugin updated carries the method as it now is, and no other report does.');
         }
         if (($kind === PaymentReportKind::Dispute) !== ($disputeStatus !== null)) {
-            throw new ProviderNonsense('A report of a dispute says where it stands, opened, won or lost, and no other report does.');
+            throw new PluginNonsense('A report of a dispute says where it stands, opened, won or lost, and no other report does.');
         }
         if ($amount !== null && ! PaymentFields::isAmount($amount)) {
-            throw new ProviderNonsense('A report\'s amount is not below nothing.');
+            throw new PluginNonsense('A report\'s amount is not below nothing.');
         }
     }
 
@@ -103,10 +103,10 @@ final readonly class PaymentReport implements \JsonSerializable
 
         return [
             'kind' => $this->kind->value,
-            'providerReference' => $aboutMethod ? '(hidden)' : $this->providerReference,
+            'companyReference' => $aboutMethod ? '(hidden)' : $this->companyReference,
             'at' => $this->at->format(\DateTimeInterface::ATOM),
             'reference' => $this->reference,
-            'chargeProviderReference' => $this->chargeProviderReference,
+            'chargeCompanyReference' => $this->chargeCompanyReference,
             'outcome' => $this->outcome?->value,
             'failureReason' => $this->failureReason?->value,
             'amount' => $this->amount?->amount,

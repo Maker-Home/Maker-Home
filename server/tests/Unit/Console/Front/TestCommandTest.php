@@ -203,7 +203,7 @@ final class TestCommandTest extends TestCase
 
     public function test_with_both_projects_sandbox_runs_only_where_the_group_has_tests(): void
     {
-        $processes = new RecordingProcessRunner([], [$this->listing('Tests\\Integration\\ProviderSandboxTest::test_one'), $this->listing()]);
+        $processes = new RecordingProcessRunner([], [$this->listing('Tests\\Integration\\PluginSandboxTest::test_one'), $this->listing()]);
 
         $this->assertSame(0, $this->bothProjects($processes)->run(['sandbox']));
         $this->assertSame([

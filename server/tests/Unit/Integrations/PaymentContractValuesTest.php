@@ -12,10 +12,10 @@ use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
+use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentMethodPage;
 use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentPresentation;
-use App\Contracts\Capabilities\PaymentProvider;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
@@ -23,22 +23,22 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
+use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\ProcessedCall;
-use App\Contracts\Capabilities\ProviderNonsense;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentDisputeStatus;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodKind;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentProviderAbility;
 use App\Enums\Integrations\PaymentReportKind;
 use App\Enums\Integrations\SubscriptionReportKind;
 use App\Providers\IntegrationsServiceProvider;
-use App\Services\Integrations\ProviderFolders;
+use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
@@ -53,20 +53,20 @@ use PHPUnit\Framework\TestCase;
 /**
  * The payment contract's values (docs/design.md section 8.2, PAY-1, PAY-3, INT-4): what each holds is of
  * its shape, a card number is in none of them, an outcome carries a reason exactly when it failed, and a
- * checkout page is asked to allow no host its provider's manifest does not name. The capability has its
- * contract, its version and its abilities; a provider may be handed the two report seams; and the
- * development providers are read on a developer's machine and by the browser stage alone.
+ * checkout page is asked to allow no host its plugin's manifest does not name. The capability has its
+ * contract, its version and its abilities; a plugin may be handed the two report seams; and the
+ * development plugins are read on a developer's machine and by the browser stage alone.
  */
 final class PaymentContractValuesTest extends TestCase
 {
-    public function test_the_capability_has_its_contract_its_version_and_its_abilities_and_no_provider_is_handed_the_report_seams(): void
+    public function test_the_capability_has_its_contract_its_version_and_its_abilities_and_no_plugin_is_handed_the_report_seams(): void
     {
-        $this->assertSame(PaymentProvider::class, Capability::PaymentProvider->contract());
-        $this->assertSame(PaymentProvider::VERSION, Capability::PaymentProvider->contractVersion());
-        $this->assertSame(PaymentProviderAbility::cases(), Capability::PaymentProvider->abilities());
-        $this->assertNotContains(PaymentReports::class, ProviderFolders::SERVICES, 'A provider answers its reports, and is never handed the core\'s taker of them.');
-        $this->assertNotContains(SubscriptionReports::class, ProviderFolders::SERVICES);
-        foreach (PaymentProviderAbility::cases() as $ability) {
+        $this->assertSame(PaymentInterface::class, Capability::PaymentInterface->contract());
+        $this->assertSame(PaymentInterface::VERSION, Capability::PaymentInterface->contractVersion());
+        $this->assertSame(PaymentAbility::cases(), Capability::PaymentInterface->abilities());
+        $this->assertNotContains(PaymentReports::class, PluginFolders::SERVICES, 'A plugin answers its reports, and is never handed the core\'s taker of them.');
+        $this->assertNotContains(SubscriptionReports::class, PluginFolders::SERVICES);
+        foreach (PaymentAbility::cases() as $ability) {
             $interface = $ability->interface();
             $this->assertTrue($interface === null || interface_exists($interface), "{$ability->value} names an interface there is.");
         }
@@ -132,7 +132,7 @@ final class PaymentContractValuesTest extends TestCase
     {
         $this->assertTrue(PaymentCardDigits::payerEntry()->holds($text));
         $this->assertTrue(PaymentCardDigits::payerEntry()->anyHolds(['nonce' => $text]));
-        $this->assertFalse(PaymentCardDigits::otherText()->holds($text), 'A provider\'s own id or token is read by a card\'s groupings, and a run against a letter is part of it.');
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($text), 'A plugin\'s own id or token is read by a card\'s groupings, and a run against a letter is part of it.');
     }
 
     /**
@@ -189,7 +189,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertFalse(PaymentCardDigits::otherText()->holds('4242424242424241'), 'A run that fails the Luhn check is no card number, read whole.');
         $this->assertFalse(PaymentCardDigits::otherText()->holds('42424242424242424242'), 'A run longer than any card number is an id, read whole.');
         $this->assertTrue(PaymentCardDigits::payerEntry()->holds('42424242424242424242'), 'In a payer\'s entry it is tried by its ends.');
-        $this->assertTrue(PaymentFields::isProviderReference('7302918475612027'), 'A provider\'s numeric id is its id.');
+        $this->assertTrue(PaymentFields::isCompanyReference('7302918475612027'), 'A plugin\'s numeric id is its id.');
     }
 
     /**
@@ -217,13 +217,13 @@ final class PaymentContractValuesTest extends TestCase
         $dispute = new PaymentReport(PaymentReportKind::Dispute, $id, $at, null, $id, null, null, $money, null, PaymentDisputeStatus::Opened);
         $request = new PaymentRefundRequest('refund-reference-1', 'refund-key-0000001', 'charge-reference-1', $id, $money, $money);
 
-        $this->assertSame([$id, $id, $id, $id, $id], [$charge->providerReference, $refund->providerReference, $payout->providerReference, $dispute->providerReference, $request->chargeProviderReference]);
+        $this->assertSame([$id, $id, $id, $id, $id], [$charge->companyReference, $refund->companyReference, $payout->companyReference, $dispute->companyReference, $request->chargeCompanyReference]);
     }
 
     public function test_a_token_and_a_checkouts_id_are_still_held_to_the_card_check(): void
     {
-        $this->assertFalse(PaymentFields::isProviderReference('4712345678901232'), 'A checkout\'s id, a customer\'s, a cursor and a token are still held to the card check.');
-        $this->expectException(ProviderNonsense::class);
+        $this->assertFalse(PaymentFields::isCompanyReference('4712345678901232'), 'A checkout\'s id, a customer\'s, a cursor and a token are still held to the card check.');
+        $this->expectException(PluginNonsense::class);
         new PaymentSavedMethod('4712345678901232', PaymentMethodKind::Card);
     }
 
@@ -270,7 +270,7 @@ final class PaymentContractValuesTest extends TestCase
     }
 
     /**
-     * Values a provider might answer that break the contract, each with what it breaks.
+     * Values a plugin might answer that break the contract, each with what it breaks.
      *
      * @return array<string, array{0: \Closure(): object}>
      */
@@ -323,7 +323,7 @@ final class PaymentContractValuesTest extends TestCase
     }
 
     /**
-     * A value as a provider might hand it, whatever its types claim.
+     * A value as a plugin might hand it, whatever its types claim.
      *
      * @param  array<array-key, mixed>  $value  The value.
      */
@@ -338,7 +338,7 @@ final class PaymentContractValuesTest extends TestCase
     #[DataProvider('nonsense')]
     public function test_a_value_that_breaks_the_contract_is_nonsense(\Closure $make): void
     {
-        $this->expectException(ProviderNonsense::class);
+        $this->expectException(PluginNonsense::class);
 
         $make();
     }
@@ -421,16 +421,16 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertTrue((new PaymentRefundRequest($reference, $key, $charge, 'ch-1', new Money(100, 'USD'), $money))->isPartial());
         $this->assertFalse((new PaymentRefundRequest($reference, $key, $charge, 'ch-1', $money, $money))->isPartial());
         $this->assertSame(500, (new PaymentCaptureRequest($charge, $key, 'hold-1', $money, $money))->held->amount);
-        $this->assertSame('co_1', (new PaymentCheckoutCompletion($charge, $key, $money, false, 'Dues', ['checkout' => 'co_1'], 'co_1'))->providerReference);
+        $this->assertSame('co_1', (new PaymentCheckoutCompletion($charge, $key, $money, false, 'Dues', ['checkout' => 'co_1'], 'co_1'))->companyReference);
         $this->assertTrue((new PaymentCheckoutRequest($charge, $key, new Money(0, 'USD'), true, 'Save'))->amount->amount === 0, 'A checkout that only saves charges nothing.');
     }
 
-    public function test_the_development_providers_are_read_on_a_developers_machine_and_by_the_stage_and_never_by_a_suite_or_production(): void
+    public function test_the_development_plugins_are_read_on_a_developers_machine_and_by_the_stage_and_never_by_a_suite_or_production(): void
     {
-        $this->assertTrue(IntegrationsServiceProvider::readsDevelopmentProviders(EnvironmentName::Local, false, false));
-        $this->assertTrue(IntegrationsServiceProvider::readsDevelopmentProviders(EnvironmentName::Testing, true, false), 'The stage\'s server serves requests.');
-        $this->assertTrue(IntegrationsServiceProvider::readsDevelopmentProviders(EnvironmentName::Testing, false, true), 'The stage\'s worker carries what it ordered.');
-        $this->assertFalse(IntegrationsServiceProvider::readsDevelopmentProviders(EnvironmentName::Testing, false, false), 'A PHPUnit run is neither.');
-        $this->assertFalse(IntegrationsServiceProvider::readsDevelopmentProviders(EnvironmentName::Production, true, true));
+        $this->assertTrue(IntegrationsServiceProvider::readsDevelopmentPlugins(EnvironmentName::Local, false, false));
+        $this->assertTrue(IntegrationsServiceProvider::readsDevelopmentPlugins(EnvironmentName::Testing, true, false), 'The stage\'s server serves requests.');
+        $this->assertTrue(IntegrationsServiceProvider::readsDevelopmentPlugins(EnvironmentName::Testing, false, true), 'The stage\'s worker carries what it ordered.');
+        $this->assertFalse(IntegrationsServiceProvider::readsDevelopmentPlugins(EnvironmentName::Testing, false, false), 'A PHPUnit run is neither.');
+        $this->assertFalse(IntegrationsServiceProvider::readsDevelopmentPlugins(EnvironmentName::Production, true, true));
     }
 }

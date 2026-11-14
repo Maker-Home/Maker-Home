@@ -58,7 +58,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
         $owing = $this->ledgerRows->invoice(amounts: [300]);
         $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'receivedOn' => $this->ledgerRows->day(1)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['receivedOn']]]);
-        $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'method' => 'provider'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['method']]]);
+        $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'method' => 'plugin'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['method']]]);
         $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'amount' => ['amount' => 300, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $owing->payer_person_id)->count());
     }

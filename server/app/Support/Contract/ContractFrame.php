@@ -221,7 +221,7 @@ TEXT;
         'queues' => 'What needs a person (design section 13.1).',
         'messages' => 'The catalogue of notifications, the record of messages sent, and a person\'s chat account (design section 14).',
         'integrationKeys' => 'Named keys for callers that are not people, and the health of each (API-22, INT-14).',
-        'providers' => 'The provider registry (design section 6.1).',
+        'plugins' => 'The plugin registry (design section 6.1).',
         'hooks' => 'Outgoing webhook subscriptions and their delivery log, and incoming webhooks (design section 6.4).',
         'jobs' => 'Scheduled jobs, their runs and the job queue (design section 5.5, OPS-12).',
         'audit' => 'The audit trail and the logs (design section 15.8).',
@@ -233,7 +233,7 @@ TEXT;
         'pricing' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).',
         'agreements' => 'Agreements, their versions and who has signed which (AGR-1 to AGR-3, AGR-5, AGR-8).',
         'payments' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).',
-        'checkouts' => 'Paying with a payment provider\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
+        'checkouts' => 'Paying with a payment plugin\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
         'checkoutGuard' => 'The guard in front of public payment forms: attempts counted, a challenge, a pause (SEC-12, SEC-15).',
         'links' => 'Single-purpose links exchanged for a token of one scope (SEC-32, API-19, API-20).',
         'mailingLists' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).',
@@ -295,7 +295,7 @@ TEXT;
             ],
         ],
         'requestId' => [
-            'description' => 'The id that ties this request to every log line, provider call, hook, job and audit entry it led to (LOG-2). A frontend may send its own request\'s id in this header; from a frontend\'s key it is kept in the log beside the server\'s.',
+            'description' => 'The id that ties this request to every log line, plugin call, hook, job and audit entry it led to (LOG-2). A frontend may send its own request\'s id in this header; from a frontend\'s key it is kept in the log beside the server\'s.',
             'schema' => [
                 '$ref' => '#/components/schemas/id',
             ],

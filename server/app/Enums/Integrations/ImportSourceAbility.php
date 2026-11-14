@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\ImportSource;
-use App\Contracts\Capabilities\ProviderAbility;
+use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of an {@see ImportSource} (docs/design.md INT-4, MIG-2): which kinds of record
+ * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which kinds of record
  * it reads, and whether it reads only what changed since a moment.
  */
-enum ImportSourceAbility: string implements ProviderAbility
+enum ImportSourceAbility: string implements PluginAbility
 {
     /** It reads people. */
     case ReadsPeople = 'readsPeople';

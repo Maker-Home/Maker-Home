@@ -46,7 +46,7 @@ final class LogLineTest extends TestCase
     {
         $when = new \DateTimeImmutable('now', new \DateTimeZone('+02:00'));
         $line = LogLine::fromRecord($this->record(Level::Error, [
-            'failure' => new \RuntimeException('The provider timed out.'),
+            'failure' => new \RuntimeException('The plugin timed out.'),
             'when' => $when,
             'level' => LogLevel::Warning,
             'object' => new \stdClass,
@@ -56,7 +56,7 @@ final class LogLineTest extends TestCase
         $failure = $line->context['failure'];
         $this->assertIsArray($failure);
         $this->assertSame(\RuntimeException::class, $failure['failure']);
-        $this->assertSame('The provider timed out.', $failure['message']);
+        $this->assertSame('The plugin timed out.', $failure['message']);
         $this->assertSame([], $failure['previous']);
         $this->assertSame($when->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u\Z'), $line->context['when']);
         $this->assertSame('warning', $line->context['level']);

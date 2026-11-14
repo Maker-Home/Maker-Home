@@ -31,10 +31,10 @@ use App\Support\Permissions\StartingRoles;
  * ({@see KeyMakerOfHook}).
  *
  * The board's role is told, after the fact, of four of the actions D127 names (NTF-5, SEC-59): someone
- * made a system admin, a key that reads personal data made, a provider's keys changed, and an
+ * made a system admin, a key that reads personal data made, a plugin's keys changed, and an
  * outgoing webhook set to send personal data to an address it did not go to before. Each holder is told
- * by name, with the name of the person it is about or, for a provider or a webhook, of the person who
- * did it, and with the id of the role, key, provider or webhook it is about, so two such actions of one
+ * by name, with the name of the person it is about or, for a plugin or a webhook, of the person who
+ * did it, and with the id of the role, key, plugin or webhook it is about, so two such actions of one
  * person in one minute are two notices, each saying which. The board's role is found by the key it keeps
  * (R108), never by its name.
  */
@@ -45,7 +45,7 @@ final readonly class SecurityNotices
 
     /**
      * The parameters a person typed in a notice to the board, with their neutral text: the name of the
-     * person, and the name of the role, key, provider or webhook, which an admin typed.
+     * person, and the name of the role, key, plugin or webhook, which an admin typed.
      */
     private const array TYPED_FOR_ROLES = [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => self::TYPED_RECORD];
 
@@ -91,8 +91,8 @@ final readonly class SecurityNotices
                 'Hello {name}. {person} was given the role {record}, which makes them a system admin of {organization}, at {when}.'),
             self::toBoard('board.personalDataKeyMade', HookName::IntegrationKeyCreated, ['readsPersonalData' => true], 'integrationKeyId', 'A key that reads personal data was made',
                 'Hello {name}. {person} made the integration key {record}, which reads personal data in {organization}, at {when}.'),
-            self::toBoard('board.providerSettingsChanged', HookName::ProviderChanged, ['keysChanged' => true], 'providerId', 'A provider\'s keys were changed',
-                'Hello {name}. {person} changed the keys of the provider {record} of {organization} at {when}.'),
+            self::toBoard('board.pluginSettingsChanged', HookName::PluginChanged, ['keysChanged' => true], 'pluginId', 'A plugin\'s keys were changed',
+                'Hello {name}. {person} changed the keys of the plugin {record} of {organization} at {when}.'),
             self::toBoard('board.personalDataToNewAddress', HookName::WebhookSubscriptionChanged, ['personalDataToNewAddress' => true], 'webhookSubscriptionId', 'Personal data goes to a new outside address',
                 'Hello {name}. {person} set the outgoing webhook {record} of {organization} to send personal data to an address it did not go to before, at {when}.'),
         ];

@@ -27,7 +27,7 @@ use App\Support\Refusal;
 #[Describes('The long version, which email carries; only a notification with a channel that carries it takes one.', field: 'longVersion')]
 #[Describes('The subject line, which is not blank.', field: 'longVersion.subject')]
 #[Describes('The short version, which a chat message carries, to one person or to a shared place; only a notification with a channel that carries it takes one.', field: 'shortVersion')]
-#[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.providerId')]
+#[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.pluginId')]
 #[Describes('The transport\'s own name or id for the place.', field: 'sharedPlaces.*.place')]
 final class ChangeNotificationRequest extends ApiRequest
 {
@@ -46,7 +46,7 @@ final class ChangeNotificationRequest extends ApiRequest
             ...self::versionRules(WordingVersion::Short),
             'sharedPlaces' => ['sometimes', 'list', 'max:10'],
             'sharedPlaces.*' => ['array'],
-            'sharedPlaces.*.providerId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'sharedPlaces.*.pluginId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
             'sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
@@ -66,7 +66,7 @@ final class ChangeNotificationRequest extends ApiRequest
      *
      * @return ?list<SharedPlace>
      *
-     * @throws \LogicException When a provider id passed the rules and is not an id, which the rules prevent.
+     * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
      */
     public function sharedPlaces(): ?array
     {
@@ -77,11 +77,11 @@ final class ChangeNotificationRequest extends ApiRequest
         $read = [];
         foreach ($places as $place) {
             $place = (array) $place;
-            $providerId = PublicId::fromText((string) $place['providerId']);
-            if ($providerId instanceof Refusal) {
-                throw new \LogicException('A shared place\'s provider id is checked by the rules.');
+            $pluginId = PublicId::fromText((string) $place['pluginId']);
+            if ($pluginId instanceof Refusal) {
+                throw new \LogicException('A shared place\'s plugin id is checked by the rules.');
             }
-            $read[] = new SharedPlace($providerId, (string) $place['place']);
+            $read[] = new SharedPlace($pluginId, (string) $place['place']);
         }
 
         return $read;

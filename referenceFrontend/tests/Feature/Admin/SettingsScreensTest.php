@@ -21,7 +21,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [
             self::setting('organization.name', 'A sample place'),
             self::setting('signIn.tokenSeconds', 600, type: 'integer'),
-            self::setting('providers.mail.key', null, secret: true, isSet: true),
+            self::setting('plugins.mail.key', null, secret: true, isSet: true),
             self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'),
         ], 'nextCursor' => 'theNextCursor']);
 
@@ -235,15 +235,15 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/settings/providers.mail.port', 200, self::setting('providers.mail.port', null, secret: true, type: 'integer'));
-        $this->answer('PUT', '/api/v1/settings/providers.mail.port', 200, self::setting('providers.mail.port', null, secret: true, type: 'integer'));
+        $this->answer('GET', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, type: 'integer'));
+        $this->answer('PUT', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, type: 'integer'));
 
-        $response = $this->get('/admin/settings/providers.mail.port')->assertOk();
-        $this->post('/admin/settings/providers.mail.port', ['type' => 'integer', 'value' => '2525', 'wasSecret' => '1']);
+        $response = $this->get('/admin/settings/plugins.mail.port')->assertOk();
+        $this->post('/admin/settings/plugins.mail.port', ['type' => 'integer', 'value' => '2525', 'wasSecret' => '1']);
 
         $response->assertSee('type="number"', false)->assertSee('name="type" value="integer"', false)->assertSee('autocomplete="new-password"', false);
         $response->assertSee('value=""', false)->assertDontSee('data-bs-target="#secretModal"', false);
-        $this->assertSame(['value' => 2525], self::bodyOf($this->sent('PUT', '/api/v1/settings/providers.mail.port')[0]));
+        $this->assertSame(['value' => 2525], self::bodyOf($this->sent('PUT', '/api/v1/settings/plugins.mail.port')[0]));
         $this->assertNull(old('value'));
     }
 
@@ -330,12 +330,12 @@ final class SettingsScreensTest extends SystemScreenTestCase
     public function test_a_value_marked_secret_is_sent_as_one_and_never_put_back_into_the_form(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
-        $this->refuse('PUT', '/api/v1/settings/providers.mail.key', 400, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
+        $this->refuse('PUT', '/api/v1/settings/plugins.mail.key', 400, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
 
-        $this->post('/admin/settings/providers.mail.key', ['type' => 'text', 'value' => 'theSecretValue', 'secret' => '1'])
-            ->assertRedirect('http://localhost/admin/settings/providers.mail.key');
+        $this->post('/admin/settings/plugins.mail.key', ['type' => 'text', 'value' => 'theSecretValue', 'secret' => '1'])
+            ->assertRedirect('http://localhost/admin/settings/plugins.mail.key');
 
-        $this->assertSame(['value' => 'theSecretValue', 'secret' => true], self::bodyOf($this->sent('PUT', '/api/v1/settings/providers.mail.key')[0]));
+        $this->assertSame(['value' => 'theSecretValue', 'secret' => true], self::bodyOf($this->sent('PUT', '/api/v1/settings/plugins.mail.key')[0]));
         $this->assertNull(old('value'));
     }
 

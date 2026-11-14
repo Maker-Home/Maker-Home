@@ -115,7 +115,7 @@
                                     <p class="form-hint">Nothing personal can be addressed to a shared place. Leave a row empty to remove it.</p>
                                     <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
                                     @foreach ($places as $drawnRow => $drawnPlace)
-                                        <input type="hidden" name="drawn[places][{{ $drawnRow }}][providerId]" value="{{ $drawnPlace->providerId }}">
+                                        <input type="hidden" name="drawn[places][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
                                         <input type="hidden" name="drawn[places][{{ $drawnRow }}][place]" value="{{ $drawnPlace->place }}">
                                     @endforeach
                                     @php
@@ -129,31 +129,31 @@
                                     @foreach (range(0, $rowCount - 1) as $row)
                                         @php
                                             $place = $places[$row] ?? null;
-                                            $providerField = 'places.'.$row.'.providerId';
+                                            $pluginField = 'places.'.$row.'.pluginId';
                                             $placeField = 'places.'.$row.'.place';
-                                            $providerAtFault = $refusal !== null && $refusal->concerns($providerField);
+                                            $pluginAtFault = $refusal !== null && $refusal->concerns($pluginField);
                                             $placeAtFault = $refusal !== null && $refusal->concerns($placeField);
-                                            $chosen = old($providerField, $place?->providerId ?? '');
+                                            $chosen = old($pluginField, $place?->pluginId ?? '');
                                         @endphp
                                         <div class="row g-2 mb-2" data-testid="sharedPlace">
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placeProvider{{ $row }}">Message provider</label>
+                                                <label class="form-label" for="placePlugin{{ $row }}">Message transport</label>
                                                 @if ($transports !== null)
-                                                    <select @class(['form-select', 'is-invalid' => $providerAtFault]) id="placeProvider{{ $row }}" name="places[{{ $row }}][providerId]" @if ($providerAtFault) aria-invalid="true" aria-describedby="placeProvider{{ $row }}Error" @endif>
+                                                    <select @class(['form-select', 'is-invalid' => $pluginAtFault]) id="placePlugin{{ $row }}" name="places[{{ $row }}][pluginId]" @if ($pluginAtFault) aria-invalid="true" aria-describedby="placePlugin{{ $row }}Error" @endif>
                                                         <option value="">None</option>
                                                         @foreach ($transports as $transport)
                                                             <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
                                                         @endforeach
-                                                        @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Provider $transport): string => $transport->id, $transports), true))
+                                                        @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
                                                             <option value="{{ $chosen }}" selected>{{ $chosen }}</option>
                                                         @endif
                                                     </select>
                                                 @else
-                                                    <input type="text" @class(['form-control', 'is-invalid' => $providerAtFault]) id="placeProvider{{ $row }}" name="places[{{ $row }}][providerId]" value="{{ $chosen }}" autocomplete="off" aria-describedby="placeProvider{{ $row }}Hint{{ $providerAtFault ? ' placeProvider'.$row.'Error' : '' }}" @if ($providerAtFault) aria-invalid="true" @endif>
-                                                    <div class="form-hint" id="placeProvider{{ $row }}Hint">The message provider's id, shown on its page.</div>
+                                                    <input type="text" @class(['form-control', 'is-invalid' => $pluginAtFault]) id="placePlugin{{ $row }}" name="places[{{ $row }}][pluginId]" value="{{ $chosen }}" autocomplete="off" aria-describedby="placePlugin{{ $row }}Hint{{ $pluginAtFault ? ' placePlugin'.$row.'Error' : '' }}" @if ($pluginAtFault) aria-invalid="true" @endif>
+                                                    <div class="form-hint" id="placePlugin{{ $row }}Hint">The transport's id, shown on its page.</div>
                                                 @endif
-                                                @if ($providerAtFault)
-                                                    <div class="invalid-feedback" id="placeProvider{{ $row }}Error">{{ $refusal->fields[$providerField] }}</div>
+                                                @if ($pluginAtFault)
+                                                    <div class="invalid-feedback" id="placePlugin{{ $row }}Error">{{ $refusal->fields[$pluginField] }}</div>
                                                 @endif
                                             </div>
                                             <div class="col-12 col-md-6">

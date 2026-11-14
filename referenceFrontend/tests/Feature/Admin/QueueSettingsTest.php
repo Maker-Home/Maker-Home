@@ -23,7 +23,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     private const string BOARD = 'RoleBoardBoardBoard001';
 
-    private const string PROVIDER = 'ProviderChatChatChat01';
+    private const string PLUGIN = 'PluginChatChatChat0001';
 
     public function test_a_manager_is_offered_every_queues_settings_from_the_menu_and_no_queue_the_server_does_not_declare(): void
     {
@@ -91,7 +91,7 @@ final class QueueSettingsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemQueueWork, PermissionKey::SystemRoleView);
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
-        $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'dailySummary', [['providerId' => self::PROVIDER, 'place' => 'adminAlerts']]));
+        $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
 
         $this->get('/admin/queues/securityEvents')->assertSee('href="http://localhost/admin/queues/securityEvents/settings"', false);
@@ -117,17 +117,17 @@ final class QueueSettingsTest extends AdminTestCase
             'roleIds' => [self::HELPERS, self::BOARD],
             'mode' => 'eachItem',
             'places' => [
-                ['providerId' => self::PROVIDER, 'place' => 'adminAlerts'],
-                ['providerId' => '', 'place' => ''],
-                ['providerId' => self::PROVIDER, 'place' => 'second place'],
+                ['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'],
+                ['pluginId' => '', 'place' => ''],
+                ['pluginId' => self::PLUGIN, 'place' => 'second place'],
             ],
         ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
 
         $this->assertSame([
             'roleIds' => [self::BOARD, self::HELPERS],
             'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [
-                ['providerId' => self::PROVIDER, 'place' => 'adminAlerts'],
-                ['providerId' => self::PROVIDER, 'place' => 'second place'],
+                ['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'],
+                ['pluginId' => self::PLUGIN, 'place' => 'second place'],
             ]],
         ], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
     }
@@ -138,7 +138,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('PATCH', self::QUEUE, 200, self::queue([], 'none', []));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
-        $confirm = $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['providerId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
+        $confirm = $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
 
         $this->assertCount(0, $this->api->callsTo('PATCH', self::QUEUE), 'Nothing is sent before the confirm.');
         $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Give Security events to no role?')->assertSee('nobody is shown the items of Security events');
@@ -148,7 +148,7 @@ final class QueueSettingsTest extends AdminTestCase
         self::assertEveryFormCarriesTheToken($confirm);
         self::assertNothingInline($confirm);
 
-        $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['providerId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
+        $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
             ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
@@ -172,28 +172,28 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_only_a_transport_that_carries_chat_to_a_shared_place_is_offered(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'none', []));
-        $this->api->answer('GET', '/api/v1/providers', 200, self::page([
-            self::transport(self::PROVIDER, 'Sample chat', ['carriesChat', 'toSharedPlace']),
-            self::transport('ProviderMailMailMail01', 'Sample email', []),
-            self::transport('ProviderDirectDirect01', 'Sample direct chat', ['carriesChat']),
+        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([
+            self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'toSharedPlace']),
+            self::transport('PluginMailMailMail0001', 'Sample email', []),
+            self::transport('PluginDirectDirect0001', 'Sample direct chat', ['carriesChat']),
         ]));
 
         $page = $this->get('/admin/queues/securityEvents/settings')->assertOk();
 
-        $page->assertSee('<option value="'.self::PROVIDER.'"', false)->assertSee('Sample chat');
-        $page->assertDontSee('ProviderMailMailMail01')->assertDontSee('ProviderDirectDirect01');
+        $page->assertSee('<option value="'.self::PLUGIN.'"', false)->assertSee('Sample chat');
+        $page->assertDontSee('PluginMailMailMail0001')->assertDontSee('PluginDirectDirect0001');
     }
 
     public function test_a_refused_change_comes_back_beside_the_form_in_the_apis_words_with_what_was_typed(): void
     {
         $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView);
-        $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.providerId' => 'This transport does not post to a shared place.']));
+        $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([], 'none', []));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
 
-        $this->post('/admin/queues/securityEvents/settings', ['roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['providerId' => self::PROVIDER, 'place' => 'general']]])
+        $this->post('/admin/queues/securityEvents/settings', ['roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['pluginId' => self::PLUGIN, 'place' => 'general']]])
             ->assertRedirect('http://localhost/admin/queues/securityEvents/settings');
         $page = $this->get('/admin/queues/securityEvents/settings');
 
@@ -207,18 +207,18 @@ final class QueueSettingsTest extends AdminTestCase
     public function test_a_refused_place_below_an_emptied_row_is_marked_on_the_row_it_was_typed_in(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);
-        $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.providerId' => 'This transport does not post to a shared place.']));
-        $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', [['providerId' => self::PROVIDER, 'place' => 'adminAlerts']]));
+        $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
+        $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
 
         $this->post('/admin/queues/securityEvents/settings', ['roleIds' => [self::BOARD], 'mode' => 'eachItem', 'places' => [
-            ['providerId' => '', 'place' => ''],
-            ['providerId' => 'ProviderMailMailMail01', 'place' => 'refusedPlace'],
+            ['pluginId' => '', 'place' => ''],
+            ['pluginId' => 'PluginMailMailMail0001', 'place' => 'refusedPlace'],
         ]])->assertRedirect('http://localhost/admin/queues/securityEvents/settings');
         $page = $this->get('/admin/queues/securityEvents/settings');
 
         $body = $this->api->callsTo('PATCH', self::QUEUE)[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['mode' => 'eachItem', 'sharedPlaces' => [['providerId' => 'ProviderMailMailMail01', 'place' => 'refusedPlace']]], $body['posting'] ?? null);
+        $this->assertSame(['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => 'PluginMailMailMail0001', 'place' => 'refusedPlace']]], $body['posting'] ?? null);
         $content = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="place-1-place" name="places\[1\]\[place\]" value="refusedPlace"#', $content);
         $this->assertDoesNotMatchRegularExpression('#is-invalid" id="place-0-#', $content);
@@ -249,7 +249,7 @@ final class QueueSettingsTest extends AdminTestCase
      *
      * @param  list<string>  $roleIds  The roles it is given to.
      * @param  string  $mode  How it posts.
-     * @param  list<array{providerId: string, place: string}>  $places  Where.
+     * @param  list<array{pluginId: string, place: string}>  $places  Where.
      * @param  string  $key  Its key.
      * @return array<string, mixed>
      */
@@ -259,7 +259,7 @@ final class QueueSettingsTest extends AdminTestCase
     }
 
     /**
-     * A message transport as listProviders answers it.
+     * A message transport as listPlugins answers it.
      *
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
@@ -269,7 +269,7 @@ final class QueueSettingsTest extends AdminTestCase
     private static function transport(string $id, string $name, array $abilities): array
     {
         return [
-            'id' => $id, 'name' => $name, 'capability' => 'messageTransport', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
+            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
             'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ];
     }

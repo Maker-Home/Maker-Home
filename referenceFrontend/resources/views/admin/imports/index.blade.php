@@ -7,7 +7,7 @@
     use App\ApiClient\ImportRunState;
     use App\Http\Controllers\Admin\Imports\ShowImportRun;
     use App\Support\Admin\IntegrationWords;
-    $sourceAtFault = $refusal !== null && $refusal->concerns('providerId');
+    $sourceAtFault = $refusal !== null && $refusal->concerns('pluginId');
 @endphp
 <x-layouts.admin title="Imports">
     <div class="page-header d-print-none">
@@ -28,17 +28,17 @@
                             <div class="mb-3">
                                 <label class="form-label required" for="startSource">Import source</label>
                                 @if ($sources !== null)
-                                    <select @class(['form-select', 'is-invalid' => $sourceAtFault]) id="startSource" name="providerId" required @if ($sourceAtFault) aria-invalid="true" aria-describedby="startSourceError" @endif>
+                                    <select @class(['form-select', 'is-invalid' => $sourceAtFault]) id="startSource" name="pluginId" required @if ($sourceAtFault) aria-invalid="true" aria-describedby="startSourceError" @endif>
                                         @foreach ($sources as $source)
-                                            <option value="{{ $source->id }}" @selected(old('providerId') === $source->id)>{{ $source->name }} ({{ mb_strtolower(IntegrationWords::providerState($source->state)) }})</option>
+                                            <option value="{{ $source->id }}" @selected(old('pluginId') === $source->id)>{{ $source->name }} ({{ mb_strtolower(IntegrationWords::pluginState($source->state)) }})</option>
                                         @endforeach
                                     </select>
                                 @else
-                                    <input type="text" @class(['form-control', 'is-invalid' => $sourceAtFault]) id="startSource" name="providerId" value="{{ old('providerId', '') }}" autocomplete="off" required aria-describedby="startSourceHint{{ $sourceAtFault ? ' startSourceError' : '' }}" @if ($sourceAtFault) aria-invalid="true" @endif>
-                                    <div class="form-hint" id="startSourceHint">The import source's provider id.</div>
+                                    <input type="text" @class(['form-control', 'is-invalid' => $sourceAtFault]) id="startSource" name="pluginId" value="{{ old('pluginId', '') }}" autocomplete="off" required aria-describedby="startSourceHint{{ $sourceAtFault ? ' startSourceError' : '' }}" @if ($sourceAtFault) aria-invalid="true" @endif>
+                                    <div class="form-hint" id="startSourceHint">The import source's plugin id.</div>
                                 @endif
                                 @if ($sourceAtFault)
-                                    <div class="invalid-feedback" id="startSourceError">{{ $refusal->fields['providerId'] }}</div>
+                                    <div class="invalid-feedback" id="startSourceError">{{ $refusal->fields['pluginId'] }}</div>
                                 @endif
                             </div>
                             <p class="form-hint">A dry run writes nothing and shows what a real run would do. A real run is started from a finished dry run's page, once its counts have been read.</p>
@@ -55,14 +55,14 @@
                         <div class="col-12 col-md-4">
                             <label class="form-label" for="filterSource">Import source</label>
                             @if ($sources !== null)
-                                <select class="form-select" id="filterSource" name="providerId">
+                                <select class="form-select" id="filterSource" name="pluginId">
                                     <option value="">Every source</option>
                                     @foreach ($sources as $source)
-                                        <option value="{{ $source->id }}" @selected($providerId === $source->id)>{{ $source->name }}</option>
+                                        <option value="{{ $source->id }}" @selected($pluginId === $source->id)>{{ $source->name }}</option>
                                     @endforeach
                                 </select>
                             @else
-                                <input type="text" class="form-control" id="filterSource" name="providerId" value="{{ $providerId ?? '' }}" autocomplete="off">
+                                <input type="text" class="form-control" id="filterSource" name="pluginId" value="{{ $pluginId ?? '' }}" autocomplete="off">
                             @endif
                         </div>
                         <div class="col-12 col-md-4">

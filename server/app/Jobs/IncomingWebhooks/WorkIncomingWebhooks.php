@@ -9,15 +9,15 @@ use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use Illuminate\Queue\Attributes\Timeout;
 
 /**
- * Works the waiting calls about one record of one provider, in the order they arrived (docs/design.md
- * OPS-13, D164). It is pushed when a call is stored, when one is replayed, when its provider is handed
+ * Works the waiting calls about one record of one plugin, in the order they arrived (docs/design.md
+ * OPS-13, D164). It is pushed when a call is stored, when one is replayed, when its plugin is handed
  * out again, and by itself to go on with a long record or to ask a sender back later; it names the
  * record, not the call: the order is read from the stored rows, never from the queue, so any job for a
  * record works every call that waits for it. When another worker is working that record now, or this
- * worker cannot find the provider, the job is put back to be tried again.
+ * worker cannot find the plugin, the job is put back to be tried again.
  *
  * Its time limit is above the worst case of the work it starts: the wait for the record's lock, the
- * time it goes on starting calls, and one call asked back and processed, each call to the provider at its
+ * time it goes on starting calls, and one call asked back and processed, each call to the plugin at its
  * default limit. It stays below the queue's `retry_after`, so no second worker takes a job still running.
  * A job that fails for good leaves the call it was on settled ({@see IncomingWebhookWorker::giveUp()}).
  */
@@ -31,11 +31,11 @@ final class WorkIncomingWebhooks extends QueuedJob
     public const int TIMEOUT_SECONDS = 85;
 
     /**
-     * @param  string  $providerId  The provider's public id.
-     * @param  string  $recordKey  The record, by the provider's own key.
+     * @param  string  $pluginId  The plugin's public id.
+     * @param  string  $recordKey  The record, by the plugin's own key.
      */
     public function __construct(
-        public readonly string $providerId,
+        public readonly string $pluginId,
         public readonly string $recordKey,
     ) {}
 
@@ -46,7 +46,7 @@ final class WorkIncomingWebhooks extends QueuedJob
      */
     public function handle(IncomingWebhookWorker $worker): void
     {
-        $retryAfter = $worker->work($this->providerId, $this->recordKey, self::LOCK_WAIT_SECONDS);
+        $retryAfter = $worker->work($this->pluginId, $this->recordKey, self::LOCK_WAIT_SECONDS);
         if ($retryAfter !== null) {
             $this->release($retryAfter);
         }

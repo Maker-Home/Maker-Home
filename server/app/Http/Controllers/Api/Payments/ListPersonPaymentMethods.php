@@ -18,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * List a person's saved payment methods (docs/design.md PAY-3, PAY-20, POR-6): the one their renewals
- * are charged to, with the provider that keeps it, the hints it gave, and whether it runs out before the
+ * are charged to, with the plugin that keeps it, the hints it gave, and whether it runs out before the
  * next renewal it would pay. Never a token. A member reads their own; who else may is the permission
  * function's (PRM-15). A caller who may not see the person's money is answered not found, exactly as for
  * an id that names nobody, so nobody can count another's methods (R129).

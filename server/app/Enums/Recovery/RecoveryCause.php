@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 
 /**
  * Why a case of a failed payment is opened (docs/design.md PAY-21, PAY-22): the cause picks the response,
- * so a case is opened with one. Four are the reasons a charge fails, as the payment provider reports
+ * so a case is opened with one. Four are the reasons a charge fails, as the payment plugin reports
  * them; the fifth is that there was nothing to charge.
  */
 enum RecoveryCause: string
@@ -23,7 +23,7 @@ enum RecoveryCause: string
     case PayerMustAct = 'payerMustAct';
 
     /** The charge failed on the payment company's own side, and nothing is known of the method. */
-    case ProviderFault = 'providerFault';
+    case CompanyFault = 'companyFault';
 
     /** Nothing was charged, because the payer has no saved method. */
     case NoSavedMethod = 'noSavedMethod';
@@ -39,7 +39,7 @@ enum RecoveryCause: string
             PaymentFailureReason::TryAgainLater => self::TryAgainLater,
             PaymentFailureReason::NeverWorks => self::NeverWorks,
             PaymentFailureReason::PayerMustAct => self::PayerMustAct,
-            PaymentFailureReason::ProviderFault => self::ProviderFault,
+            PaymentFailureReason::CompanyFault => self::CompanyFault,
         };
     }
 

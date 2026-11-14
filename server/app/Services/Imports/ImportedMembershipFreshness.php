@@ -66,7 +66,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
                 $people = [...$people, ...array_filter([$payers[$membership->household_id] ?? null]), ...($placed[$membership->household_id] ?? [])];
             }
             $answers[$membership->id] = $this->brought->at(
-                array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->provider_id, $theirs))),
+                array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->plugin_id, $theirs))),
                 ImportKind::Memberships->value,
                 array_map(static fn (ImportLink $link): string => $link->source_reference, $theirs),
                 array_values(array_unique(array_map(intval(...), $people))),

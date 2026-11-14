@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Admin\Queues;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Capability;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\Provider;
-use App\ApiClient\ProviderList;
-use App\ApiClient\ProviderState;
+use App\ApiClient\Plugin;
+use App\ApiClient\PluginList;
+use App\ApiClient\PluginState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
 use App\ApiClient\RoleList;
@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * `GET /admin/queues/{queueKey}/settings`: a queue's settings (docs/design.md QUE-3, QUE-4, SLK-6,
  * readQueue), for a holder of the queue's manage permission: the roles that work it, chosen from the
  * roles (listRoles), and whether it posts a daily summary or each new item to shared places, each place
- * at a message transport in use that carries chat to a shared place (listProviders), the only ones
+ * at a message transport in use that carries chat to a shared place (listPlugins), the only ones
  * changeQueue takes. Roles and transports are asked only of a person who may
  * see them; where they may not, or the API refuses, what the queue holds is still shown by its ids and
  * kept as it is. The form is changed with changeQueue ({@see ChangeQueue}).
@@ -98,18 +98,18 @@ final readonly class ShowQueueSettings
      * The message transports in use a shared place can be at: those that declare both abilities of
      * posting to one.
      *
-     * @return list<Provider>|ShownRefusal|null Null where the person may not list providers.
+     * @return list<Plugin>|ShownRefusal|null Null where the person may not list plugins.
      */
     private function transports(): array|ShownRefusal|null
     {
-        if (! $this->access->holds(PermissionKey::SystemProviderView)) {
+        if (! $this->access->holds(PermissionKey::SystemPluginView)) {
             return null;
         }
-        $providers = $this->api->listProviders(Capability::MessageTransport, ProviderState::InUse, null, self::MOST);
-        if (! $providers instanceof ProviderList) {
-            return $this->refusals->forPerson($providers, 'listProviders');
+        $plugins = $this->api->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST);
+        if (! $plugins instanceof PluginList) {
+            return $this->refusals->forPerson($plugins, 'listPlugins');
         }
 
-        return array_values(array_filter($providers->items, static fn (Provider $provider): bool => array_diff(self::POSTS_TO_A_PLACE, $provider->abilities) === []));
+        return array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => array_diff(self::POSTS_TO_A_PLACE, $plugin->abilities) === []));
     }
 }

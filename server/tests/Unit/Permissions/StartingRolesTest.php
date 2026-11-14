@@ -51,7 +51,7 @@ final class StartingRolesTest extends TestCase
         }
 
         $this->assertSame(['System admin'], $holders[Permission::SystemGlobalAdmin->value] ?? []);
-        $this->assertSame(['System admin'], $holders[Permission::SystemProviderChangeKeys->value] ?? []);
+        $this->assertSame(['System admin'], $holders[Permission::SystemPluginChangeKeys->value] ?? []);
         $this->assertSame(['Board member'], $holders[Permission::MembersPersonSuspend->value] ?? []);
         $this->assertSame(['System admin', 'Board member'], $holders[Permission::ReportsPersonalDataExport->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersSecondFactorReset->value] ?? []);

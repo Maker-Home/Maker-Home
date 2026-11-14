@@ -96,7 +96,7 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
         $this->assertStringNotContainsString('--queue=', $services['mh-worker']);
         $this->assertStringContainsString('"--queue=webhookDeliveries"', $services['mh-webhook-worker']);
-        $this->assertStringContainsString('"--queue='.PaymentsQueue::PROVIDER_CALLS.'"', $services['mh-payment-worker'], 'Calls to a payment company have a worker of their own.');
+        $this->assertStringContainsString('"--queue='.PaymentsQueue::PLUGIN_CALLS.'"', $services['mh-payment-worker'], 'Calls to a payment company have a worker of their own.');
         $this->assertStringContainsString('"queue:work", "imports"', $services['mh-import-worker'], 'Import runs have a connection of their own.');
         $this->assertStringContainsString('"--queue=imports"', $services['mh-import-worker']);
         $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');

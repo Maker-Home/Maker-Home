@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Money a payer paid (docs/design.md PAY-5, PAY-12, PAY-16): how, through which provider where it came
+ * Money a payer paid (docs/design.md PAY-5, PAY-12, PAY-16): how, through which plugin where it came
  * through one, the system's own reference for it, the amount, the day it was received, a note and the
  * admin who recorded it by hand. What it paid is its {@see PaymentAllocation} rows; what it paid
  * beyond what was owed is a {@see Credit} that names it. The reference is unique, so the same payment
@@ -30,8 +30,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $payer_person_id Who paid.
  * @property LedgerPaymentMethod $method
- * @property ?string $provider The public id of the provider it came through; null for one made outside.
- * @property string $reference The system's own reference for it: the charge's id for a provider's, a random id for one made outside.
+ * @property ?string $plugin The public id of the plugin it came through; null for one made outside.
+ * @property string $reference The system's own reference for it: the charge's id for a plugin's, a random id for one made outside.
  * @property int $amount In minor units, above nothing.
  * @property string $currency
  * @property string $received_on The day it was received, `Y-m-d` in the organization's time zone.
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('payments')]
-#[Fillable(['payer_person_id', 'method', 'provider', 'reference', 'amount', 'currency', 'received_on', 'note', 'recorded_by_person_id', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'method', 'plugin', 'reference', 'amount', 'currency', 'received_on', 'note', 'recorded_by_person_id', 'brought_by_import'])]
 final class Payment extends Model implements AuditedRecord, RecordOfPerson
 {
     use AppendOnly, Audited {
@@ -65,7 +65,7 @@ final class Payment extends Model implements AuditedRecord, RecordOfPerson
             'public_id' => AuditClass::Ordinary,
             'payer_person_id' => AuditClass::Ordinary,
             'method' => AuditClass::Ordinary,
-            'provider' => AuditClass::Ordinary,
+            'plugin' => AuditClass::Ordinary,
             'reference' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,

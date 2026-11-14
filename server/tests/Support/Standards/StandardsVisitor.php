@@ -523,11 +523,11 @@ final class StandardsVisitor extends NodeVisitorAbstract
 
     /**
      * Whether this file is code that must not reach the database driver: under the server's `app/` or
-     * `providers/`, but for the audit path's own services. The tests are free to.
+     * `plugins/`, but for the audit path's own services. The tests are free to.
      */
     private function guardsTheDriver(): bool
     {
-        return (str_starts_with($this->relative, 'server/app/') || str_starts_with($this->relative, 'server/providers/'))
+        return (str_starts_with($this->relative, 'server/app/') || str_starts_with($this->relative, 'server/plugins/'))
             && ! str_starts_with($this->relative, self::DRIVER_ALLOWED);
     }
 

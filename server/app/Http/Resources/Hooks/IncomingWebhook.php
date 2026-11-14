@@ -10,7 +10,7 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
 
 /**
- * One call a provider's outside system made, as it was stored, as the API gives it (docs/design.md INT-9,
+ * One call a plugin's outside system made, as it was stored, as the API gives it (docs/design.md INT-9,
  * OPS-13). The body is given only where one call is read: it can hold a payer's address or a reference
  * to a payment method.
  */
@@ -18,7 +18,7 @@ final readonly class IncomingWebhook
 {
     /**
      * @param  PublicId  $id  The call's id.
-     * @param  PublicId  $providerId  The provider it was made to.
+     * @param  PublicId  $pluginId  The plugin it was made to.
      * @param  \DateTimeInterface  $receivedAt  When it arrived.
      * @param  IncomingWebhookState  $state  Where its processing stands; a call that was not proven is refused.
      * @param  int  $attempts  How many times it was tried.
@@ -28,7 +28,7 @@ final readonly class IncomingWebhook
      */
     public function __construct(
         public PublicId $id,
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public \DateTimeInterface $receivedAt,
         public IncomingWebhookState $state,
         public int $attempts,
@@ -40,14 +40,14 @@ final readonly class IncomingWebhook
      * The answer for a stored call.
      *
      * @param  IncomingWebhookRow  $row  The call.
-     * @param  PublicId  $providerId  Its provider's id.
+     * @param  PublicId  $pluginId  Its plugin's id.
      * @param  bool  $withBody  Whether the body is given: where one call is read.
      */
-    public static function of(IncomingWebhookRow $row, PublicId $providerId, bool $withBody): self
+    public static function of(IncomingWebhookRow $row, PublicId $pluginId, bool $withBody): self
     {
         return new self(
             $row->publicId,
-            $providerId,
+            $pluginId,
             $row->receivedAt,
             $row->state,
             $row->attempts,

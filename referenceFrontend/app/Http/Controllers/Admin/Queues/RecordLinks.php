@@ -17,7 +17,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * line of the stored log to that line by its own id (R107), or to Backups where the item says it is the
  * backup watch's report of a stale backup; an item of the job queue to the job queue, since it is a job
  * that failed or one a worker holds too long; a failed run of a scheduled job to the failed runs; a
- * provider's fault to that provider's page, where the item names it, and otherwise to the providers;
+ * plugin's fault to that plugin's page, where the item names it, and otherwise to the plugins;
  * an item of the security events to its own page, which reads it by its id. The one map from a kind of
  * record to its screen is here.
  */
@@ -31,8 +31,8 @@ final readonly class RecordLinks
         'staleBackup' => ['admin.backups', PermissionKey::SystemBackupView, 'The backups'],
         'jobQueueItem' => ['admin.jobs.queue', PermissionKey::SystemJobView, 'The job queue'],
         'scheduledJobRun' => ['admin.jobs.runs', PermissionKey::SystemJobView, 'The failed runs'],
-        'providerFault' => ['admin.providers', PermissionKey::SystemProviderView, 'The providers and their faults'],
-        'providerFaultAt' => ['admin.providers.show', PermissionKey::SystemProviderView, 'The provider and its faults'],
+        'pluginFault' => ['admin.plugins', PermissionKey::SystemPluginView, 'The plugins and their faults'],
+        'pluginFaultAt' => ['admin.plugins.show', PermissionKey::SystemPluginView, 'The plugin and its faults'],
         'securityEvent' => ['admin.queues.securityEvent', PermissionKey::SystemRateLimitView, 'The security event'],
     ];
 
@@ -57,7 +57,7 @@ final readonly class RecordLinks
         $kind = $item->record->kind instanceof QueueRecordKind ? $item->record->kind->value : $item->record->kind;
         $screen = match (true) {
             $kind === 'logEntry' && $item->staleBackup === true => 'staleBackup',
-            $kind === 'providerFault' && $item->providerId !== null => 'providerFaultAt',
+            $kind === 'pluginFault' && $item->pluginId !== null => 'pluginFaultAt',
             default => $kind,
         };
         $to = self::SCREENS[$screen] ?? null;
@@ -70,7 +70,7 @@ final readonly class RecordLinks
             'webhookDelivery' => ['webhookDeliveryId' => $id],
             'logEntry' => ['id' => $id],
             'scheduledJobRun' => ['status' => 'failed'],
-            'providerFaultAt' => ['providerId' => (string) $item->providerId],
+            'pluginFaultAt' => ['pluginId' => (string) $item->pluginId],
             'securityEvent' => ['securityEventId' => $id],
             default => [],
         };

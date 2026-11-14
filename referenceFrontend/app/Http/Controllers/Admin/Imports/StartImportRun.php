@@ -39,7 +39,7 @@ final readonly class StartImportRun
     /**
      * Start a dry run.
      *
-     * @param  Request  $request  The form, with `providerId`.
+     * @param  Request  $request  The form, with `pluginId`.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -49,7 +49,7 @@ final readonly class StartImportRun
     /**
      * Start the run that writes, confirmed on a dry run's page.
      *
-     * @param  Request  $request  The confirmed form, with `providerId`.
+     * @param  Request  $request  The confirmed form, with `pluginId`.
      */
     public function real(Request $request): RedirectResponse
     {
@@ -67,10 +67,10 @@ final readonly class StartImportRun
      */
     private function start(Request $request, bool $dryRun, string $back): RedirectResponse
     {
-        $providerId = FormInput::sent($request, 'providerId') ?? '';
-        $answer = $this->api->startImportRun(new StartImportRunRequest($providerId, $dryRun));
+        $pluginId = FormInput::sent($request, 'pluginId') ?? '';
+        $answer = $this->api->startImportRun(new StartImportRunRequest($pluginId, $dryRun));
         if (! $answer instanceof ImportRun) {
-            return $this->answers->settle($answer, 'startImportRun', $back, '', null, ['providerId' => $providerId]);
+            return $this->answers->settle($answer, 'startImportRun', $back, '', null, ['pluginId' => $pluginId]);
         }
         $this->feedback->done($answer->dryRun ? 'A dry run was started. It writes nothing.' : 'An import run was started. It writes what it finds.');
 

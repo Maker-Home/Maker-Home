@@ -9,31 +9,31 @@ use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Notifications\Channel;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\ChatTransport;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\MessageTransports;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\StandardRefusals;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
 
 /**
  * List the chat transports a person's account can be tied at (docs/design.md SLK-2, W-60): for a holder
- * of the permission to tie one, who need not be able to see providers. Each installed message transport
+ * of the permission to tie one, who need not be able to see plugins. Each installed message transport
  * that carries chat and has a record, in name order, with whether it takes a new tie now, which is the
  * tie's own answer. Paged by the name it stopped at, sealed as every cursor is.
  */
 final readonly class ListChatTransports
 {
     /**
-     * @param  ProviderRegistry  $registry  The installed providers.
+     * @param  PluginRegistry  $registry  The installed plugins.
      * @param  ChatAccountService  $accounts  Whether a transport takes a tie.
      * @param  CursorPager  $pager  Seals and opens the cursor.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private ChatAccountService $accounts,
         private CursorPager $pager,
     ) {}
@@ -56,23 +56,23 @@ final readonly class ListChatTransports
         }
         $matching = array_values(array_filter(
             $this->registry->installed(),
-            static fn (InstalledProvider $provider): bool => $provider->recordId !== null
-                && $provider->manifest->capability === Capability::MessageTransport
-                && MessageTransports::carries($provider, Channel::ChatDirectMessage)
-                && ($after === null || strcmp($provider->name(), $after) > 0),
+            static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null
+                && $plugin->manifest->capability === Capability::MessageTransportInterface
+                && MessageTransports::carries($plugin, Channel::ChatDirectMessage)
+                && ($after === null || strcmp($plugin->name(), $after) > 0),
         ));
         $items = array_slice($matching, 0, $page->limit);
         $last = end($items);
-        $nextCursor = count($matching) > $page->limit && $last instanceof InstalledProvider
+        $nextCursor = count($matching) > $page->limit && $last instanceof InstalledPlugin
             ? $this->pager->seal(new Cursor(['name' => $last->name()]))
             : null;
 
-        return new Page(array_map(fn (InstalledProvider $provider): ChatTransport => new ChatTransport(
-            $provider->id,
-            $provider->name(),
-            $provider->state,
-            $this->accounts->takesTies($provider),
-            $provider->can(MessageTransportAbility::FindsAccountByEmail),
+        return new Page(array_map(fn (InstalledPlugin $plugin): ChatTransport => new ChatTransport(
+            $plugin->id,
+            $plugin->name(),
+            $plugin->state,
+            $this->accounts->takesTies($plugin),
+            $plugin->can(MessageTransportAbility::FindsAccountByEmail),
         ), $items), $nextCursor);
     }
 }

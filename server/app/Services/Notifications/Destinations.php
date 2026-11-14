@@ -44,9 +44,9 @@ final readonly class Destinations
         $person = $recipient->person;
         if ($channel === Channel::ChatChannel) {
             $place = $recipient->place;
-            $provider = $place === null ? null : $this->transports->installed($place->providerId);
+            $plugin = $place === null ? null : $this->transports->installed($place->pluginId);
 
-            return $place === null || $provider?->recordId === null ? null : new Destination(null, $place->place, $provider->recordId);
+            return $place === null || $plugin?->recordId === null ? null : new Destination(null, $place->place, $plugin->recordId);
         }
         if ($person === null) {
             return null;
@@ -61,8 +61,8 @@ final readonly class Destinations
             return null;
         }
         foreach ($this->chatAccounts->of($person) as $account) {
-            if ($this->transports->onByRecord($account->provider_id, $channel) !== null) {
-                return new Destination($account->account, null, $account->provider_id);
+            if ($this->transports->onByRecord($account->plugin_id, $channel) !== null) {
+                return new Destination($account->account, null, $account->plugin_id);
             }
         }
 
@@ -88,7 +88,7 @@ final readonly class Destinations
             $carries = [];
             foreach ($this->chatAccounts->ofEach($people) as $personKey => $accounts) {
                 foreach ($accounts as $account) {
-                    if ($carries[$account->provider_id] ??= $this->transports->onByRecord($account->provider_id, $channel) !== null) {
+                    if ($carries[$account->plugin_id] ??= $this->transports->onByRecord($account->plugin_id, $channel) !== null) {
                         $addresses[$personKey] = $account->account;
 
                         break;

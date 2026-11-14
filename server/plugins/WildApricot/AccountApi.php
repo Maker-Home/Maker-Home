@@ -1,0 +1,524 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Plugins\WildApricot;
+
+use App\Contracts\Capabilities\PluginFailure;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Psr\Clock\ClockInterface;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * The account's API, as the vendor documents it: the key is exchanged for a token at the token address,
+ * and the token is sent with each read; the contacts are read synchronously, the id of every contact in
+ * one call (`idsOnly`, which the vendor leaves unpaged) and then the contacts by id, at most 100 a call
+ * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; the ids of its
+ * invoices and payments are read the same way, every id in one call, and each document then by its id,
+ * with what a payment was allocated to; the account's contact fields are read by name, for the self-test; and the requests a minute are limited, lowest for
+ * the list of contacts. Only these fixed addresses are called, never one from a setting.
+ *
+ * A token is kept until shortly before it runs out, and the account it names is the one read unless a
+ * number is set. Each request waits first for as long as keeps it inside the documented limit of its
+ * kind: 40 a minute for the list of contacts, 400 a minute for the rest. Every call verifies the
+ * certificate, follows no redirect, and gives up past a time limit and a size limit. An answer that the
+ * account is over its limit, that the key is refused, or that is anything but what the documentation
+ * gives, is a refusal with code `unavailable` that says which, and carries nothing of the answer's body.
+ */
+final class AccountApi
+{
+    /** Where the key is exchanged for a token. */
+    public const string TOKEN_ADDRESS = 'https://oauth.wildapricot.org/auth/token';
+
+    /** The API's address, at the version this plugin reads. */
+    public const string API_ADDRESS = 'https://api.wildapricot.org/v2.3';
+
+    /** The account's invoices, as their addresses name them. */
+    public const string INVOICES = 'invoices';
+
+    /** The account's payments, as their addresses name them. */
+    public const string PAYMENTS = 'payments';
+
+    /** The most contacts one page holds. */
+    public const int PAGE_MAXIMUM = 100;
+
+    /** The least time between two requests for the list of contacts: 40 a minute. */
+    public const int CONTACT_LIST_GAP_MICROSECONDS = 1_500_000;
+
+    /** The least time between two other requests: 400 a minute. */
+    public const int OTHER_GAP_MICROSECONDS = 150_000;
+
+    /** How long before a token runs out a new one is asked for. */
+    public const int TOKEN_MARGIN_SECONDS = 60;
+
+    /**
+     * The most seconds one request may take. A read of the plugin renews its token at most once and
+     * makes one paced call to the list of contacts, so two requests and their waits fit inside the
+     * registry's limit on one plugin call.
+     */
+    public const int TIMEOUT_SECONDS = 12;
+
+    /** The largest answer taken. */
+    public const int MAXIMUM_BYTES = 20_000_000;
+
+    /** @var array<string, float> When the last request of each kind was made, in seconds. */
+    private array $lastRequestAt = [];
+
+    /** The token in hand; null before one is issued. */
+    private ?string $token = null;
+
+    /** The fingerprint of the key the token was issued for. */
+    private ?string $tokenKey = null;
+
+    /** When the token runs out, in seconds. */
+    private float $tokenExpiresAt = 0.0;
+
+    /** The account the token names. */
+    private ?int $tokenAccountId = null;
+
+    /**
+     * The addresses, the authorities and the size limit have defaults, so that the registry gives none of
+     * them: only a test, which calls a listener of its own, names them.
+     *
+     * @param  Factory  $http  Laravel's HTTP client.
+     * @param  ClockInterface  $clock  The time now, for the waits and the token's end.
+     * @param  Pause  $pause  Waits between requests.
+     * @param  string  $tokenAddress  Where the key is exchanged for a token; {@see TOKEN_ADDRESS} in use.
+     * @param  string  $apiAddress  The API's address; {@see API_ADDRESS} in use.
+     * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
+     *                                the system's own. A certificate is verified either way.
+     * @param  int  $maximumBytes  The largest answer taken; {@see MAXIMUM_BYTES} in use.
+     */
+    public function __construct(
+        private readonly Factory $http,
+        private readonly ClockInterface $clock,
+        private readonly Pause $pause,
+        private readonly string $tokenAddress = self::TOKEN_ADDRESS,
+        private readonly string $apiAddress = self::API_ADDRESS,
+        private readonly ?string $authorities = null,
+        private readonly int $maximumBytes = self::MAXIMUM_BYTES,
+    ) {}
+
+    /**
+     * The account a key's token names, asking for a token when none is in hand.
+     *
+     * @param  string  $apiKey  The key.
+     * @return int|Refusal The account's number; a refusal with code `unavailable`.
+     */
+    public function account(#[\SensitiveParameter] string $apiKey): int|Refusal
+    {
+        $token = $this->tokenFor($apiKey);
+
+        return $token instanceof Refusal ? $token : $token['accountId'];
+    }
+
+    /**
+     * The id of every contact of the account, in one call, as the vendor documents its list of ids
+     * (`idsOnly`, which is not paged), so a read of the contacts by id is not shifted by a contact added
+     * or removed while it runs.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return list<int>|Refusal The ids, in the account's order; a refusal with code `unavailable`.
+     */
+    public function contactIds(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    {
+        $answer = $this->contactList($apiKey, $accountId, ['$async' => 'false', 'idsOnly' => 'true'], 'the list of contact ids');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $ids = $answer['ContactIdentifiers'] ?? null;
+        if (! is_array($ids) || ! array_is_list($ids)) {
+            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of contact ids later, which this plugin does not ask for.' : 'The account\'s list of contact ids is not what its documentation gives.');
+        }
+        $list = [];
+        foreach ($ids as $id) {
+            if (! is_int($id)) {
+                return self::refused('The account\'s list of contact ids holds something that is not an id.');
+            }
+            $list[] = $id;
+        }
+
+        return $list;
+    }
+
+    /**
+     * The contacts of some ids, in one call, by the filter on ids the vendor documents
+     * (`$filter=Id in [...]`), read synchronously; an id the account no longer holds is not answered.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  list<int>  $ids  The ids, 1 to {@see PAGE_MAXIMUM}.
+     * @return list<array<array-key, mixed>>|Refusal The contacts of those ids, each once; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When no ids or more than a page are asked for.
+     */
+    public function contactsById(#[\SensitiveParameter] string $apiKey, ?int $accountId, array $ids): array|Refusal
+    {
+        if ($ids === [] || count($ids) > self::PAGE_MAXIMUM) {
+            throw new \InvalidArgumentException('Contacts are read by 1 to '.self::PAGE_MAXIMUM.' ids at a time.');
+        }
+        $answer = $this->contactList($apiKey, $accountId, [
+            '$async' => 'false',
+            '$filter' => 'Id in ['.implode(',', $ids).']',
+            '$top' => self::PAGE_MAXIMUM,
+        ], 'the list of contacts');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $rows = array_is_list($answer) ? $answer : ($answer['Contacts'] ?? null);
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of contacts later, which this plugin does not ask for.' : 'The account\'s list of contacts is not what its documentation gives.');
+        }
+        $asked = array_fill_keys($ids, true);
+        $contacts = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                return self::refused('The account\'s list of contacts holds something that is not a contact.');
+            }
+            $id = $row['Id'] ?? null;
+            if (is_int($id) && isset($asked[$id])) {
+                // Each asked-for contact once; anything the filter should not have answered is left.
+                unset($asked[$id]);
+                $contacts[] = $row;
+            }
+        }
+
+        return $contacts;
+    }
+
+    /**
+     * The names and system codes of the account's contact fields, as the vendor documents its list of
+     * contact fields, in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return list<string>|Refusal The names and codes; a refusal with code `unavailable`.
+     */
+    public function contactFieldNames(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contactfields'));
+        $answer = $this->answerOf($response, 'the list of contact fields');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if (! array_is_list($answer)) {
+            return self::refused('The account\'s list of contact fields is not what its documentation gives.');
+        }
+        $names = [];
+        foreach ($answer as $field) {
+            foreach (['FieldName', 'SystemCode'] as $key) {
+                if (is_array($field) && is_string($field[$key] ?? null)) {
+                    $names[] = $field[$key];
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The ids of the account's invoices or payments, in one call, as the vendor documents each list's
+     * ids (`idsOnly`), of one contact where one is named (`contactId`).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  ?int  $contactId  The one contact whose documents are listed; null for every contact's.
+     * @return list<int>|Refusal The ids, in the account's order; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
+     */
+    public function documentIds(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId): array|Refusal
+    {
+        $list = match ($documents) {
+            self::INVOICES => 'InvoiceIdentifiers',
+            self::PAYMENTS => 'PaymentIdentifiers',
+            default => throw new \InvalidArgumentException('Only the lists of invoices and payments are read by id.'),
+        };
+        $query = ['idsOnly' => 'true'];
+        if ($contactId !== null) {
+            $query['contactId'] = $contactId;
+        }
+        $answer = $this->other($apiKey, $accountId, '/'.$documents, $query, "the list of {$documents}");
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $ids = $answer === null ? null : ($answer[$list] ?? null);
+        if (! is_array($ids) || ! array_is_list($ids)) {
+            return self::refused("The account's list of {$documents} is not what its documentation gives.");
+        }
+        foreach ($ids as $id) {
+            if (! is_int($id)) {
+                return self::refused("The account's list of {$documents} holds something that is not an id.");
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * One invoice or payment, by id, as the vendor documents each (`/invoices/{id}`, `/payments/{id}`).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  int  $id  Its id.
+     * @return array<array-key, mixed>|Refusal|null The document; null when the account no longer holds it; a
+     *                                              refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
+     */
+    public function document(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, int $id): array|Refusal|null
+    {
+        if ($documents !== self::INVOICES && $documents !== self::PAYMENTS) {
+            throw new \InvalidArgumentException('Only invoices and payments are read by id.');
+        }
+        $answer = $this->other($apiKey, $accountId, '/'.$documents.'/'.$id, [], 'a document of '.$documents);
+        if ($answer instanceof Refusal || $answer === null) {
+            return $answer;
+        }
+
+        return ($answer['Id'] ?? null) === $id ? $answer : self::refused("The account's answer for one of its {$documents} is not what its documentation gives.");
+    }
+
+    /**
+     * What a payment was allocated to, as the vendor documents the list of allocations of one payment
+     * (`paymentAllocations?PaymentId=`).
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  int  $paymentId  The payment's id.
+     * @return list<array<array-key, mixed>>|Refusal The allocations; a refusal with code `unavailable`.
+     */
+    public function allocations(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $paymentId): array|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/paymentAllocations', ['PaymentId' => $paymentId], 'the allocations of a payment');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer === null || ! array_is_list($answer)) {
+            return self::refused('The account\'s allocations of a payment are not what its documentation gives.');
+        }
+        $allocations = [];
+        foreach ($answer as $allocation) {
+            if (! is_array($allocation)) {
+                return self::refused('The account\'s allocations of a payment hold something that is not one.');
+            }
+            $allocations[] = $allocation;
+        }
+
+        return $allocations;
+    }
+
+    /**
+     * One call to any address but the list of contacts, paced to its limit.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $path  The address under the account, from a fixed list.
+     * @param  array<string, string|int>  $query  The query.
+     * @param  string  $what  What is asked for, for the message.
+     * @return array<array-key, mixed>|Refusal|null The answer's body; null for an answer that it is not found;
+     *                                              a refusal with code `unavailable`.
+     */
+    private function other(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $path, array $query, string $what): array|Refusal|null
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.$path, $query));
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        return $this->answerOf($response, $what);
+    }
+
+    /**
+     * One call to the list of contacts, paced to its limit.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  array<string, string|int>  $query  The query.
+     * @param  string  $what  What is asked for, for the message.
+     * @return array<array-key, mixed>|Refusal The answer's body; a refusal with code `unavailable`.
+     */
+    private function contactList(#[\SensitiveParameter] string $apiKey, ?int $accountId, array $query, string $what): array|Refusal
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts', $query));
+
+        return $this->answerOf($response, $what);
+    }
+
+    /**
+     * The token for a key: the one in hand while it lasts, else a new one.
+     *
+     * @param  string  $apiKey  The key.
+     * @return array{token: string, accountId: int}|Refusal
+     */
+    private function tokenFor(#[\SensitiveParameter] string $apiKey): array|Refusal
+    {
+        $keyPrint = hash('sha256', $apiKey);
+        if ($this->token !== null && $this->tokenAccountId !== null && $this->tokenKey === $keyPrint && $this->now() < $this->tokenExpiresAt - self::TOKEN_MARGIN_SECONDS) {
+            return ['token' => $this->token, 'accountId' => $this->tokenAccountId];
+        }
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withBasicAuth('APIKEY', $apiKey)->asForm()
+            ->post($this->tokenAddress, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
+        $answer = $this->answerOf($response, 'the token');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $token = $answer['access_token'] ?? null;
+        $expiresIn = $answer['expires_in'] ?? null;
+        $permissions = $answer['Permissions'] ?? $answer['permissions'] ?? null;
+        $first = is_array($permissions) && array_is_list($permissions) ? ($permissions[0] ?? null) : null;
+        $accountId = is_array($first) ? ($first['AccountId'] ?? $first['accountId'] ?? null) : null;
+        if (! is_string($token) || $token === '' || ! is_int($expiresIn) || ! is_int($accountId)) {
+            return self::refused('The token the account issued is not what its documentation gives.');
+        }
+        $this->token = $token;
+        $this->tokenKey = $keyPrint;
+        $this->tokenExpiresAt = $this->now() + $expiresIn;
+        $this->tokenAccountId = $accountId;
+
+        return ['token' => $token, 'accountId' => $accountId];
+    }
+
+    /**
+     * Wait for as long as keeps requests of a kind inside their limit, then note the request.
+     *
+     * @param  string  $kind  The kind of request.
+     * @param  int  $gapMicroseconds  The least time between two of its kind.
+     */
+    private function paceFor(string $kind, int $gapMicroseconds): void
+    {
+        $last = $this->lastRequestAt[$kind] ?? null;
+        if ($last !== null) {
+            $this->pause->wait($gapMicroseconds - (int) round(($this->now() - $last) * 1_000_000));
+        }
+        $this->lastRequestAt[$kind] = $this->now();
+    }
+
+    /**
+     * A request with the care every call out takes: the certificate verified, no redirect, HTTPS only,
+     * and the time and size limits.
+     */
+    private function request(): PendingRequest
+    {
+        $maximum = $this->maximumBytes;
+        $guard = static function (int|float $expected, int|float $received) use ($maximum): void {
+            if ($expected > $maximum || $received > $maximum) {
+                throw new PluginFailure('The account\'s answer was larger than the plugin takes.');
+            }
+        };
+
+        return $this->http->withOptions([
+            'verify' => $this->authorities ?? true,
+            'allow_redirects' => false,
+            'timeout' => self::TIMEOUT_SECONDS,
+            'connect_timeout' => self::TIMEOUT_SECONDS,
+            'protocols' => ['https'],
+            'on_headers' => static function (ResponseInterface $response) use ($guard): void {
+                $length = $response->getHeaderLine('Content-Length');
+                $guard(is_numeric($length) ? (int) $length : 0, 0);
+            },
+            'progress' => static function (int|float $downloadTotal, int|float $downloaded) use ($guard): void {
+                $guard($downloadTotal, $downloaded);
+            },
+        ])->acceptJson();
+    }
+
+    /**
+     * Send a request, and give back the plugin's own failure where the HTTP client wrapped it: the size
+     * limit is checked inside the client's callbacks, and the client hands what they throw on wrapped as a
+     * failure to connect, which the guard would record as the call timing out.
+     *
+     * @param  \Closure(): Response  $send  The request.
+     *
+     * @throws PluginFailure When a callback refused the answer.
+     */
+    private static function sent(\Closure $send): Response
+    {
+        try {
+            return $send();
+        } catch (\Throwable $thrown) {
+            for ($cause = $thrown; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof PluginFailure) {
+                    throw $cause;
+                }
+            }
+            throw $thrown;
+        }
+    }
+
+    /**
+     * The body of an answer, when it is a whole answer of JSON within the size limit.
+     *
+     * @param  Response  $response  The answer.
+     * @param  string  $what  What was asked for, for the message.
+     * @return array<array-key, mixed>|Refusal
+     */
+    private function answerOf(Response $response, string $what): array|Refusal
+    {
+        $status = $response->status();
+        if ($status === 429) {
+            return self::refused("The account is over its limit of requests a minute; {$what} was not read.");
+        }
+        if ($status === 401 || $status === 403) {
+            return self::refused("The account refused the key for {$what}.");
+        }
+        if ($status !== 200) {
+            return self::refused("The account answered {$what} with status {$status}.");
+        }
+        $body = $response->body();
+        if (strlen($body) > $this->maximumBytes) {
+            return self::refused("The account's answer for {$what} was larger than the plugin takes.");
+        }
+        try {
+            $decoded = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return self::refused("The account's answer for {$what} is not JSON.");
+        }
+
+        return is_array($decoded) ? $decoded : self::refused("The account's answer for {$what} is not what its documentation gives.");
+    }
+
+    /**
+     * The time now, in seconds with their fraction.
+     */
+    private function now(): float
+    {
+        return (float) $this->clock->now()->format('U.u');
+    }
+
+    /**
+     * A refusal of the account's.
+     *
+     * @param  string  $why  What happened, for an admin; nothing of the answer's body.
+     */
+    private static function refused(string $why): Refusal
+    {
+        return new Refusal(RefusalCode::Unavailable, $why, 'The import source\'s outside system did not answer as its documentation gives.');
+    }
+}

@@ -9,11 +9,11 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 
 /**
- * Whether a request is to the operation a provider's outside system calls (docs/design.md INT-9,
+ * Whether a request is to the operation a plugin's outside system calls (docs/design.md INT-9,
  * SEC-26): the one whose form request takes an opaque body ({@see OpaqueBodyRequest}).
  *
  * Such a call carries no credential of this API. What it carries in `Authorization` or any other header
- * is the outside system's own proof, which the provider's code reads, so the caller identifiers name
+ * is the outside system's own proof, which the plugin's code reads, so the caller identifiers name
  * nobody for it without reading a credential header, and a header the API would refuse never stops it.
  */
 final class OpaqueBodyOperation

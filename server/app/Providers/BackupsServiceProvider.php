@@ -21,12 +21,12 @@ use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWatch;
 use App\Services\Backups\BackupWork;
 use App\Services\Backups\RestoreTester;
-use App\Services\Integrations\ProviderDependents;
+use App\Services\Integrations\PluginDependents;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Backups\BackupKeyRules;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\PostgresTools;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -124,12 +124,12 @@ final class BackupsServiceProvider extends ServiceProvider
         }
 
         // Every backup to come goes to the destination the setting chooses, new work it takes on (INT-15, R213).
-        $this->app->make(ProviderDependents::class)->addChosenWork(fn (InstalledProvider $provider): ?string => $this->app->make(BackupDestinations::class)->dependsOn($provider)
+        $this->app->make(PluginDependents::class)->addChosenWork(fn (InstalledPlugin $plugin): ?string => $this->app->make(BackupDestinations::class)->dependsOn($plugin)
             ? 'Backups go to it; name another destination in the setting '.BackupSettings::DESTINATION.' first.'
             : null);
         // The setting names only a destination in use, so no backup stops with nothing saying so (INT-15).
         $checks->add(BackupSettings::DESTINATION, fn (string|int|bool|array $value): ?string => is_string($value) ? $this->app->make(BackupDestinations::class)->settingProblem($value) : 'This is a backup destination\'s name, or empty.');
-        $this->app->make(ProviderDependents::class)->choosingSetting(BackupSettings::DESTINATION, fn (string $value): ?string => $this->app->make(BackupDestinations::class)->settingProblem($value));
+        $this->app->make(PluginDependents::class)->choosingSetting(BackupSettings::DESTINATION, fn (string $value): ?string => $this->app->make(BackupDestinations::class)->settingProblem($value));
 
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(RunBackup::class);

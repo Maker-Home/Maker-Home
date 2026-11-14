@@ -19,7 +19,7 @@ use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Imports\UndoneLinks;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
@@ -70,7 +70,7 @@ final readonly class HandLinks
     /**
      * Link a source's record of a person to a person, inside the caller's transaction.
      *
-     * @param  InstalledProvider  $source  The import source, in use.
+     * @param  InstalledPlugin  $source  The import source, in use.
      * @param  string  $reference  The source's id for the record.
      * @param  Person  $person  The person here.
      * @return ImportLink|Refusal A refusal: `runInProgress` while a run of the source waits or runs;
@@ -84,26 +84,26 @@ final readonly class HandLinks
      * @throws RecordGone When the person was merged into another.
      * @throws \LogicException When the source is not one installed with a record.
      */
-    public function linkPerson(InstalledProvider $source, string $reference, Person $person): ImportLink|Refusal
+    public function linkPerson(InstalledPlugin $source, string $reference, Person $person): ImportLink|Refusal
     {
-        $providerId = self::providerOf($source);
+        $pluginId = self::pluginOf($source);
         $this->standing->hold($person);
-        $refusal = $this->refusal($source, $providerId);
+        $refusal = $this->refusal($source, $pluginId);
         if ($refusal !== null) {
             return $refusal;
         }
-        $ended = $this->links->ended($providerId, ImportLinkKind::Person, $reference);
+        $ended = $this->links->ended($pluginId, ImportLinkKind::Person, $reference);
         $undone = $ended?->end_kind === ImportLinkEnd::Undone;
-        if ($this->links->find($providerId, ImportLinkKind::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($providerId, ImportKind::People, $reference))) {
+        if ($this->links->find($pluginId, ImportLinkKind::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($pluginId, ImportKind::People, $reference))) {
             return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run could not place.', 'Only a person\'s record the newest finished run of the whole source listed as linkable, or one whose link was undone, and not linked since, is linked by hand.', ['sourceReference' => 'Not a record waiting to be placed.']);
         }
         // A person merged from two records whose links were undone takes each of them back (R253, MEM-14).
         $wasTheirs = $undone && $ended->person_id === $person->id;
-        if (! $wasTheirs && $this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
+        if (! $wasTheirs && $this->links->isLinked($pluginId, ImportLinkKind::Person, $person->id)) {
             return new Refusal(RefusalCode::UnknownReference, 'A record of that source is linked to this person already.', 'A person is linked by hand only from a source no record of which leads to them.', ['personId' => 'Linked from that source already.']);
         }
 
-        return $this->links->link($providerId, ImportLinkKind::Person, $reference, $person->id);
+        return $this->links->link($pluginId, ImportLinkKind::Person, $reference, $person->id);
     }
 
     /**
@@ -112,7 +112,7 @@ final readonly class HandLinks
      * the records placed is written from them for this person again. The person's details, their
      * memberships and their place in a household stay as they stand, for an admin to settle.
      *
-     * @param  InstalledProvider  $source  The import source, in use.
+     * @param  InstalledPlugin  $source  The import source, in use.
      * @param  Person  $person  The person here.
      * @return UndoneLinks|Refusal What was undone, and what the records placed; a refusal:
      *                             `runInProgress` while a run of the source waits or runs; `unavailable`
@@ -122,33 +122,33 @@ final readonly class HandLinks
      * @throws RecordGone When the person was merged into another.
      * @throws \LogicException When the source is not one installed with a record.
      */
-    public function unlinkPerson(InstalledProvider $source, Person $person): UndoneLinks|Refusal
+    public function unlinkPerson(InstalledPlugin $source, Person $person): UndoneLinks|Refusal
     {
-        $providerId = self::providerOf($source);
+        $pluginId = self::pluginOf($source);
         $this->standing->hold($person);
-        $refusal = $this->refusal($source, $providerId);
+        $refusal = $this->refusal($source, $pluginId);
         if ($refusal !== null) {
             return $refusal;
         }
         $undone = [];
-        while (($link = $this->links->to($providerId, ImportLinkKind::Person, $person->id)) !== null) {
+        while (($link = $this->links->to($pluginId, ImportLinkKind::Person, $person->id)) !== null) {
             $undone[] = $this->links->end($link, ImportLinkEnd::Undone);
         }
         if ($undone === []) {
             return StandardRefusals::notFound();
         }
         $memberships = [];
-        foreach ($this->links->ofPersonRecords($providerId, array_map(static fn (ImportLink $link): string => $link->source_reference, $undone)) as $link) {
+        foreach ($this->links->ofPersonRecords($pluginId, array_map(static fn (ImportLink $link): string => $link->source_reference, $undone)) as $link) {
             $memberships[] = $this->links->end($link, ImportLinkEnd::Undone);
         }
         $leftOver = [];
         foreach (array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->localId(), $memberships))) as $membershipId) {
-            if ($this->links->toMemberships($providerId, [$membershipId]) === []) {
+            if ($this->links->toMemberships($pluginId, [$membershipId]) === []) {
                 $leftOver[] = Membership::query()->whereKey($membershipId)->firstOrFail();
             }
         }
         $household = $this->households->of($person);
-        $brought = $household !== null && $this->links->isLinked($providerId, ImportLinkKind::Household, $household->id);
+        $brought = $household !== null && $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id);
 
         return new UndoneLinks($undone, $memberships, $leftOver, $brought ? $household : null);
     }
@@ -158,7 +158,7 @@ final readonly class HandLinks
      * link ends as settled, and for a membership, where a day is given, each of its spans that reads later
      * is corrected to that day, never below the span's own first day.
      *
-     * @param  InstalledProvider  $source  The import source, in use.
+     * @param  InstalledPlugin  $source  The import source, in use.
      * @param  string  $kind  The kind the run's line names: `people`, `households` or `memberships`.
      * @param  string  $reference  The source's id for the record.
      * @param  ?string  $endsOn  The membership's last day, `Y-m-d`; null to end nothing.
@@ -174,16 +174,16 @@ final readonly class HandLinks
      *
      * @throws \LogicException When the source is not one installed with a record.
      */
-    public function settleGone(InstalledProvider $source, string $kind, string $reference, ?string $endsOn): ImportLink|Refusal
+    public function settleGone(InstalledPlugin $source, string $kind, string $reference, ?string $endsOn): ImportLink|Refusal
     {
-        $providerId = self::providerOf($source);
-        $refusal = $this->refusal($source, $providerId);
+        $pluginId = self::pluginOf($source);
+        $refusal = $this->refusal($source, $pluginId);
         if ($refusal !== null) {
             return $refusal;
         }
         $linkKind = ImportRuns::linkKindOf($kind);
-        $link = $linkKind === null ? null : $this->links->find($providerId, $linkKind, $reference);
-        if ($link === null || ! $this->runs->latestListsAsGone($providerId, $kind, $reference)) {
+        $link = $linkKind === null ? null : $this->links->find($pluginId, $linkKind, $reference);
+        if ($link === null || ! $this->runs->latestListsAsGone($pluginId, $kind, $reference)) {
             return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run listed as no longer given.', 'Only a record the newest finished run of the whole source listed as no longer given, and not settled since, is settled.', ['sourceReference' => 'Not a record waiting to be settled.']);
         }
         if ($endsOn !== null) {
@@ -200,7 +200,7 @@ final readonly class HandLinks
             }
         }
         if ($linkKind === ImportLinkKind::Person) {
-            $refusal = $this->leaveHousehold($providerId, $link);
+            $refusal = $this->leaveHousehold($pluginId, $link);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -213,23 +213,23 @@ final readonly class HandLinks
      * Take the person of a gone record out of a household the source brought, and end the links of
      * their membership records to its membership, in the admin's name (R117, R251).
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLink  $link  The live link of the person's record.
      * @return ?Refusal A refusal with code `stillDependedOn` for the household's payer; null once done,
      *                  or where they are in no household the source brought.
      */
-    private function leaveHousehold(int $providerId, ImportLink $link): ?Refusal
+    private function leaveHousehold(int $pluginId, ImportLink $link): ?Refusal
     {
         $person = Person::query()->whereKey($link->localId())->first();
         $household = $person === null ? null : $this->households->of($person);
-        if ($person === null || $household === null || ! $this->links->isLinked($providerId, ImportLinkKind::Household, $household->id)) {
+        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id)) {
             return null;
         }
         $removed = $this->households->remove($household, $person);
         if ($removed instanceof Refusal) {
             return $removed;
         }
-        $this->links->leaveHousehold($providerId, $household->id, $this->links->personReferences($providerId, [$person->id]));
+        $this->links->leaveHousehold($pluginId, $household->id, $this->links->personReferences($pluginId, [$person->id]));
 
         return null;
     }
@@ -237,18 +237,18 @@ final readonly class HandLinks
     /**
      * Why a hand settlement cannot be made now, if it cannot.
      *
-     * @param  InstalledProvider  $source  The import source.
-     * @param  int  $providerId  Its provider record.
+     * @param  InstalledPlugin  $source  The import source.
+     * @param  int  $pluginId  Its plugin record.
      * @return ?Refusal A refusal: `runInProgress` while a run of the source waits or runs; `unavailable`
      *                  while the migration that lets a link end is pending.
      */
-    private function refusal(InstalledProvider $source, int $providerId): ?Refusal
+    private function refusal(InstalledPlugin $source, int $pluginId): ?Refusal
     {
         if (! $this->links->canEnd()) {
             return new Refusal(RefusalCode::Unavailable, 'Records cannot be linked or settled by hand until the server\'s upgrade has finished.', 'The migration that lets an import link end is pending.');
         }
 
-        return $this->runs->underWay($providerId) ? ImportRuns::inProgress($source) : null;
+        return $this->runs->underWay($pluginId) ? ImportRuns::inProgress($source) : null;
     }
 
     /**
@@ -277,14 +277,14 @@ final readonly class HandLinks
     }
 
     /**
-     * The provider record of a source in use.
+     * The plugin record of a source in use.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      *
      * @throws \LogicException When it has no record.
      */
-    private static function providerOf(InstalledProvider $source): int
+    private static function pluginOf(InstalledPlugin $source): int
     {
-        return $source->recordId ?? throw new \LogicException('An import source in use has a provider record.');
+        return $source->recordId ?? throw new \LogicException('An import source in use has a plugin record.');
     }
 }

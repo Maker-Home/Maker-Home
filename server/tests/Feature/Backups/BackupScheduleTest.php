@@ -15,12 +15,12 @@ use App\Jobs\Backups\TestRestore;
 use App\Jobs\Backups\WatchBackups;
 use App\Models\Scheduling\ScheduledJob;
 use App\Providers\BackupsServiceProvider;
-use App\Services\Integrations\GuardedBackupDestination;
-use App\Services\Integrations\ProviderGuard;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\GuardedBackupDestinationPlugin;
+use App\Services\Integrations\PluginGuard;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\Backups\BackupSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -92,7 +92,7 @@ final class BackupScheduleTest extends BackupsTestCase
         $this->assertSame([30, 3600], [$this->settings->integer(IntegrationSettings::CALL_SECONDS), $this->settings->integer(BackupSettings::TRANSFER_SECONDS)]);
         $this->travelTo(now()->utc()->startOfSecond());
         $seconds = 120;
-        $destination = new GuardedBackupDestination($this->app->make(ProviderGuard::class), $this->installed(), new SlowBackupDestination(function () use (&$seconds): void {
+        $destination = new GuardedBackupDestinationPlugin($this->app->make(PluginGuard::class), $this->installed(), new SlowBackupDestination(function () use (&$seconds): void {
             $this->travel($seconds)->seconds();
         }));
         $file = sys_get_temp_dir().'/slow-'.bin2hex(random_bytes(6));
@@ -113,17 +113,17 @@ final class BackupScheduleTest extends BackupsTestCase
 
     public function test_outside_development_a_process_does_not_start_on_backup_keys_that_protect_nothing(): void
     {
-        $provider = new BackupsServiceProvider($this->app);
+        $plugin = new BackupsServiceProvider($this->app);
         config(['app.env' => 'production', 'backups.key' => null]);
 
         try {
-            $provider->refuseUnfitBackupKeys();
+            $plugin->refuseUnfitBackupKeys();
             $this->fail('A production process started without MH_BACKUP_KEY.');
         } catch (\RuntimeException $refused) {
             $this->assertStringStartsWith('MH_BACKUP_KEY is not set', $refused->getMessage());
         }
         config(['backups.key' => $this->keyText]);
-        $provider->refuseUnfitBackupKeys();
+        $plugin->refuseUnfitBackupKeys();
 
         $master = '1:'.bin2hex(random_bytes(32));
         $without = Process::path(base_path())->env(['MH_ENVIRONMENT' => 'production', 'MH_ENCRYPTION_KEY' => $master, 'MH_BACKUP_KEY' => false])->run([PHP_BINARY, 'artisan', 'about', '--only=environment', '--json']);
@@ -149,13 +149,13 @@ final class BackupScheduleTest extends BackupsTestCase
     }
 
     /**
-     * The test's destination provider, as installed.
+     * The test's destination plugin, as installed.
      */
-    private function installed(): InstalledProvider
+    private function installed(): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $this->destination) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $this->destination) {
+                return $plugin;
             }
         }
         $this->fail('The test\'s destination is not installed.');

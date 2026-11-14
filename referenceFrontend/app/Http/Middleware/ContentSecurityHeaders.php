@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * `<style>` element, no other host. The kit's stylesheet draws some small pictures as `data:` images,
  * so images may be those too. A form posts only to the frontend itself; the browser is sent to the
  * server's sign-in pages by a redirect from a link, which the policy does not govern. No page may be
- * framed. A checkout page will add its payment provider's script to its own answer when it comes.
+ * framed. A checkout page will add its payment plugin's script to its own answer when it comes.
  */
 final readonly class ContentSecurityHeaders
 {

@@ -6,20 +6,20 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\ProviderContext;
-use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\FakePaymentCompany;
-use Tests\Support\Integrations\FakePaymentProvider;
-use Tests\Support\Integrations\MemoryProviderStore;
-use Tests\Support\Integrations\ProviderScript;
+use Tests\Support\Integrations\FakePaymentPlugin;
+use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake payment provider, over a company that signs nothing, passes the webhook receiver's
+ * The fake payment plugin, over a company that signs nothing, passes the webhook receiver's
  * conformance suite by asking back (docs/design.md INT-5, INT-9, SEC-26, PAY-54): every call is answered
  * ask back at the door, and asking the company for the call by its id proves the one it sent, however
  * long before it arrived, and refuses one it never sent and one whose body was changed. So the suite's path for a receiver that proves by asking back is proven on a fake.
@@ -42,10 +42,10 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     #[\Override]
     protected function receiver(): WebhookReceiver
     {
-        return new FakePaymentProvider(
-            new ProviderContext('FakePayments', new ProviderSettings([]), new MemoryProviderStore),
+        return new FakePaymentPlugin(
+            new PluginContext('FakePayments', new PluginSettings([]), new MemoryPluginStore),
             $this->company,
-            new ProviderScript,
+            new PluginScript,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
     }
@@ -184,6 +184,6 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      */
     private function body(string $record, string $callId, \DateTimeImmutable $chargedAt): string
     {
-        return FakePaymentProvider::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), $chargedAt));
+        return FakePaymentPlugin::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), $chargedAt));
     }
 }

@@ -63,7 +63,7 @@ final readonly class AnswerSchemaCheck
             }
             $text = $response['content']['text/plain']['schema'] ?? null;
             if (is_array($text)) {
-                // A provider's own short text, checked as the text it is.
+                // A plugin's own short text, checked as the text it is.
                 /** @var array<string, mixed> $text */
                 return $this->validator->problems($content, $text, []);
             }

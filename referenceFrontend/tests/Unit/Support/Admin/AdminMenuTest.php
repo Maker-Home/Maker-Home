@@ -58,7 +58,7 @@ final class AdminMenuTest extends TestCase
     {
         $menu = new AdminMenu;
         $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
-        $menu->add(new AdminMenuEntry('Providers', 'admin.providers', 70, PermissionKey::SystemProviderView));
+        $menu->add(new AdminMenuEntry('Plugins', 'admin.plugins', 70, PermissionKey::SystemPluginView));
         $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 78, PermissionKey::SystemImportView));
 
         $offered = $menu->entriesFor(static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemImportView);

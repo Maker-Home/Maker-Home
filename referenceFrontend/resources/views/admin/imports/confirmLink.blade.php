@@ -24,7 +24,7 @@
                     <dd class="col-sm-8" data-testid="linkPersonSignIn">{{ $person->signInAddress }}</dd>
                 @endif
                 <dt class="col-sm-4">Import source</dt>
-                <dd class="col-sm-8">@if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->providerId }}</code>@endif</dd>
+                <dd class="col-sm-8">@if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->pluginId }}</code>@endif</dd>
                 <dt class="col-sm-4">Source's reference</dt>
                 <dd class="col-sm-8"><code>{{ $sourceReference }}</code></dd>
             </dl>
@@ -32,7 +32,7 @@
             <p class="text-secondary">Linking asks you to prove it is you again.</p>
             <form method="post" action="{{ route('admin.imports.link', ['importRunId' => $run->id, 'personId' => $person->id]) }}" data-testid="linkRecordForm">
                 @csrf
-                <input type="hidden" name="providerId" value="{{ $run->providerId }}">
+                <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
                 <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
                 <div class="btn-list">
                     <a class="btn btn-secondary" href="{{ route('admin.imports.findPerson', ['importRunId' => $run->id, 'sourceReference' => $sourceReference]) }}">Choose someone else</a>

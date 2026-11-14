@@ -53,7 +53,7 @@ use Illuminate\Support\Facades\DB;
  * person's security notice reaches their sign-in address as well as the address their messages go to,
  * which a session can change unconfirmed, and a changed message address is told there; a notice about a
  * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is
- * kept; the board's role is told of a new system admin, a key that reads personal data, a provider's
+ * kept; the board's role is told of a new system admin, a key that reads personal data, a plugin's
  * settings changed and personal data sent to a new outside address; and a post
  * reaches the shared places an admin set, while a notice to people never reaches one.
  */
@@ -212,22 +212,22 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame(['board.personalDataKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
     }
 
-    public function test_the_board_is_told_who_changed_a_providers_keys_and_of_no_other_change(): void
+    public function test_the_board_is_told_who_changed_a_plugins_keys_and_of_no_other_change(): void
     {
         $this->transport();
         $boardMember = $this->boardMember();
-        $changer = $this->people->person(name: 'Sample Provider Admin');
+        $changer = $this->people->person(name: 'Sample Plugin Admin');
 
-        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => false], causedBy: $changer));
+        $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => false], causedBy: $changer));
         $this->assertSame([], $this->boardMessages($boardMember), 'A change that leaves the keys alone is not told.');
-        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $changer));
+        $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $changer));
         $this->travelTo(now()->addMinutes(2));
-        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true]));
+        $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true]));
 
-        $this->assertSame(['board.providerSettingsChanged', 'board.providerSettingsChanged'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
+        $this->assertSame(['board.pluginSettingsChanged', 'board.pluginSettingsChanged'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
         $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
-        $this->assertStringContainsString('Sample Provider Admin changed the keys of the provider ', $texts[0]);
-        $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' changed the keys of the provider ', $texts[1], 'A change no person made still names a doer.');
+        $this->assertStringContainsString('Sample Plugin Admin changed the keys of the plugin ', $texts[0]);
+        $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' changed the keys of the plugin ', $texts[1], 'A change no person made still names a doer.');
         $this->assertSame([], $this->messagesOf($changer), 'The person who changed it is not told as the board is.');
     }
 
@@ -250,17 +250,17 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $this->transport();
         $boardMember = $this->boardMember();
-        $changer = $this->people->person(name: 'Sample Provider Admin');
+        $changer = $this->people->person(name: 'Sample Plugin Admin');
         $first = $this->ids->next()->value;
         $second = $this->ids->next()->value;
 
-        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $first, 'keysChanged' => true], causedBy: $changer));
-        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $second, 'keysChanged' => true], causedBy: $changer));
+        $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $first, 'keysChanged' => true], causedBy: $changer));
+        $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $second, 'keysChanged' => true], causedBy: $changer));
 
-        $this->assertCount(2, $this->boardMessages($boardMember), 'Two providers changed in one minute by one person are two notices.');
+        $this->assertCount(2, $this->boardMessages($boardMember), 'Two plugins changed in one minute by one person are two notices.');
         $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
-        $this->assertStringContainsString('the provider '.$first.' of', $texts[0]);
-        $this->assertStringContainsString('the provider '.$second.' of', $texts[1]);
+        $this->assertStringContainsString('the plugin '.$first.' of', $texts[0]);
+        $this->assertStringContainsString('the plugin '.$second.' of', $texts[1]);
     }
 
     public function test_the_board_is_found_by_the_key_its_role_keeps_and_never_by_a_name(): void
@@ -274,7 +274,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($impostor, $named, null, null));
         $this->assertInstanceOf(Role::class, DB::transaction(static fn (): mixed => $roles->change($board, 'Renamed board '.bin2hex(random_bytes(3)), null, null, null)));
         try {
-            $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person()));
+            $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person()));
         } finally {
             DB::transaction(static fn (): mixed => $roles->change($board, StartingRoles::BOARD, null, null, null));
             DB::transaction(static fn (): mixed => $roles->retire($named, null));
@@ -284,14 +284,14 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->boardMessages($impostor), 'A role an admin made under the board\'s name is not the board.');
     }
 
-    public function test_the_boards_one_holder_who_changed_a_providers_keys_is_not_told_and_the_system_admins_are(): void
+    public function test_the_boards_one_holder_who_changed_a_plugins_keys_is_not_told_and_the_system_admins_are(): void
     {
         $holder = $this->knownPerson();
         $admin = $this->knownPerson();
-        $entry = $this->entry('board.providerSettingsChanged');
+        $entry = $this->entry('board.pluginSettingsChanged');
 
         $this->withOnly($admin, [$holder], function () use ($entry, $holder, $admin): void {
-            $told = $this->toldOf($entry, $this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $holder));
+            $told = $this->toldOf($entry, $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $holder));
 
             $this->assertSame([$admin->public_id], $told, 'The notice does not tell only the person it oversees.');
         });
@@ -303,10 +303,10 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $doer = $this->knownPerson();
         $second = $this->knownPerson();
         $admin = $this->knownPerson();
-        $entry = $this->entry('board.providerSettingsChanged');
+        $entry = $this->entry('board.pluginSettingsChanged');
 
         $this->withOnly($admin, [$doer, $second], function () use ($entry, $doer, $second): void {
-            $told = $this->toldOf($entry, $this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
+            $told = $this->toldOf($entry, $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
 
             $this->assertSame([$second->public_id], $told);
         });
@@ -359,11 +359,11 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $doer = $this->knownPerson();
         $listed = $this->knownPerson();
         $admin = $this->knownPerson();
-        $entry = $this->entry('board.providerSettingsChanged');
+        $entry = $this->entry('board.pluginSettingsChanged');
 
         $this->withOnly($admin, [$doer, $listed], function () use ($entry, $doer, $listed, $admin): void {
             $this->assertTrue($this->app->make(DoNotSendList::class)->add($this->emailOf($listed), NotWorkingReason::Bounced, null));
-            $told = $this->toldOf($entry, $this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
+            $told = $this->toldOf($entry, $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
 
             $this->assertSame([$listed->public_id, $admin->public_id], $told);
         });
@@ -414,9 +414,9 @@ final class NoticeReceiversTest extends NotificationsTestCase
     public function test_a_notice_to_a_role_that_reaches_nobody_at_all_names_the_act_and_each_act_is_its_own_alert(): void
     {
         $admin = $this->knownPerson();
-        $entry = $this->entry('board.providerSettingsChanged');
-        $first = $this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person());
-        $second = $this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person());
+        $entry = $this->entry('board.pluginSettingsChanged');
+        $first = $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person());
+        $second = $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person());
 
         $this->withOnly($admin, [], function () use ($admin, $entry, $first, $second): void {
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A sample reason', $this->people->person()));
@@ -428,8 +428,8 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $errors = $this->errors();
         $this->assertCount(2, $errors);
         $this->assertSame('A notice to a role reaches nobody', $errors[0]['message']);
-        $this->assertSame('notification board.providerSettingsChanged of hook '.$first->hookId->value, $errors[0]['context'][AlertHandler::ABOUT]);
-        $this->assertSame('notification board.providerSettingsChanged of hook '.$second->hookId->value, $errors[1]['context'][AlertHandler::ABOUT], 'A second act is a second alert.');
+        $this->assertSame('notification board.pluginSettingsChanged of hook '.$first->hookId->value, $errors[0]['context'][AlertHandler::ABOUT]);
+        $this->assertSame('notification board.pluginSettingsChanged of hook '.$second->hookId->value, $errors[1]['context'][AlertHandler::ABOUT], 'A second act is a second alert.');
     }
 
     public function test_the_boards_starting_role_is_never_retired_though_its_holdings_may_all_end(): void

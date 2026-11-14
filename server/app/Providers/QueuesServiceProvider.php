@@ -11,7 +11,7 @@ use App\Jobs\Queues\PostQueueItems;
 use App\Jobs\Queues\PostQueueSummaries;
 use App\Listeners\Queues\MakeStartingQueues;
 use App\Listeners\Queues\MarkFailedJobTries;
-use App\Services\Integrations\ProviderDependents;
+use App\Services\Integrations\PluginDependents;
 use App\Services\Queues\QueueItemPathResolver;
 use App\Services\Queues\QueueItems;
 use App\Services\Queues\QueuePathResolver;
@@ -20,7 +20,7 @@ use App\Services\Queues\QueuesReferenceHolder;
 use App\Services\Queues\QueueSummaries;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclarations;
@@ -85,7 +85,7 @@ final class QueuesServiceProvider extends ServiceProvider
         $paths->register('queueKey', fn (): PathRecordResolver => $this->app->make(QueuePathResolver::class));
         $paths->register('queueItemId', fn (): PathRecordResolver => $this->app->make(QueueItemPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(QueuesReferenceHolder::class));
-        // After the starting roles, which the permissions part's provider, read first, makes on the same events.
+        // After the starting roles, which the permissions part's service provider, read first, makes on the same events.
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingQueues::class);
         Event::listen(JobExceptionOccurred::class, MarkFailedJobTries::class);
         $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
@@ -95,8 +95,8 @@ final class QueuesServiceProvider extends ServiceProvider
         });
 
         // Each post goes to the places people set on a queue, new work their transport takes on (INT-15, R213).
-        $this->app->make(ProviderDependents::class)->addChosenWork(function (InstalledProvider $provider): ?string {
-            $queues = $provider->recordId === null ? [] : $this->app->make(QueueSettings::class)->postingAt($provider->recordId);
+        $this->app->make(PluginDependents::class)->addChosenWork(function (InstalledPlugin $plugin): ?string {
+            $queues = $plugin->recordId === null ? [] : $this->app->make(QueueSettings::class)->postingAt($plugin->recordId);
 
             return $queues === [] ? null : 'The queues '.implode(', ', $queues).' post to places at it; change where they post first.';
         });

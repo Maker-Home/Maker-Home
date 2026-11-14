@@ -4,30 +4,30 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\MessageTransport;
-use App\Contracts\Capabilities\ProviderContext;
-use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
-use Tests\Support\Integrations\Conformance\MessageTransportConformance;
-use Tests\Support\Integrations\MemoryProviderStore;
-use Tests\Support\Integrations\Providers\TinyEcho\TinyEchoTransport;
+use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
+use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\Plugins\TinyEcho\TinyEchoTransport;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The tiny provider the registry is proven with passes its contract's conformance suite, as a provider's
+ * The tiny plugin the registry is proven with passes its contract's conformance suite, as a plugin's
  * own test does (docs/design.md INT-5).
  */
-final class TinyEchoTransportTest extends MessageTransportConformance
+final class TinyEchoTransportTest extends MessageTransportInterfaceConformance
 {
     /**
-     * The provider, with its key set and a store in memory.
+     * The plugin, with its key set and a store in memory.
      */
     #[\Override]
-    protected function transport(): MessageTransport
+    protected function transport(): MessageTransportInterface
     {
         return new TinyEchoTransport(
-            new ProviderContext('TinyEcho', new ProviderSettings(['apiKey' => 'a-key-for-the-test']), new MemoryProviderStore),
+            new PluginContext('TinyEcho', new PluginSettings(['apiKey' => 'a-key-for-the-test']), new MemoryPluginStore),
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
     }

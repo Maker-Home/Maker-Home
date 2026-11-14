@@ -6,11 +6,11 @@ namespace Tests\Feature\Notifications;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\TiedBy;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Support\Integrations\InstalledProvider;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -31,13 +31,13 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
 
         $refused = $this->switchOff($chat);
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(ChatAccounts::class)->untie($person, $chat)));
-        $switched = $this->switchOff($this->provider($chat->name()));
+        $switched = $this->switchOff($this->plugin($chat->name()));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
         $this->assertStringContainsString("1 people's chat accounts are tied to it", $refused->message);
-        $this->assertInstanceOf(InstalledProvider::class, $switched);
-        $this->assertSame(ProviderState::Off, $switched->state);
+        $this->assertInstanceOf(InstalledPlugin::class, $switched);
+        $this->assertSame(PluginState::Off, $switched->state);
     }
 
     public function test_a_chat_transport_wound_down_to_history_only_is_switched_off_with_its_accounts_kept_as_the_past(): void
@@ -46,14 +46,14 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
         $person = $this->people->person();
         $this->tieChat($person, $chat);
 
-        $this->assertInstanceOf(InstalledProvider::class, $this->changeState($chat, ProviderState::Closing));
-        $whileClosing = $this->switchOff($this->provider($chat->name()));
-        $this->assertInstanceOf(InstalledProvider::class, $this->changeState($this->provider($chat->name()), ProviderState::HistoryOnly));
-        $switched = $this->switchOff($this->provider($chat->name()));
+        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($chat, PluginState::Closing));
+        $whileClosing = $this->switchOff($this->plugin($chat->name()));
+        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($this->plugin($chat->name()), PluginState::HistoryOnly));
+        $switched = $this->switchOff($this->plugin($chat->name()));
 
         $this->assertInstanceOf(Refusal::class, $whileClosing, 'Closing, it still serves the accounts tied to it.');
-        $this->assertInstanceOf(InstalledProvider::class, $switched);
-        $this->assertSame(ProviderState::Off, $switched->state);
+        $this->assertInstanceOf(InstalledPlugin::class, $switched);
+        $this->assertSame(PluginState::Off, $switched->state);
         $this->assertSame(1, count($this->app->make(ChatAccounts::class)->of($person)), 'The tie is kept, as a fact about the past.');
     }
 
@@ -65,24 +65,24 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
         $manifest = $this->folders->root.'/'.$chat->name().'/manifest.json';
         $fields = (array) json_decode((string) file_get_contents($manifest), true);
         file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '9']));
-        $this->app->make(ProviderFolders::class)->readAgain();
-        $this->assertNotNull($this->provider($chat->name())->unfit);
+        $this->app->make(PluginFolders::class)->readAgain();
+        $this->assertNotNull($this->plugin($chat->name())->unfit);
 
-        $historyOnly = $this->changeState($this->provider($chat->name()), ProviderState::HistoryOnly);
-        $switched = $this->switchOff($this->provider($chat->name()));
+        $historyOnly = $this->changeState($this->plugin($chat->name()), PluginState::HistoryOnly);
+        $switched = $this->switchOff($this->plugin($chat->name()));
 
-        $this->assertInstanceOf(InstalledProvider::class, $historyOnly, 'A transport that does not fit is handed to nothing, so it may be wound down.');
-        $this->assertInstanceOf(InstalledProvider::class, $switched, 'Nothing depends on a transport handed to nothing, so it may be switched off.');
-        $this->assertSame(ProviderState::Off, $switched->state);
+        $this->assertInstanceOf(InstalledPlugin::class, $historyOnly, 'A transport that does not fit is handed to nothing, so it may be wound down.');
+        $this->assertInstanceOf(InstalledPlugin::class, $switched, 'Nothing depends on a transport handed to nothing, so it may be switched off.');
+        $this->assertSame(PluginState::Off, $switched->state);
     }
 
     public function test_a_chat_transport_being_wound_down_takes_no_new_account(): void
     {
         $chat = $this->transport(['carriesChat']);
-        $this->assertInstanceOf(InstalledProvider::class, $this->changeState($chat, ProviderState::Closing));
+        $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($chat, PluginState::Closing));
         $person = $this->people->person();
 
-        $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $this->provider($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $this->plugin($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::ChatTransportWindingDown, $refused->code);
@@ -90,27 +90,27 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
     }
 
     /**
-     * Give a provider a state as an admin would.
+     * Give a plugin a state as an admin would.
      *
-     * @param  InstalledProvider  $provider  The provider.
-     * @param  ProviderState  $state  The state.
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginState  $state  The state.
      */
-    private function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
+    private function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin|Refusal
     {
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, $state)));
+        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state)));
     }
 
     /**
-     * Switch a provider off as an admin would.
+     * Switch a plugin off as an admin would.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      */
-    private function switchOff(InstalledProvider $provider): InstalledProvider|Refusal
+    private function switchOff(InstalledPlugin $plugin): InstalledPlugin|Refusal
     {
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, ProviderState::Off)));
+        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, PluginState::Off)));
     }
 }

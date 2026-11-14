@@ -12,7 +12,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportRunState;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\WorkingTable;
@@ -23,12 +23,12 @@ use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
-use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\PluginAdministration;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
@@ -244,7 +244,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unplacedCount]);
         $this->assertSame($people, $this->rows('people'), 'Nobody is made and nobody is guessed.');
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'a1')->first());
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'a1')->first());
         $this->assertEquals([new UnplacedEntry('people', 'a1', 'Its email address is held by 2 people here, so it is not known to be one person\'s.')], $this->unplacedOf($run));
     }
 
@@ -300,10 +300,10 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertFalse($charge->isInChargeElsewhere($signsIn), 'A person who signs in here is in charge of their own details.');
         $this->assertFalse($charge->isInChargeElsewhere($neverImported));
         $linked = $this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class);
-        $administration = $this->app->make(ProviderAdministration::class);
-        foreach ([[ProviderState::Closing, true], [ProviderState::HistoryOnly, false]] as [$state, $inCharge]) {
+        $administration = $this->app->make(PluginAdministration::class);
+        foreach ([[PluginState::Closing, true], [PluginState::HistoryOnly, false]] as [$state, $inCharge]) {
             $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, $state)));
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
             $source = $changed;
             $this->assertSame($inCharge, $charge->isInChargeElsewhere($linked), "A source {$state->value} is in charge only while it is in use or closing.");
         }
@@ -330,7 +330,7 @@ final class ImportEngineTest extends ImportsTestCase
         $engine = $this->app->make(ImportEngine::class);
         $this->assertSame(ImportRunState::Finished, $engine->run($waiting->publicId->value)?->state);
         $this->assertNull($engine->run($waiting->publicId->value), 'A run already worked is left as it is.');
-        $this->assertSame(1, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count(), 'Its one person was placed once.');
+        $this->assertSame(1, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count(), 'Its one person was placed once.');
         $this->assertInstanceOf(ImportRunRecord::class, $this->runs()->start($source, true, null, null), 'Once it has ended, another may start.');
     }
 
@@ -342,7 +342,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         try {
             DB::transaction(fn (): bool => $this->app->make(WorkingStore::class)->write(WorkingTable::ImportRuns, fn (Builder $runs): bool => $runs->insert([
-                'public_id' => $this->ids->next()->value, 'provider_id' => $source->recordId, 'person_id' => null, 'started_by_person' => null, 'dry_run' => true,
+                'public_id' => $this->ids->next()->value, 'plugin_id' => $source->recordId, 'person_id' => null, 'started_by_person' => null, 'dry_run' => true,
                 'state' => ImportRunState::Running->value, 'made_count' => 0, 'changed_count' => 0, 'unchanged_count' => 0, 'unplaced_count' => 0,
                 'refused_count' => 0, 'possible_duplicate_count' => 0, 'failure' => null, 'started_at' => null, 'finished_at' => null,
                 'created_at' => now()->utc()->format('Y-m-d H:i:s.uP'), 'updated_at' => now()->utc()->format('Y-m-d H:i:s.uP'),
@@ -480,7 +480,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame([1, 1], [$refresh->madeCount, $refresh->changedCount], 'The name is changed and her membership made.');
         $this->assertSame('Iris Renamed', $this->stored(Person::class)->whereKey($iris->id)->sole()->name);
         $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkKind::Person, 'f2', Person::class)->name);
-        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', 'membership')->where('source_reference', 'f2')->first());
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', 'membership')->where('source_reference', 'f2')->first());
         $this->assertSame([['people', 1, 1], ['households', 0, 0], ['memberships', 1, 1]], array_slice($this->comparison($refresh), 0, 3));
     }
 
@@ -489,15 +489,15 @@ final class ImportEngineTest extends ImportsTestCase
      *
      * @template TModel of Model
      *
-     * @param  ?int  $providerId  The source's provider record.
+     * @param  ?int  $pluginId  The source's plugin record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id.
      * @param  class-string<TModel>  $model  The local record's model.
      * @return TModel
      */
-    private function linked(?int $providerId, ImportLinkKind $kind, string $outsideId, string $model): object
+    private function linked(?int $pluginId, ImportLinkKind $kind, string $outsideId, string $model): object
     {
-        $link = $this->stored(ImportLink::class)->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
 
         return (new $model)->newQuery()->whereKey($link->localId())->sole();
     }

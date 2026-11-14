@@ -28,7 +28,7 @@ use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
@@ -326,7 +326,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2']);
         $gone = $this->importFrom($source);
-        $ended = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'p3:fam')->sole();
+        $ended = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'p3:fam')->sole();
         $this->assertNotNull($ended->ended_at, 'The leaver\'s link ends in the run they leave, though their record of it did not come in that run.');
         $this->assertSame([ImportLinkEnd::LeftHousehold, $shared->id], [$ended->end_kind, $ended->membership_id]);
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2', 'p3']);
@@ -369,12 +369,12 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
      * Hold the source's people, each in the group named or none, with a family membership record for
      * each person named, paid a month on, in place of what it held before.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  array<string, array{0: ?string, 1: bool}>  $people  Each person's group and whether they pay for it, by the source's id.
      * @param  list<string>  $members  The people who hold a membership record on the family level.
      * @param  ?string  $paidThrough  The last paid day of each record; a month on when null.
      */
-    private function hold(InstalledProvider $source, array $people, array $members = [], ?string $paidThrough = null): void
+    private function hold(InstalledPlugin $source, array $people, array $members = [], ?string $paidThrough = null): void
     {
         $this->mapPlans($source, ['fam' => $this->family]);
         $this->held->clear($source->name());
@@ -423,10 +423,10 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     /**
      * The person a source's record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function person(InstalledProvider $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $outsideId): Person
     {
         return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkKind::Person, $outsideId)->localId())->sole();
     }
@@ -434,10 +434,10 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     /**
      * The membership a source's membership record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function membershipOf(InstalledProvider $source, string $outsideId): Membership
+    private function membershipOf(InstalledPlugin $source, string $outsideId): Membership
     {
         return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkKind::Membership, $outsideId)->localId())->sole();
     }
@@ -445,22 +445,22 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     /**
      * A source's link of a kind.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id.
      */
-    private function link(InstalledProvider $source, ImportLinkKind $kind, string $outsideId): ImportLink
+    private function link(InstalledPlugin $source, ImportLinkKind $kind, string $outsideId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
     }
 
     /**
      * The open place of a source's person.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id for the person.
      */
-    private function placeOf(InstalledProvider $source, string $outsideId): HouseholdMember
+    private function placeOf(InstalledPlugin $source, string $outsideId): HouseholdMember
     {
         return $this->stored(HouseholdMember::class)->where('person_id', $this->person($source, $outsideId)->id)->whereNull('last_day')->sole();
     }
@@ -468,10 +468,10 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     /**
      * A source's person's standing tomorrow.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id for the person.
      */
-    private function standingTomorrow(InstalledProvider $source, string $outsideId): ?Standing
+    private function standingTomorrow(InstalledPlugin $source, string $outsideId): ?Standing
     {
         return $this->standingOn($source, $outsideId, $this->day(1));
     }
@@ -479,11 +479,11 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     /**
      * A source's person's standing on a day.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id for the person.
      * @param  string  $day  The day.
      */
-    private function standingOn(InstalledProvider $source, string $outsideId, string $day): ?Standing
+    private function standingOn(InstalledPlugin $source, string $outsideId, string $day): ?Standing
     {
         return $this->standings->personOn($this->person($source, $outsideId), $day)->standing;
     }

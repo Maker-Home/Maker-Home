@@ -6,24 +6,24 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportSource;
-use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Support\Refusal;
 
 /**
- * An import source a test places as a provider folder of its own (docs/design.md INT-2), so the import
+ * An import source a test places as a plugin folder of its own (docs/design.md INT-2), so the import
  * reaches it through the registry and its guard as it reaches a real one: it reads what the test holds
  * for it by its name in {@see HeldRecords}.
  */
-final readonly class HeldImportSource implements ImportSource
+final readonly class HeldImportSource implements ImportSourceInterface
 {
     /**
-     * @param  ProviderContext  $context  Its name.
+     * @param  PluginContext  $context  Its name.
      * @param  HeldRecords  $held  What each test's source holds.
      */
     public function __construct(
-        private ProviderContext $context,
+        private PluginContext $context,
         private HeldRecords $held,
     ) {}
 

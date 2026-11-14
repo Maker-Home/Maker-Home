@@ -15,7 +15,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The member portal's frame (docs/design.md section 12): one menu and one set of slots for the
- * application, which later portal packages add to in their own providers, the portal's own three entries
+ * application, which later portal packages add to in their own service providers, the portal's own three entries
  * (home, profile, security), the signed-in person as the API answers them, read once a request, and the
  * files of the installable, offline shell. The routes are routes/web/portal.php, behind the sign-in door,
  * and routes/web/portalShell.php, which a browser fetches with nobody signed in.

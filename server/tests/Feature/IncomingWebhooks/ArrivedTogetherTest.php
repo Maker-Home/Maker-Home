@@ -8,7 +8,7 @@ use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IncomingWebhooks\ConcurrentDoor;
-use Tests\Support\Integrations\ScriptedProvider;
+use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
  * One call its sender sends twice at once (docs/design.md R205, OPS-13): the first arrival is stored and
@@ -26,13 +26,13 @@ final class ArrivedTogetherTest extends IncomingWebhooksTestCase
 
     public function test_a_call_sent_again_while_its_first_arrival_is_being_stored_is_answered_as_taken_and_stored_once(): void
     {
-        $provider = $this->receiver();
+        $plugin = $this->receiver();
         $body = (string) json_encode(['record' => 'together', 'id' => 'together-1', 'senderId' => 'EvTOGETHER'.bin2hex(random_bytes(3))]);
-        $headers = [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET)];
+        $headers = [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)];
 
         DB::beginTransaction();
-        $this->sendCall($provider->id, $body, $headers)->assertStatus(204);
-        $process = proc_open([PHP_BINARY, '-r', ConcurrentDoor::command(['providerId' => $provider->id->value, 'body' => $body, 'headers' => $headers, 'address' => '2001:db8:2:7::'.bin2hex(random_bytes(2)), 'folders' => $this->folders->root])], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        $this->sendCall($plugin->id, $body, $headers)->assertStatus(204);
+        $process = proc_open([PHP_BINARY, '-r', ConcurrentDoor::command(['pluginId' => $plugin->id->value, 'body' => $body, 'headers' => $headers, 'address' => '2001:db8:2:7::'.bin2hex(random_bytes(2)), 'folders' => $this->folders->root])], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The second arrival did not get ready.');
         $this->assertTrue($this->aLockIsWaitedFor(), 'The second arrival waits for its record\'s arrival lock.');
@@ -44,12 +44,12 @@ final class ArrivedTogetherTest extends IncomingWebhooksTestCase
 
         $this->assertSame(0, proc_close($process), "The second arrival failed: {$errors}");
         $this->assertSame('204', $status);
-        $this->assertCount(1, $this->rows($provider));
-        $jobs = array_filter(DB::table('jobs')->pluck('payload')->all(), static function (string $payload) use ($provider): bool {
+        $this->assertCount(1, $this->rows($plugin));
+        $jobs = array_filter(DB::table('jobs')->pluck('payload')->all(), static function (string $payload) use ($plugin): bool {
             $decoded = json_decode($payload, true);
             $command = is_array($decoded) && is_array($decoded['data'] ?? null) && is_string($decoded['data']['command'] ?? null) ? unserialize($decoded['data']['command']) : null;
 
-            return $command instanceof WorkIncomingWebhooks && $command->providerId === $provider->id->value;
+            return $command instanceof WorkIncomingWebhooks && $command->pluginId === $plugin->id->value;
         });
         $this->assertCount(1, $jobs, 'One job, pushed by the first arrival.');
     }

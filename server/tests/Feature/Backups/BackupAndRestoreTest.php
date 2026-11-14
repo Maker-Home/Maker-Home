@@ -16,7 +16,7 @@ use App\Support\Backups\BackupSettings;
 use App\Support\Backups\EncryptedBackupFile;
 use App\Support\Backups\PostgresTools;
 use Illuminate\Support\Facades\DB;
-use Providers\FolderBackup\FolderBackupDestination;
+use Plugins\FolderBackup\FolderBackupDestination;
 
 /**
  * A backup made, sent to the folder destination, taken back, decrypted and restored into a scratch

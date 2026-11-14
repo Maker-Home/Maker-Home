@@ -14,13 +14,13 @@ final readonly class ImportedRecordLink
 {
     /**
      * @param  PublicId  $id  The link's id.
-     * @param  PublicId  $providerId  The import source.
+     * @param  PublicId  $pluginId  The import source.
      * @param  string  $sourceReference  The source's own id for the record.
      * @param  PublicId  $personId  The person the record is linked to.
      */
     public function __construct(
         public PublicId $id,
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public string $sourceReference,
         public PublicId $personId,
     ) {}
@@ -29,11 +29,11 @@ final readonly class ImportedRecordLink
      * The answer for a link to a person.
      *
      * @param  ImportLink  $link  The link.
-     * @param  PublicId  $providerId  Its source's id.
+     * @param  PublicId  $pluginId  Its source's id.
      * @param  PublicId  $personId  The person's id.
      */
-    public static function of(ImportLink $link, PublicId $providerId, PublicId $personId): self
+    public static function of(ImportLink $link, PublicId $pluginId, PublicId $personId): self
     {
-        return new self($link->publicId(), $providerId, $link->source_reference, $personId);
+        return new self($link->publicId(), $pluginId, $link->source_reference, $personId);
     }
 }

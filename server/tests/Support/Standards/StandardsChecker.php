@@ -59,7 +59,7 @@ use PhpParser\ParserFactory;
  * - `productName`: no product's name in a file under either app's `app/`, `routes/`, `resources/views/`
  *   or `public/assets/`, or the server's `database/fixtures/` (P3, INT-4): the names held as hashes in {@see PRODUCT_HASHES},
  *   found as the organization's words are. The core names a capability and never a product, so a
- *   product's name is in its provider's folder, its settings, the tests and the documents. The list
+ *   product's name is in its plugin's folder, its settings, the tests and the documents. The list
  *   holds the payment companies' names and those of the chat, email and import products. A name that
  *   is also an ordinary word, which the code uses as a word in its prose, is held in
  *   {@see PRODUCT_WORD_HASHES} and found only where code could branch on it: a string literal that is
@@ -68,7 +68,11 @@ use PhpParser\ParserFactory;
  *   company's name is found as a value and not as the shape it also names. The email product's company
  *   is left out, since a library the code uses carries its name.
  * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
- * - `databaseDriver`: nothing under the server's `app/` or `providers/` but the audit path's own services
+ * - `oldWord`: no line holds the old word for a plugin ({@see OldWordAllowlist::WORD}), in any case,
+ *   where {@see OldWordAllowlist} does not allow it: the installable folder that connects an outside
+ *   system is a plugin, and the word stands only as the framework's and the libraries' own. The
+ *   migrations, lock files, the documents and the sweep's own record are not read for it.
+ * - `databaseDriver`: nothing under the server's `app/` or `plugins/` but the audit path's own services
  *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
  *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
  *   `pg_*()` function, since a statement sent that way never meets the write guard. The tests are exempt.
@@ -104,9 +108,9 @@ final class StandardsChecker
 
     /**
      * The folders, from the repository's root, where no product's name may appear: each app's code, its
-     * routes, its views, its scripts and the server's fixtures. A provider's folder, the configuration of
+     * routes, its views, its scripts and the server's fixtures. A plugin's folder, the configuration of
      * the sandboxes and the tests are left out, since each names its products, and so are the migrations,
-     * since one that ran is never edited and its header may say which provider's call it was for.
+     * since one that ran is never edited and its header may say which plugin's call it was for.
      */
     private const array PRODUCT_FREE = [
         'server/app/', 'server/routes/', 'server/resources/views/', 'server/database/fixtures/', 'server/public/assets/',
@@ -305,12 +309,13 @@ final class StandardsChecker
         $lineNumber = 0;
         $productFree = self::isProductFree($relative);
         $quotedValues = $productFree && (! str_ends_with($relative, '.php') || str_ends_with($relative, '.blade.php'));
+        $readsOldWord = OldWordAllowlist::reads($relative);
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
             if ($quotedValues && preg_match_all('/(["\'`])([^"\'`\r\n]{1,64})\1/', $line, $quoted) > 0) {
                 foreach ($quoted[2] as $value) {
                     if ($this->isProductWord($value)) {
-                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'productName', 'a product\'s name as a value, which only its provider\'s folder holds');
+                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'productName', 'a product\'s name as a value, which only its plugin\'s folder holds');
                     }
                 }
             }
@@ -323,9 +328,12 @@ final class StandardsChecker
                         $findings[] = new Finding($relative, 'line '.$lineNumber, 'organizationWord', 'a word on the list');
                     }
                     if ($productFree && in_array($hash, $this->productHashes, true)) {
-                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'productName', 'a product\'s name, which only its provider\'s folder holds');
+                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'productName', 'a product\'s name, which only its plugin\'s folder holds');
                     }
                 }
+            }
+            if ($readsOldWord && OldWordAllowlist::holdsTheOldWord($line, $relative)) {
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'oldWord', 'the old word for a plugin, which is no word of this project: a plugin, the payment company or the outside system');
             }
             if (str_starts_with($relative, 'referenceFrontend/') && preg_match('#(\.\./)+server\b|/makerhome/server\b#', $line) === 1) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'frontendReachesServer', 'a path into server/');
@@ -376,7 +384,7 @@ final class StandardsChecker
             };
             foreach ($values as $value) {
                 if ($this->isProductWord($value)) {
-                    $findings[] = new Finding($relative, 'line '.$node->getStartLine(), 'productName', 'a product\'s name as a value or a name, which only its provider\'s folder holds');
+                    $findings[] = new Finding($relative, 'line '.$node->getStartLine(), 'productName', 'a product\'s name as a value or a name, which only its plugin\'s folder holds');
                 }
             }
         }

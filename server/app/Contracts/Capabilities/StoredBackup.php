@@ -19,7 +19,7 @@ final readonly class StoredBackup
      * @param  \DateTimeImmutable  $storedAt  When it was stored.
      * @param  string  $location  Where the destination keeps it, in its own terms.
      *
-     * @throws ProviderNonsense When the size, the checksum or the location is not well formed.
+     * @throws PluginNonsense When the size, the checksum or the location is not well formed.
      */
     public function __construct(
         public string $name,
@@ -30,7 +30,7 @@ final readonly class StoredBackup
         public string $location,
     ) {
         if ($sizeBytes < 0 || preg_match('/^[0-9a-f]{64}$/', $sha256) !== 1 || trim($location) === '') {
-            throw new ProviderNonsense('A stored backup has its size, its SHA-256 in hex and its location.');
+            throw new PluginNonsense('A stored backup has its size, its SHA-256 in hex and its location.');
         }
     }
 }

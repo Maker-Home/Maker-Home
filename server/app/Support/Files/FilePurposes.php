@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Files;
 
 /**
- * Every purpose files are kept for (docs/design.md SEC-17), as each part declares its own in its service
- * provider. One per process, bound as a singleton. The first purpose declared for a kind of record is
+ * Every purpose files are kept for (docs/design.md SEC-17), as each part declares its own in its
+ * service provider. One per process, bound as a singleton. The first purpose declared for a kind of record is
  * handed on, so the files part can guard that kind's deletion while a record of it holds a file
  * (decision 51 of the plan).
  */

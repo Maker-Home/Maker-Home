@@ -186,7 +186,7 @@ final class QueuesTest extends AdminTestCase
             $about('jobQueueItem', 'JobJobJobJobJobJobJob01'),
             $about('scheduledJobRun', 'RunRunRunRunRunRunRun01'),
             $about('webhookDelivery', 'DeliveryDeliveryDeli01'),
-            $about('providerFault', 'FaultFaultFaultFault01'),
+            $about('pluginFault', 'FaultFaultFaultFault01'),
         ]));
 
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
@@ -197,24 +197,24 @@ final class QueuesTest extends AdminTestCase
         $page->assertDontSee('/admin/jobs/queue?state=failed', false);
         $page->assertSee('href="http://localhost/admin/jobs/runs?status=failed"', false);
         $page->assertSee('href="http://localhost/admin/webhookDeliveries/DeliveryDeliveryDeli01"', false);
-        $page->assertDontSee('href="http://localhost/admin/providers', false);
-        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'), 'A provider fault leads nowhere for a person who may not see providers.');
+        $page->assertDontSee('href="http://localhost/admin/plugins', false);
+        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'), 'A plugin fault leads nowhere for a person who may not see plugins.');
     }
 
-    public function test_a_providers_fault_leads_to_its_provider_and_the_backup_watchs_line_to_backups(): void
+    public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
-        $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemProviderView, PermissionKey::SystemBackupView);
+        $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);
         $faults = '/api/v1/queues/systemFaults/items';
         $about = static fn (string $kind, string $id, array $fields): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['kind' => $kind, 'id' => $id], 'person' => null, ...$fields]);
         $this->api->answer('GET', $faults, 200, self::page([
-            $about('providerFault', 'FaultFaultFaultFault01', ['providerId' => 'ProviderProviderProvi01']),
+            $about('pluginFault', 'FaultFaultFaultFault01', ['pluginId' => 'PluginTestTestTestTes01']),
             $about('logEntry', 'LineLineLineLineLine01', ['staleBackup' => true]),
             $about('logEntry', 'LineLineLineLineLine02', ['staleBackup' => false]),
         ]));
 
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/providers/ProviderProviderProvi01"', false)->assertSee('The provider and its faults');
+        $page->assertSee('href="http://localhost/admin/plugins/PluginTestTestTestTes01"', false)->assertSee('The plugin and its faults');
         $page->assertSee('href="http://localhost/admin/backups"', false);
         $page->assertDontSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
         $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine02"', false);
@@ -324,25 +324,25 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_settings_show_its_roles_and_posting_and_send_only_what_was_changed(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView, PermissionKey::SystemPluginView);
         $path = '/api/v1/queues/guardianMissing';
         $this->api->always('GET', $path, 200, self::queue('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership'), self::role('RoleRoleRoleRoleRole02', 'Board member')]));
-        $this->api->answer('GET', '/api/v1/providers', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
+        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
         $this->api->answer('PATCH', $path, 200, self::queue('guardianMissing'));
         $drawn = ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none'];
 
         $page = $this->get('/admin/queues/guardianMissing/settings')->assertOk();
-        $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['providerId' => '', 'place' => '']], 'drawn' => $drawn])
+        $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
             ->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['providerId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['providerId' => '', 'place' => '']], 'drawn' => $drawn])
+        $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
             ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
 
         $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
         $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
-        $this->assertSame(['capability' => 'messageTransport', 'state' => 'inUse', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/providers')[0]['query']);
+        $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
-        $this->assertSame(['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]], $this->api->callsTo('PATCH', $path)[0]['body'], 'The roles, not changed, are not sent.');
+        $this->assertSame(['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]], $this->api->callsTo('PATCH', $path)[0]['body'], 'The roles, not changed, are not sent.');
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
     }
@@ -399,7 +399,7 @@ final class QueuesTest extends AdminTestCase
     }
 
     /**
-     * A message transport as listProviders answers it.
+     * A message transport as listPlugins answers it.
      *
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
@@ -408,7 +408,7 @@ final class QueuesTest extends AdminTestCase
     private static function transport(string $id, string $name): array
     {
         return [
-            'id' => $id, 'name' => $name, 'capability' => 'messageTransport', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
+            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
             'abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ];
     }
@@ -431,7 +431,7 @@ final class QueuesTest extends AdminTestCase
             'takenAt' => null,
             'notes' => [],
             'securityEvent' => null,
-            'providerId' => null,
+            'pluginId' => null,
             'staleBackup' => null,
             ...$fields,
         ];

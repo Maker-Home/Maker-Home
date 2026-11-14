@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Hooks;
 
 use App\Http\Resources\Hooks\IncomingWebhook;
 use App\Services\IncomingWebhooks\IncomingWebhookReplays;
-use App\Services\Integrations\ProviderRecords;
+use App\Services\Integrations\PluginRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Refusal;
@@ -20,26 +20,26 @@ final readonly class ReplayIncomingWebhook
 {
     /**
      * @param  IncomingWebhookReplays  $replays  Puts it back on the queue.
-     * @param  ProviderRecords  $records  The providers' ids.
+     * @param  PluginRecords  $records  The plugins' ids.
      */
     public function __construct(
         private IncomingWebhookReplays $replays,
-        private ProviderRecords $records,
+        private PluginRecords $records,
     ) {}
 
     /**
      * Replay it.
      *
      * @param  IncomingWebhookRow  $incomingWebhookId  The call the path named.
-     * @return IncomingWebhook|Refusal A refusal with code `notFound` when its provider's record is gone.
+     * @return IncomingWebhook|Refusal A refusal with code `notFound` when its plugin's record is gone.
      */
     public function __invoke(IncomingWebhookRow $incomingWebhookId): IncomingWebhook|Refusal
     {
-        $providerId = $this->records->publicIds()[$incomingWebhookId->providerRecordId] ?? null;
-        if ($providerId === null) {
+        $pluginId = $this->records->publicIds()[$incomingWebhookId->pluginRecordId] ?? null;
+        if ($pluginId === null) {
             return StandardRefusals::notFound();
         }
 
-        return IncomingWebhook::of($this->replays->replay($incomingWebhookId), $providerId, false);
+        return IncomingWebhook::of($this->replays->replay($incomingWebhookId), $pluginId, false);
     }
 }

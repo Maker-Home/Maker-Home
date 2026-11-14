@@ -26,8 +26,8 @@ enum QueueRecordKind: string
     /** One delivery of a hook to an outgoing webhook. */
     case WebhookDelivery = 'webhookDelivery';
 
-    /** One fault of a provider. */
-    case ProviderFault = 'providerFault';
+    /** One fault of a plugin. */
+    case PluginFault = 'pluginFault';
 
     /** One error line of the stored log (LOG-4, LOG-5). */
     case LogEntry = 'logEntry';

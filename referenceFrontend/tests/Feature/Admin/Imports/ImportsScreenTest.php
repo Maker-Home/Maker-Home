@@ -23,11 +23,11 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_runs_are_listed_with_the_forms_the_person_may_use(): void
     {
-        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun, PermissionKey::MembersPersonRefresh, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun, PermissionKey::MembersPersonRefresh, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun(), self::importRun(['id' => 'ImportRunId00000000002', 'dryRun' => false, 'state' => 'failed', 'failure' => 'The source did not answer.', 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0])], 'nextCursor' => 'nextRuns']);
-        $this->api->answer('GET', '/api/v1/providers', 200, ['items' => [self::source()], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::source()], 'nextCursor' => null]);
 
-        $response = $this->get('/admin/imports?providerId='.self::SOURCE_ID.'&state=finished');
+        $response = $this->get('/admin/imports?pluginId='.self::SOURCE_ID.'&state=finished');
 
         $response->assertOk();
         self::assertAnAdminPage($response);
@@ -37,9 +37,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['Would make 3, change 1, leave 120 as they are, and be refused 0', 'Failed', 'The source did not answer.', 'Made 0, changed 0, left 0 as they were, refused 0']);
         $response->assertSee('Start a dry run')->assertDontSee('name="mode"', false)->assertDontSee('type="radio"', false);
         $response->assertDontSee('data-testid="refreshForm"', false)->assertDontSee('name="personId"', false);
-        $response->assertSee('href="http://localhost/admin/imports?providerId='.self::SOURCE_ID.'&amp;state=finished&amp;cursor=nextRuns"', false);
-        $this->assertSame(['providerId' => self::SOURCE_ID, 'state' => 'finished'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
-        $this->assertSame(['capability' => 'importSource', 'limit' => '200'], $this->onlyCallTo('GET', '/api/v1/providers')['query']);
+        $response->assertSee('href="http://localhost/admin/imports?pluginId='.self::SOURCE_ID.'&amp;state=finished&amp;cursor=nextRuns"', false);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
+        $this->assertSame(['capability' => 'importSourceInterface', 'limit' => '200'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
     }
 
     public function test_a_person_who_may_only_look_is_offered_no_form_and_the_sources_are_not_asked(): void
@@ -51,7 +51,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk()->assertSee('No run fits.');
         $response->assertDontSee('data-testid="startForm"', false)->assertDontSee('data-testid="refreshForm"', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/providers'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plugins'));
     }
 
     public function test_a_person_without_the_permission_is_not_offered_the_screen(): void
@@ -70,29 +70,29 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRun);
         $this->api->answer('POST', '/api/v1/importRuns', 202, self::importRun(['state' => 'waiting', 'finishedAt' => null, 'comparison' => []]));
 
-        $this->post('/admin/imports', ['providerId' => self::SOURCE_ID])
+        $this->post('/admin/imports', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
             ->assertSessionHas('admin.done', 'A dry run was started. It writes nothing.');
-        $this->post('/admin/imports', ['providerId' => self::SOURCE_ID, 'mode' => 'real', 'dryRun' => 'false']);
+        $this->post('/admin/imports', ['pluginId' => self::SOURCE_ID, 'mode' => 'real', 'dryRun' => 'false']);
 
         $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importRuns'));
         $this->assertSame([
-            ['providerId' => self::SOURCE_ID, 'dryRun' => true],
-            ['providerId' => self::SOURCE_ID, 'dryRun' => true],
+            ['pluginId' => self::SOURCE_ID, 'dryRun' => true],
+            ['pluginId' => self::SOURCE_ID, 'dryRun' => true],
         ], $sent);
     }
 
     public function test_a_finished_dry_run_offers_the_real_run_behind_a_confirm_that_names_the_source(): void
     {
-        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/providers/'.self::SOURCE_ID, 200, self::source());
+        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
 
         $response = $this->get('/admin/imports/'.self::RUN_ID)->assertOk();
 
         $response->assertSee('data-bs-target="#realRunModal"', false)->assertSee('action="http://localhost/admin/imports/real"', false);
-        $response->assertSee('name="providerId" value="'.self::SOURCE_ID.'"', false);
+        $response->assertSee('name="pluginId" value="'.self::SOURCE_ID.'"', false);
         $response->assertSee('Bring in Sample source for real?')->assertSee('reads Sample source again and writes what it finds here');
         $response->assertSeeInOrder(['Import source', 'Sample source']);
         self::assertAnAdminPage($response);
@@ -124,29 +124,29 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRun);
         $this->api->answer('POST', '/api/v1/importRuns', 202, self::importRun(['id' => 'ImportRunId00000000002', 'dryRun' => false, 'state' => 'waiting', 'finishedAt' => null, 'comparison' => []]));
 
-        $this->post('/admin/imports/real', ['providerId' => self::SOURCE_ID])
+        $this->post('/admin/imports/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/ImportRunId00000000002')
             ->assertSessionHas('admin.done', 'An import run was started. It writes what it finds.');
         $this->api->answer('POST', '/api/v1/importRuns', 409, self::refusal('runInProgress', 'A run from this source is still going.'));
-        $this->from('/admin/imports/'.self::RUN_ID)->post('/admin/imports/real', ['providerId' => self::SOURCE_ID])
+        $this->from('/admin/imports/'.self::RUN_ID)->post('/admin/imports/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
             ->assertSessionHas('admin.refusal', ['code' => 'runInProgress', 'message' => 'A run from this source is still going.', 'fields' => []]);
 
-        $this->assertSame(['providerId' => self::SOURCE_ID, 'dryRun' => false], $this->api->callsTo('POST', '/api/v1/importRuns')[0]['body']);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'dryRun' => false], $this->api->callsTo('POST', '/api/v1/importRuns')[0]['body']);
     }
 
     public function test_a_run_the_api_refuses_is_shown_with_its_field_marked(): void
     {
         $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
-        $this->api->answer('POST', '/api/v1/importRuns', 422, self::refusal('unknownReference', 'There is no import source with that id.', ['providerId' => 'Choose an import source.']));
+        $this->api->answer('POST', '/api/v1/importRuns', 422, self::refusal('unknownReference', 'There is no import source with that id.', ['pluginId' => 'Choose an import source.']));
 
-        $this->post('/admin/imports', ['providerId' => self::SOURCE_ID])->assertRedirect('http://localhost/admin/imports');
+        $this->post('/admin/imports', ['pluginId' => self::SOURCE_ID])->assertRedirect('http://localhost/admin/imports');
         $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'nextCursor' => null]);
 
         $page = $this->get('/admin/imports');
 
         $page->assertSee('There is no import source with that id.')->assertSee('Choose an import source.');
-        $page->assertSee('class="form-control is-invalid" id="startSource" name="providerId" value="'.self::SOURCE_ID.'"', false);
+        $page->assertSee('class="form-control is-invalid" id="startSource" name="pluginId" value="'.self::SOURCE_ID.'"', false);
     }
 
     public function test_a_run_shows_its_comparison_and_the_records_it_could_not_place(): void
@@ -235,9 +235,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_person_to_link_is_found_by_search_and_leads_to_the_confirm(): void
     {
-        $this->holding(PermissionKey::SystemImportRun, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemImportRun, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/providers/'.self::SOURCE_ID, 200, self::source());
+        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
         $this->api->answer('GET', '/api/v1/people', 200, ['items' => [
             ['id' => self::LINKED_ID, 'name' => 'Sample Person', 'email' => 'sample.person@example.org'],
             ['id' => 'OtherPersonId000000001', 'name' => 'Sample Person'],
@@ -270,9 +270,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_confirm_names_the_person_before_anything_is_sent(): void
     {
-        $this->holding(PermissionKey::SystemImportRun, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemImportRun, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/providers/'.self::SOURCE_ID, 200, self::source());
+        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
         $this->api->answer('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'name' => 'Sample Person', 'email' => 'sample.person@example.org', 'signInAddress' => 'signs.in@example.org']);
 
         $response = $this->get('/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711');
@@ -283,7 +283,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['Person', 'Sample Person', 'Email address', 'sample.person@example.org', 'Signs in as', 'signs.in@example.org', 'Import source', 'Sample source', 'Source\'s reference', 'source-4711']);
         $response->assertSee('the source is in charge of Sample Person\'s details', false);
         $response->assertSee('action="http://localhost/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID.'"', false);
-        $response->assertSee('name="providerId" value="'.self::SOURCE_ID.'"', false)->assertSee('name="sourceReference" value="source-4711"', false);
+        $response->assertSee('name="pluginId" value="'.self::SOURCE_ID.'"', false)->assertSee('name="sourceReference" value="source-4711"', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
     }
@@ -311,20 +311,20 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', $path, 403, self::freshProofNeeded());
         $this->proofAddressAnswered();
         $action = '/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID;
-        $input = ['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'];
+        $input = ['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'];
 
         $this->from($action.'?sourceReference=source-4711')->post($action, $input)->assertRedirectContains('/freshProof/prove?state=');
         $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['linkImportedRecord', ['personId' => self::LINKED_ID]], [$body['operationId'], $body['pathParameters']]);
-        $this->api->answer('POST', $path, 201, ['id' => 'ImportLinkId0000000001', 'providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID]);
+        $this->api->answer('POST', $path, 201, ['id' => 'ImportLinkId0000000001', 'pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID]);
 
         $this->sendAgainAfterTheProof('POST', $action)
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
             ->assertSessionHas('admin.done', 'The record was linked to the person. The next run brings them up to date from it.');
         $sent = $this->api->callsTo('POST', $path);
         $this->assertCount(2, $sent);
-        $this->assertSame(['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'], $sent[1]['body']);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'], $sent[1]['body']);
     }
 
     public function test_a_link_the_api_refuses_goes_back_to_the_run_in_its_words(): void
@@ -332,7 +332,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRun);
         $this->api->answer('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks', 422, self::refusal('unknownReference', 'That record is not one the source left unplaced.'));
 
-        $this->post('/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'])
+        $this->post('/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
             ->assertSessionHas('admin.refusal', ['code' => 'unknownReference', 'message' => 'That record is not one the source left unplaced.', 'fields' => []]);
     }
@@ -345,10 +345,10 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->proofAddressAnswered();
         $action = '/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID;
 
-        $this->from('/admin/imports/'.self::RUN_ID)->delete($action, ['providerId' => self::SOURCE_ID])->assertRedirectContains('/freshProof/prove?state=');
+        $this->from('/admin/imports/'.self::RUN_ID)->delete($action, ['pluginId' => self::SOURCE_ID])->assertRedirectContains('/freshProof/prove?state=');
         $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['unlinkImportedRecord', ['personId' => self::LINKED_ID, 'providerId' => self::SOURCE_ID]], [$body['operationId'], $body['pathParameters']]);
+        $this->assertSame(['unlinkImportedRecord', ['personId' => self::LINKED_ID, 'pluginId' => self::SOURCE_ID]], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('DELETE', $path, 200, ['personId' => self::LINKED_ID, 'sourceReferences' => ['source-4713'], 'membershipIds' => [], 'householdId' => null]);
 
         $this->sendAgainAfterTheProof('DELETE', $action)
@@ -362,7 +362,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRun);
         $this->api->answer('DELETE', '/api/v1/people/'.self::LINKED_ID.'/importLinks/'.self::SOURCE_ID, 409, self::refusal('runInProgress', 'A run from this source is still going.'));
 
-        $this->delete('/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['providerId' => self::SOURCE_ID])
+        $this->delete('/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
             ->assertSessionHas('admin.refusal', ['code' => 'runInProgress', 'message' => 'A run from this source is still going.', 'fields' => []]);
     }
@@ -375,7 +375,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $action = '/admin/imports/'.self::RUN_ID.'/settlements';
         $day = substr(self::at('-3 days'), 0, 10);
 
-        $this->from('/admin/imports/'.self::RUN_ID)->post($action, ['providerId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
+        $this->from('/admin/imports/'.self::RUN_ID)->post($action, ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
             ->assertRedirectContains('/freshProof/prove?state=');
         $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
         $this->assertIsArray($body);
@@ -387,7 +387,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.done', 'The record is settled. It is listed and counted no more.');
         $sent = $this->api->callsTo('POST', '/api/v1/importSettlements');
         $this->assertCount(2, $sent);
-        $this->assertSame(['providerId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
     }
 
     public function test_a_gone_record_is_settled_without_a_day_where_none_is_given_or_it_is_not_a_membership(): void
@@ -396,13 +396,13 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/importSettlements', 204);
         $this->api->answer('POST', '/api/v1/importSettlements', 204);
 
-        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['providerId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => '']);
-        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['providerId' => self::SOURCE_ID, 'kind' => 'people', 'sourceReference' => 'source-4715', 'endsOn' => substr(self::at('-3 days'), 0, 10)]);
+        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => '']);
+        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'people', 'sourceReference' => 'source-4715', 'endsOn' => substr(self::at('-3 days'), 0, 10)]);
 
         $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importSettlements'));
         $this->assertSame([
-            ['providerId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714'],
-            ['providerId' => self::SOURCE_ID, 'kind' => 'people', 'sourceReference' => 'source-4715'],
+            ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714'],
+            ['pluginId' => self::SOURCE_ID, 'kind' => 'people', 'sourceReference' => 'source-4715'],
         ], $sent);
     }
 
@@ -412,7 +412,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/importSettlements', 422, self::refusal('inChargeElsewhere', 'Another system bills this membership.', ['endsOn' => 'Give no day for this membership.']));
         $day = substr(self::at('-3 days'), 0, 10);
 
-        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['providerId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
+        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
@@ -423,7 +423,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $page->assertSee('Another system bills this membership.')->assertSee('Give no day for this membership.');
         $page->assertSee('is-invalid', false)->assertSee('value="'.$day.'"', false);
-        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['providerId' => self::SOURCE_ID, 'kind' => 'contact', 'sourceReference' => 'source-4714'])
+        $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'contact', 'sourceReference' => 'source-4714'])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/importSettlements'), 'A line of no kind the API names is not sent.');
     }
@@ -459,7 +459,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         return [...[
             'id' => self::RUN_ID,
-            'providerId' => self::SOURCE_ID,
+            'pluginId' => self::SOURCE_ID,
             'dryRun' => true,
             'personId' => null,
             'state' => 'finished',
@@ -503,7 +503,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     }
 
     /**
-     * An import source as `listProviders` answers it.
+     * An import source as `listPlugins` answers it.
      *
      * @return array<string, mixed>
      */
@@ -512,7 +512,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         return [
             'id' => self::SOURCE_ID,
             'name' => 'Sample source',
-            'capability' => 'importSource',
+            'capability' => 'importSourceInterface',
             'interfaceVersion' => '1.0',
             'state' => 'inUse',
             'fits' => true,

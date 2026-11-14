@@ -10,14 +10,14 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
  * The permission function for the notifications part's tests: the test says which permissions a person
- * holds and which people they reach beyond themselves. A notification of the catalogue and a provider are
+ * holds and which people they reach beyond themselves. A notification of the catalogue and a plugin are
  * anyone's who passed the operation's permission; a person is their own and the test's named ones. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
  */
@@ -89,7 +89,7 @@ final class NotificationsPermissions implements PermissionAnswer
      */
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
-        if ($record instanceof NotificationEntry || $record instanceof InstalledProvider) {
+        if ($record instanceof NotificationEntry || $record instanceof InstalledPlugin) {
             return true;
         }
         $callerId = $caller->personId->value ?? '';

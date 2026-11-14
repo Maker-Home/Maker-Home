@@ -9,13 +9,13 @@ use App\ApiClient\Capability;
 use App\ApiClient\Channel;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
-use App\ApiClient\ProviderFaultKind;
-use App\ApiClient\ProviderState;
+use App\ApiClient\PluginFaultKind;
+use App\ApiClient\PluginState;
 use App\ApiClient\Timing;
 use App\ApiClient\WebhookDeliveryState;
 
 /**
- * The words the providers, hooks, notifications and imports screens show for the catalogues' values,
+ * The words the plugins, hooks, notifications and imports screens show for the catalogues' values,
  * in the project's words (docs/design.md section 4). A value this frontend's client does not know, which
  * a newer server may send, is shown as the API wrote it.
  */
@@ -29,77 +29,77 @@ final readonly class IntegrationWords
     public static function capability(Capability|string $capability): string
     {
         return match ($capability) {
-            Capability::PaymentProvider => 'Payments',
-            Capability::MessageTransport => 'Messages',
-            Capability::EventPublisher => 'Event publishing',
-            Capability::ImportSource => 'Import source',
-            Capability::StorageProvider => 'File storage',
-            Capability::ChallengeProvider => 'Challenges',
-            Capability::BackupDestination => 'Backup destination',
-            Capability::LearningProvider => 'Learning',
-            Capability::AccessController => 'Access control',
-            Capability::AccountingExporter => 'Accounting export',
-            Capability::AgreementSigner => 'Agreement signing',
+            Capability::PaymentInterface => 'Payments',
+            Capability::MessageTransportInterface => 'Messages',
+            Capability::EventPublisherInterface => 'Event publishing',
+            Capability::ImportSourceInterface => 'Import source',
+            Capability::StorageInterface => 'File storage',
+            Capability::ChallengeInterface => 'Challenges',
+            Capability::BackupDestinationInterface => 'Backup destination',
+            Capability::LearningInterface => 'Learning',
+            Capability::AccessControllerInterface => 'Access control',
+            Capability::AccountingExporterInterface => 'Accounting export',
+            Capability::AgreementSignerInterface => 'Agreement signing',
             default => $capability,
         };
     }
 
     /**
-     * A provider's state (INT-15).
+     * A plugin's state (INT-15).
      *
-     * @param  ProviderState|string  $state  The state, or a value the client does not know.
+     * @param  PluginState|string  $state  The state, or a value the client does not know.
      */
-    public static function providerState(ProviderState|string $state): string
+    public static function pluginState(PluginState|string $state): string
     {
         return match ($state) {
-            ProviderState::InUse => 'In use',
-            ProviderState::Closing => 'Closing',
-            ProviderState::HistoryOnly => 'History only',
-            ProviderState::Off => 'Off',
+            PluginState::InUse => 'In use',
+            PluginState::Closing => 'Closing',
+            PluginState::HistoryOnly => 'History only',
+            PluginState::Off => 'Off',
             default => $state,
         };
     }
 
     /**
-     * What a provider's state means, for the person choosing it (INT-15).
+     * What a plugin's state means, for the person choosing it (INT-15).
      *
-     * @param  ProviderState  $state  The state.
+     * @param  PluginState  $state  The state.
      */
-    public static function providerStateMeaning(ProviderState $state): string
+    public static function pluginStateMeaning(PluginState $state): string
     {
         return match ($state) {
-            ProviderState::InUse => 'Takes on new work.',
-            ProviderState::Closing => 'Takes on nothing new and goes on serving what it already has.',
-            ProviderState::HistoryOnly => 'Does nothing new and can still be asked about the past.',
-            ProviderState::Off => 'Does nothing. Only once nothing still depends on it.',
+            PluginState::InUse => 'Takes on new work.',
+            PluginState::Closing => 'Takes on nothing new and goes on serving what it already has.',
+            PluginState::HistoryOnly => 'Does nothing new and can still be asked about the past.',
+            PluginState::Off => 'Does nothing. Only once nothing still depends on it.',
         };
     }
 
     /**
-     * The badge class of a provider's state.
+     * The badge class of a plugin's state.
      *
-     * @param  ProviderState|string  $state  The state.
+     * @param  PluginState|string  $state  The state.
      */
-    public static function providerStateBadge(ProviderState|string $state): string
+    public static function pluginStateBadge(PluginState|string $state): string
     {
         return match ($state) {
-            ProviderState::InUse => 'bg-success-lt',
-            ProviderState::Closing, ProviderState::HistoryOnly => 'bg-warning-lt',
+            PluginState::InUse => 'bg-success-lt',
+            PluginState::Closing, PluginState::HistoryOnly => 'bg-warning-lt',
             default => 'bg-secondary-lt',
         };
     }
 
     /**
-     * What kind of fault a provider had.
+     * What kind of fault a plugin had.
      *
-     * @param  ProviderFaultKind|string  $kind  The kind.
+     * @param  PluginFaultKind|string  $kind  The kind.
      */
-    public static function faultKind(ProviderFaultKind|string $kind): string
+    public static function faultKind(PluginFaultKind|string $kind): string
     {
         return match ($kind) {
-            ProviderFaultKind::Threw => 'Failed',
-            ProviderFaultKind::TimedOut => 'Timed out',
-            ProviderFaultKind::Nonsense => 'Answered nonsense',
+            PluginFaultKind::Threw => 'Failed',
+            PluginFaultKind::TimedOut => 'Timed out',
+            PluginFaultKind::Nonsense => 'Answered nonsense',
             default => $kind,
         };
     }

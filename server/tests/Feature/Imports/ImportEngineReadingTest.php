@@ -91,8 +91,8 @@ final class ImportEngineReadingTest extends ImportsTestCase
 
         $this->assertSame(ImportRunState::Failed, $run->state);
         $this->assertNotNull($run->failure);
-        $this->assertStringStartsWith('The source refused a read: ', $run->failure, 'The registry\'s guard answers for a provider that throws.');
-        $this->assertSame(0, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count());
+        $this->assertStringStartsWith('The source refused a read: ', $run->failure, 'The registry\'s guard answers for a plugin that throws.');
+        $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count());
     }
 
     public function test_a_failure_while_placing_keeps_what_was_written_and_logs_no_detail_of_the_person(): void
@@ -111,7 +111,7 @@ final class ImportEngineReadingTest extends ImportsTestCase
         $this->assertSame(ImportRunState::Failed, $run->state);
         $this->assertSame('It stopped on an unexpected failure (Illuminate\Database\QueryException).', $run->failure);
         $this->assertSame(1, $run->madeCount, 'What was written before the failure is counted.');
-        $this->assertSame(['w1'], $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->pluck('source_reference')->all(), 'It is kept, with its link.');
+        $this->assertSame(['w1'], $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->pluck('source_reference')->all(), 'It is kept, with its link.');
         $failures = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'An import run failed'));
         $this->assertCount(1, $failures);
         $this->assertSame('error', $failures[0]['level']);

@@ -24,7 +24,7 @@ final readonly class OpenedFile
      * @param  StoredFileType  $type  Its type.
      * @param  int  $sizeBytes  Its own size.
      * @param  ?string  $sha256  The SHA-256 of its own bytes, in hex; null for a file kept encrypted.
-     * @param  \SplFileObject  $kept  What the storage provider gave back.
+     * @param  \SplFileObject  $kept  What the storage plugin gave back.
      * @param  ?string  $key  Its own key, when it was kept encrypted.
      *
      * @throws \InvalidArgumentException When a file kept as it is has no fingerprint to be held to.

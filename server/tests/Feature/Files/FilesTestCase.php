@@ -8,26 +8,26 @@ use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Files\StoredFileType;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
 use App\Support\Files\FileRefused;
 use App\Support\Files\FilesQueue;
 use App\Support\Files\FilesSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
-use Providers\LocalDisk\LocalDiskStorage;
+use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\FakeActorContext;
@@ -37,7 +37,7 @@ use Tests\TestCase;
 
 /**
  * The base of the files part's tests: each test has a local disk store of its own, a copy of the local
- * disk provider under a name of its own writing to a folder of its own, turned on and named in the
+ * disk plugin under a name of its own writing to a folder of its own, turned on and named in the
  * settings; two purposes of its own, a person's pictures kept as they are and a person's papers kept
  * encrypted; a queue of its own for the part's jobs; a person acting; hooks recorded; and a log in
  * memory. The run's database keeps what every earlier test made, so a test reads only what its own
@@ -71,13 +71,13 @@ abstract class FilesTestCase extends TestCase
     protected string $folder;
 
     /** The test's store, as installed. */
-    protected InstalledProvider $storage;
+    protected InstalledPlugin $storage;
 
     /** The test's own queue for the part's jobs. */
     protected string $queue;
 
-    /** The folder that holds the test's provider folders. */
-    private string $providerRoot;
+    /** The folder that holds the test's plugin folders. */
+    private string $pluginRoot;
 
     #[\Override]
     protected function setUp(): void
@@ -103,68 +103,68 @@ abstract class FilesTestCase extends TestCase
         $purposes->declare(new FilePurpose(self::PICTURES, Person::class, [StoredFileType::Png, StoredFileType::Jpeg], self::PICTURE_LIMIT, false));
         $purposes->declare(new FilePurpose(self::PAPERS, Person::class, [StoredFileType::Pdf, StoredFileType::Text], 10_000_000, true));
 
-        $this->providerRoot = $this->newFolder('providers');
+        $this->pluginRoot = $this->newFolder('plugins');
         $this->folder = $this->newFolder('files');
         $this->storage = $this->placeStorage($this->folder);
-        $this->settings->set(FilesSettings::PROVIDER, $this->storage->id->value);
+        $this->settings->set(FilesSettings::PLUGIN, $this->storage->id->value);
     }
 
     /**
-     * Install a copy of the local disk provider under a name of its own, writing to a folder, and turn it
+     * Install a copy of the local disk plugin under a name of its own, writing to a folder, and turn it
      * on as an admin would.
      *
      * @param  string  $folder  Its folder setting.
      * @param  array<string, mixed>  $changes  What its manifest says otherwise.
      */
-    protected function placeStorage(string $folder, array $changes = []): InstalledProvider
+    protected function placeStorage(string $folder, array $changes = []): InstalledPlugin
     {
         $name = 'Disk'.$this->ids->next()->value;
-        mkdir($this->providerRoot.'/'.$name);
-        $manifest = json_decode((string) file_get_contents(base_path('providers/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
+        mkdir($this->pluginRoot.'/'.$name);
+        $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
-        file_put_contents($this->providerRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name, ...$changes], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->providerRoot], $this->log));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name, ...$changes], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(StoredFiles::class);
 
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return DB::transaction(function () use ($administration, $name, $folder): InstalledProvider {
+        return DB::transaction(function () use ($administration, $name, $folder): InstalledPlugin {
             $changed = $administration->changeSettings($this->installed($name), [LocalDiskStorage::FOLDER_SETTING => $folder]);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
-            $changed = $administration->changeState($this->installed($name), ProviderState::InUse);
-            $this->assertInstanceOf(InstalledProvider::class, $changed);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+            $changed = $administration->changeState($this->installed($name), PluginState::InUse);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
             return $changed;
         });
     }
 
     /**
-     * Give a provider a state as an admin would.
+     * Give a plugin a state as an admin would.
      *
-     * @param  InstalledProvider  $provider  The provider.
-     * @param  ProviderState  $state  Its new state.
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginState  $state  Its new state.
      */
-    protected function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
+    protected function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin|Refusal
     {
-        $administration = $this->app->make(ProviderAdministration::class);
+        $administration = $this->app->make(PluginAdministration::class);
 
-        return DB::transaction(fn (): InstalledProvider|Refusal => $administration->changeState($this->installed($provider->name()), $state));
+        return DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($this->installed($plugin->name()), $state));
     }
 
     /**
-     * An installed provider, as the registry reads it now, by name.
+     * An installed plugin, as the registry reads it now, by name.
      *
      * @param  string  $name  Its name.
      */
-    protected function installed(string $name): InstalledProvider
+    protected function installed(string $name): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                return $plugin;
             }
         }
-        $this->fail("No provider {$name} is installed.");
+        $this->fail("No plugin {$name} is installed.");
     }
 
     /**

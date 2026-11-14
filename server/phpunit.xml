@@ -24,10 +24,10 @@
          executionOrder="default">
 
     <testsuites>
-        <!-- One class with its collaborators faked, and each provider's own tests. No database. -->
+        <!-- One class with its collaborators faked, and each plugin's own tests. No database. -->
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
-            <directory suffix="Test.php">providers</directory>
+            <directory suffix="Test.php">plugins</directory>
         </testsuite>
         <!-- Real classes together against the run's own database, outside systems faked. -->
         <testsuite name="Feature">
@@ -37,7 +37,7 @@
 
     <!--
         Groups the default run leaves out. Naming one with the group option runs it.
-        sandbox:   tests that call a provider's own test system (mh test sandbox).
+        sandbox:   tests that call an outside system's own test system (mh test sandbox).
         stage:     the browser stage's holder brought up for real, slow and heavy (mh test stage).
         races:     things sent together, each in a process of its own released from one gate
                    (mh test phpunit integration, naming the group races).
@@ -56,7 +56,7 @@
     <source>
         <include>
             <directory suffix=".php">app</directory>
-            <directory suffix=".php">providers</directory>
+            <directory suffix=".php">plugins</directory>
         </include>
     </source>
 

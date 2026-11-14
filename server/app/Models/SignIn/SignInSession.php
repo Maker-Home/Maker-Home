@@ -29,7 +29,7 @@ use Laravel\Passport\HasApiTokens;
  * at the server's sign-in pages, or a personal token, which is a session of its own kind where no
  * factor is ever proven. Made, proven and ended only through {@see SignInSessionService}.
  *
- * It is what Passport signs in, not the person: both guards' provider finds it, a token's subject is its
+ * It is what Passport signs in, not the person: both guards' user provider finds it, a token's subject is its
  * public id, and the person is read through it. It holds when each factor was last proven, the address
  * and device it was made from, a personal token's name and end, and how it ended. When it was last used
  * is a working stamp of its own (`sign_in_session_uses`), so a call writes no audit entry. Whether it is
@@ -69,7 +69,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     use HasPublicId;
     use WritesMoments;
 
-    /** The name of the provider both guards read, in config/auth.php. */
+    /** The name of the user provider both guards read, in config/auth.php. */
     public const string PROVIDER = 'signInSessions';
 
     /**
@@ -158,7 +158,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     }
 
     /**
-     * The guards' provider (D167): the one over the sign-in sessions.
+     * The guards' user provider (D167): the one over the sign-in sessions.
      */
     #[\Override]
     public function getProviderName(): string

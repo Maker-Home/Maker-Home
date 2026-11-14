@@ -500,7 +500,7 @@ final class StandardsCheckerTest extends TestCase
 
         $this->assertSame(['server/app/Services/Sample.php  line 2  productName'], $rules($listed->checkText("<?php\n// Charged through ProbeProduct.", 'server/app/Services/Sample.php')));
         $this->assertSame(['referenceFrontend/app/Sample.php  line 1  productName'], $rules($listed->checkText('$probe_product = 1;', 'referenceFrontend/app/Sample.php')));
-        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/providers/ProbeProduct/manifest.json'), 'A provider\'s folder names its product.');
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/plugins/ProbeProduct/manifest.json'), 'A plugin\'s folder names its product.');
         $this->assertSame([], $listed->checkText('ProbeProduct', 'server/tests/Unit/SampleTest.php'));
         $this->assertSame([], $listed->checkText('ProbeProduct', 'dev/README.md'));
         $this->assertSame([], $listed->checkText('a probe of the product', 'server/app/Services/Sample.php'));
@@ -510,11 +510,11 @@ final class StandardsCheckerTest extends TestCase
     {
         $listed = new StandardsChecker('/nowhere', [], [hash('sha256', 'probeproduct')]);
         foreach (['server/routes/api/sample.php', 'server/resources/views/sample.blade.php', 'server/database/fixtures/SampleFixture.php', 'referenceFrontend/resources/views/checkout.blade.php', 'referenceFrontend/public/assets/checkout.js', 'referenceFrontend/routes/web/sample.php'] as $path) {
-            $this->assertSame(['productName'], array_map(static fn (Finding $finding): string => $finding->rule, $listed->checkText('if (provider === "ProbeProduct") {}', $path)), $path);
+            $this->assertSame(['productName'], array_map(static fn (Finding $finding): string => $finding->rule, $listed->checkText('if (plugin === "ProbeProduct") {}', $path)), $path);
         }
         $this->assertSame([], $listed->checkText('ProbeProduct', 'server/config/sandbox.php'));
         $this->assertSame([], $listed->checkText('// A call ProbeProduct sends.', 'server/database/migrations/2000_01_01_000000_sample.php'), 'A migration that ran is never edited.');
-        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/providers/ProbeProduct/Provider.php'));
+        $this->assertSame([], $listed->checkText('ProbeProduct', 'server/plugins/ProbeProduct/Plugin.php'));
     }
 
     public function test_a_products_name_that_is_also_a_word_is_found_as_a_value_or_a_name_and_never_in_prose(): void
@@ -525,7 +525,7 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame(['line 4'], self::productFindings($listed->checkPhp($file('function sample(string $name): bool { return $name === \'Probe\'; }'), 'server/app/Services/sample.php')));
         $this->assertSame(['line 4'], self::productFindings($listed->checkPhp($file('use App\\Probe\\Sample;'), 'server/app/Services/sample.php')));
         $this->assertSame(['line 4', 'line 4'], self::productFindings($listed->checkPhp($file('function sample(): int { $probe = 1; return $probe - 1; }'), 'server/app/Services/sample.php')));
-        $this->assertSame(['line 1'], self::productFindings($listed->checkText("if (provider === 'probe') {}", 'referenceFrontend/public/assets/checkout.js')));
+        $this->assertSame(['line 1'], self::productFindings($listed->checkText("if (plugin === 'probe') {}", 'referenceFrontend/public/assets/checkout.js')));
         $this->assertSame([], self::productFindings($listed->checkPhp($file("// One black path on a white probe.\nfunction isProbeLike(string \$text): bool { return \$text === 'a probe shape'; }"), 'server/app/Services/sample.php')));
         $this->assertSame([], self::productFindings($listed->checkText('a white probe that frames it', 'server/app/Services/sample.php')));
         $this->assertSame([], self::productFindings($listed->checkPhp($file('function sample(): string { return \'Probe\'; }'), 'server/tests/Unit/SampleTest.php')), 'The tests name products.');
@@ -561,7 +561,7 @@ final class StandardsCheckerTest extends TestCase
             $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
             $this->assertNotContains($hash, StandardsChecker::WORD_HASHES);
         }
-        $this->assertSame([], (new StandardsChecker('/nowhere'))->checkText('Charged through a payment provider, told by a message transport.', 'server/app/Services/Sample.php'));
+        $this->assertSame([], (new StandardsChecker('/nowhere'))->checkText('Charged through a payment plugin, told by a message transport.', 'server/app/Services/Sample.php'));
     }
 
     public function test_the_database_driver_is_reached_only_by_the_audit_path(): void
@@ -595,7 +595,7 @@ final class StandardsCheckerTest extends TestCase
 
         $this->assertSame($found, $this->rules('server/app/Services/People/Sample.php', $code));
         $this->assertSame($found, $this->rules('server/app/Support/Sample.php', $code));
-        $this->assertSame($found, $this->rules('server/providers/Sample/Sample.php', $code));
+        $this->assertSame($found, $this->rules('server/plugins/Sample/Sample.php', $code));
         $this->assertSame([], $this->rules('server/app/Services/Audit/Sample.php', $code));
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }

@@ -18,14 +18,14 @@ final readonly class IncomingWebhookRow
     /**
      * @param  int  $id  Its row key: the order it arrived in. Never leaves the server.
      * @param  PublicId  $publicId  Its id.
-     * @param  int  $providerRecordId  The provider's record.
-     * @param  ?string  $recordKey  The record it is about, by the provider's own key; null for a call refused at the door.
+     * @param  int  $pluginRecordId  The plugin's record.
+     * @param  ?string  $recordKey  The record it is about, by the plugin's own key; null for a call refused at the door.
      * @param  IncomingWebhookState  $state  Where it stands.
      * @param  bool  $proven  Whether it has been proven.
      * @param  ?string  $contentType  Its type, as sent.
      * @param  ?string  $body  Its body, byte for byte; null when it was not kept or was not read.
      * @param  int  $bodyBytes  How large its body was, whether or not it is kept.
-     * @param  array<string, string>  $headers  The headers its provider keeps after the door, by lower-case name.
+     * @param  array<string, string>  $headers  The headers its plugin keeps after the door, by lower-case name.
      * @param  int  $attempts  How many times it has been tried.
      * @param  ?string  $lastError  What its last try failed with, or why it was refused.
      * @param  \DateTimeImmutable  $receivedAt  When it arrived.
@@ -34,7 +34,7 @@ final readonly class IncomingWebhookRow
     public function __construct(
         public int $id,
         public PublicId $publicId,
-        public int $providerRecordId,
+        public int $pluginRecordId,
         public ?string $recordKey,
         public IncomingWebhookState $state,
         public bool $proven,
@@ -49,15 +49,15 @@ final readonly class IncomingWebhookRow
     ) {}
 
     /**
-     * The call as it was stored, for its provider: its body, its type, the headers its provider keeps,
-     * and the row's id as the key that makes a repeat of the provider's work safe.
+     * The call as it was stored, for its plugin: its body, its type, the headers its plugin keeps,
+     * and the row's id as the key that makes a repeat of the plugin's work safe.
      *
      * @throws \LogicException When its body was not kept or not read, which a caller checks first.
      */
     public function call(): IncomingCall
     {
         if ($this->body === null) {
-            throw new \LogicException('A stored call is handed to its provider only with its body.');
+            throw new \LogicException('A stored call is handed to its plugin only with its body.');
         }
 
         return new IncomingCall($this->body, $this->contentType, $this->headers, $this->receivedAt, $this->publicId->value);

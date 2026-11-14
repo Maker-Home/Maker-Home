@@ -8,7 +8,7 @@
     <div class="page-header d-print-none">
         <div class="page-pretitle"><a href="{{ route('admin.imports.show', ['importRunId' => $run->id]) }}">The import run</a></div>
         <h1 class="page-title">Link a record to a person</h1>
-        <p class="mb-0" data-testid="linkRecord">The record <code>{{ $sourceReference }}</code> from @if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->providerId }}</code>@endif</p>
+        <p class="mb-0" data-testid="linkRecord">The record <code>{{ $sourceReference }}</code> from @if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->pluginId }}</code>@endif</p>
     </div>
     <section class="card mb-3" aria-labelledby="findTitle">
         <div class="card-header"><h2 class="card-title" id="findTitle">Find the person</h2></div>

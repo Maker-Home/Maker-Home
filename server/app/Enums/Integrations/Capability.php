@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\BackupDestination;
-use App\Contracts\Capabilities\ChallengeProvider;
-use App\Contracts\Capabilities\ImportSource;
-use App\Contracts\Capabilities\MessageTransport;
-use App\Contracts\Capabilities\PaymentProvider;
-use App\Contracts\Capabilities\Provider;
-use App\Contracts\Capabilities\ProviderAbility;
-use App\Contracts\Capabilities\StorageProvider;
+use App\Contracts\Capabilities\BackupDestinationInterface;
+use App\Contracts\Capabilities\ChallengeInterface;
+use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PluginAbility;
+use App\Contracts\Capabilities\PluginInterface;
+use App\Contracts\Capabilities\StorageInterface;
 
 /**
  * The capabilities (docs/design.md section 6.2): each a kind of thing the core needs done by an outside
- * system, defined by one contract and never by a product (INT-1). A provider's manifest names the one
+ * system, defined by one contract and never by a product (INT-1). A plugin's manifest names the one
  * it implements.
  *
  * A capability whose contract is not built yet has none here, and a manifest naming it is refused. Each
@@ -24,32 +24,32 @@ use App\Contracts\Capabilities\StorageProvider;
  */
 enum Capability: string
 {
-    case PaymentProvider = 'paymentProvider';
-    case MessageTransport = 'messageTransport';
-    case EventPublisher = 'eventPublisher';
-    case ImportSource = 'importSource';
-    case StorageProvider = 'storageProvider';
-    case ChallengeProvider = 'challengeProvider';
-    case BackupDestination = 'backupDestination';
-    case LearningProvider = 'learningProvider';
-    case AccessController = 'accessController';
-    case AccountingExporter = 'accountingExporter';
-    case AgreementSigner = 'agreementSigner';
+    case PaymentInterface = 'paymentInterface';
+    case MessageTransportInterface = 'messageTransportInterface';
+    case EventPublisherInterface = 'eventPublisherInterface';
+    case ImportSourceInterface = 'importSourceInterface';
+    case StorageInterface = 'storageInterface';
+    case ChallengeInterface = 'challengeInterface';
+    case BackupDestinationInterface = 'backupDestinationInterface';
+    case LearningInterface = 'learningInterface';
+    case AccessControllerInterface = 'accessControllerInterface';
+    case AccountingExporterInterface = 'accountingExporterInterface';
+    case AgreementSignerInterface = 'agreementSignerInterface';
 
     /**
-     * The contract a provider of this capability implements; null while it is not built.
+     * The contract a plugin of this capability implements; null while it is not built.
      *
-     * @return ?class-string<Provider>
+     * @return ?class-string<PluginInterface>
      */
     public function contract(): ?string
     {
         return match ($this) {
-            self::PaymentProvider => PaymentProvider::class,
-            self::MessageTransport => MessageTransport::class,
-            self::ImportSource => ImportSource::class,
-            self::ChallengeProvider => ChallengeProvider::class,
-            self::BackupDestination => BackupDestination::class,
-            self::StorageProvider => StorageProvider::class,
+            self::PaymentInterface => PaymentInterface::class,
+            self::MessageTransportInterface => MessageTransportInterface::class,
+            self::ImportSourceInterface => ImportSourceInterface::class,
+            self::ChallengeInterface => ChallengeInterface::class,
+            self::BackupDestinationInterface => BackupDestinationInterface::class,
+            self::StorageInterface => StorageInterface::class,
             default => null,
         };
     }
@@ -60,12 +60,12 @@ enum Capability: string
     public function contractVersion(): ?string
     {
         return match ($this) {
-            self::PaymentProvider => PaymentProvider::VERSION,
-            self::MessageTransport => MessageTransport::VERSION,
-            self::ImportSource => ImportSource::VERSION,
-            self::ChallengeProvider => ChallengeProvider::VERSION,
-            self::BackupDestination => BackupDestination::VERSION,
-            self::StorageProvider => StorageProvider::VERSION,
+            self::PaymentInterface => PaymentInterface::VERSION,
+            self::MessageTransportInterface => MessageTransportInterface::VERSION,
+            self::ImportSourceInterface => ImportSourceInterface::VERSION,
+            self::ChallengeInterface => ChallengeInterface::VERSION,
+            self::BackupDestinationInterface => BackupDestinationInterface::VERSION,
+            self::StorageInterface => StorageInterface::VERSION,
             default => null,
         };
     }
@@ -73,17 +73,17 @@ enum Capability: string
     /**
      * The optional abilities its contract names (INT-4).
      *
-     * @return list<ProviderAbility>
+     * @return list<PluginAbility>
      */
     public function abilities(): array
     {
         return match ($this) {
-            self::PaymentProvider => PaymentProviderAbility::cases(),
-            self::MessageTransport => MessageTransportAbility::cases(),
-            self::ImportSource => ImportSourceAbility::cases(),
-            self::ChallengeProvider => ChallengeProviderAbility::cases(),
-            self::BackupDestination => BackupDestinationAbility::cases(),
-            self::StorageProvider => StorageProviderAbility::cases(),
+            self::PaymentInterface => PaymentAbility::cases(),
+            self::MessageTransportInterface => MessageTransportAbility::cases(),
+            self::ImportSourceInterface => ImportSourceAbility::cases(),
+            self::ChallengeInterface => ChallengeAbility::cases(),
+            self::BackupDestinationInterface => BackupDestinationAbility::cases(),
+            self::StorageInterface => StorageAbility::cases(),
             default => [],
         };
     }

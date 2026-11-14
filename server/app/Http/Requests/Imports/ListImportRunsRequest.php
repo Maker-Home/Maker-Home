@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * The input of listing import runs (docs/design.md MIG-3): the source and the state to keep to, each
  * optional, and the page.
  */
-#[Describes('Only runs from this import source.', field: 'providerId')]
+#[Describes('Only runs from this import source.', field: 'pluginId')]
 #[Describes('Only runs in this state.', field: 'state')]
 final class ListImportRunsRequest extends ApiRequest
 {
@@ -33,7 +33,7 @@ final class ListImportRunsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'providerId' => ['sometimes', 'string', self::ID_PATTERN],
+            'pluginId' => ['sometimes', 'string', self::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(ImportRunState::class)],
             ...$this->pageRules(),
         ];
@@ -44,11 +44,11 @@ final class ListImportRunsRequest extends ApiRequest
      */
     public function filter(): ImportRunFilter
     {
-        $providerId = $this->validated('providerId');
+        $pluginId = $this->validated('pluginId');
         $state = $this->validated('state');
 
         return new ImportRunFilter(
-            is_string($providerId) ? $providerId : null,
+            is_string($pluginId) ? $pluginId : null,
             is_string($state) ? ImportRunState::from($state) : null,
         );
     }

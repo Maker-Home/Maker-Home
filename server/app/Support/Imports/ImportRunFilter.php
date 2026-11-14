@@ -12,11 +12,11 @@ use App\Enums\Imports\ImportRunState;
 final readonly class ImportRunFilter
 {
     /**
-     * @param  ?string  $providerId  The import source's public id; null for every source.
+     * @param  ?string  $pluginId  The import source's public id; null for every source.
      * @param  ?ImportRunState  $state  The state; null for every state.
      */
     public function __construct(
-        public ?string $providerId = null,
+        public ?string $pluginId = null,
         public ?ImportRunState $state = null,
     ) {}
 }

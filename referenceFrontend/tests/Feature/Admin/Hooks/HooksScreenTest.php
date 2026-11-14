@@ -307,28 +307,28 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemIncomingWebhookView);
         $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null]);
 
-        $response = $this->get('/admin/incomingWebhooks?providerId=ProviderId000000000001&state=refused');
+        $response = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000001&state=refused');
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder([self::shown('-5 minutes'), 'ProviderId000000000001', 'Refused', '1', 'The signature did not match.']);
-        $this->assertSame(['providerId' => 'ProviderId000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
+        $response->assertSeeInOrder([self::shown('-5 minutes'), 'PluginId00000000000001', 'Refused', '1', 'The signature did not match.']);
+        $this->assertSame(['pluginId' => 'PluginId00000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
     }
 
-    public function test_the_providers_are_offered_by_name_and_a_refused_filter_keeps_the_form_with_its_field_marked(): void
+    public function test_the_plugins_are_offered_by_name_and_a_refused_filter_keeps_the_form_with_its_field_marked(): void
     {
-        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemProviderView);
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null]);
-        $this->api->always('GET', '/api/v1/providers', 200, ['items' => [self::receivingProvider()], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::receivingPlugin()], 'nextCursor' => null]);
 
-        $listed = $this->get('/admin/incomingWebhooks?providerId=ProviderId000000000001');
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('malformed', 'Check the filters.', ['providerId' => 'This is not a provider id.']));
-        $refused = $this->get('/admin/incomingWebhooks?providerId=mistyped');
+        $listed = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000001');
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('malformed', 'Check the filters.', ['pluginId' => 'This is not a plugin id.']));
+        $refused = $this->get('/admin/incomingWebhooks?pluginId=mistyped');
 
-        $listed->assertOk()->assertSee('<option value="ProviderId000000000001" selected>Sample chat</option>', false);
+        $listed->assertOk()->assertSee('<option value="PluginId00000000000001" selected>Sample chat</option>', false);
         $listed->assertSeeInOrder([self::shown('-5 minutes'), 'Sample chat', 'Refused']);
-        $refused->assertStatus(400)->assertSee('data-testid="incomingFilters"', false)->assertSee('Check the filters.')->assertSee('This is not a provider id.');
-        $refused->assertSee('class="form-select is-invalid" id="filterProvider" name="providerId"', false);
+        $refused->assertStatus(400)->assertSee('data-testid="incomingFilters"', false)->assertSee('Check the filters.')->assertSee('This is not a plugin id.');
+        $refused->assertSee('class="form-select is-invalid" id="filterPlugin" name="pluginId"', false);
         self::assertAnAdminPage($refused);
     }
 
@@ -457,7 +457,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         return [...[
             'id' => self::INCOMING_ID,
-            'providerId' => 'ProviderId000000000001',
+            'pluginId' => 'PluginId00000000000001',
             'receivedAt' => self::at('-5 minutes'),
             'state' => 'refused',
             'attempts' => 1,
@@ -466,16 +466,16 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     }
 
     /**
-     * A provider that receives calls, as `listProviders` answers it.
+     * A plugin that receives calls, as `listPlugins` answers it.
      *
      * @return array<string, mixed>
      */
-    private static function receivingProvider(): array
+    private static function receivingPlugin(): array
     {
         return [
-            'id' => 'ProviderId000000000001',
+            'id' => 'PluginId00000000000001',
             'name' => 'Sample chat',
-            'capability' => 'messageTransport',
+            'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',
             'state' => 'inUse',
             'fits' => true,
@@ -483,7 +483,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => 'https://server.mh.test/api/v1/providers/ProviderId000000000001/incomingWebhooks',
+            'incomingWebhookAddress' => 'https://server.mh.test/api/v1/plugins/PluginId00000000000001/incomingWebhooks',
             'listensTo' => [],
             'recentFaultCount' => 0,
         ];

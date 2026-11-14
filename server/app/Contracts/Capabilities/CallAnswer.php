@@ -11,7 +11,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * (docs/design.md INT-9, SEC-26, R103): for an outside system that checks an address by what it answers,
  * as a chat product does when its address is saved. Only a receiver that declares
  * {@see WebhookReceiverAbility::AnswersWithText} gives one, and only for a call it proved, so a caller who
- * proved nothing is never answered with a provider's words. It is sent as `text/plain`.
+ * proved nothing is never answered with a plugin's words. It is sent as `text/plain`.
  */
 final readonly class CallAnswer
 {
@@ -30,12 +30,12 @@ final readonly class CallAnswer
     /**
      * @param  string  $body  The text: 1 to {@see MAX_LENGTH} printable ASCII characters.
      *
-     * @throws ProviderNonsense When the text is empty, too long, or holds a character that is not printable ASCII.
+     * @throws PluginNonsense When the text is empty, too long, or holds a character that is not printable ASCII.
      */
     public function __construct(public string $body)
     {
         if (preg_match('/'.self::PATTERN.'/D', $body) !== 1) {
-            throw new ProviderNonsense('An answer to a call is 1 to '.self::MAX_LENGTH.' printable ASCII characters.');
+            throw new PluginNonsense('An answer to a call is 1 to '.self::MAX_LENGTH.' printable ASCII characters.');
         }
         $this->contentType = self::CONTENT_TYPE;
     }

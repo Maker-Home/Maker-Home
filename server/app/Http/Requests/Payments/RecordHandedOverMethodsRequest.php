@@ -12,11 +12,11 @@ use App\Support\Contract\Describes;
 /**
  * The input of recording saved methods handed over between payment companies (docs/design.md PAY-48): the
  * pairs the two companies gave, each a saved method's old token and its new token at the receiving
- * provider.
+ * plugin.
  */
 #[Describes('The pairs, as the two payment companies gave them.', field: 'pairs')]
 #[Describes('The token the method had at the company that handed it over: the one the system holds now.', field: 'pairs.*.oldToken')]
-#[Describes('The token the method has now at the provider it was handed to.', field: 'pairs.*.newToken')]
+#[Describes('The token the method has now at the payment company it was handed to.', field: 'pairs.*.newToken')]
 final class RecordHandedOverMethodsRequest extends ApiRequest
 {
     /**

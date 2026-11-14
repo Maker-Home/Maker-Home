@@ -35,7 +35,7 @@ final readonly class PaymentsReader
 {
     /**
      * @param  LedgerReader  $ledger  The payment a charge made.
-     * @param  PaymentMethods  $methods  The methods' providers.
+     * @param  PaymentMethods  $methods  The methods' plugins.
      * @param  MembershipStandings  $standings  The last day each membership was paid for.
      * @param  MembershipDays  $days  Today.
      * @param  CursorPager  $pager  Pages a person's methods.
@@ -95,7 +95,7 @@ final readonly class PaymentsReader
             if (! $method instanceof PaymentMethod) {
                 continue;
             }
-            $views[] = new SavedMethodView($method, $person->publicId(), $this->methods->providerRecord($method->provider_id)->publicId(), self::runsOutBefore($method, $nextRenewal));
+            $views[] = new SavedMethodView($method, $person->publicId(), $this->methods->pluginRecord($method->plugin_id)->publicId(), self::runsOutBefore($method, $nextRenewal));
         }
 
         return new Page($views, $found->nextCursor);

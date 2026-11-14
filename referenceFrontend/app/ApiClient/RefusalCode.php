@@ -77,7 +77,7 @@ enum RefusalCode: string
     case CodeTaken = 'codeTaken';
     case MethodAlreadySaved = 'methodAlreadySaved';
     case NoSavedMethod = 'noSavedMethod';
-    case ProviderNotOffered = 'providerNotOffered';
+    case PluginNotOffered = 'pluginNotOffered';
     case NothingOwed = 'nothingOwed';
     case RefundTooLarge = 'refundTooLarge';
     case PartRefundNotOffered = 'partRefundNotOffered';

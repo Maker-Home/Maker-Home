@@ -11,7 +11,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,7 +26,7 @@ final class ImportMergeTest extends ImportsTestCase
         $source = $this->source();
         $this->held->hold($source->name(), self::personRecord('g1', 'Quartz Sample'));
         $this->importFrom($source);
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'g1')->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1')->sole();
         $merged = $this->stored(Person::class)->whereKey($link->localId())->sole();
         $refresh = $this->importFrom($source, false, $merged);
         $kept = $this->people->person();
@@ -52,8 +52,8 @@ final class ImportMergeTest extends ImportsTestCase
             self::personRecord('g8', 'Sorrel Other', [ImportFields::EMAIL => "sorrel-other-{$tail}@example.org", ImportFields::PHONE => '+1 555 0100 0008']),
         );
         $this->importFrom($source);
-        $older = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'g7')->sole();
-        $newer = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'g8')->sole();
+        $older = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g7')->sole();
+        $newer = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g8')->sole();
         $kept = $this->stored(Person::class)->whereKey($older->localId())->sole();
         $merged = $this->stored(Person::class)->whereKey($newer->localId())->sole();
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -89,7 +89,7 @@ final class ImportMergeTest extends ImportsTestCase
         $kept = $this->linkedPerson($source, 'm7');
         $merged = $this->linkedPerson($source, 'm8');
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-        $other = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'm8:two')->sole();
+        $other = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'm8:two')->sole();
         $periods = DB::table('membership_period_corrections')->count();
 
         $refresh = $this->importFrom($source, false, $kept);
@@ -115,7 +115,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->importFrom($source);
         $kept = $this->linkedPerson($source, 'k7');
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8')));
-        $other = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'k8:two')->sole();
+        $other = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:two')->sole();
         $corrections = DB::table('membership_period_corrections')->count();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('k7', 'Kept Sample'), self::membershipRecord('k7:one', 'k7', 'one', $this->day(-60), $this->day(30)));
@@ -154,7 +154,7 @@ final class ImportMergeTest extends ImportsTestCase
         $households = $this->app->make(Households::class);
         $household = $households->of($kept);
         $this->assertNotNull($household);
-        $membershipLink = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'r8:fam')->sole();
+        $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'r8:fam')->sole();
 
         $this->importFrom($source, false, $kept);
 
@@ -186,18 +186,18 @@ final class ImportMergeTest extends ImportsTestCase
 
         $household = $this->app->make(Households::class)->of($kept);
         $this->assertNotNull($household, 'The newer record names a household, so the person joins it.');
-        $this->assertSame($household->id, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'hb')->sole()->household_id);
+        $this->assertSame($household->id, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'hb')->sole()->household_id);
     }
 
     /**
      * The person a source's record of people is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function linkedPerson(InstalledProvider $source, string $outsideId): Person
+    private function linkedPerson(InstalledPlugin $source, string $outsideId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', 'person')->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', 'person')->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

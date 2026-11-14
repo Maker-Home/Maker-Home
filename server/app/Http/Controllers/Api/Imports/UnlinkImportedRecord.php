@@ -9,7 +9,7 @@ use App\Http\Resources\Imports\UndoneImportLinks;
 use App\Models\People\Person;
 use App\Services\Imports\HandLinks;
 use App\Support\Api\StandardRefusals;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
@@ -34,18 +34,18 @@ final readonly class UnlinkImportedRecord
      * Undo it.
      *
      * @param  Person  $personId  The person the path named.
-     * @param  InstalledProvider  $providerId  The import source the path named.
-     * @return UndoneImportLinks|Refusal A refusal: `notFound` for a provider that is not an import source
+     * @param  InstalledPlugin  $pluginId  The import source the path named.
+     * @return UndoneImportLinks|Refusal A refusal: `notFound` for a plugin that is not an import source
      *                                   in use or a person no record of it leads to; `runInProgress`
      *                                   while a run of the source waits or runs; `unavailable` while the
      *                                   migration that lets a link end is pending.
      */
-    public function __invoke(Person $personId, InstalledProvider $providerId): UndoneImportLinks|Refusal
+    public function __invoke(Person $personId, InstalledPlugin $pluginId): UndoneImportLinks|Refusal
     {
-        if ($providerId->recordId === null || $providerId->manifest->capability !== Capability::ImportSource) {
+        if ($pluginId->recordId === null || $pluginId->manifest->capability !== Capability::ImportSourceInterface) {
             return StandardRefusals::notFound();
         }
-        $undone = $this->links->unlinkPerson($providerId, $personId);
+        $undone = $this->links->unlinkPerson($pluginId, $personId);
 
         return $undone instanceof Refusal ? $undone : UndoneImportLinks::of($personId->publicId(), $undone);
     }

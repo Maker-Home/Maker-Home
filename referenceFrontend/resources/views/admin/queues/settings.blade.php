@@ -26,20 +26,20 @@
         $transportNames[$transport->id] = $transport->name;
     }
     foreach ($queue->posting->sharedPlaces as $place) {
-        $transportNames[$place->providerId] ??= 'Transport '.$place->providerId;
+        $transportNames[$place->pluginId] ??= 'Transport '.$place->pluginId;
     }
     $rows = [];
     foreach ($queue->posting->sharedPlaces as $place) {
-        $rows[] = ['providerId' => $place->providerId, 'place' => $place->place];
+        $rows[] = ['pluginId' => $place->pluginId, 'place' => $place->place];
     }
     for ($extra = 0; $extra < ShowQueueSettings::NEW_PLACES && count($rows) < ShowQueueSettings::MOST_PLACES; $extra++) {
-        $rows[] = ['providerId' => '', 'place' => ''];
+        $rows[] = ['pluginId' => '', 'place' => ''];
     }
     if ($typed) {
         $oldRows = old('places', []);
         foreach ($rows as $index => $row) {
             $oldRow = is_array($oldRows) && is_array($oldRows[$index] ?? null) ? $oldRows[$index] : [];
-            $rows[$index] = ['providerId' => is_string($oldRow['providerId'] ?? null) ? $oldRow['providerId'] : '', 'place' => is_string($oldRow['place'] ?? null) ? $oldRow['place'] : ''];
+            $rows[$index] = ['pluginId' => is_string($oldRow['pluginId'] ?? null) ? $oldRow['pluginId'] : '', 'place' => is_string($oldRow['place'] ?? null) ? $oldRow['place'] : ''];
         }
     }
 @endphp
@@ -66,7 +66,7 @@
                 @endforeach
                 <input type="hidden" name="{{ ChangeQueue::DRAWN }}[mode]" value="{{ $drawnMode }}">
                 @foreach ($queue->posting->sharedPlaces as $index => $place)
-                    <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][providerId]" value="{{ $place->providerId }}">
+                    <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][pluginId]" value="{{ $place->pluginId }}">
                     <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][place]" value="{{ $place->place }}">
                 @endforeach
                 <fieldset class="mb-3">
@@ -113,17 +113,17 @@
                     @if ($transports instanceof ShownRefusal)
                         <x-refusal :refusal="$transports" />
                     @elseif ($transports === null)
-                        <p class="text-secondary">Only a person who may see the providers can choose a transport by name.</p>
+                        <p class="text-secondary">Only a person who may see the plugins can choose a transport by name.</p>
                     @endif
                     @foreach ($rows as $index => $row)
-                        @php($placeFault = $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.place') ?? $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.providerId'))
+                        @php($placeFault = $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.place') ?? $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.pluginId'))
                         <div class="row g-2 mb-2" data-testid="sharedPlace">
                             <div class="col-12 col-md-5">
-                                <label class="form-label" for="place-{{ $index }}-providerId">Transport {{ $index + 1 }}</label>
-                                <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-providerId" name="places[{{ $index }}][providerId]">
+                                <label class="form-label" for="place-{{ $index }}-pluginId">Transport {{ $index + 1 }}</label>
+                                <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-pluginId" name="places[{{ $index }}][pluginId]">
                                     <option value="">None</option>
-                                    @foreach ($transportNames as $providerId => $name)
-                                        <option value="{{ $providerId }}" @selected($row['providerId'] === $providerId)>{{ $name }}</option>
+                                    @foreach ($transportNames as $pluginId => $name)
+                                        <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
                                     @endforeach
                                 </select>
                             </div>

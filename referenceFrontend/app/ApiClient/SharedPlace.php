@@ -14,11 +14,11 @@ final readonly class SharedPlace
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $providerId  The message transport that reaches the place.
+     * @param  string  $pluginId  The message transport that reaches the place.
      * @param  string  $place  The transport's own name or id for the place.
      */
     public function __construct(
-        public string $providerId,
+        public string $pluginId,
         public string $place,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class SharedPlace
     public static function fromArray(array $data): self
     {
         return new self(
-            providerId: Decode::asString(Decode::field($data, 'providerId')),
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             place: Decode::asString(Decode::field($data, 'place')),
         );
     }
@@ -45,7 +45,7 @@ final readonly class SharedPlace
     public function toArray(): array
     {
         $fields = [];
-        $fields['providerId'] = $this->providerId;
+        $fields['pluginId'] = $this->pluginId;
         $fields['place'] = $this->place;
 
         return $fields;

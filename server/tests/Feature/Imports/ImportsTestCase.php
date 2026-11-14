@@ -14,7 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
 use App\Enums\Integrations\ImportKind;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Requests\PagedListRequest;
@@ -22,15 +22,15 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -50,13 +50,13 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Imports\ImportsPermissions;
-use Tests\Support\Integrations\TestProviderFolders;
+use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the imports part's integration and operation tests: a person acting, every setting at its
  * default as values a test can change, callers named by bearer token, the part's own permission fake, and
- * the real actor context with a person acting, and an import source of each test's own, placed as a provider folder and reached through the registry, that
+ * the real actor context with a person acting, and an import source of each test's own, placed as a plugin folder and reached through the registry, that
  * reads what the test holds for it. The hook announcer is the real one, so a test sees what an import
  * would announce. Sources and people are named for each test, since the run's tables keep what every
  * earlier test made.
@@ -80,7 +80,7 @@ abstract class ImportsTestCase extends ApiTestCase
 
     protected HeldRecords $held;
 
-    protected TestProviderFolders $folders;
+    protected TestPluginFolders $folders;
 
     protected PublicIdGenerator $ids;
 
@@ -109,9 +109,9 @@ abstract class ImportsTestCase extends ApiTestCase
         $this->app->instance(FreshProofVerifier::class, $proofs);
         $this->held = new HeldRecords;
         $this->app->instance(HeldRecords::class, $this->held);
-        $this->folders = new TestProviderFolders;
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->folders = new TestPluginFolders;
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->people = $this->app->make(PersonFixture::class);
         $this->memberships = $this->app->make(MembershipFixture::class);
@@ -142,10 +142,10 @@ abstract class ImportsTestCase extends ApiTestCase
     /**
      * An import source of the test's own, in use, that reads people and memberships.
      */
-    protected function source(): InstalledProvider
+    protected function source(): InstalledPlugin
     {
         $name = $this->folders->place([
-            'capability' => 'importSource',
+            'capability' => 'importSourceInterface',
             'contractVersion' => '1',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships'],
@@ -154,19 +154,19 @@ abstract class ImportsTestCase extends ApiTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
-        $registry = $this->app->make(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $registry = $this->app->make(PluginRegistry::class);
         $installed = null;
-        foreach ($registry->installed() as $provider) {
-            if ($provider->name() === $name) {
-                $installed = $provider;
+        foreach ($registry->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                $installed = $plugin;
             }
         }
         $this->assertNotNull($installed);
-        $administration = $this->app->make(ProviderAdministration::class);
-        $enabled = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($installed, ProviderState::InUse)));
-        $this->assertInstanceOf(InstalledProvider::class, $enabled);
+        $administration = $this->app->make(PluginAdministration::class);
+        $enabled = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($installed, PluginState::InUse)));
+        $this->assertInstanceOf(InstalledPlugin::class, $enabled);
 
         return $enabled;
     }
@@ -174,10 +174,10 @@ abstract class ImportsTestCase extends ApiTestCase
     /**
      * Map a source's plans to plans here.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  array<string, Plan>  $plans  The plans here, by the source's id for each.
      */
-    protected function mapPlans(InstalledProvider $source, array $plans): void
+    protected function mapPlans(InstalledPlugin $source, array $plans): void
     {
         $map = $this->settings->structured(ImportSettings::PLAN_MAP);
         $map[$source->name()] = array_map(static fn (Plan $plan): string => $plan->public_id, $plans);
@@ -220,11 +220,11 @@ abstract class ImportsTestCase extends ApiTestCase
     /**
      * Start a run for a person and work it at once, as the mirror does.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  ?Person  $person  The one person it brings up to date.
      */
-    protected function importFrom(InstalledProvider $source, bool $dryRun = false, ?Person $person = null): ImportRunRecord
+    protected function importFrom(InstalledPlugin $source, bool $dryRun = false, ?Person $person = null): ImportRunRecord
     {
         $ended = $this->app->make(ImportEngine::class)->runNow($source, $dryRun, $person, $this->ids->next());
         $this->assertInstanceOf(ImportRunRecord::class, $ended);

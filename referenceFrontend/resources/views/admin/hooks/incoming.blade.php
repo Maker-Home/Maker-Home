@@ -1,18 +1,18 @@
 {{--
     The stored incoming webhooks (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhooks), filtered as
-    listIncomingWebhooks takes it, a page at a time, the providers named where the person may list them.
+    listIncomingWebhooks takes it, a page at a time, the plugins named where the person may list them.
     A filter the API refuses is marked on the form, which stays.
 --}}
 @php
     use App\ApiClient\IncomingWebhookState;
     use App\Support\Admin\IntegrationWords;
-    $providerAtFault = $filterRefusal !== null && $filterRefusal->concerns('providerId');
+    $pluginAtFault = $filterRefusal !== null && $filterRefusal->concerns('pluginId');
     $stateAtFault = $filterRefusal !== null && $filterRefusal->concerns('state');
 @endphp
 <x-layouts.admin title="Incoming webhooks">
     <div class="page-header d-print-none">
         <h1 class="page-title">Incoming webhooks</h1>
-        <p class="text-secondary mb-0">Every call a provider's outside system made, and where its processing stands.</p>
+        <p class="text-secondary mb-0">Every call a plugin's outside system made, and where its processing stands.</p>
     </div>
 
     <div class="card mb-3">
@@ -22,21 +22,21 @@
             @endif
             <form method="get" action="{{ route('admin.incomingWebhooks') }}" class="row g-2 align-items-end" data-testid="incomingFilters">
                 <div class="col-12 col-md-4">
-                    @if ($providers !== null)
-                        <label class="form-label" for="filterProvider">Provider</label>
-                        <select @class(['form-select', 'is-invalid' => $providerAtFault]) id="filterProvider" name="providerId" @if ($providerAtFault) aria-invalid="true" aria-describedby="filterProviderError" @endif>
-                            <option value="">Every provider</option>
-                            @foreach ($providers as $provider)
-                                <option value="{{ $provider->id }}" @selected($providerId === $provider->id)>{{ $provider->name }}</option>
+                    @if ($plugins !== null)
+                        <label class="form-label" for="filterPlugin">Plugin</label>
+                        <select @class(['form-select', 'is-invalid' => $pluginAtFault]) id="filterPlugin" name="pluginId" @if ($pluginAtFault) aria-invalid="true" aria-describedby="filterPluginError" @endif>
+                            <option value="">Every plugin</option>
+                            @foreach ($plugins as $plugin)
+                                <option value="{{ $plugin->id }}" @selected($pluginId === $plugin->id)>{{ $plugin->name }}</option>
                             @endforeach
                         </select>
                     @else
-                        <label class="form-label" for="filterProvider">Provider id</label>
-                        <input type="text" @class(['form-control', 'is-invalid' => $providerAtFault]) id="filterProvider" name="providerId" value="{{ $providerId ?? '' }}" autocomplete="off" aria-describedby="filterProviderHint{{ $providerAtFault ? ' filterProviderError' : '' }}" @if ($providerAtFault) aria-invalid="true" @endif>
-                        <div class="form-hint" id="filterProviderHint">The id its provider's page shows.</div>
+                        <label class="form-label" for="filterPlugin">Plugin id</label>
+                        <input type="text" @class(['form-control', 'is-invalid' => $pluginAtFault]) id="filterPlugin" name="pluginId" value="{{ $pluginId ?? '' }}" autocomplete="off" aria-describedby="filterPluginHint{{ $pluginAtFault ? ' filterPluginError' : '' }}" @if ($pluginAtFault) aria-invalid="true" @endif>
+                        <div class="form-hint" id="filterPluginHint">The id its plugin's page shows.</div>
                     @endif
-                    @if ($providerAtFault)
-                        <div class="invalid-feedback" id="filterProviderError">{{ $filterRefusal->fields['providerId'] }}</div>
+                    @if ($pluginAtFault)
+                        <div class="invalid-feedback" id="filterPluginError">{{ $filterRefusal->fields['pluginId'] }}</div>
                     @endif
                 </div>
                 <div class="col-12 col-md-4">
@@ -68,7 +68,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Received</th>
-                            <th scope="col">Provider</th>
+                            <th scope="col">Plugin</th>
                             <th scope="col">State</th>
                             <th scope="col">Tries</th>
                             <th scope="col">Last error</th>
@@ -78,7 +78,7 @@
                         @foreach ($calls as $call)
                             <tr data-testid="call">
                                 <td><a href="{{ route('admin.incomingWebhooks.show', ['incomingWebhookId' => $call->id]) }}"><x-moment :at="$call->receivedAt" /></a></td>
-                                <td><a href="{{ route('admin.providers.show', ['providerId' => $call->providerId]) }}">@if (isset($names[$call->providerId])){{ $names[$call->providerId] }}@else<code>{{ $call->providerId }}</code>@endif</a></td>
+                                <td><a href="{{ route('admin.plugins.show', ['pluginId' => $call->pluginId]) }}">@if (isset($names[$call->pluginId])){{ $names[$call->pluginId] }}@else<code>{{ $call->pluginId }}</code>@endif</a></td>
                                 <td><span class="badge {{ IntegrationWords::stateBadge($call->state) }}">{{ IntegrationWords::incomingState($call->state) }}</span></td>
                                 <td>{{ $call->attempts }}</td>
                                 <td>{{ $call->lastError ?? 'None' }}</td>

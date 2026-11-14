@@ -183,7 +183,7 @@ services:
         restart: unless-stopped
 
     # The payment worker: the same image and entrypoint as mh-worker, draining only the queue of calls to a
-    # payment company (PAY-16, PAY-24): carrying out each charge, removing a saved method at its provider
+    # payment company (PAY-16, PAY-24): carrying out each charge, removing a saved method at its payment company
     # and reading a method handed over. One call can hold its worker for the whole of the guard's limit,
     # so these calls have a worker of their own, and a payer watching the checkout page never waits
     # behind an import run or a slow job on mh-worker.
@@ -191,11 +191,11 @@ services:
     # Trips a newcomer: mh-worker takes no charge and this one takes nothing else, so with this service
     # down a charge is still ordered and stays ordered until it is back; nobody is charged twice for the
     # wait, and an order made with the payer there is dropped once its life has passed.
-    # Production: the same, with `--queue=providerCalls`.
+    # Production: the same, with `--queue=pluginCalls`.
     mh-payment-worker:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=providerCalls"]
+        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=pluginCalls"]
         environment: *laravelStorage
         volumes:
             - paymentWorkerStorage:/var/lib/makerhome/storage
@@ -313,7 +313,7 @@ volumes:
     # mount point of another disk or a network drive, never the server's own disk, where the operator
     # places the marker once on the drive itself.
     backups:
-    # Where stored files are kept: the local disk storage provider's folder (SEC-17, CNT-3), at
+    # Where stored files are kept: the local disk storage plugin's folder (SEC-17, CNT-3), at
     # /var/lib/makerhome/files in mh-server (the operations that take and give files), mh-scheduler and
     # mh-worker (the jobs that read a file an operation kept, and remove one whose record is gone), the one
     # path all three see. Nothing serves it: a file leaves only through an operation of the part it belongs

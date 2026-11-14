@@ -12,13 +12,13 @@ final readonly class SettleGoneImportRecordRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $providerId  The import source.
+     * @param  string  $pluginId  The import source.
      * @param  ImportLineKind  $kind  The kind of record, as the run's line names it.
      * @param  string  $sourceReference  The source's own id for the record, as the run listed it.
      * @param  string|null|Omitted  $endsOn  For a membership the import source bills, its last day: each of its spans that reads later is corrected to it. The membership then stands as any whose paid days have run out: in grace, and so still a member, for its plan's grace days after that day, then lapsed; it does not read ended. Left out, nothing of the membership changes.
      */
     public function __construct(
-        public string $providerId,
+        public string $pluginId,
         public ImportLineKind $kind,
         public string $sourceReference,
         public string|null|Omitted $endsOn = Omitted::Field,
@@ -34,7 +34,7 @@ final readonly class SettleGoneImportRecordRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            providerId: Decode::asString(Decode::field($data, 'providerId')),
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             kind: Decode::case(ImportLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
             sourceReference: Decode::asString(Decode::field($data, 'sourceReference')),
             endsOn: array_key_exists('endsOn', $data) ? (($data['endsOn']) === null ? null : Decode::asString($data['endsOn'])) : Omitted::Field,
@@ -49,7 +49,7 @@ final readonly class SettleGoneImportRecordRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['providerId'] = $this->providerId;
+        $fields['pluginId'] = $this->pluginId;
         $fields['kind'] = $this->kind->value;
         $fields['sourceReference'] = $this->sourceReference;
         if ($this->endsOn !== Omitted::Field) {

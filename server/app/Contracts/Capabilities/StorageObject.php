@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One object to keep at a storage provider (docs/design.md section 6.2, SEC-17): its name, the stream of
- * its bytes, already in the form the core keeps them in, and their size and SHA-256, so the provider can
+ * One object to keep at a storage plugin (docs/design.md section 6.2, SEC-17): its name, the stream of
+ * its bytes, already in the form the core keeps them in, and their size and SHA-256, so the plugin can
  * prove it kept them whole.
  */
 final readonly class StorageObject
@@ -16,7 +16,7 @@ final readonly class StorageObject
 
     /**
      * @param  string  $name  The name the core chose: segments of letters, digits, dots, dashes and
-     *                        underscores, joined by slashes. A provider still refuses one that would reach
+     *                        underscores, joined by slashes. A plugin still refuses one that would reach
      *                        outside its store, whatever the core sends.
      * @param  \SplFileObject  $content  The bytes, read from the start.
      * @param  int  $sizeBytes  How many bytes the stream holds.

@@ -7,12 +7,12 @@ namespace App\Contracts\Capabilities;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * What a receiver did with a call (docs/design.md INT-9), and, for a payment provider, what the call
+ * What a receiver did with a call (docs/design.md INT-9), and, for a payment plugin, what the call
  * reports (INT-16, section 8.2): the reports are answered here and never handed to the core by the
- * provider itself. The worker that processed the call gives them to the core's {@see PaymentReports} and
- * {@see SubscriptionReports} after the provider's guarded call has returned, in the same transaction and
- * with the provider's name, so a report is always of the provider whose call was proven, and the core's
- * own work on it is neither timed nor faulted as the provider's.
+ * plugin itself. The worker that processed the call gives them to the core's {@see PaymentReports} and
+ * {@see SubscriptionReports} after the plugin's guarded call has returned, in the same transaction and
+ * with the plugin's name, so a report is always of the plugin whose call was proven, and the core's
+ * own work on it is neither timed nor faulted as the plugin's.
  */
 final readonly class ProcessedCall
 {
@@ -24,22 +24,22 @@ final readonly class ProcessedCall
      *                           short plain words that hold no card number ({@see PaymentFields::isWords()}).
      * @param  list<PaymentReport|SubscriptionReport>  $reports  What the call reports, in the order the core is to take them; none for a call of any other capability.
      *
-     * @throws ProviderNonsense When the summary is not short plain words, or a report is not one of those, or there are too many.
+     * @throws PluginNonsense When the summary is not short plain words, or a report is not one of those, or there are too many.
      */
     public function __construct(
         public string $summary,
         public array $reports = [],
     ) {
         if (! PaymentFields::isWords($summary)) {
-            throw new ProviderNonsense('A processed call says what it did in at most '.PaymentFields::WORDS_MAX_LENGTH.' characters of plain words, holding no card number.');
+            throw new PluginNonsense('A processed call says what it did in at most '.PaymentFields::WORDS_MAX_LENGTH.' characters of plain words, holding no card number.');
         }
         if (count($reports) > self::MAX_REPORTS || ! self::areReports($reports)) {
-            throw new ProviderNonsense('A processed call answers at most '.self::MAX_REPORTS.' reports, each a payment\'s or a subscription\'s.');
+            throw new PluginNonsense('A processed call answers at most '.self::MAX_REPORTS.' reports, each a payment\'s or a subscription\'s.');
         }
     }
 
     /**
-     * Whether what a provider gave is a list of reports and nothing else, whatever its types claim.
+     * Whether what a plugin gave is a list of reports and nothing else, whatever its types claim.
      *
      * @param  array<array-key, mixed>  $reports  What it gave.
      */

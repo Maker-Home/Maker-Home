@@ -3,16 +3,16 @@
 /*
  * The frontend's service providers: every app/Providers/*ServiceProvider.php, in name order.
  *
- * A part adds its provider by adding the file; nobody edits this list. An admin screen's package adds
- * its menu entry in its own provider (App\Support\Admin\AdminMenu).
+ * A part adds its service provider by adding the file; nobody edits this list. An admin
+ * screen's package adds its menu entry in its own service provider (App\Support\Admin\AdminMenu).
  */
 
 declare(strict_types=1);
 
-$providers = [];
+$serviceProviders = [];
 foreach (glob(__DIR__.'/../app/Providers/*ServiceProvider.php') ?: [] as $file) {
-    $providers[] = 'App\\Providers\\'.basename($file, '.php');
+    $serviceProviders[] = 'App\\Providers\\'.basename($file, '.php');
 }
-sort($providers);
+sort($serviceProviders);
 
-return $providers;
+return $serviceProviders;

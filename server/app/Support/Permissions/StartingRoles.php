@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Permission;
  * made once at install, which a system admin then changes or retires like any other (PRM-3).
  *
  * The levels are PRM-3's table. Of the permissions that stand apart, the ones the catalogue holds go
- * where PRM-3 puts them: changing roles (the global admin permission) and a provider's keys to the
+ * where PRM-3 puts them: changing roles (the global admin permission) and a plugin's keys to the
  * system admin; suspending a person to the board; exporting personal data to the system admin and the
  * board; resetting a second factor, and merging two records where either has a sign-in, to the system
  * admin; changing another person's sign-in address to membership and the front desk, and to the system
@@ -76,7 +76,7 @@ final class StartingRoles
         return [
             self::role(self::SYSTEM_ADMIN, 'manage', 'view', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', [
                 Permission::SystemGlobalAdmin,
-                Permission::SystemProviderChangeKeys,
+                Permission::SystemPluginChangeKeys,
                 Permission::ReportsPersonalDataExport,
                 Permission::MembersSecondFactorReset,
                 Permission::MembersPersonMergeWithSignIn,

@@ -52,7 +52,7 @@ final class SettingsServiceProvider extends ServiceProvider
     private const array SCHEDULER_COMMANDS = ['schedule:run', RunScheduledJobCommand::NAME];
 
     /**
-     * Bind the reader in place of the declared defaults, unless something bound one before the providers
+     * Bind the reader in place of the declared defaults, unless something bound one before the service providers
      * registered, and the part's services.
      */
     #[\Override]

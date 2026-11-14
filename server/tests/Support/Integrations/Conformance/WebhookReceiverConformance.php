@@ -159,7 +159,7 @@ abstract class WebhookReceiverConformance extends TestCase
 
         $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
         $this->assertNotSame('', (string) $proof->reason);
-        $this->assertNull($proof->answer, 'A call not proven is given no answer of the provider\'s.');
+        $this->assertNull($proof->answer, 'A call not proven is given no answer of the plugin\'s.');
     }
 
     public function test_a_genuine_call_signed_long_before_it_arrives_is_refused_with_a_reason(): void
@@ -238,7 +238,7 @@ abstract class WebhookReceiverConformance extends TestCase
 
         $this->assertSame(CallProofVerdict::Refused, $askedBack->verdict);
         $this->assertNotSame('', (string) $askedBack->reason);
-        $this->assertNull($askedBack->answer, 'A call not proven is given no answer of the provider\'s.');
+        $this->assertNull($askedBack->answer, 'A call not proven is given no answer of the plugin\'s.');
     }
 
     /**

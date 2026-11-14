@@ -15,10 +15,10 @@ use App\Support\SettingDeclaration;
 final readonly class BackupSettings
 {
     /**
-     * The name of the backup destination provider backups go to. Empty means the one destination that is
+     * The name of the backup destination plugin backups go to. Empty means the one destination that is
      * not off, when there is exactly one.
      */
-    public const string DESTINATION = 'backupDestinationProvider';
+    public const string DESTINATION = 'backupDestinationPlugin';
 
     /** How many backups of each kind the destination keeps; older ones are removed after a good backup. */
     public const string KEEP_COUNT = 'backupKeepCount';
@@ -28,7 +28,7 @@ final readonly class BackupSettings
 
     /**
      * The seconds storing one backup at the destination, or giving one back, may take: a whole backup
-     * moves, so the limit of an ordinary provider call does not fit it (R83).
+     * moves, so the limit of an ordinary plugin call does not fit it (R83).
      */
     public const string TRANSFER_SECONDS = 'backupTransferSeconds';
 

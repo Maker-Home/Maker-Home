@@ -9,11 +9,11 @@ use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 use App\Services\Files\StoredFileKeys;
 use App\Services\Files\StoredFiles;
-use App\Services\Integrations\ProviderDependents;
+use App\Services\Integrations\PluginDependents;
 use App\Support\Files\FilePurposes;
 use App\Support\Files\FilesQueue;
 use App\Support\Files\FilesSettings;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
@@ -29,8 +29,8 @@ use Illuminate\Support\ServiceProvider;
  * and belonging to one record of that purpose's kind. The part declares no purpose and no operation of
  * its own: each part that keeps files declares its purposes, and the operations that take or give them.
  *
- * It declares its settings, the storage provider new files go to among them, which is not wound down
- * while it names one ({@see ProviderDependents::namedBySetting()}); a provider that keeps a file is not
+ * It declares its settings, the storage plugin new files go to among them, which is not wound down
+ * while it names one ({@see PluginDependents::namedBySetting()}); a plugin that keeps a file is not
  * switched off. The files' own keys are a re-encryptable store, and the part moves a merged person's
  * files to the person kept. A record of a kind some purpose names is not deleted while it holds a file:
  * the deletion throws, and the part that owns the record removes its files first
@@ -56,7 +56,7 @@ final class FilesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the provider's two dependents, the store of keys and the holder of references
+     * Declare the settings, the plugin's two dependents, the store of keys and the holder of references
      * to people.
      */
     public function boot(): void
@@ -70,16 +70,16 @@ final class FilesServiceProvider extends ServiceProvider
             }
         }
 
-        $dependents = $this->app->make(ProviderDependents::class);
-        // New files go to the provider the setting names, or the one in use (INT-15, R213).
+        $dependents = $this->app->make(PluginDependents::class);
+        // New files go to the plugin the setting names, or the one in use (INT-15, R213).
         $dependents->namedBySetting(
-            FilesSettings::PROVIDER,
-            static fn (InstalledProvider $provider): bool => $provider->manifest->capability === Capability::StorageProvider,
+            FilesSettings::PLUGIN,
+            static fn (InstalledPlugin $plugin): bool => $plugin->manifest->capability === Capability::StorageInterface,
             'that new files are kept at',
         );
         // The files it keeps are opened there, so it is not switched off while it keeps one.
-        $dependents->add(function (InstalledProvider $provider): ?string {
-            $kept = $provider->manifest->capability === Capability::StorageProvider ? $this->app->make(StoredFiles::class)->keptAt($provider) : 0;
+        $dependents->add(function (InstalledPlugin $plugin): ?string {
+            $kept = $plugin->manifest->capability === Capability::StorageInterface ? $this->app->make(StoredFiles::class)->keptAt($plugin) : 0;
 
             return $kept === 0 ? null : "It keeps {$kept} stored files, which are opened there; wind it down to history only, and switch it off once it keeps none.";
         });

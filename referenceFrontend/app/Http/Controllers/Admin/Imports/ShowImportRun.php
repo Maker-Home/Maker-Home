@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\Provider;
+use App\ApiClient\Plugin;
 use App\ApiClient\UnplacedRecordList;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  *
  * A finished dry run offers the real run of the same source, beside its counts, to a person the API
  * says may run imports, behind a confirm that names the source and says it writes. The source is named
- * by `readProvider` where the person may read providers, and by its id otherwise.
+ * by `readPlugin` where the person may read plugins, and by its id otherwise.
  */
 final readonly class ShowImportRun
 {
@@ -71,11 +71,11 @@ final readonly class ShowImportRun
         }
         $unplaced = $this->api->listUnplacedRecords($importRunId, FormInput::query($request, 'cursor'));
         $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
-        $source = $this->permissions->holds(PermissionKey::SystemProviderView) ? $this->api->readProvider($run->providerId) : null;
+        $source = $this->permissions->holds(PermissionKey::SystemPluginView) ? $this->api->readPlugin($run->pluginId) : null;
 
         return $this->views->make('admin.imports.show', [
             'run' => $run,
-            'sourceName' => $source instanceof Provider ? $source->name : null,
+            'sourceName' => $source instanceof Plugin ? $source->name : null,
             'mayLink' => $this->permissions->holds(PermissionKey::SystemImportRun),
             'offerRealRun' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished && $this->permissions->holds(PermissionKey::SystemImportRun),
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],

@@ -14,15 +14,15 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\ProviderWork;
+use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
-use App\Services\Integrations\GuardedPaymentProvider;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\GuardedPaymentPlugin;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
@@ -42,12 +42,12 @@ use Psr\Log\LoggerInterface;
  * charge at once.
  *
  * An order is dropped unsent where it was made with the payer there and its life has passed. Otherwise
- * `sending` is committed, with the time, in a short transaction of its own; the provider is called outside
+ * `sending` is committed, with the time, in a short transaction of its own; the plugin is called outside
  * any transaction, under the charge's own id as its reference and an idempotency key made from it; and the
  * answer is recorded in a second transaction. An answer the guard kept after its time limit is an answer
  * like any other. An outcome that is not known leaves the charge in `sending`, and the next thing done with
- * it is to settle it through the guarded provider's {@see GuardedPaymentProvider::settleCharge()}, which
- * reads the charge at the provider by the system's own id: a charge found is recorded as it stands; none
+ * it is to settle it through the guarded plugin's {@see GuardedPaymentPlugin::settleCharge()}, which
+ * reads the charge at the payment company by the system's own id: a charge found is recorded as it stands; none
  * found means none was made, and the same charge is sent again under the same key; a read that fails
  * leaves it as it was. A charge in `sending` is never recorded as failed by anything else, and never
  * charged under a new key. A refusal says nothing was done: `unavailable` puts the order back as ordered,
@@ -68,7 +68,7 @@ final readonly class ChargeWorker
     /**
      * @param  ConnectionInterface  $database  The two short transactions.
      * @param  NamedLock  $locks  Each charge's lock.
-     * @param  ProviderRegistry  $registry  Hands out the provider, guarded.
+     * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The tokens.
      * @param  Ledger  $ledger  Records a charge that succeeded.
      * @param  LedgerReader  $reader  What each line still owes.
@@ -82,7 +82,7 @@ final readonly class ChargeWorker
     public function __construct(
         private ConnectionInterface $database,
         private NamedLock $locks,
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private PaymentMethods $methods,
         private Ledger $ledger,
         private LedgerReader $reader,
@@ -95,7 +95,7 @@ final readonly class ChargeWorker
     ) {}
 
     /**
-     * The name of a charge's lock, which the worker, the settling job and a provider's reports take before
+     * The name of a charge's lock, which the worker, the settling job and a plugin's reports take before
      * they settle it.
      *
      * @param  string  $chargeId  The charge's public id.
@@ -111,7 +111,7 @@ final readonly class ChargeWorker
      *
      * @param  string  $chargeId  The charge's public id.
      *
-     * @throws \LogicException Inside a transaction, which would hold a provider's call.
+     * @throws \LogicException Inside a transaction, which would hold a plugin's call.
      */
     public function carryOut(string $chargeId): void
     {
@@ -141,7 +141,7 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Send an order: drop it past its life, or commit `sending` and ask the provider.
+     * Send an order: drop it past its life, or commit `sending` and ask the plugin.
      *
      * @param  Charge  $charge  The charge, ordered.
      */
@@ -160,7 +160,7 @@ final readonly class ChargeWorker
 
             return;
         }
-        $payments = $this->provider($charge, ProviderWork::Ongoing);
+        $payments = $this->plugin($charge, PluginWork::Ongoing);
         if ($payments === null) {
             return;
         }
@@ -182,22 +182,22 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Settle a charge sent or pending by reading it at its provider by the system's own id; a charge sent
-     * that the provider does not have is sent again, under the same key.
+     * Settle a charge sent or pending by reading it at its payment company by the system's own id; a charge sent
+     * that the plugin does not have is sent again, under the same key.
      *
      * @param  Charge  $charge  The charge.
-     * @param  bool  $sendWhenNone  Whether a charge the provider does not have is sent again: for one in `sending`.
+     * @param  bool  $sendWhenNone  Whether a charge the plugin does not have is sent again: for one in `sending`.
      */
     private function settle(Charge $charge, bool $sendWhenNone): void
     {
-        $payments = $this->provider($charge, ProviderWork::Past);
+        $payments = $this->plugin($charge, PluginWork::Past);
         if ($payments === null) {
             return;
         }
         $request = $this->request($charge);
         $read = $payments->settleCharge($request);
         if ($read === null && $sendWhenNone) {
-            $again = $this->provider($charge, ProviderWork::Ongoing);
+            $again = $this->plugin($charge, PluginWork::Ongoing);
             if ($again === null) {
                 return;
             }
@@ -211,7 +211,7 @@ final readonly class ChargeWorker
             return;
         }
         if ($read === null) {
-            $this->log->warning('A pending charge is not at its provider', ['chargeId' => $charge->public_id]);
+            $this->log->warning('A pending charge is not at its payment company', ['chargeId' => $charge->public_id]);
 
             return;
         }
@@ -219,7 +219,7 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Record what the provider answered.
+     * Record what the plugin answered.
      *
      * @param  Charge  $charge  The charge.
      * @param  PaymentCharge|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
@@ -244,13 +244,13 @@ final readonly class ChargeWorker
             match ($answer->outcome) {
                 PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer),
                 PaymentOutcome::Pending => $this->pending($fresh, $answer),
-                PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::ProviderFault, $answer->detail),
+                PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, $answer->detail),
             };
         });
     }
 
     /**
-     * A refusal: nothing was done. One the provider may take later puts the order back; any other can
+     * A refusal: nothing was done. One the plugin may take later puts the order back; any other can
      * never be made.
      *
      * @param  Charge  $charge  The charge, locked.
@@ -272,7 +272,7 @@ final readonly class ChargeWorker
      * A charge that succeeded: on the ledger as a payment of its lines, and its follow-up told.
      *
      * @param  Charge  $charge  The charge, locked.
-     * @param  PaymentCharge  $answer  What the provider answered.
+     * @param  PaymentCharge  $answer  What the plugin answered.
      *
      * @throws \LogicException When the ledger refuses the payment, which it does only for another currency.
      */
@@ -291,29 +291,29 @@ final readonly class ChargeWorker
             }
         }
         $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
-        $provider = $this->methods->providerIdOf($charge->provider_id);
-        $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Provider, $charge->public_id, $this->days->today(), $ordered, providerId: $provider);
+        $plugin = $this->methods->pluginIdOf($charge->plugin_id);
+        $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->today(), $ordered, pluginId: $plugin);
         $recorded = $asOrdered ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment);
         if ($recorded instanceof Refusal) {
             throw new \LogicException("The ledger refused a charge that succeeded: {$recorded->devMessage}");
         }
-        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'provider_reference' => $answer->providerReference, 'detail' => $answer->detail, 'settled_at' => $this->clock->now()]);
+        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'settled_at' => $this->clock->now()]);
         $charge->save();
         $this->followUps->tell($charge);
         $this->log->info('Charge succeeded', ['chargeId' => $charge->public_id, 'paymentId' => $recorded->public_id, 'asOrdered' => $asOrdered]);
     }
 
     /**
-     * A charge the provider took and has not settled.
+     * A charge the plugin took and has not settled.
      *
      * @param  Charge  $charge  The charge, locked.
-     * @param  PaymentCharge  $answer  What the provider answered.
+     * @param  PaymentCharge  $answer  What the plugin answered.
      */
     private function pending(Charge $charge, PaymentCharge $answer): void
     {
-        $charge->fill(['state' => PaymentsChargeState::Pending, 'provider_reference' => $answer->providerReference, 'detail' => $answer->detail]);
+        $charge->fill(['state' => PaymentsChargeState::Pending, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail]);
         $charge->save();
-        $this->log->info('Charge pending at its provider', ['chargeId' => $charge->public_id]);
+        $this->log->info('Charge pending at its payment company', ['chargeId' => $charge->public_id]);
     }
 
     /**
@@ -321,7 +321,7 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentFailureReason  $reason  Why.
-     * @param  ?string  $detail  The provider's own code, or the refusal's.
+     * @param  ?string  $detail  The payment company's own code, or the refusal's.
      */
     private function failed(Charge $charge, PaymentFailureReason $reason, ?string $detail): void
     {
@@ -334,18 +334,18 @@ final readonly class ChargeWorker
     }
 
     /**
-     * The charge's provider, guarded, for the work; null where it is not handed out now, which leaves the
+     * The charge's plugin, guarded, for the work; null where it is not handed out now, which leaves the
      * charge as it is.
      *
      * @param  Charge  $charge  The charge.
-     * @param  ProviderWork  $work  What it is wanted for.
+     * @param  PluginWork  $work  What it is wanted for.
      */
-    private function provider(Charge $charge, ProviderWork $work): ?GuardedPaymentProvider
+    private function plugin(Charge $charge, PluginWork $work): ?GuardedPaymentPlugin
     {
-        $installed = $this->methods->installedProvider($charge->provider_id);
-        $handed = $installed === null ? null : $this->registry->paymentProvider($installed, $work);
-        if (! $handed instanceof GuardedPaymentProvider) {
-            $this->log->warning('A charge\'s provider is not handed out now, and the charge waits', ['chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+        $installed = $this->methods->installedPlugin($charge->plugin_id);
+        $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, $work);
+        if (! $handed instanceof GuardedPaymentPlugin) {
+            $this->log->warning('A charge\'s plugin is not handed out now, and the charge waits', ['chargeId' => $charge->public_id, 'state' => $charge->state->value]);
 
             return null;
         }
@@ -354,7 +354,7 @@ final readonly class ChargeWorker
     }
 
     /**
-     * What the provider is asked: the charge under its own id, and the key made from it.
+     * What the plugin is asked: the charge under its own id, and the key made from it.
      *
      * @param  Charge  $charge  The charge.
      *

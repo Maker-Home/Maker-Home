@@ -31,7 +31,7 @@
  *    audit path, committing a batch at a time. A failed run keeps the batches it committed and is simply
  *    run again; a value no key decrypts is listed with its store and id, left as it was, and the run goes
  *    on past it and fails (put its key back, or remove it with mh oneoff remove-unreadable-value). Every
- *    store of values kept under the master key is registered with it: settings, the providers' settings
+ *    store of values kept under the master key is registered with it: settings, the plugins' settings
  *    and stores, authenticator secrets, webhook signing secrets, the token signing pair, the audit trail's
  *    kept-apart values and the kept idempotent answers. Run the dry run once more: it must list nothing
  *    and say that the retired version can leave. Only a run that ends saying so counts.
@@ -50,7 +50,7 @@
  *
  * What a replacement ends, by design, and nothing brings back: every refresh token and one-time code of
  * the OAuth server, whose own encryption names no key version (SEC-64), so each client signs its people
- * in again; the id derived from the master key of a provider not yet recorded, which no record keeps;
+ * in again; the id derived from the master key of a plugin not yet recorded, which no record keeps;
  * and at step 4, the browser sessions of the sign-in pages, which Laravel's key protects, and every
  * cursor of a list handed out before step 2. A queue's item about a stored log line or a security event
  * is named by an id stored with the line or the count, so its takes and notes stay with it. A passkey

@@ -44,7 +44,7 @@ enum RateLimitClass: string
     /** The access check a reader makes (ACC-25). No operation in this file uses it. */
     case AccessCheck = 'accessCheck';
 
-    /** A provider's outside system calling in (INT-9). */
+    /** A plugin's outside system calling in (INT-9). */
     case IncomingNotification = 'incomingNotification';
 
     /**

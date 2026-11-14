@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * encrypted as a stream with the backups' own key and handed to the destination.
  *
  * The stored files are those the database records in the backup's own snapshot, read from their storage
- * providers once the snapshot is closed, as {@see StoredFilesBackup} writes them: a file its provider does
+ * plugins once the snapshot is closed, as {@see StoredFilesBackup} writes them: a file its plugin does
  * not give is said in the backup and reported, and never fails the database's backup.
  *
  * All are read in one snapshot of the database, which a read-only transaction exports for `pg_dump`,

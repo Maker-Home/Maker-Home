@@ -14,7 +14,7 @@ use App\Services\Payments\ChargeWorker;
  * `boot()`, what it does when one ends, so it acts on a failure (a recovery case opened for each thing on
  * the charge) or on a success. The {@see ChargeWorker} tells the follow-up in the transaction that records
  * the outcome, so the outcome and what follows it commit together, or neither does. A follow-up writes
- * records, announces hooks and pushes jobs; it never calls a provider, and never the notifier, which
+ * records, announces hooks and pushes jobs; it never calls a plugin, and never the notifier, which
  * refuses inside a transaction. An origin nobody registered has nothing follow.
  */
 final class ChargeFollowUps

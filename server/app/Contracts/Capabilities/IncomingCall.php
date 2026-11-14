@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One call a provider's outside system made (docs/design.md INT-9): its body as it arrived, its type and
- * its headers: all of them at the door, and once it is stored only those the provider's manifest names.
- * A stored call also carries the id of its row, the idempotency key of whatever the provider does for it,
+ * One call a plugin's outside system made (docs/design.md INT-9): its body as it arrived, its type and
+ * its headers: all of them at the door, and once it is stored only those the plugin's manifest names.
+ * A stored call also carries the id of its row, the idempotency key of whatever the plugin does for it,
  * so a replay or a retried job repeats no outside effect. The body is never logged and never shown in a
  * dump (LOG-3).
  */

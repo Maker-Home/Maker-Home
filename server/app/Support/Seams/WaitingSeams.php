@@ -59,8 +59,8 @@ final readonly class WaitingSeams
      * @param  GraceExtensions  $grace  Grace extensions as bound.
      * @param  TermPlans  $termPlans  The plan of a term as bound.
      * @param  DonationOffers  $donations  Donations added to a purchase as bound.
-     * @param  PaymentReports  $paymentReports  The taker of a payment provider's reports as bound.
-     * @param  SubscriptionReports  $subscriptionReports  The taker of reports of subscriptions a provider runs, as bound.
+     * @param  PaymentReports  $paymentReports  The taker of a payment plugin's reports as bound.
+     * @param  SubscriptionReports  $subscriptionReports  The taker of reports of subscriptions a payment company runs, as bound.
      * @param  ScopeSubjects  $scopeSubjects  The subjects of scoped tokens as bound.
      * @param  UnitOccupancy  $units  Which units of an extra service are held, as bound.
      * @param  DueItemSources  $dueItems  The sources of things to bill.

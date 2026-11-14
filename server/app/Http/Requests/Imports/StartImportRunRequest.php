@@ -13,7 +13,7 @@ use App\Support\Contract\InputDefault;
  * a dry run, which it is unless the caller says otherwise. Whether the source is one in use is the
  * operation's to answer, with `unknownReference`; the input is well formed either way.
  */
-#[Describes('The import source to read.', field: 'providerId')]
+#[Describes('The import source to read.', field: 'pluginId')]
 #[Describes('A dry run writes nothing. It is the default (MIG-3).', field: 'dryRun')]
 #[InputDefault('dryRun', true)]
 final class StartImportRunRequest extends ApiRequest
@@ -27,7 +27,7 @@ final class StartImportRunRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'providerId' => ['required', 'string', ListImportRunsRequest::ID_PATTERN],
+            'pluginId' => ['required', 'string', ListImportRunsRequest::ID_PATTERN],
             'dryRun' => ['sometimes', 'boolean:strict'],
         ];
     }
@@ -35,9 +35,9 @@ final class StartImportRunRequest extends ApiRequest
     /**
      * The import source's public id.
      */
-    public function providerId(): string
+    public function pluginId(): string
     {
-        return (string) $this->validated('providerId');
+        return (string) $this->validated('pluginId');
     }
 
     /**

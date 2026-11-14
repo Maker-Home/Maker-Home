@@ -211,7 +211,7 @@ services:
     # Depends on: mh-db and the installed tables.
     mh-payment-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=providerCalls"]
+        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=pluginCalls"]
         stop_grace_period: 90s
         env_file: /etc/makerhome/server.env
         networks:
@@ -319,7 +319,7 @@ networks:
 volumes:
     # The one storage volume of the server's services.
     serverStorage:
-    # The local disk storage provider's folder, the stored files, at /var/lib/makerhome/files in mh-server,
+    # The local disk storage plugin's folder, the stored files, at /var/lib/makerhome/files in mh-server,
     # mh-scheduler and mh-worker (compose.yml). A volume on the server's own disk, which
     # production/phpEntrypoint.sh gives to the account that owns the checkout. Every backup carries the
     # files its database records, sealed with the backup key (storedFiles-<time>-<batch>.mhbk beside the

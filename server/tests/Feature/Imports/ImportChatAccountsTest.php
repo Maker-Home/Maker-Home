@@ -8,19 +8,19 @@ use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Imports\ImportLink;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\ChatAccountService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -47,7 +47,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
 
         $tied = $this->tiedTo($this->person($source, 's1'));
         $this->assertNotNull($tied);
-        $this->assertSame([$chat->recordId, $account, TiedBy::Import], [$tied->provider_id, $tied->account, $tied->tied_by]);
+        $this->assertSame([$chat->recordId, $account, TiedBy::Import], [$tied->plugin_id, $tied->account, $tied->tied_by]);
         $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
 
         $again = $this->importFrom($source);
@@ -106,7 +106,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
 
         $this->assertSame(1, $run->madeCount, 'The person is still placed.');
         $this->assertNull($this->tiedTo($this->person($source, 's2')));
-        $this->assertSame($holder->id, $this->stored(ChatAccount::class)->where('provider_id', $chat->recordId)->where('account', $account)->sole()->person_id);
+        $this->assertSame($holder->id, $this->stored(ChatAccount::class)->where('plugin_id', $chat->recordId)->where('account', $account)->sole()->person_id);
         $this->assertEquals([new UnplacedEntry('people', 's2', 'Its chat account is tied to another person here, so it is not tied to this one.')], $this->unplacedOf($run));
         $this->assertSame(0, $run->unplacedCount);
         $this->assertContains(['chat accounts', 1, 0], $this->comparison($run));
@@ -223,23 +223,23 @@ final class ImportChatAccountsTest extends ImportsTestCase
      * A chat transport of the test's own, in use, named in the setting as the one the source's chat
      * accounts are at.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      */
-    private function chatTransport(InstalledProvider $source): InstalledProvider
+    private function chatTransport(InstalledPlugin $source): InstalledPlugin
     {
         $name = $this->folders->place(['abilities' => ['carriesChat'], 'webhook' => null]);
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                $installed = $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                $installed = $plugin;
             }
         }
         $this->assertNotNull($installed);
-        $administration = $this->app->make(ProviderAdministration::class);
-        $chat = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($installed, ProviderState::InUse)));
-        $this->assertInstanceOf(InstalledProvider::class, $chat);
+        $administration = $this->app->make(PluginAdministration::class);
+        $chat = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($installed, PluginState::InUse)));
+        $this->assertInstanceOf(InstalledPlugin::class, $chat);
         $map = $this->settings->structured(ImportSettings::CHAT_TRANSPORT);
         $map[$source->name()] = $chat->id->value;
         $this->settings->set(ImportSettings::CHAT_TRANSPORT, $map);
@@ -260,12 +260,12 @@ final class ImportChatAccountsTest extends ImportsTestCase
     /**
      * The person a source's record is linked to.
      *
-     * @param  InstalledProvider  $source  The source.
+     * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
      */
-    private function person(InstalledProvider $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $outsideId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

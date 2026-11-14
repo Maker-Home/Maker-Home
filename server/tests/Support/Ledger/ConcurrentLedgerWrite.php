@@ -43,7 +43,7 @@ use Tests\Support\StaticSettings;
  * The writes, each with what it is given and what it prints:
  * - `raise` (payer, origin key, due day): raises an invoice of one fee of 800 under the origin key, and
  *   prints the invoice's public id, or the refusal's code.
- * - `pay` (payer, invoice, reference, day, amount): records a payment through a provider of the amount
+ * - `pay` (payer, invoice, reference, day, amount): records a payment through a plugin of the amount
  *   against the invoice's lines that charge, with a handler recording the lines of a membership term it
  *   pays in full, and prints `handled ` and how many it handed that handler.
  * - `confirm` (order, admin): confirms the payout order, and prints the confirmation's public id, or the
@@ -156,7 +156,7 @@ final class ConcurrentLedgerWrite
         $lines = array_values(array_filter($reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
 
         return static function () use ($ledger, $payer, $reference, $receivedOn, $amount, $currency, $lines, $handler): string {
-            $payment = $ledger->recordPayment(new NewPayment($payer, new Money($amount, $currency), LedgerPaymentMethod::Provider, $reference, $receivedOn, $lines));
+            $payment = $ledger->recordPayment(new NewPayment($payer, new Money($amount, $currency), LedgerPaymentMethod::Plugin, $reference, $receivedOn, $lines));
 
             return $payment instanceof Payment ? 'handled '.count($handler->paid) : $payment->code->value;
         };

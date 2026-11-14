@@ -22,11 +22,11 @@ final readonly class NewPayment
      * @param  LedgerPaymentMethod  $method  How.
      * @param  string  $reference  The system's own reference for it, unique: a payment recorded again with
      *                             the same reference is the first one, and moves no money a second time.
-     *                             A provider's charge gives its own id; a payment made outside gives a
+     *                             A plugin's charge gives its own id; a payment made outside gives a
      *                             random one.
      * @param  string  $receivedOn  The day it was received, `Y-m-d` in the organization's time zone.
      * @param  list<InvoiceLine>  $lines  The lines it pays, in order; each the payer's, and each once.
-     * @param  ?string  $providerId  The public id of the provider it came through; null for one made outside.
+     * @param  ?string  $pluginId  The public id of the plugin it came through; null for one made outside.
      * @param  ?string  $note  A note, as an admin wrote it.
      * @param  ?Person  $recordedBy  The admin who records it by hand; null for the system.
      *
@@ -40,7 +40,7 @@ final readonly class NewPayment
         public string $reference,
         public string $receivedOn,
         public array $lines,
-        public ?string $providerId = null,
+        public ?string $pluginId = null,
         public ?string $note = null,
         public ?Person $recordedBy = null,
     ) {

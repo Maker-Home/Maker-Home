@@ -8,14 +8,14 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The queues part's settings (docs/design.md LOG-5, R40, R105): how long a logged error, or a provider's
+ * The queues part's settings (docs/design.md LOG-5, R40, R105): how long a logged error, or a plugin's
  * fault, stays in the system faults queue, since neither has a fact that changes afterwards and each
  * leaves by age; how long a take of an item holds before it lapses, unless its taker takes the item
  * again; and how many posts one run of the posting of each new item hands one place (QUE-4).
  */
 final class QueueSettingNames
 {
-    /** The setting: the hours a logged error or a provider fault stays in the system faults queue. */
+    /** The setting: the hours a logged error or a plugin fault stays in the system faults queue. */
     public const string FAULT_HOURS = 'queuesSystemFaultHours';
 
     /** Its default: three days, so a fault logged before a weekend is still there after it. */

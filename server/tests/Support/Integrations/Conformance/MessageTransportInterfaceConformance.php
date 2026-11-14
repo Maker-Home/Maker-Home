@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations\Conformance;
+
+use App\Contracts\Capabilities\MessageRecipient;
+use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\SentMessage;
+use App\Enums\Integrations\MessageChannel;
+use App\Enums\Integrations\MessageTransportAbility;
+use App\Support\Refusal;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The conformance suite of the `messageTransportInterface` contract (docs/design.md INT-5): a transport's own test
+ * extends it, and the transport is accepted when it passes. It carries a message on each channel it
+ * declares, to a person and, where it declares it, to a shared place; it keeps no answer of its own,
+ * since the core records each one and hands a message over once (R101); where it declares that it finds
+ * accounts it finds one by its email address and answers null for an address no account has, and for an
+ * address more than one account has, so nothing is tied and an admin ties by hand; and its own test
+ * answers without throwing.
+ */
+abstract class MessageTransportInterfaceConformance extends TestCase
+{
+    /**
+     * A transport to try, ready to carry messages.
+     */
+    abstract protected function transport(): MessageTransportInterface;
+
+    /**
+     * The abilities its manifest declares.
+     *
+     * @return list<MessageTransportAbility>
+     */
+    abstract protected function abilities(): array;
+
+    /**
+     * A person's address on a channel that the transport carries to.
+     *
+     * @param  MessageChannel  $channel  The channel.
+     */
+    abstract protected function addressOn(MessageChannel $channel): string;
+
+    /**
+     * A shared place the transport carries to, where it declares it does.
+     */
+    abstract protected function sharedPlace(): string;
+
+    /**
+     * The email address of an account the transport finds, where it declares that it finds accounts; null
+     * for one that does not.
+     */
+    protected function accountEmail(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * An email address more than one account has at the outside system, where the transport finds
+     * accounts and its outside system can have such an address; null where it cannot.
+     */
+    protected function sharedAccountEmail(): ?string
+    {
+        return null;
+    }
+
+    public function test_an_address_more_than_one_account_has_is_answered_as_none(): void
+    {
+        $email = $this->sharedAccountEmail();
+        if (! in_array(MessageTransportAbility::FindsAccountByEmail, $this->abilities(), true) || $email === null) {
+            $this->assertNull($email, 'Only a transport that finds accounts names such an address.');
+
+            return;
+        }
+
+        $this->assertNull($this->transport()->accountFor($email), 'An address more than one account has finds none, so nothing is tied.');
+    }
+
+    public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
+    {
+        $outcome = $this->transport()->selfTest();
+
+        $this->assertNotSame('', trim($outcome instanceof Refusal ? $outcome->message : $outcome->detail), 'It says what it found, or why it could not test.');
+    }
+
+    public function test_it_declares_at_least_one_channel_and_carries_a_message_on_each_it_declares(): void
+    {
+        $transport = $this->transport();
+        $carried = 0;
+        foreach (MessageChannel::cases() as $channel) {
+            if (! in_array($channel->ability(), $this->abilities(), true)) {
+                continue;
+            }
+            $sent = $transport->send($this->message($channel, MessageRecipient::person($this->addressOn($channel)), 'conformance-'.$channel->value));
+
+            $this->assertInstanceOf(SentMessage::class, $sent, "It carries {$channel->value}.");
+            $this->assertNotSame('', $sent->outsideMessageId);
+            $carried++;
+        }
+        $this->assertGreaterThan(0, $carried, 'A transport carries at least one channel.');
+    }
+
+    public function test_a_transport_that_finds_accounts_finds_one_by_its_email_address_and_none_for_another(): void
+    {
+        $email = $this->accountEmail();
+        if (! in_array(MessageTransportAbility::FindsAccountByEmail, $this->abilities(), true)) {
+            $this->assertNull($email, 'Only a transport that declares it finds accounts names one.');
+
+            return;
+        }
+        $this->assertNotNull($email, 'A transport that declares it finds accounts names the address of one.');
+        $transport = $this->transport();
+
+        $found = $transport->accountFor($email);
+        $none = $transport->accountFor('nobody-'.bin2hex(random_bytes(4)).'@example.org');
+
+        $this->assertIsString($found);
+        $this->assertNotSame('', trim($found));
+        $this->assertNull($none);
+    }
+
+    public function test_a_shared_place_is_carried_to_when_it_declares_it(): void
+    {
+        if (! in_array(MessageTransportAbility::ToSharedPlace, $this->abilities(), true)) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        $channel = $this->firstChannel();
+
+        $sent = $this->transport()->send($this->message($channel, MessageRecipient::place($this->sharedPlace()), 'conformance-place'));
+
+        $this->assertInstanceOf(SentMessage::class, $sent);
+    }
+
+    /**
+     * The first channel it declares.
+     */
+    private function firstChannel(): MessageChannel
+    {
+        foreach (MessageChannel::cases() as $channel) {
+            if (in_array($channel->ability(), $this->abilities(), true)) {
+                return $channel;
+            }
+        }
+        $this->fail('A transport carries at least one channel.');
+    }
+
+    /**
+     * A message for the suite.
+     *
+     * @param  MessageChannel  $channel  Its channel.
+     * @param  MessageRecipient  $to  Who it goes to.
+     * @param  string  $key  Its idempotency key.
+     */
+    private function message(MessageChannel $channel, MessageRecipient $to, string $key): OutgoingMessage
+    {
+        return new OutgoingMessage($key, $channel, $to, 'A conformance message', 'This message checks that the transport carries messages.');
+    }
+}

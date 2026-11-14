@@ -58,8 +58,8 @@ enum HookName: string
     /** An integration key that had gone quiet called again (INT-14). */
     case IntegrationHeard = 'integration.heard';
 
-    /** A provider was first recorded, or its state or its settings changed (INT-6, INT-15). */
-    case ProviderChanged = 'provider.changed';
+    /** A plugin was first recorded, or its state or its settings changed (INT-6, INT-15). */
+    case PluginChanged = 'plugin.changed';
 
     /** A message to an address failed (MSG-6). */
     case MessageBounced = 'message.bounced';
@@ -186,7 +186,7 @@ enum HookName: string
             self::MembershipReinstated => HookArea::Membership,
             self::IntegrationQuiet,
             self::IntegrationHeard,
-            self::ProviderChanged,
+            self::PluginChanged,
             self::WebhookSubscriptionChanged => HookArea::Integrations,
             self::MessageBounced,
             self::MessageComplained => HookArea::Messages,

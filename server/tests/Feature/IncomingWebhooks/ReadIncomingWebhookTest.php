@@ -15,24 +15,24 @@ final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
 {
     public function test_a_stored_call_is_read_with_its_body(): void
     {
-        $provider = $this->receiver();
-        $this->signed($provider, ['record' => 'r1', 'id' => 'read-me'])->assertStatus(204);
-        $id = $this->idOf($this->rows($provider)[0]);
+        $plugin = $this->receiver();
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'read-me'])->assertStatus(204);
+        $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $id);
 
         $response = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value, headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('id', $id->value)->assertJsonPath('providerId', $provider->id->value)
+        $response->assertStatus(200)->assertJsonPath('id', $id->value)->assertJsonPath('pluginId', $plugin->id->value)
             ->assertJsonPath('state', 'waiting')->assertJsonPath('attempts', 0)->assertJsonPath('body', (string) json_encode(['record' => 'r1', 'id' => 'read-me']));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_a_call_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist_and_an_undeclared_field_is_refused(): void
     {
-        $provider = $this->receiver();
-        $this->signed($provider, ['record' => 'r2', 'id' => 'not-yours'])->assertStatus(204);
-        $id = $this->idOf($this->rows($provider)[0]);
+        $plugin = $this->receiver();
+        $this->signed($plugin, ['record' => 'r2', 'id' => 'not-yours'])->assertStatus(204);
+        $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView]);
         [, $other] = $this->person([Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $id);

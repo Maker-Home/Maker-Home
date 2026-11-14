@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Imports;
 use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Resources\Imports\ImportRun;
 use App\Services\Imports\ImportRuns;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -24,11 +24,11 @@ use App\Support\Refusal;
 final readonly class StartImportRun
 {
     /**
-     * @param  ProviderRegistry  $registry  The import sources.
+     * @param  PluginRegistry  $registry  The import sources.
      * @param  ImportRuns  $runs  Starts the run.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private ImportRuns $runs,
     ) {}
 
@@ -36,16 +36,16 @@ final readonly class StartImportRun
      * Start it.
      *
      * @param  StartImportRunRequest  $request  The source and whether it is a dry run.
-     * @return ImportRun|Refusal A refusal with code `unknownReference` for a provider that is not an import
+     * @return ImportRun|Refusal A refusal with code `unknownReference` for a plugin that is not an import
      *                           source in use, or `runInProgress` while a run of the source waits or runs.
      */
     public function __invoke(StartImportRunRequest $request): ImportRun|Refusal
     {
-        $provider = $this->registry->find($request->providerId());
-        if ($provider === null) {
+        $plugin = $this->registry->find($request->pluginId());
+        if ($plugin === null) {
             return ImportRuns::notASource();
         }
-        $run = $this->runs->start($provider, $request->dryRun(), null, Caller::of($request)->personId);
+        $run = $this->runs->start($plugin, $request->dryRun(), null, Caller::of($request)->personId);
         if ($run instanceof Refusal) {
             return $run;
         }

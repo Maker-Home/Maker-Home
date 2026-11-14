@@ -53,7 +53,7 @@ The web server's ports and PostgreSQL's are published on the host's loopback add
 ## Rules a session breaks unless told
 - **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one.
 - **Laravel's habits are not all allowed.** MakerHome is built on Laravel (`docs/design.md` D161). The naming, layout and formatting are Laravel's and the rules of substance are the project's (D166). `docs/codingStandards.md` says where the two part, and there the standards stand.
-- **The principles and the decisions bind every change:** `docs/design.md` section 3 (P1 to P14) and section 19. Only the project lead changes a decision. The principles most often at stake: no card data (P4), one decider for access (P5), derived and never stored (P6), an append-only ledger (P7), the core never names a provider (P3), the hackerspace owns its business (P14), and every operation declares who may call it and how often (P12).
+- **The principles and the decisions bind every change:** `docs/design.md` section 3 (P1 to P14) and section 19. Only the project lead changes a decision. The principles most often at stake: no card data (P4), one decider for access (P5), derived and never stored (P6), an append-only ledger (P7), the core never names a plugin (P3), the hackerspace owns its business (P14), and every operation declares who may call it and how often (P12).
 - **The words are the vocabulary** in `docs/design.md` section 4. Check it before using or coining a term.
 - **No dates** in any document, comment or example: no calendar dates, no "as of", no "recently". The order of the decision log is the record.
 - **No names of individual people.** A role is named, never the person who holds it.

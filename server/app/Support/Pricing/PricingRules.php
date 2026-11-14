@@ -10,7 +10,7 @@ use App\Contracts\Pricing\TaxRule;
 /**
  * The rules the price quote runs, in their fixed order (docs/design.md INT-10; the plan's decision 14):
  * every price rule, then every tax rule. The pricing part's service provider gives the order; a rule a
- * provider brings later is added there, never chosen at a call.
+ * plugin brings later is added there, never chosen at a call.
  */
 final readonly class PricingRules
 {

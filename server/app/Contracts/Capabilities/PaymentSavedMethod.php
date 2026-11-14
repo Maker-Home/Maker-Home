@@ -9,9 +9,9 @@ use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 
 /**
- * A saved payment method as a payment provider gives it (docs/design.md PAY-1, PAY-3): the provider's
+ * A saved payment method as a payment plugin gives it (docs/design.md PAY-1, PAY-3): the plugin's
  * token, which charges it later, and the hints a person recognises it by. It is never a card number, a
- * security code or a bank account number: the token is the provider's, and the one number kept is the
+ * security code or a bank account number: the token is the plugin's, and the one number kept is the
  * last four digits. The core keeps the token encrypted, and no dump, log or JSON of the value shows it:
  * the logger writes an object as its JSON, so both say `(hidden)` in its place.
  */
@@ -24,14 +24,14 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
     public const int BRAND_MAX_LENGTH = 40;
 
     /**
-     * @param  string  $token  The provider's token for the method.
+     * @param  string  $token  The payment company's token for the method.
      * @param  PaymentMethodKind  $kind  What it draws on.
-     * @param  ?string  $brand  Its brand as the provider names it, such as the card's network.
+     * @param  ?string  $brand  Its brand as the payment company names it, such as the card's network.
      * @param  ?string  $lastFour  The last four digits of its number.
      * @param  ?int  $expiryMonth  The month it expires, 1 to 12; with its year, or neither.
      * @param  ?int  $expiryYear  The year it expires, in four digits.
      *
-     * @throws ProviderNonsense When the token is empty, too long or a card number, or a hint is not of its shape.
+     * @throws PluginNonsense When the token is empty, too long or a card number, or a hint is not of its shape.
      */
     public function __construct(
         #[\SensitiveParameter] public string $token,
@@ -42,18 +42,18 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
         public ?int $expiryYear = null,
     ) {
         if (! self::isToken($token)) {
-            throw new ProviderNonsense('A saved method\'s token has 1 to '.self::TOKEN_MAX_LENGTH.' printable characters, no space and no card number.');
+            throw new PluginNonsense('A saved method\'s token has 1 to '.self::TOKEN_MAX_LENGTH.' printable characters, no space and no card number.');
         }
         if ($brand !== null && (! PaymentFields::isWords($brand) || mb_strlen($brand) > self::BRAND_MAX_LENGTH || preg_match('/\d{5,}/', $brand) === 1)) {
-            throw new ProviderNonsense('A saved method\'s brand is a short name.');
+            throw new PluginNonsense('A saved method\'s brand is a short name.');
         }
         if ($lastFour !== null && preg_match('/^\d{4}\z/', $lastFour) !== 1) {
-            throw new ProviderNonsense('A saved method\'s hint is its last four digits and nothing more.');
+            throw new PluginNonsense('A saved method\'s hint is its last four digits and nothing more.');
         }
         if (($expiryMonth === null) !== ($expiryYear === null)
             || ($expiryMonth !== null && ($expiryMonth < 1 || $expiryMonth > 12))
             || ($expiryYear !== null && ($expiryYear < 1000 || $expiryYear > 9999))) {
-            throw new ProviderNonsense('A saved method expires in a month from 1 to 12 of a four-digit year, or is given no expiry.');
+            throw new PluginNonsense('A saved method expires in a month from 1 to 12 of a four-digit year, or is given no expiry.');
         }
     }
 
@@ -71,7 +71,7 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
     }
 
     /**
-     * The same method with its token hidden, for a dump or a log: the token is a credential at its provider.
+     * The same method with its token hidden, for a dump or a log: the token is a credential at its payment company.
      *
      * @return array<string, string|int|null>
      */

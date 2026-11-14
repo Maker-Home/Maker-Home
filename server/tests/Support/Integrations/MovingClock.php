@@ -7,7 +7,7 @@ namespace Tests\Support\Integrations;
 use Psr\Clock\ClockInterface;
 
 /**
- * A clock a test moves on by seconds, for a provider's test that runs without the application.
+ * A clock a test moves on by seconds, for a plugin's test that runs without the application.
  */
 final class MovingClock implements ClockInterface
 {

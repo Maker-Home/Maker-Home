@@ -14,10 +14,10 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PaymentReportHandOver;
-use App\Services\Integrations\ProviderRegistry;
-use App\Services\Integrations\UnfitProviderReports;
+use App\Services\Integrations\PluginRegistry;
+use App\Services\Integrations\UnfitPluginReports;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
@@ -25,14 +25,14 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works the calls about one record of one provider (docs/design.md OPS-13, INT-9, PAY-54, SEC-26, D164):
+ * Works the calls about one record of one plugin (docs/design.md OPS-13, INT-9, PAY-54, SEC-26, D164):
  * the work of the queued job.
  *
  * It takes the record's work lock, so one worker at a time works a record, and calls about other records
  * do not wait for it. It then takes the record's calls in the order they arrived, one at a time, until
  * none waits: a call that is not yet proven is first proven by asking its sender back, and one that is
  * not genuine is refused and holds nothing, and is counted as a refused credential against the address it
- * came from, as a call refused at the door is (SEC-28), and so is one whose provider cannot ask back;
+ * came from, as a call refused at the door is (SEC-28), and so is one whose plugin cannot ask back;
  * one proven by asking back is named by the sender's id the answer gives, as the door names a call it
  * proves, so a second arrival of the same call is taken as done and not worked again (R205);
  * each proven call is processed in a transaction of its own,
@@ -44,9 +44,9 @@ use Psr\Log\LoggerInterface;
  * on waiting and a job is pushed to ask again later, with growing delays; after {@see ASK_BACK_TRIES}
  * tries it is refused. One job works at most {@see MAX_CALLS_PER_JOB} calls, and starts none after
  * {@see WALK_SECONDS}, then hands the rest of its record to a fresh job, so a backlog never outlasts the
- * job's time limit. While the provider cannot be handed out (its folder changed, or it does not fit) its
+ * job's time limit. While the plugin cannot be handed out (its folder changed, or it does not fit) its
  * calls wait, and an admin giving it its state again pushes their jobs; while this worker cannot find the
- * provider at all, the job is tried again later.
+ * plugin at all, the job is tried again later.
  */
 final readonly class IncomingWebhookWorker
 {
@@ -65,11 +65,11 @@ final readonly class IncomingWebhookWorker
     /** The seconds before a job is tried again when another worker held the record past the wait. */
     public const int BUSY_RETRY_SECONDS = 5;
 
-    /** The seconds before a job is tried again when this worker cannot find the provider. */
+    /** The seconds before a job is tried again when this worker cannot find the plugin. */
     public const int MISSING_RETRY_SECONDS = 60;
 
     /**
-     * @param  ProviderRegistry  $registry  Finds the provider and hands over its receiver.
+     * @param  PluginRegistry  $registry  Finds the plugin and hands over its receiver.
      * @param  IncomingWebhookRows  $rows  The webhook queue.
      * @param  NamedLock  $locks  The work lock.
      * @param  ConnectionInterface  $database  The transaction each call is processed in.
@@ -77,11 +77,11 @@ final readonly class IncomingWebhookWorker
      * @param  ClockInterface  $clock  Times the walk.
      * @param  LoggerInterface  $log  The log.
      * @param  RefusedCredentialLimit  $refusedCredentials  Counts a call refused unproven against its address.
-     * @param  PaymentReportHandOver  $reports  Gives the core what a payment provider's processed call reports.
-     * @param  UnfitProviderReports  $unfit  Reports a provider in a state it is handed in that does not fit.
+     * @param  PaymentReportHandOver  $reports  Gives the core what a payment plugin's processed call reports.
+     * @param  UnfitPluginReports  $unfit  Reports a plugin in a state it is handed in that does not fit.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private IncomingWebhookRows $rows,
         private NamedLock $locks,
         private ConnectionInterface $database,
@@ -90,42 +90,42 @@ final readonly class IncomingWebhookWorker
         private LoggerInterface $log,
         private RefusedCredentialLimit $refusedCredentials,
         private PaymentReportHandOver $reports,
-        private UnfitProviderReports $unfit,
+        private UnfitPluginReports $unfit,
     ) {}
 
     /**
      * Work a record's calls.
      *
-     * @param  string  $providerId  The provider's public id.
+     * @param  string  $pluginId  The plugin's public id.
      * @param  string  $recordKey  The record.
      * @param  float  $waitSeconds  How long to wait for another worker that is working the record now.
      * @return ?int Null when the job is done; otherwise the seconds after which the job is to be tried
-     *              again: another worker held the record past the wait, or the provider cannot be found.
+     *              again: another worker held the record past the wait, or the plugin cannot be found.
      *
      * @throws \Throwable What the database threw while a call was processed.
      */
-    public function work(string $providerId, string $recordKey, float $waitSeconds): ?int
+    public function work(string $pluginId, string $recordKey, float $waitSeconds): ?int
     {
-        $provider = $this->registry->find($providerId);
-        if ($provider === null || $provider->recordId === null || ! $provider->receivesCalls()) {
-            $this->log->warning('Incoming calls wait for a provider this worker cannot find', ['providerId' => $providerId]);
+        $plugin = $this->registry->find($pluginId);
+        if ($plugin === null || $plugin->recordId === null || ! $plugin->receivesCalls()) {
+            $this->log->warning('Incoming calls wait for a plugin this worker cannot find', ['pluginId' => $pluginId]);
 
             return self::MISSING_RETRY_SECONDS;
         }
-        if (! $provider->hasAddress()) {
-            $this->log->info('Incoming calls wait until their provider is handed out again', ['provider' => $provider->name()]);
-            if ($provider->unfit !== null && $provider->state->isHanded()) {
-                $this->unfit->report($provider);
+        if (! $plugin->hasAddress()) {
+            $this->log->info('Incoming calls wait until their plugin is handed out again', ['plugin' => $plugin->name()]);
+            if ($plugin->unfit !== null && $plugin->state->isHanded()) {
+                $this->unfit->report($plugin);
             }
 
             return null;
         }
-        $lock = IncomingWebhookLocks::work($provider->recordId, $recordKey);
+        $lock = IncomingWebhookLocks::work($plugin->recordId, $recordKey);
         if (! $this->locks->takeForSession($lock, $waitSeconds)) {
             return self::BUSY_RETRY_SECONDS;
         }
         try {
-            $this->walk($provider, $recordKey);
+            $this->walk($plugin, $recordKey);
         } finally {
             $this->locks->releaseSession($lock);
         }
@@ -139,29 +139,29 @@ final readonly class IncomingWebhookWorker
      * and holds its record as one that failed does; an unproven one is refused. Nothing is settled while
      * another worker is working the record.
      *
-     * @param  string  $providerId  The provider's public id.
+     * @param  string  $pluginId  The plugin's public id.
      * @param  string  $recordKey  The record.
      * @param  string  $why  What the job failed with, in words that carry nothing of a call.
      */
-    public function giveUp(string $providerId, string $recordKey, string $why): void
+    public function giveUp(string $pluginId, string $recordKey, string $why): void
     {
-        $provider = $this->registry->find($providerId);
-        if ($provider === null || $provider->recordId === null) {
+        $plugin = $this->registry->find($pluginId);
+        if ($plugin === null || $plugin->recordId === null) {
             return;
         }
-        $lock = IncomingWebhookLocks::work($provider->recordId, $recordKey);
+        $lock = IncomingWebhookLocks::work($plugin->recordId, $recordKey);
         if (! $this->locks->takeForSession($lock, 0.0)) {
             return;
         }
         try {
-            $row = $this->rows->next($provider->recordId, $recordKey);
+            $row = $this->rows->next($plugin->recordId, $recordKey);
             if ($row !== null && $row->state === IncomingWebhookState::Waiting) {
                 if ($row->proven) {
                     $this->rows->markFailed($row, 'Its job ended before it was done: '.$why);
                 } else {
                     $this->rows->markRefused($row, 'its job ended before it could be proven: '.$why);
                 }
-                $this->log->warning('Incoming call settled after its job failed', ['provider' => $provider->name(), 'incomingWebhookId' => $row->publicId->value]);
+                $this->log->warning('Incoming call settled after its job failed', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value]);
             }
         } finally {
             $this->locks->releaseSession($lock);
@@ -171,28 +171,28 @@ final readonly class IncomingWebhookWorker
     /**
      * Walk a record's waiting calls, under its work lock.
      *
-     * @param  InstalledProvider  $provider  The provider, which has an address.
+     * @param  InstalledPlugin  $plugin  The plugin, which has an address.
      * @param  string  $recordKey  The record.
      *
      * @throws \Throwable What the database threw while a call was processed.
      */
-    private function walk(InstalledProvider $provider, string $recordKey): void
+    private function walk(InstalledPlugin $plugin, string $recordKey): void
     {
-        $recordId = (int) $provider->recordId;
+        $recordId = (int) $plugin->recordId;
         $started = (float) $this->clock->now()->format('U.u');
         $worked = 0;
         while (($row = $this->rows->next($recordId, $recordKey)) !== null && $row->state === IncomingWebhookState::Waiting) {
             if ($worked >= self::MAX_CALLS_PER_JOB || (float) $this->clock->now()->format('U.u') - $started >= self::WALK_SECONDS) {
-                $this->jobs->dispatch(new WorkIncomingWebhooks($provider->id->value, $recordKey));
+                $this->jobs->dispatch(new WorkIncomingWebhooks($plugin->id->value, $recordKey));
 
                 return;
             }
             $worked++;
-            $receiver = $this->registry->webhookReceiver($provider);
+            $receiver = $this->registry->webhookReceiver($plugin);
             if (! $row->proven) {
-                $proven = $this->prove($receiver, $row, $provider->can(WebhookReceiverAbility::AsksBack));
+                $proven = $this->prove($receiver, $row, $plugin->can(WebhookReceiverAbility::AsksBack));
                 if (is_int($proven)) {
-                    $this->jobs->dispatch((new WorkIncomingWebhooks($provider->id->value, $recordKey))->delay($proven));
+                    $this->jobs->dispatch((new WorkIncomingWebhooks($plugin->id->value, $recordKey))->delay($proven));
 
                     return;
                 }
@@ -200,23 +200,23 @@ final readonly class IncomingWebhookWorker
                     continue;
                 }
             }
-            $outcome = $receiver instanceof Refusal ? $receiver : $this->process($provider, $receiver, $row);
+            $outcome = $receiver instanceof Refusal ? $receiver : $this->process($plugin, $receiver, $row);
             if ($outcome instanceof Refusal) {
                 $this->rows->markFailed($row, $outcome->message);
-                $this->log->warning('Incoming call failed and holds its record', ['provider' => $provider->name(), 'incomingWebhookId' => $row->publicId->value]);
+                $this->log->warning('Incoming call failed and holds its record', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value]);
 
                 return;
             }
-            $this->log->info('Incoming call processed', ['provider' => $provider->name(), 'incomingWebhookId' => $row->publicId->value, 'summary' => $outcome->summary]);
+            $this->log->info('Incoming call processed', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'summary' => $outcome->summary]);
         }
     }
 
     /**
      * Prove a stored call by asking its sender back, as the job's first step (PAY-54).
      *
-     * @param  WebhookReceiver|Refusal  $receiver  The provider's receiver, or why it could not be made.
+     * @param  WebhookReceiver|Refusal  $receiver  The plugin's receiver, or why it could not be made.
      * @param  IncomingWebhookRow  $row  The call.
-     * @param  bool  $asksBack  Whether the provider declares it asks back.
+     * @param  bool  $asksBack  Whether the plugin declares it asks back.
      * @return IncomingWebhookState|int Waiting when it is now proven and is to be processed; processed when
      *                                  it is proven and its sender's id names a call that arrived before,
      *                                  which is taken as done and not worked again, as the door takes it
@@ -227,7 +227,7 @@ final readonly class IncomingWebhookWorker
     private function prove(WebhookReceiver|Refusal $receiver, IncomingWebhookRow $row, bool $asksBack): IncomingWebhookState|int
     {
         if (! $asksBack) {
-            $this->rows->markRefused($row, 'it carries no proof, and its provider cannot ask its sender back.');
+            $this->rows->markRefused($row, 'it carries no proof, and its plugin cannot ask its sender back.');
             $this->countRefused($row);
 
             return IncomingWebhookState::Refused;
@@ -256,7 +256,7 @@ final readonly class IncomingWebhookWorker
 
             return IncomingWebhookState::Refused;
         }
-        if ($proof->senderCallId !== null && $this->rows->arrivedBefore($row->providerRecordId, $proof->senderCallId)) {
+        if ($proof->senderCallId !== null && $this->rows->arrivedBefore($row->pluginRecordId, $proof->senderCallId)) {
             $this->rows->markProven($row);
             $this->rows->markProcessed($row);
             $this->log->info('Incoming call taken before: proven by asking back and taken as done, not worked again', ['incomingWebhookId' => $row->publicId->value]);
@@ -284,17 +284,17 @@ final readonly class IncomingWebhookWorker
 
     /**
      * Process a proven call in a transaction of its own, its row marked processed in the same one, after
-     * what the call reports is given to the core with the provider's name, outside the provider's guarded
+     * what the call reports is given to the core with the plugin's name, outside the plugin's guarded
      * call.
      *
-     * @param  InstalledProvider  $provider  The provider whose call it is.
-     * @param  WebhookReceiver  $receiver  The provider's receiver.
+     * @param  InstalledPlugin  $plugin  The plugin whose call it is.
+     * @param  WebhookReceiver  $receiver  The plugin's receiver.
      * @param  IncomingWebhookRow  $row  The call.
      * @return ProcessedCall|Refusal The refusal it failed with; nothing it did is kept then.
      *
      * @throws \Throwable What the database threw.
      */
-    private function process(InstalledProvider $provider, WebhookReceiver $receiver, IncomingWebhookRow $row): ProcessedCall|Refusal
+    private function process(InstalledPlugin $plugin, WebhookReceiver $receiver, IncomingWebhookRow $row): ProcessedCall|Refusal
     {
         if ($row->body === null) {
             return new Refusal(RefusalCode::Unexpected, 'The call\'s body was not kept.', 'A proven call keeps its body.');
@@ -302,7 +302,7 @@ final readonly class IncomingWebhookWorker
         $this->database->beginTransaction();
         try {
             $outcome = $receiver->process($row->call());
-            $handed = $outcome instanceof Refusal ? $outcome : $this->reports->hand($provider, $outcome);
+            $handed = $outcome instanceof Refusal ? $outcome : $this->reports->hand($plugin, $outcome);
             if ($handed instanceof Refusal) {
                 $this->database->rollBack();
 

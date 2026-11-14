@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/chatAccounts/{providerId}/removal`: untie a person from their account at
+ * `POST /admin/people/{personId}/chatAccounts/{pluginId}/removal`: untie a person from their account at
  * a chat transport (docs/design.md SLK-2), by `untieChatAccount`, behind a dialog on the person's page.
  * Messages no longer reach them there until an account is tied again or found by their email address.
  */
@@ -33,12 +33,12 @@ final readonly class UntieChatAccount
      *
      * @param  Request  $request  The form.
      * @param  string  $personId  The person's id, from the path.
-     * @param  string  $providerId  The chat transport's id, from the path.
+     * @param  string  $pluginId  The chat transport's id, from the path.
      */
-    public function __invoke(Request $request, string $personId, string $providerId): RedirectResponse
+    public function __invoke(Request $request, string $personId, string $pluginId): RedirectResponse
     {
         $backTo = $this->pages->person($personId);
-        $untied = $this->api->untieChatAccount($personId, $providerId);
+        $untied = $this->api->untieChatAccount($personId, $pluginId);
         if ($untied instanceof Refusal) {
             return $this->outcome->refused($request, $untied, 'untieChatAccount', 'chatAccount', $backTo);
         }

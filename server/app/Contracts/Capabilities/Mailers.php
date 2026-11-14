@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * Builds one of Laravel's mailers from one mailer's configuration, for a provider that sends email through
- * it (docs/design.md SEC-25, INT-6, R92). It is the one thing a provider is given of Laravel's mail: the
+ * Builds one of Laravel's mailers from one mailer's configuration, for a plugin that sends email through
+ * it (docs/design.md SEC-25, INT-6, R92). It is the one thing a plugin is given of Laravel's mail: the
  * mail manager behind it, and the mailer it builds, reach the container, and through it every other
- * service and secret, so a provider is handed neither, and the mailer only as a {@see MailSender}.
+ * service and secret, so a plugin is handed neither, and the mailer only as a {@see MailSender}.
  */
 interface Mailers
 {

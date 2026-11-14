@@ -14,11 +14,11 @@ use App\Support\PublicId;
 final readonly class UntiedChatAccountView
 {
     /**
-     * @param  PublicId  $providerId  The chat transport.
+     * @param  PublicId  $pluginId  The chat transport.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(
-        public PublicId $providerId,
+        public PublicId $pluginId,
         public string $account,
     ) {}
 }

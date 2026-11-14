@@ -146,7 +146,7 @@ abstract class AdminTestCase extends TestCase
             'phone' => '+15555550100',
             'postalAddress' => null,
             'emergencyContact' => null,
-            'contactPoints' => [['channel' => 'email', 'providerId' => null, 'address' => 'sample@example.org', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null]],
+            'contactPoints' => [['channel' => 'email', 'pluginId' => null, 'address' => 'sample@example.org', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null]],
             'guardians' => [],
             'guardianOf' => [],
             'inChargeElsewhere' => false,

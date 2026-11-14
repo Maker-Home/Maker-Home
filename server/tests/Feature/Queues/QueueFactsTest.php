@@ -15,7 +15,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\BackupKind;
-use App\Enums\Integrations\ProviderFaultKind;
+use App\Enums\Integrations\PluginFaultKind;
 use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
@@ -29,7 +29,7 @@ use App\Models\People\ContactPoint;
 use App\Services\Backups\BackupRuns;
 use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWatch;
-use App\Services\Integrations\ProviderFaults;
+use App\Services\Integrations\PluginFaults;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Queues\Facts\SystemFaults;
@@ -64,12 +64,12 @@ use Tests\Support\MemoryLogger;
 /**
  * The queues this phase has facts for (docs/design.md QUE-3, LOG-5, INT-14, NTF-6, AGE-8, R40), each read
  * from what its part already records: an item comes when its fact holds and goes when it stops, and a
- * logged error or a provider fault, which has no fact that changes, leaves the system faults queue by
+ * logged error or a plugin fault, which has no fact that changes, leaves the system faults queue by
  * age. A take ends with its item: when the same record comes back, it comes back untaken.
  */
 final class QueueFactsTest extends QueuesTestCase
 {
-    public function test_a_logged_error_and_a_provider_fault_leave_system_faults_by_age(): void
+    public function test_a_logged_error_and_a_plugin_fault_leave_system_faults_by_age(): void
     {
         $manager = $this->manager();
         $worker = $this->signedIn();
@@ -82,8 +82,8 @@ final class QueueFactsTest extends QueuesTestCase
         $warned = (string) DB::table('log_entries')->where('message', $message.' warned')->value('public_id');
         $transport = $this->transport();
         $summary = 'Sample fault '.$this->ids->next()->value;
-        $this->app->make(ProviderFaults::class)->record($transport, 'send', ProviderFaultKind::TimedOut, $summary);
-        $fault = (string) DB::table('provider_faults')->where('summary', 'send: '.$summary)->value('public_id');
+        $this->app->make(PluginFaults::class)->record($transport, 'send', PluginFaultKind::TimedOut, $summary);
+        $fault = (string) DB::table('plugin_faults')->where('summary', 'send: '.$summary)->value('public_id');
 
         $now = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
         $this->travel(71)->hours();
@@ -95,7 +95,7 @@ final class QueueFactsTest extends QueuesTestCase
 
         $this->assertSame(['kind' => 'logEntry', 'id' => $logged], $now[$logged]['record'] ?? null);
         $this->assertArrayNotHasKey($warned, $now, 'Only an error is a fault.');
-        $this->assertSame(['kind' => 'providerFault', 'id' => $fault], $now[$fault]['record'] ?? null);
+        $this->assertSame(['kind' => 'pluginFault', 'id' => $fault], $now[$fault]['record'] ?? null);
         $this->assertArrayHasKey($logged, $later);
         $this->assertArrayHasKey($fault, $later);
         $this->assertArrayNotHasKey($logged, $gone, 'Gone after the hours the setting gives.');
@@ -108,21 +108,21 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertSame($message, $listed->json('items.0.message'));
     }
 
-    public function test_a_provider_fault_shows_once_as_the_fault_and_not_again_as_the_error_it_logged(): void
+    public function test_a_plugin_fault_shows_once_as_the_fault_and_not_again_as_the_error_it_logged(): void
     {
         $manager = $this->manager();
         $worker = $this->signedIn();
         $this->giveQueue(QueueKey::SystemFaults, [$worker['role']], $manager['headers']);
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
-        $this->app->forgetInstance(ProviderFaults::class);
+        $this->app->forgetInstance(PluginFaults::class);
         $summary = 'Sample fault '.$this->ids->next()->value;
 
-        $this->app->make(ProviderFaults::class)->record($this->transport(), 'send', ProviderFaultKind::Threw, $summary);
-        $fault = (string) DB::table('provider_faults')->where('summary', 'send: '.$summary)->value('public_id');
+        $this->app->make(PluginFaults::class)->record($this->transport(), 'send', PluginFaultKind::Threw, $summary);
+        $fault = (string) DB::table('plugin_faults')->where('summary', 'send: '.$summary)->value('public_id');
         $line = $log->entries()[count($log->entries()) - 1] ?? null;
         $this->assertNotNull($line);
-        $this->assertSame($fault, $line['context'][ProviderFaults::LOGGED_FAULT_ID] ?? null, 'The error line names its fault.');
+        $this->assertSame($fault, $line['context'][PluginFaults::LOGGED_FAULT_ID] ?? null, 'The error line names its fault.');
         $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $line['message'], null, null, $line['context']));
         $stored = (string) DB::table('log_entries')->where('context', 'like', '%'.$fault.'%')->value('public_id');
 
@@ -156,11 +156,11 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertSame([...$counts, 'subject' => $subject], $seen['securityEvent']);
         $this->assertIsArray($hidden);
         $this->assertSame([...$counts, 'subject' => null], $hidden['securityEvent'], 'What it was counted against is for a caller who may see what is limited.');
-        $this->assertNull($seen['providerId']);
+        $this->assertNull($seen['pluginId']);
         $this->assertNull($seen['staleBackup']);
     }
 
-    public function test_a_provider_fault_names_its_provider_and_a_logged_error_says_it_is_no_backup_watchs_only_to_a_worker_who_may_see_them(): void
+    public function test_a_plugin_fault_names_its_plugin_and_a_logged_error_says_it_is_no_backup_watchs_only_to_a_worker_who_may_see_them(): void
     {
         $manager = $this->manager();
         $viewer = $this->signedIn([Area::System->value => Level::View]);
@@ -171,19 +171,19 @@ final class QueueFactsTest extends QueuesTestCase
         $logged = (string) DB::table('log_entries')->where('message', $message)->value('public_id');
         $transport = $this->transport();
         $summary = 'Sample fault '.$this->ids->next()->value;
-        $this->app->make(ProviderFaults::class)->record($transport, 'send', ProviderFaultKind::TimedOut, $summary);
-        $fault = (string) DB::table('provider_faults')->where('summary', 'send: '.$summary)->value('public_id');
+        $this->app->make(PluginFaults::class)->record($transport, 'send', PluginFaultKind::TimedOut, $summary);
+        $fault = (string) DB::table('plugin_faults')->where('summary', 'send: '.$summary)->value('public_id');
 
         $seen = $this->itemsOf(QueueKey::SystemFaults, $viewer['headers']);
         $hidden = $this->itemsOf(QueueKey::SystemFaults, $blind['headers']);
 
-        $this->assertSame($transport->id->value, $seen[$fault]['providerId']);
+        $this->assertSame($transport->id->value, $seen[$fault]['pluginId']);
         $this->assertNull($seen[$fault]['staleBackup'], 'Only a line of the log is or is not the backup watch\'s.');
         $this->assertFalse($seen[$logged]['staleBackup']);
-        $this->assertNull($seen[$logged]['providerId']);
+        $this->assertNull($seen[$logged]['pluginId']);
         $this->assertNull($seen[$logged]['securityEvent']);
         $this->assertArrayHasKey($fault, $hidden);
-        $this->assertNull($hidden[$fault]['providerId'], 'The provider is for a caller who may see providers.');
+        $this->assertNull($hidden[$fault]['pluginId'], 'The plugin is for a caller who may see plugins.');
         $this->assertNull($hidden[$logged]['staleBackup'], 'The mark is for a caller who may see backups.');
     }
 

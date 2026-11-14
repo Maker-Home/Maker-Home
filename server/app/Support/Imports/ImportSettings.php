@@ -17,7 +17,7 @@ use App\Support\SettingDeclaration;
  *
  * Which chat transport the chat accounts a source's people carry are at: the import ties a person to
  * the account the source names for them only at the transport this map names for that source, `{"<source's
- * name>": "<the chat transport's provider id>"}`, and ties nothing for a source it does not name.
+ * name>": "<the chat transport's plugin id>"}`, and ties nothing for a source it does not name.
  *
  * How long one run may take on a worker, in seconds: a run is one job, tried once, since a dry run's
  * placing is one transaction and cannot be split. A value outside {@see LEAST_RUN_SECONDS} to

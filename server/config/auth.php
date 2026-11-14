@@ -7,7 +7,7 @@
  *
  * `signIn` is Laravel's session guard, for the server's sign-in pages and the authorization address.
  * `api` is Passport's token guard, which the caller identifier asks about a bearer token. Both read the
- * one provider over the sign-in sessions, which finds only a session that is live: not ended, not idle
+ * one user provider over the sign-in sessions, which finds only a session that is live: not ended, not idle
  * past its limit, not past its greatest age, its person neither suspended nor merged away.
  */
 

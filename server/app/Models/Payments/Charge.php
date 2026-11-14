@@ -12,7 +12,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Payments\Charger;
@@ -23,10 +23,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A charge of a person's money through a payment provider (docs/design.md PAY-16, section 8.2): ordered in
+ * A charge of a person's money through a payment plugin (docs/design.md PAY-16, section 8.2): ordered in
  * the transaction of whatever wanted the money, with what ordered it, the method it is charged to, the
  * amount, and whether the payer was there, and then carried out by a worker. Its public id is the
- * reference the provider keeps for it, and the idempotency key of every call about it is made from that
+ * reference the plugin keeps for it, and the idempotency key of every call about it is made from that
  * id, so a repeat charges once and a lost answer is found by reading it. What it pays is its
  * {@see ChargeLine} rows. Written only through {@see Charger} and its worker; the admin who ordered it
  * for a payer is named on it (D197).
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id Whose money: the payer.
- * @property int $provider_id The provider it goes through.
+ * @property int $plugin_id The plugin it goes through.
  * @property ?int $payment_method_id The saved method it is charged to; null for one a payer's entry gives.
  * @property PaymentsChargeOrigin $origin
  * @property ?string $origin_key What made it, unique, so the same order made twice is one charge.
@@ -45,16 +45,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $payer_present Whether the payer was there when it was ordered, so it is dropped unsent past its life.
  * @property ?int $ordered_by_person_id The admin who ordered it for the payer; null where the payer or the system did.
  * @property CarbonImmutable $ordered_at
- * @property ?CarbonImmutable $sent_at When it was last sent to the provider.
+ * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
  * @property ?CarbonImmutable $settled_at When it came to stand where it does for good.
- * @property ?string $provider_reference The provider's own id for it.
+ * @property ?string $company_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed charge.
- * @property ?string $detail The provider's own code or words for its outcome, for an admin.
+ * @property ?string $detail The payment company's own code or words for its outcome, for an admin.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('charges')]
-#[Fillable(['person_id', 'provider_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'settled_at', 'provider_reference', 'failure_reason', 'detail'])]
+#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'settled_at', 'company_reference', 'failure_reason', 'detail'])]
 final class Charge extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -73,7 +73,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'payment_method_id' => AuditClass::Ordinary,
             'origin' => AuditClass::Ordinary,
             'origin_key' => AuditClass::Ordinary,
@@ -86,7 +86,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'ordered_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
             'settled_at' => AuditClass::Ordinary,
-            'provider_reference' => AuditClass::Ordinary,
+            'company_reference' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
             'detail' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -104,7 +104,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'payment_method_id' => AuditReference::toRecord(PaymentMethod::class),
             'ordered_by_person_id' => AuditReference::toRecord(Person::class),
         ];
@@ -129,7 +129,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'payment_method_id' => 'integer',
             'origin' => PaymentsChargeOrigin::class,
             'state' => PaymentsChargeState::class,

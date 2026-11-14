@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Integrations;
+
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\PluginSettingType;
+use App\Enums\Integrations\PluginState;
+use App\Models\Integrations\PluginRecord;
+use App\Support\Api\StandardRefusals;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Refusal;
+use Psr\Log\LoggerInterface;
+
+/**
+ * What an admin changes about a plugin (docs/design.md ADM-4, INT-6, INT-12, INT-15, SEC-25): its
+ * settings, its state and running its test. Each is made inside the operation's transaction, with the
+ * admin as the actor, and the first of them makes the plugin's record, so installing a plugin is in
+ * the audit trail. Giving a plugin a state it is handed in accepts its folder as it is (SEC-25), so an
+ * update placed in its folder is used only once an admin has done so, and lets the work that waited for
+ * it go on ({@see PluginResumption}).
+ *
+ * Changes of state go one after another, under one named lock released with the transaction: each reads
+ * what depends on the other plugins after the change before it has committed, so two admins winding
+ * down the two transports that carry email at one moment cannot each see the other in use. A change of
+ * a plugin that has a record also holds that plugin's lock on storing calls, which the door takes
+ * before it stores one ({@see storingCallsLock()}), so a call is never stored waiting for a plugin
+ * that was switched off around it.
+ *
+ * Each change is announced as `plugin.changed` in the same transaction (SEC-59, D127, NTF-5): the
+ * plugin's id, its capability and state now, whether this change made its record (it was installed),
+ * and whether a secret setting, its keys at the outside system, was given, changed or taken away. A
+ * save or a state that writes nothing, compared by what the writers wrote, is announced only where it
+ * made the record. The
+ * board's notice reads that last fact. The hook names the fields that changed (`settings`, `state`), never
+ * a value: a setting's value can be a secret, and the hook goes to outside subscribers too.
+ */
+final readonly class PluginAdministration
+{
+    /** The lock every change of a plugin's state holds until its transaction ends. */
+    private const string STATE_LOCK = 'plugins.state';
+
+    /** How long a change of state waits for another to commit, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /**
+     * @param  PluginRegistry  $registry  The installed plugins.
+     * @param  PluginRecords  $records  Their records.
+     * @param  PluginSettingValues  $settings  Their settings.
+     * @param  PluginDependents  $dependents  What still depends on each.
+     * @param  SettingAddressCheck  $addresses  Checks an address as it is saved.
+     * @param  PluginResumption  $resumption  What goes on once a plugin is handed out again.
+     * @param  HookAnnouncer  $hooks  Announces each change.
+     * @param  LoggerInterface  $log  The log.
+     * @param  NamedLock  $locks  Puts changes of state one after another.
+     */
+    public function __construct(
+        private PluginRegistry $registry,
+        private PluginRecords $records,
+        private PluginSettingValues $settings,
+        private PluginDependents $dependents,
+        private SettingAddressCheck $addresses,
+        private PluginResumption $resumption,
+        private HookAnnouncer $hooks,
+        private LoggerInterface $log,
+        private NamedLock $locks,
+    ) {}
+
+    /**
+     * The lock held while a call to a plugin is stored, and while the plugin's state changes.
+     *
+     * @param  int  $pluginRecordId  The plugin's record.
+     */
+    public static function storingCallsLock(int $pluginRecordId): string
+    {
+        return 'plugins.storingCalls:'.$pluginRecordId;
+    }
+
+    /**
+     * Give some of a plugin's settings new values; a null takes a value away.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  array<string, string|int|float|bool|null>  $values  The values, by key.
+     * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code `malformed` for a
+     *                                 key its manifest does not declare or a value of another type,
+     *                                 `addressRefused` for an address that may not be called,
+     *                                 `unavailable` when another first change of it is being made.
+     */
+    public function changeSettings(InstalledPlugin $plugin, #[\SensitiveParameter] array $values): InstalledPlugin|Refusal
+    {
+        $problems = [];
+        foreach ($values as $key => $value) {
+            $setting = $plugin->manifest->setting($key);
+            if ($setting === null) {
+                $problems['settings.'.$key] = 'The plugin declares no such setting.';
+            } elseif ($value !== null && ! $setting->type->accepts($value)) {
+                $problems['settings.'.$key] = "This setting is of the type {$setting->type->value}.";
+            }
+        }
+        if ($problems !== []) {
+            return StandardRefusals::malformed($problems);
+        }
+        foreach ($values as $key => $value) {
+            if (is_string($value) && $plugin->manifest->setting($key)?->type === PluginSettingType::Address) {
+                $checked = $this->addresses->check($value, $key);
+                if ($checked instanceof Refusal) {
+                    return $checked;
+                }
+            }
+        }
+        $record = $this->records->ensure($plugin);
+        if ($record instanceof Refusal) {
+            return $record;
+        }
+        $written = $this->settings->change($record, $plugin->manifest, $values);
+        $keysChanged = false;
+        foreach ($written as $key) {
+            $keysChanged = $keysChanged || $plugin->manifest->setting($key)?->secret === true;
+        }
+        if ($written !== [] || $record->wasRecentlyCreated) {
+            $this->announce($record, $plugin, $written === [] ? [] : ['settings'], $keysChanged);
+            $this->log->info('Plugin settings changed', ['plugin' => $plugin->name(), 'keys' => $written]);
+        }
+
+        return $plugin->withRecord($record->state, $record->id);
+    }
+
+    /**
+     * Give a plugin a state (R213). Whether it fits is asked only of in use, the one state that takes on
+     * new work: a plugin that does not fit is handed to nothing in any state, so it may always be wound
+     * down and switched off. What would be left without it is asked as {@see PluginDependents} says.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginState  $state  The state.
+     * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code
+     *                                 `interfaceVersionMismatch` or `realSystemInDevelopment` for one
+     *                                 that does not fit and is given in use, `stillDependedOn` for one
+     *                                 given a state that takes on no new work while something depends on
+     *                                 it, `unavailable` when another first change of it, or another
+     *                                 change of state, is being made past the wait.
+     */
+    public function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin|Refusal
+    {
+        if (! $this->locks->takeForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
+            || ($plugin->recordId !== null && ! $this->locks->takeForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS))) {
+            return new Refusal(RefusalCode::Unavailable, "Another change of a plugin's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
+        }
+        if ($state->takesOnNew()) {
+            $fits = $plugin->fits();
+            if ($fits instanceof Refusal && ! $plugin->updateWaiting) {
+                return $fits;
+            }
+        }
+        $free = $this->dependents->nothingDependsOn($plugin, $state);
+        if ($free instanceof Refusal) {
+            return $free;
+        }
+        $record = $this->records->ensure($plugin);
+        if ($record instanceof Refusal) {
+            return $record;
+        }
+        if ($this->records->changeState($record, $state, $plugin) || $record->wasRecentlyCreated) {
+            $this->announce($record, $plugin, ['state'], false);
+            $this->log->info('Plugin state changed', ['plugin' => $plugin->name(), 'state' => $state->value, 'version' => $plugin->manifest->version]);
+        }
+        $changed = $plugin->withRecord($record->state, $record->id, $state->isHanded());
+        if ($state->isHanded()) {
+            $this->resumption->resume($changed);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Run a plugin's own test, with its settings as saved. A plugin that does not fit, or that
+     * throws, times out or answers nonsense, has not passed.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return SelfTestOutcome|Refusal A refusal with code `addressRefused` when an address in its settings
+     *                                 may not be called, `unavailable` when another first change of it is
+     *                                 being made.
+     */
+    public function test(InstalledPlugin $plugin): SelfTestOutcome|Refusal
+    {
+        $record = $this->records->ensure($plugin);
+        if ($record instanceof Refusal) {
+            return $record;
+        }
+        if ($record->wasRecentlyCreated) {
+            $this->announce($record, $plugin, [], false);
+        }
+        $outcome = $this->registry->selfTest($plugin->withRecord($record->state, $record->id));
+        if (! $outcome instanceof Refusal) {
+            return $outcome;
+        }
+
+        return $outcome->code === RefusalCode::AddressRefused ? $outcome : new SelfTestOutcome(false, $outcome->message);
+    }
+
+    /**
+     * Announce a change of a plugin, in the caller's transaction.
+     *
+     * @param  PluginRecord  $record  Its record, as the change left it.
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  list<string>  $changedFields  The API's names of what changed: `settings`, `state`, or none
+     *                                       when the change only made its record.
+     * @param  bool  $keysChanged  Whether a secret setting was given, changed or taken away.
+     */
+    private function announce(PluginRecord $record, InstalledPlugin $plugin, array $changedFields, bool $keysChanged): void
+    {
+        $this->hooks->announce(HookName::PluginChanged, [
+            'pluginId' => $record->public_id,
+            'capability' => $plugin->manifest->capability->value,
+            'state' => $record->state->value,
+            'installed' => $record->wasRecentlyCreated,
+            'keysChanged' => $keysChanged,
+        ], $changedFields);
+    }
+}

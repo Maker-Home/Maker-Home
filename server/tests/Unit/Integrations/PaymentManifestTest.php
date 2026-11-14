@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\PaymentProvider;
+use App\Contracts\Capabilities\PaymentInterface;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentPresentationKind;
-use App\Enums\Integrations\PaymentProviderAbility;
 use App\Support\Integrations\ManifestRefused;
-use App\Support\Integrations\ProviderManifest;
+use App\Support\Integrations\PluginManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
-use Tests\Support\Integrations\FakePaymentProvider;
-use Tests\Support\Integrations\TestProviderFolders;
+use Tests\Support\Integrations\FakePaymentPlugin;
+use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * A payment provider's manifest says how its checkout is shown (docs/design.md section 8.2, PAY-2,
+ * A payment plugin's manifest says how its checkout is shown (docs/design.md section 8.2, PAY-2,
  * SEC-18): what it presents, its own script for fields, and the hosts a checkout page must allow by
  * directive, or, for one that sends the payer away, the hosts it sends them to. Each is read whole and
  * refused when it is not of its shape, and no other capability names any of them.
  */
 final class PaymentManifestTest extends TestCase
 {
-    /** What a provider that sends the payer away changes of the well-formed manifest. */
+    /** What a plugin that sends the payer away changes of the well-formed manifest. */
     private const array REDIRECT = ['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null, 'redirectHosts' => ['pay.example', '*.checkout.pay.example']];
 
-    public function test_a_payment_provider_s_checkout_fields_are_read_whole(): void
+    public function test_a_payment_plugin_s_checkout_fields_are_read_whole(): void
     {
-        $manifest = ProviderManifest::read($this->json([]), 'Pay');
+        $manifest = PluginManifest::read($this->json([]), 'Pay');
 
         $this->assertSame(PaymentPresentationKind::Fields, $manifest->presents);
         $this->assertSame('checkout.js', $manifest->checkoutScript);
@@ -36,24 +36,24 @@ final class PaymentManifestTest extends TestCase
         $this->assertSame(['*.frames.pay.example'], $manifest->checkoutHosts->frameHosts);
         $this->assertSame(['api.pay.example'], $manifest->checkoutHosts->connectHosts);
         $this->assertSame([], $manifest->checkoutHosts->imageHosts);
-        $this->assertSame([PaymentProviderAbility::ChargesSavedMethod, PaymentProviderAbility::RefundsInPart], $manifest->abilities);
+        $this->assertSame([PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart], $manifest->abilities);
     }
 
-    public function test_a_provider_that_sends_the_payer_away_names_no_script_and_no_page_host_and_names_where_it_sends_them(): void
+    public function test_a_plugin_that_sends_the_payer_away_names_no_script_and_no_page_host_and_names_where_it_sends_them(): void
     {
-        $manifest = ProviderManifest::read($this->json(self::REDIRECT), 'Pay');
+        $manifest = PluginManifest::read($this->json(self::REDIRECT), 'Pay');
 
         $this->assertSame([PaymentPresentationKind::Redirect, null, [], ['pay.example', '*.checkout.pay.example']], [$manifest->presents, $manifest->checkoutScript, $manifest->checkoutHosts->scriptHosts, $manifest->redirectHosts]);
     }
 
     public function test_another_capability_names_none_of_them(): void
     {
-        $manifest = ProviderManifest::read((string) json_encode(TestProviderFolders::scriptedManifest('Mail')), 'Mail');
+        $manifest = PluginManifest::read((string) json_encode(TestPluginFolders::scriptedManifest('Mail')), 'Mail');
 
         $this->assertNull($manifest->presents);
         $this->assertNull($manifest->checkoutScript);
         $this->expectException(ManifestRefused::class);
-        ProviderManifest::read((string) json_encode([...TestProviderFolders::scriptedManifest('Mail'), 'presents' => 'fields']), 'Mail');
+        PluginManifest::read((string) json_encode([...TestPluginFolders::scriptedManifest('Mail'), 'presents' => 'fields']), 'Mail');
     }
 
     /**
@@ -92,21 +92,21 @@ final class PaymentManifestTest extends TestCase
         $this->expectException(ManifestRefused::class);
         $this->expectExceptionMessage($why);
 
-        ProviderManifest::read($this->json($changes), 'Pay');
+        PluginManifest::read($this->json($changes), 'Pay');
     }
 
     /**
-     * A payment provider's manifest, with what a test changes; a null leaves a field out.
+     * A payment plugin's manifest, with what a test changes; a null leaves a field out.
      *
      * @param  array<string, mixed>  $changes  The changes.
      */
     private function json(array $changes): string
     {
         $manifest = [
-            ...TestProviderFolders::scriptedManifest('Pay'),
-            'capability' => 'paymentProvider',
-            'contractVersion' => PaymentProvider::VERSION,
-            'class' => FakePaymentProvider::class,
+            ...TestPluginFolders::scriptedManifest('Pay'),
+            'capability' => 'paymentInterface',
+            'contractVersion' => PaymentInterface::VERSION,
+            'class' => FakePaymentPlugin::class,
             'abilities' => ['chargesSavedMethod', 'refundsInPart'],
             'services' => [ClockInterface::class],
             'presents' => 'fields',

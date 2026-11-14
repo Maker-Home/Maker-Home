@@ -6,7 +6,7 @@ namespace App\Enums\Integrations;
 
 /**
  * Why a charge or a refund failed, in the system's own terms (docs/design.md section 8.2, PAY-21): the
- * reason picks what recovery does, so a provider maps each of its own codes to exactly one.
+ * reason picks what recovery does, so a plugin maps each of its own codes to exactly one.
  */
 enum PaymentFailureReason: string
 {
@@ -20,5 +20,5 @@ enum PaymentFailureReason: string
     case PayerMustAct = 'payerMustAct';
 
     /** The payment company failed on its own side; nothing is known of the method. */
-    case ProviderFault = 'providerFault';
+    case CompanyFault = 'companyFault';
 }

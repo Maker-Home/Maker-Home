@@ -20,7 +20,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
 use App\Enums\Integrations\DeliveryReportKind;
-use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
@@ -35,13 +35,13 @@ use App\Listeners\Notifications\SendHookNotifications;
 use App\Models\Notifications\Message;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderAdministration;
-use App\Services\Integrations\ProviderFolders;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Support\Api\Caller;
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
@@ -61,7 +61,7 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\TestProviderFolders;
+use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
@@ -71,7 +71,7 @@ use Tests\Support\StaticSettings;
  * The base of the notifications part's integration and operation tests: a person acting, hooks
  * recorded, every setting at its default as values a test can change, callers named by bearer token,
  * the part's own permission fake, fresh proofs given, a log kept in memory, and message transports
- * placed as provider folders of the test's own, found and guarded by the real registry and keeping what
+ * placed as plugin folders of the test's own, found and guarded by the real registry and keeping what
  * they carry in one outbox. Only the test's own folders are read, so no other test's transport is used.
  */
 abstract class NotificationsTestCase extends ApiTestCase
@@ -96,7 +96,7 @@ abstract class NotificationsTestCase extends ApiTestCase
 
     protected MemoryLogger $log;
 
-    protected TestProviderFolders $folders;
+    protected TestPluginFolders $folders;
 
     #[\Override]
     protected function setUp(): void
@@ -123,7 +123,7 @@ abstract class NotificationsTestCase extends ApiTestCase
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->outbox = new TransportOutbox;
         $this->app->instance(TransportOutbox::class, $this->outbox);
-        $this->folders = new TestProviderFolders;
+        $this->folders = new TestPluginFolders;
         $this->readFolders();
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->people = $this->app->make(PersonFixture::class);
@@ -190,9 +190,9 @@ abstract class NotificationsTestCase extends ApiTestCase
      * the test names another.
      *
      * @param  list<string>  $abilities  What it declares it carries.
-     * @param  ProviderState  $state  The state an admin first gives it.
+     * @param  PluginState  $state  The state an admin first gives it.
      */
-    protected function transport(array $abilities = ['carriesEmail'], ProviderState $state = ProviderState::InUse): InstalledProvider
+    protected function transport(array $abilities = ['carriesEmail'], PluginState $state = PluginState::InUse): InstalledPlugin
     {
         $name = $this->folders->place([
             'class' => RecordingTransport::class,
@@ -202,39 +202,39 @@ abstract class NotificationsTestCase extends ApiTestCase
             'listensTo' => [],
         ]);
         $this->readFolders();
-        $administration = $this->app->make(ProviderAdministration::class);
-        $provider = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($this->provider($name), $state)));
-        $this->assertInstanceOf(InstalledProvider::class, $provider);
+        $administration = $this->app->make(PluginAdministration::class);
+        $plugin = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($this->plugin($name), $state)));
+        $this->assertInstanceOf(InstalledPlugin::class, $plugin);
 
-        return $provider;
+        return $plugin;
     }
 
     /**
-     * An installed provider of the test's own, by name.
+     * An installed plugin of the test's own, by name.
      *
      * @param  string  $name  Its name.
      */
-    protected function provider(string $name): InstalledProvider
+    protected function plugin(string $name): InstalledPlugin
     {
-        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
-            if ($provider->name() === $name) {
-                return $provider;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                return $plugin;
             }
         }
-        $this->fail("No provider {$name} is installed.");
+        $this->fail("No plugin {$name} is installed.");
     }
 
     /**
      * Tie a person to an account at a chat transport, as an admin would.
      *
      * @param  Person  $person  The person.
-     * @param  InstalledProvider  $provider  The transport.
+     * @param  InstalledPlugin  $plugin  The transport.
      * @return string The account.
      */
-    protected function tieChat(Person $person, InstalledProvider $provider): string
+    protected function tieChat(Person $person, InstalledPlugin $plugin): string
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($person, $provider, $account, TiedBy::Hand));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($person, $plugin, $account, TiedBy::Hand));
 
         return $account;
     }
@@ -313,14 +313,14 @@ abstract class NotificationsTestCase extends ApiTestCase
     /**
      * Take a delivery report as a transport hands it over, in its webhook job.
      *
-     * @param  string  $providerMessageId  The transport's id of the message.
+     * @param  string  $outsideMessageId  The transport's id of the message.
      * @param  string  $address  The address.
      * @param  DeliveryReportKind  $kind  What happened.
      * @param  bool  $permanent  Whether it is for good.
      */
-    protected function report(string $providerMessageId, string $address, DeliveryReportKind $kind, bool $permanent): void
+    protected function report(string $outsideMessageId, string $address, DeliveryReportKind $kind, bool $permanent): void
     {
-        $report = new DeliveryReport($providerMessageId, $kind, $address, $permanent, CarbonImmutable::now()->toDateTimeImmutable());
+        $report = new DeliveryReport($outsideMessageId, $kind, $address, $permanent, CarbonImmutable::now()->toDateTimeImmutable());
         $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->make(DeliveryReports::class)->record($report));
     }
 
@@ -365,11 +365,11 @@ abstract class NotificationsTestCase extends ApiTestCase
     }
 
     /**
-     * Read the test's own provider folders again.
+     * Read the test's own plugin folders again.
      */
     private function readFolders(): void
     {
-        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
     }
 }

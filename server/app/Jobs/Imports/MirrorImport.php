@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Scheduling\JobParameterType;
 use App\Services\Imports\ImportEngine;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Refusal;
 use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
@@ -27,11 +27,11 @@ use Psr\Log\LoggerInterface;
 final readonly class MirrorImport implements SchedulableJob
 {
     /**
-     * @param  string  $providerId  The import source's public id.
+     * @param  string  $pluginId  The import source's public id.
      * @param  bool  $dryRun  Whether the run writes nothing.
      */
     public function __construct(
-        public string $providerId,
+        public string $pluginId,
         public bool $dryRun,
     ) {}
 
@@ -62,7 +62,7 @@ final readonly class MirrorImport implements SchedulableJob
     public static function parameters(): array
     {
         return [
-            new JobParameter('providerId', JobParameterType::String, true),
+            new JobParameter('pluginId', JobParameterType::String, true),
             new JobParameter('dryRun', JobParameterType::Boolean),
         ];
     }
@@ -75,29 +75,29 @@ final readonly class MirrorImport implements SchedulableJob
     #[\Override]
     public static function fromArguments(JobArguments $arguments): self
     {
-        return new self((string) $arguments->text('providerId'), $arguments->boolean('dryRun', true));
+        return new self((string) $arguments->text('pluginId'), $arguments->boolean('dryRun', true));
     }
 
     /**
      * Start a run and work it.
      *
-     * @param  ProviderRegistry  $registry  The source.
+     * @param  PluginRegistry  $registry  The source.
      * @param  ImportEngine  $engine  Starts the run and works it.
      * @param  LoggerInterface  $log  The log.
      *
      * @throws \RuntimeException When the source is not installed, the start is refused for a reason but
      *                           another run in progress, or the run failed.
      */
-    public function handle(ProviderRegistry $registry, ImportEngine $engine, LoggerInterface $log): void
+    public function handle(PluginRegistry $registry, ImportEngine $engine, LoggerInterface $log): void
     {
-        $provider = $registry->find($this->providerId);
-        if ($provider === null) {
-            throw new \RuntimeException('The mirror names no installed provider.');
+        $plugin = $registry->find($this->pluginId);
+        if ($plugin === null) {
+            throw new \RuntimeException('The mirror names no installed plugin.');
         }
-        $run = $engine->runNow($provider, $this->dryRun, null, null);
+        $run = $engine->runNow($plugin, $this->dryRun, null, null);
         if ($run instanceof Refusal) {
             if ($run->code === RefusalCode::RunInProgress) {
-                $log->info('The mirror did not start a run: another is in progress', ['providerId' => $this->providerId]);
+                $log->info('The mirror did not start a run: another is in progress', ['pluginId' => $this->pluginId]);
 
                 return;
             }

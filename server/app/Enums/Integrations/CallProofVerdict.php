@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a provider found when asked to prove an incoming call (docs/design.md SEC-26, PAY-54).
+ * What a plugin found when asked to prove an incoming call (docs/design.md SEC-26, PAY-54).
  */
 enum CallProofVerdict: string
 {

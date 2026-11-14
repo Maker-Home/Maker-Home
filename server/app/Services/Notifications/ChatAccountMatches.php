@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\NamedLock;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonRecords;
@@ -19,9 +19,9 @@ use App\Enums\SettingType;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\RecordGone;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 use Illuminate\Contracts\Cache\Repository;
@@ -96,7 +96,7 @@ final readonly class ChatAccountMatches
     private const int BEFORE_KEPT_SECONDS = 604_800;
 
     /**
-     * @param  ProviderRegistry  $registry  The transports.
+     * @param  PluginRegistry  $registry  The transports.
      * @param  ChatAccountService  $accounts  Ties an account found.
      * @param  PersonRecords  $people  A person's contact points.
      * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
@@ -107,7 +107,7 @@ final readonly class ChatAccountMatches
      * @param  ClockInterface  $clock  How long a run has been at work.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private ChatAccountService $accounts,
         private PersonRecords $people,
         private ContactDetailsCharge $charge,
@@ -167,20 +167,20 @@ final readonly class ChatAccountMatches
         [$owner, $signsIn] = $this->ownerOf($email);
         $tied = 0;
         $unasked = false;
-        foreach ($this->finders() as [$provider, $transport]) {
-            $recordId = (int) $provider->recordId;
+        foreach ($this->finders() as [$plugin, $transport]) {
+            $recordId = (int) $plugin->recordId;
             $held = $this->accounts->at($person, $recordId);
             if ($held !== null && $held->tied_by !== TiedBy::Match) {
                 continue;
             }
             if ($owner !== $person->id) {
-                $this->notTheirs($provider, $person, $owner, $held);
+                $this->notTheirs($plugin, $person, $owner, $held);
 
                 continue;
             }
-            $asked = $this->ask($provider, $transport, $person, $email, $signsIn, $held);
+            $asked = $this->ask($plugin, $transport, $person, $email, $signsIn, $held);
             if ($asked === null && $held === null) {
-                $this->log->info('The person holds no account at the chat transport, so the run asks about them later', ['provider' => $provider->name(), 'personId' => $person->public_id]);
+                $this->log->info('The person holds no account at the chat transport, so the run asks about them later', ['plugin' => $plugin->name(), 'personId' => $person->public_id]);
             }
             $unasked = $unasked || ($asked === null && $held !== null);
             $tied += $asked === true ? 1 : 0;
@@ -199,8 +199,8 @@ final readonly class ChatAccountMatches
     public function forgetMatches(Person $person): int
     {
         $untied = 0;
-        foreach ($this->finders() as [$provider]) {
-            $untied += $this->accounts->untieMatch($person, (int) $provider->recordId) ? 1 : 0;
+        foreach ($this->finders() as [$plugin]) {
+            $untied += $this->accounts->untieMatch($person, (int) $plugin->recordId) ? 1 : 0;
         }
 
         return $untied;
@@ -235,12 +235,12 @@ final readonly class ChatAccountMatches
         $budget = min(self::MOST_PER_RUN, max(1, $this->settings->integer(self::PER_RUN_SETTING)));
         $ends = $this->clock->now()->getTimestamp() + self::MOST_RUN_SECONDS;
         $asked = 0;
-        foreach ($this->inTurn($this->finders()) as [$provider, $transport]) {
+        foreach ($this->inTurn($this->finders()) as [$plugin, $transport]) {
             $room = $budget - $asked;
             if ($room < 1 || $this->clock->now()->getTimestamp() >= $ends) {
                 break;
             }
-            $recordId = (int) $provider->recordId;
+            $recordId = (int) $plugin->recordId;
             $before = $this->cache->get(self::BEFORE.$recordId);
             $before = is_int($before) ? $before : null;
             $candidates = $this->candidates($recordId, $before, $room * self::READ_PER_ASKED);
@@ -256,8 +256,8 @@ final readonly class ChatAccountMatches
                 if ($email !== null) {
                     [$owner, $signsIn] = $this->ownerOf($email);
                     if ($owner !== $person->id) {
-                        $this->notTheirs($provider, $person, $owner, null);
-                    } elseif ($this->ask($provider, $transport, $person, $email, $signsIn, null) === null) {
+                        $this->notTheirs($plugin, $person, $owner, null);
+                    } elseif ($this->ask($plugin, $transport, $person, $email, $signsIn, null) === null) {
                         $stopped = true;
 
                         break;
@@ -283,8 +283,8 @@ final readonly class ChatAccountMatches
      * The transports in the order this run asks them: beginning at the one after the transport the last
      * run began at, so each leads a run in its turn; the one it begins at is kept for the next.
      *
-     * @param  list<array{0: InstalledProvider, 1: MessageTransport}>  $finders  The transports, in the registry's order.
-     * @return list<array{0: InstalledProvider, 1: MessageTransport}>
+     * @param  list<array{0: InstalledPlugin, 1: MessageTransportInterface}>  $finders  The transports, in the registry's order.
+     * @return list<array{0: InstalledPlugin, 1: MessageTransportInterface}>
      */
     private function inTurn(array $finders): array
     {
@@ -293,8 +293,8 @@ final readonly class ChatAccountMatches
         }
         $ledBy = $this->cache->get(self::LED_BY);
         $first = 0;
-        foreach ($finders as $index => [$provider]) {
-            if ($provider->recordId === $ledBy) {
+        foreach ($finders as $index => [$plugin]) {
+            if ($plugin->recordId === $ledBy) {
                 $first = ($index + 1) % count($finders);
             }
         }
@@ -308,18 +308,18 @@ final readonly class ChatAccountMatches
      * The transports in use that carry chat and declare that they find an account by an email address,
      * each guarded.
      *
-     * @return list<array{0: InstalledProvider, 1: MessageTransport}>
+     * @return list<array{0: InstalledPlugin, 1: MessageTransportInterface}>
      */
     private function finders(): array
     {
         $finders = [];
-        foreach ($this->registry->ofCapability(Capability::MessageTransport) as $provider) {
-            if ($provider->recordId === null || ! $provider->can(MessageTransportAbility::FindsAccountByEmail) || ! MessageTransports::carries($provider, Channel::ChatDirectMessage)) {
+        foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
+            if ($plugin->recordId === null || ! $plugin->can(MessageTransportAbility::FindsAccountByEmail) || ! MessageTransports::carries($plugin, Channel::ChatDirectMessage)) {
                 continue;
             }
-            $transport = $this->registry->messageTransport($provider);
-            if ($transport instanceof MessageTransport) {
-                $finders[] = [$provider, $transport];
+            $transport = $this->registry->messageTransport($plugin);
+            if ($transport instanceof MessageTransportInterface) {
+                $finders[] = [$plugin, $transport];
             }
         }
 
@@ -330,15 +330,15 @@ final readonly class ChatAccountMatches
      * The people who stand, have an email address and have no account at a transport, the newest first,
      * from before the last person asked about. Whether one has a match address is asked of each.
      *
-     * @param  int  $providerRecordId  The transport's row key.
+     * @param  int  $pluginRecordId  The transport's row key.
      * @param  ?int  $before  The row key of the last person read in this turn; null to start one.
      * @param  int  $limit  How many at most.
      * @return list<Person>
      */
-    private function candidates(int $providerRecordId, ?int $before, int $limit): array
+    private function candidates(int $pluginRecordId, ?int $before, int $limit): array
     {
         $withEmail = ContactPoint::query()->select('person_id')->where('kind', ContactPointKind::Email->value);
-        $tied = ChatAccount::query()->select('person_id')->where('provider_id', $providerRecordId);
+        $tied = ChatAccount::query()->select('person_id')->where('plugin_id', $pluginRecordId);
 
         return array_values(Person::query()->whereNull('merged_into_person_id')->when($before !== null, static fn (Builder $people): Builder => $people->where('id', '<', $before))
             ->whereIn('id', $withEmail)->whereNotIn('id', $tied)->orderByDesc('id')->limit($limit)->get()->all());
@@ -376,18 +376,18 @@ final readonly class ChatAccountMatches
      * Note that an account found by the person's match address could not be tied to them, so no call is
      * made, and untie the match tied there before, which that address no longer bears out.
      *
-     * @param  InstalledProvider  $provider  The transport.
+     * @param  InstalledPlugin  $plugin  The transport.
      * @param  Person  $person  The person.
      * @param  ?int  $owner  The row key of the one person an account found by the address is tied to; null for nobody.
      * @param  ?ChatAccount  $held  The match tied there before.
      */
-    private function notTheirs(InstalledProvider $provider, Person $person, ?int $owner, ?ChatAccount $held): void
+    private function notTheirs(InstalledPlugin $plugin, Person $person, ?int $owner, ?ChatAccount $held): void
     {
-        $context = ['provider' => $provider->name(), 'personId' => $person->public_id];
+        $context = ['plugin' => $plugin->name(), 'personId' => $person->public_id];
         $this->log->info($owner === null
             ? 'The chat transport is not asked: more than one person is known by the address and none signs in with it'
             : 'The chat transport is not asked: another person signs in with the address', $context);
-        if ($held !== null && $this->accounts->untieMatch($person, (int) $provider->recordId)) {
+        if ($held !== null && $this->accounts->untieMatch($person, (int) $plugin->recordId)) {
             $this->log->info('The match an earlier address found is untied: the address now asked about is not the person\'s alone', $context);
         }
     }
@@ -396,8 +396,8 @@ final readonly class ChatAccountMatches
      * Ask one transport for the account at an address that is the person's alone, and tie what it finds
      * as a match; the match tied there before is untied where what is found is not tied to them.
      *
-     * @param  InstalledProvider  $provider  The transport.
-     * @param  MessageTransport  $transport  The transport, guarded.
+     * @param  InstalledPlugin  $plugin  The transport.
+     * @param  MessageTransportInterface  $transport  The transport, guarded.
      * @param  Person  $person  The person.
      * @param  string  $email  Their match address.
      * @param  bool  $signsIn  Whether they sign in with it.
@@ -406,9 +406,9 @@ final readonly class ChatAccountMatches
      *               untied from them by hand or another person holds it; null when the transport cannot be
      *               asked now.
      */
-    private function ask(InstalledProvider $provider, MessageTransport $transport, Person $person, string $email, bool $signsIn, ?ChatAccount $held): ?bool
+    private function ask(InstalledPlugin $plugin, MessageTransportInterface $transport, Person $person, string $email, bool $signsIn, ?ChatAccount $held): ?bool
     {
-        $context = ['provider' => $provider->name(), 'personId' => $person->public_id];
+        $context = ['plugin' => $plugin->name(), 'personId' => $person->public_id];
         $found = $transport->accountFor($email);
         if ($found instanceof Refusal) {
             $this->log->warning('A chat transport could not be asked for an account now', [...$context, 'code' => $found->code->value]);
@@ -418,8 +418,8 @@ final readonly class ChatAccountMatches
         if ($found !== null && $held?->account === $found) {
             return false;
         }
-        $tied = $found !== null && $this->tieFound($provider, $person, $found, $signsIn, $context);
-        if (! $tied && $held !== null && $this->accounts->untieMatch($person, (int) $provider->recordId)) {
+        $tied = $found !== null && $this->tieFound($plugin, $person, $found, $signsIn, $context);
+        if (! $tied && $held !== null && $this->accounts->untieMatch($person, (int) $plugin->recordId)) {
             $this->log->info('The match an earlier address found is untied: the address now asked about finds no account tied to the person', $context);
         }
 
@@ -429,21 +429,21 @@ final readonly class ChatAccountMatches
     /**
      * Tie an account found as the person's match, and say whether it was.
      *
-     * @param  InstalledProvider  $provider  The transport.
+     * @param  InstalledPlugin  $plugin  The transport.
      * @param  Person  $person  The person.
      * @param  string  $found  The account found.
      * @param  bool  $signsIn  Whether they sign in with the address it was found by.
      * @param  array<string, string>  $context  The log's context.
      */
-    private function tieFound(InstalledProvider $provider, Person $person, string $found, bool $signsIn, array $context): bool
+    private function tieFound(InstalledPlugin $plugin, Person $person, string $found, bool $signsIn, array $context): bool
     {
-        if ($this->accounts->wasUntiedByHand($person, (int) $provider->recordId, $found)) {
+        if ($this->accounts->wasUntiedByHand($person, (int) $plugin->recordId, $found)) {
             $this->log->info('The chat account found by email was untied from this person by hand, so it is not tied again', $context);
 
             return false;
         }
         try {
-            $tied = $this->accounts->tieMatch($person, $provider, $found, $signsIn);
+            $tied = $this->accounts->tieMatch($person, $plugin, $found, $signsIn);
         } catch (RecordGone) {
             return false;
         }

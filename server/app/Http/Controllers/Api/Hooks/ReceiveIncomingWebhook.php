@@ -10,18 +10,18 @@ use App\Services\IncomingWebhooks\IncomingWebhookDoor;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\RefusalResponse;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * Take a call from a provider's outside system (docs/design.md INT-9, SEC-26, OPS-13, D164): the one
- * address it calls, which only a provider that receives calls, fits and is not off has. The provider
+ * Take a call from a plugin's outside system (docs/design.md INT-9, SEC-26, OPS-13, D164): the one
+ * address it calls, which only a plugin that receives calls, fits and is not off has. The plugin
  * proves the call; the server stores it, answers at once, and processes it from the webhook queue. The
- * answer has no body, but for a proven call whose provider declares that it answers so and gave a short
+ * answer has no body, but for a proven call whose plugin declares that it answers so and gave a short
  * text for its sender to read, such as the answer to an address check, which is sent as plain text, a few
  * printable characters at most ({@see CallAnswer::MAX_LENGTH}). It is public: the call carries no
- * credential of this API, only the provider's own proof.
+ * credential of this API, only the plugin's own proof.
  *
  * The door proves every call first, and stores a proven call whatever its address's count, since a
  * sender's address is shared by all its customers (R204). A call that cannot be proven is counted as a
@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  *
  * A proven call that arrived before under the sender's own id for it, a sender's retry or a call played
  * again, is answered as taken and is neither stored nor worked again. The body's shape belongs to the
- * provider, so the contract does not describe it.
+ * plugin, so the contract does not describe it.
  */
 final readonly class ReceiveIncomingWebhook
 {
@@ -47,17 +47,17 @@ final readonly class ReceiveIncomingWebhook
      * Take it.
      *
      * @param  ReceiveIncomingWebhookRequest  $request  The call.
-     * @param  InstalledProvider  $providerId  The provider the path named.
-     * @return OpaqueAnswer|RefusalResponse|Refusal|null Null when it is stored; the provider's answer when
+     * @param  InstalledPlugin  $pluginId  The plugin the path named.
+     * @return OpaqueAnswer|RefusalResponse|Refusal|null Null when it is stored; the plugin's answer when
      *                                                   it gave one for a proven call; a refusal with code `notFound` for a
-     *                                                   provider with no address, `noCredential` for a call that is not
+     *                                                   plugin with no address, `noCredential` for a call that is not
      *                                                   proven, `unavailable` when it cannot be told now; the answer
      *                                                   `overLimit`, with `Retry-After`, for an address past the number
      *                                                   of unproven calls a minute.
      */
-    public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledProvider $providerId): OpaqueAnswer|RefusalResponse|Refusal|null
+    public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledPlugin $pluginId): OpaqueAnswer|RefusalResponse|Refusal|null
     {
-        $received = $this->door->receive($providerId, $request->call($this->clock), AddressFacts::of($request)->callerAddress());
+        $received = $this->door->receive($pluginId, $request->call($this->clock), AddressFacts::of($request)->callerAddress());
 
         return match (true) {
             $received === true => null,

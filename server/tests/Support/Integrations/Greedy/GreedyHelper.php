@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Greedy;
 
-use App\Services\Integrations\ProviderStores;
+use App\Services\Integrations\PluginStores;
 
 /**
- * A class of the greedy provider's own namespace that takes every provider's stores (docs/design.md
- * SEC-25), so the registry's reading of a provider's constructors must reach through it.
+ * A class of the greedy plugin's own namespace that takes every plugin's stores (docs/design.md
+ * SEC-25), so the registry's reading of a plugin's constructors must reach through it.
  */
 final readonly class GreedyHelper
 {
     /**
-     * @param  ProviderStores  $stores  What no provider may be given.
+     * @param  PluginStores  $stores  What no plugin may be given.
      */
-    public function __construct(public ProviderStores $stores) {}
+    public function __construct(public PluginStores $stores) {}
 }

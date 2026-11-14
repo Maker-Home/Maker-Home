@@ -36,20 +36,20 @@ final readonly class UnlinkImportedRecord
     /**
      * Undo the link.
      *
-     * @param  Request  $request  The confirmed form: `providerId`, the source whose link is undone.
+     * @param  Request  $request  The confirmed form: `pluginId`, the source whose link is undone.
      * @param  string  $importRunId  The run whose page the record is on.
      * @param  string  $personId  The person the record is linked to.
      */
     public function __invoke(Request $request, string $importRunId, string $personId): RedirectResponse
     {
-        $providerId = FormInput::sent($request, 'providerId') ?? '';
+        $pluginId = FormInput::sent($request, 'pluginId') ?? '';
 
         return $this->answers->settle(
-            $this->api->unlinkImportedRecord($personId, $providerId),
+            $this->api->unlinkImportedRecord($personId, $pluginId),
             'unlinkImportedRecord',
             $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]),
             'The link was undone. The person\'s details stay as they are, and the source is no longer in charge of them.',
-            new ProofFor(['personId' => $personId, 'providerId' => $providerId], $request),
+            new ProofFor(['personId' => $personId, 'pluginId' => $pluginId], $request),
         );
     }
 }

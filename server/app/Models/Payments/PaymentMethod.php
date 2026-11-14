@@ -11,7 +11,7 @@ use App\Enums\Integrations\PaymentMethodKind;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Payments\PaymentMethods;
@@ -22,18 +22,18 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A payment method a payment provider keeps for a person (docs/design.md PAY-3, PAY-46, INT-13): the
- * provider's token, kept encrypted under the keyring, and the hints the provider gave with it, which are
- * all a person sees of it. It stays with the provider that gave it. It is the person's saved method from
+ * A payment method a payment plugin keeps for a person (docs/design.md PAY-3, PAY-46, INT-13): the
+ * plugin's token, kept encrypted under the keyring, and the hints the payment company gave with it, which are
+ * all a person sees of it. It stays with the plugin that gave it. It is the person's saved method from
  * the moment it was saved until it ended, and a person has one at a time; a method handed over from
- * another company waits, never saved, until its provider says it holds it. Its token is a secret: no
+ * another company waits, never saved, until its plugin says it holds it. Its token is a secret: no
  * audit entry holds it. Written only through {@see PaymentMethods}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id Whose it is.
- * @property int $provider_id The provider that keeps it.
- * @property string $token The provider's token, encrypted under the keyring.
+ * @property int $plugin_id The plugin that keeps it.
+ * @property string $token The payment company's token, encrypted under the keyring.
  * @property PaymentMethodKind $kind
  * @property ?string $brand
  * @property ?string $last_four
@@ -47,7 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('payment_methods')]
-#[Fillable(['person_id', 'provider_id', 'token', 'kind', 'brand', 'last_four', 'expiry_month', 'expiry_year', 'handed_over_from_id', 'saved_at', 'ended_at', 'end_reason'])]
+#[Fillable(['person_id', 'plugin_id', 'token', 'kind', 'brand', 'last_four', 'expiry_month', 'expiry_year', 'handed_over_from_id', 'saved_at', 'ended_at', 'end_reason'])]
 final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -65,7 +65,7 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'token' => AuditClass::Secret,
             'kind' => AuditClass::Ordinary,
             'brand' => AuditClass::Ordinary,
@@ -91,7 +91,7 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'handed_over_from_id' => AuditReference::toRecord(self::class),
         ];
     }
@@ -123,7 +123,7 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'kind' => PaymentMethodKind::class,
             'expiry_month' => 'integer',
             'expiry_year' => 'integer',

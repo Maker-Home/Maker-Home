@@ -57,7 +57,7 @@ final readonly class ChangeNotification
      * Send what changed.
      *
      * @param  Request  $request  The form, with `longVersion[subject|body]`, `shortVersion[body]`,
-     *                            `places[<n>][providerId|place]` and the same as drawn under
+     *                            `places[<n>][pluginId|place]` and the same as drawn under
      *                            `drawn[longVersion]`, `drawn[shortVersion]` and `drawn[places]`, with
      *                            `drawn[placeCount]`, which says the places were drawn, none among them.
      * @param  string  $notificationKey  The notification's key in the catalogue.
@@ -129,11 +129,11 @@ final readonly class ChangeNotification
      *
      * @param  Notification  $notification  The notification as saved.
      * @param  array<string, array{subject: ?string, body: string}>  $wording  The wording sent, by the field of its version.
-     * @param  ?list<array{providerId: string, place: string}>  $places  The shared places sent; null where
-     *                                                                   the form showed none.
+     * @param  ?list<array{pluginId: string, place: string}>  $places  The shared places sent; null where
+     *                                                                 the form showed none.
      * @param  array<string, array{subject: ?string, body: string}>  $drawnWording  The wording the page drew, by the field of its version.
-     * @param  ?list<array{providerId: string, place: string}>  $drawnPlaces  The shared places the page
-     *                                                                        drew; null where it drew none.
+     * @param  ?list<array{pluginId: string, place: string}>  $drawnPlaces  The shared places the page
+     *                                                                      drew; null where it drew none.
      * @return ?ChangeNotificationRequest Null when nothing differs.
      */
     public static function changes(Notification $notification, array $wording, ?array $places, array $drawnWording = [], ?array $drawnPlaces = null): ?ChangeNotificationRequest
@@ -145,7 +145,7 @@ final readonly class ChangeNotification
         $shortSent = $wording[$short] ?? null;
         $longChanged = $longSent !== null && ($drawnWording[$long] ?? $saved[$long] ?? null) !== $longSent;
         $shortChanged = $shortSent !== null && ($drawnWording[$short] ?? $saved[$short] ?? null) !== $shortSent;
-        $savedPlaces = array_map(static fn (SharedPlace $place): array => ['providerId' => $place->providerId, 'place' => $place->place], $notification->sharedPlaces);
+        $savedPlaces = array_map(static fn (SharedPlace $place): array => ['pluginId' => $place->pluginId, 'place' => $place->place], $notification->sharedPlaces);
         $placesChanged = $places !== null && $places !== ($drawnPlaces ?? $savedPlaces);
         if (! $longChanged && ! $shortChanged && ! $placesChanged) {
             return null;
@@ -154,7 +154,7 @@ final readonly class ChangeNotification
         return new ChangeNotificationRequest(
             $longChanged ? new NotificationLongVersionInput((string) $longSent['subject'], $longSent['body']) : Omitted::Field,
             $shortChanged ? new NotificationShortVersionInput($shortSent['body']) : Omitted::Field,
-            $placesChanged ? array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['providerId'], $place['place']), $places) : Omitted::Field,
+            $placesChanged ? array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['pluginId'], $place['place']), $places) : Omitted::Field,
         );
     }
 
@@ -216,8 +216,8 @@ final readonly class ChangeNotification
      * The shared places the form sent, in order: a row left empty is left out, a row half filled is sent
      * as it is, for the API to say what is missing.
      *
-     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `providerId` and `place` texts.
-     * @return list<array{providerId: string, place: string}>
+     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `pluginId` and `place` texts.
+     * @return list<array{pluginId: string, place: string}>
      */
     public static function placesSent(array $sent): array
     {
@@ -227,8 +227,8 @@ final readonly class ChangeNotification
     /**
      * The shared places the form sent that are not left empty, each by its row of the form.
      *
-     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `providerId` and `place` texts.
-     * @return array<int|string, array{providerId: string, place: string}>
+     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `pluginId` and `place` texts.
+     * @return array<int|string, array{pluginId: string, place: string}>
      */
     private static function placeRows(array $sent): array
     {
@@ -237,10 +237,10 @@ final readonly class ChangeNotification
             if (! is_array($row)) {
                 continue;
             }
-            $providerId = is_string($row['providerId'] ?? null) ? $row['providerId'] : '';
+            $pluginId = is_string($row['pluginId'] ?? null) ? $row['pluginId'] : '';
             $place = is_string($row['place'] ?? null) ? $row['place'] : '';
-            if ($providerId !== '' || $place !== '') {
-                $places[$index] = ['providerId' => $providerId, 'place' => $place];
+            if ($pluginId !== '' || $place !== '') {
+                $places[$index] = ['pluginId' => $pluginId, 'place' => $place];
             }
         }
 

@@ -38,16 +38,16 @@ final readonly class LinkImportedRecord
     /**
      * Link the record.
      *
-     * @param  Request  $request  The form: `providerId` and `sourceReference`.
+     * @param  Request  $request  The form: `pluginId` and `sourceReference`.
      * @param  string  $importRunId  The run whose page the record is on.
      * @param  string  $personId  The person the confirm named.
      */
     public function __invoke(Request $request, string $importRunId, string $personId): RedirectResponse
     {
         $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
-        $providerId = FormInput::sent($request, 'providerId') ?? '';
+        $pluginId = FormInput::sent($request, 'pluginId') ?? '';
         $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
-        $answer = $this->api->linkImportedRecord($personId, new LinkImportedRecordRequest($providerId, $sourceReference));
+        $answer = $this->api->linkImportedRecord($personId, new LinkImportedRecordRequest($pluginId, $sourceReference));
 
         return $this->answers->settle(
             $answer,

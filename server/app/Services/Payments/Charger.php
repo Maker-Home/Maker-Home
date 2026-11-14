@@ -6,7 +6,7 @@ namespace App\Services\Payments;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ProviderWork;
+use App\Enums\Integrations\PluginWork;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Payments\CarryOutCharge;
 use App\Models\Ledger\Invoice;
@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The one place a payment provider is told to charge (docs/design.md PAY-16, MIG-14; decisions 19 and 21
+ * The one place a payment plugin is told to charge (docs/design.md PAY-16, MIG-14; decisions 19 and 21
  * of the plan). Code that wants money taken orders the charge here, inside the transaction of whatever
  * else it changes: the order is a charge row with its lines and the job that carries it out
  * ({@see ChargeWorker}), on the queue of calls to a payment company, so the charge exists if and only if
@@ -69,7 +69,7 @@ final readonly class Charger
      * @param  ChargeOrder  $order  The order.
      * @return Charge|Refusal A refusal with code `inChargeElsewhere` for a line of something another
      *                        system bills; `nothingOwed` where the lines owe nothing; `noSavedMethod` for a
-     *                        payer with no saved method; `providerNotOffered` where the method's provider
+     *                        payer with no saved method; `pluginNotOffered` where the method's plugin
      *                        charges nothing now. An order made before answers its charge.
      *
      * @throws \LogicException Outside a transaction, or for a line that is not on an invoice the payer pays.
@@ -118,14 +118,14 @@ final readonly class Charger
         if ($method === null) {
             return new Refusal(RefusalCode::NoSavedMethod, 'There is no saved payment method to charge.', 'The payer has no saved method (PAY-3).');
         }
-        $provider = $this->methods->providerOf($method);
-        if ($provider === null || $provider->fits() !== true || ! ProviderWork::Ongoing->allowedIn($provider->state)) {
-            return new Refusal(RefusalCode::ProviderNotOffered, 'The saved payment method cannot be charged now.', 'The saved method\'s provider is not installed, does not fit, or charges nothing in its state (INT-15).');
+        $plugin = $this->methods->pluginOf($method);
+        if ($plugin === null || $plugin->fits() !== true || ! PluginWork::Ongoing->allowedIn($plugin->state)) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'The saved payment method cannot be charged now.', 'The saved method\'s plugin is not installed, does not fit, or charges nothing in its state (INT-15).');
         }
 
         $charge = new Charge([
             'person_id' => $payer->id,
-            'provider_id' => $method->provider_id,
+            'plugin_id' => $method->plugin_id,
             'payment_method_id' => $method->id,
             'origin' => $order->origin,
             'origin_key' => $order->originKey,

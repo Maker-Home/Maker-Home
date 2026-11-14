@@ -1,0 +1,18 @@
+{
+  "name": "Slack",
+  "version": "1.0.0",
+  "description": "Carries notifications by chat in one Slack workspace: a direct message from the app to a person's account, and a post to a channel named in the settings and to no other. It finds a person's account by their email address, and hears the events Slack posts to the app, each proven by Slack's signature over its timestamp and its body.",
+  "capability": "messageTransportInterface",
+  "contractVersion": "2",
+  "class": "Plugins\\Slack\\SlackTransport",
+  "abilities": ["carriesChat", "toSharedPlace", "findsAccountByEmail", "answersWithText"],
+  "settings": [
+    {"key": "botToken", "type": "text", "secret": true, "description": "The app's bot token, which begins xoxb-, from the app's OAuth and Permissions page once it is installed in the workspace."},
+    {"key": "signingSecret", "type": "text", "secret": true, "description": "The app's signing secret, from its Basic Information page. Slack signs every event it posts with it."},
+    {"key": "channels", "type": "text", "secret": false, "description": "The channels a post may go to, by their ids (such as C0123456789), separated by commas. The app must be a member of each. A post to any other channel is refused. Nothing personal is sent to a channel, so these are the shared channels and the private admin channels."}
+  ],
+  "leastAuthority": "A bot token with the scopes chat:write (to post as the app to a channel it is a member of and in its direct messages), users:read and users:read.email (to find a person's account by their email address), and nothing else. It cannot read messages, join channels, invite people or change the workspace.",
+  "webhook": {"contractVersion": "2"},
+  "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "listensTo": []
+}

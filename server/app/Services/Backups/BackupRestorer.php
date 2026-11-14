@@ -39,9 +39,9 @@ use Psr\Log\LoggerInterface;
  * a row of `backup_runs`, and one that fails is also logged.
  *
  * The stored files made with a backup are put back by a second step, once the server runs on the
- * restored database ({@see restoreFiles()}): their records and their providers' records are that
- * database's, so only then is each file put back at the provider its record names. It puts back what the
- * provider does not hold, changes no record, and can be run again.
+ * restored database ({@see restoreFiles()}): their records and their plugins' records are that
+ * database's, so only then is each file put back at the plugin its record names. It puts back what the
+ * plugin does not hold, changes no record, and can be run again.
  */
 final readonly class BackupRestorer
 {
@@ -137,9 +137,9 @@ final readonly class BackupRestorer
     }
 
     /**
-     * Put back the stored files made with a backup of the database, at the providers the live database's
+     * Put back the stored files made with a backup of the database, at the plugins the live database's
      * records name, once the server runs on the database that backup was restored into: every file the
-     * live database records and its provider does not hold. Then every record is asked of its provider,
+     * live database records and its plugin does not hold. Then every record is asked of its plugin,
      * and the run fails while one is not held.
      *
      * @param  string  $name  The backup of the database, by its name, or the stored files' own.
@@ -197,12 +197,12 @@ final readonly class BackupRestorer
         }
         $detail = "{$put['restored']} stored files were put back, {$put['held']} were held already, {$put['unrecorded']} the database no longer records were left, and {$put['notRead']} were not in the backup.";
         if ($put['problems'] !== [] || $put['missing'] !== []) {
-            $missing = $put['missing'] === [] ? '' : ' '.count($put['missing']).' files the database records are not held by their provider: '.implode(', ', array_slice($put['missing'], 0, 5)).'.';
+            $missing = $put['missing'] === [] ? '' : ' '.count($put['missing']).' files the database records are not held by their plugin: '.implode(', ', array_slice($put['missing'], 0, 5)).'.';
 
             return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $detail.$missing.($put['problems'] === [] ? '' : ' '.implode(' ', $put['problems'])), null, BackupKind::StoredFiles);
         }
 
-        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held by its provider.', null, BackupKind::StoredFiles);
+        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held by its plugin.', null, BackupKind::StoredFiles);
     }
 
     /**

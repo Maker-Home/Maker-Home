@@ -60,7 +60,7 @@ final readonly class PayInvoiceWithSavedMethod
      * @return PaymentsCharge|Refusal A refusal with code `freshProofNeeded` for an admin who has not given a
      *                                recent proof; `nothingOwed` for an invoice nothing is owed on;
      *                                `noSavedMethod` for a payer with no saved method;
-     *                                `providerNotOffered` where the method's provider charges nothing now;
+     *                                `pluginNotOffered` where the method's plugin charges nothing now;
      *                                `inChargeElsewhere` for a line of something another system bills.
      */
     public function __invoke(Request $request, Invoice $invoiceId): PaymentsCharge|Refusal

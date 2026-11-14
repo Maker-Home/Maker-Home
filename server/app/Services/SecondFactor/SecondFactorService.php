@@ -51,7 +51,7 @@ use Webauthn\PublicKeyCredentialCreationOptions;
  *
  * - An authenticator app is set up in two steps: the secret is made and shown, and only once the person
  *   types a code their app made from it is it stored, encrypted through the keyring. Every code is
- *   checked by Fortify's provider and is good once.
+ *   checked by Fortify's `TwoFactorAuthenticationProvider` and is good once.
  * - A passkey or security key is registered through the passkeys library's actions: the options are made
  *   for the person, and the browser's answer is verified and stored as the part's own record. It belongs
  *   to the address of the request it was made in ({@see PasskeyAddress}), a first-party frontend's or the

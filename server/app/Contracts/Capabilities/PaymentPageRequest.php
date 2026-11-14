@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * Which page of a list the core asks a payment provider for (docs/design.md MIG-12).
+ * Which page of a list the core asks a payment plugin for (docs/design.md MIG-12).
  */
 final readonly class PaymentPageRequest
 {

@@ -17,29 +17,29 @@ use App\Support\Memberships\Money;
 final readonly class PaymentSettlement
 {
     /**
-     * @param  string  $providerReference  The provider's own id for the payout.
+     * @param  string  $companyReference  The payment company's own id for the payout.
      * @param  \DateTimeImmutable  $paidOutAt  When it was paid out.
      * @param  Money  $gross  What the charges it carried came to.
      * @param  Money  $fees  What the company kept.
      * @param  Money  $net  What it paid out; below nothing where it took more back than it carried.
-     * @param  list<string>  $chargeProviderReferences  The provider's own ids for the charges it carried.
+     * @param  list<string>  $chargeCompanyReferences  The payment company's own ids for the charges it carried.
      * @param  ?Money  $returned  What it took back of earlier charges, not below nothing; null for nothing.
      * @param  ?Money  $adjustments  Any other change it made to the payout, above or below nothing; null for none.
      *
-     * @throws ProviderNonsense When the amounts are of more than one currency or do not add up, or an id is not of its shape.
+     * @throws PluginNonsense When the amounts are of more than one currency or do not add up, or an id is not of its shape.
      */
     public function __construct(
-        public string $providerReference,
+        public string $companyReference,
         public \DateTimeImmutable $paidOutAt,
         public Money $gross,
         public Money $fees,
         public Money $net,
-        public array $chargeProviderReferences = [],
+        public array $chargeCompanyReferences = [],
         public ?Money $returned = null,
         public ?Money $adjustments = null,
     ) {
-        if (! PaymentFields::isProviderRecordId($providerReference)) {
-            throw new ProviderNonsense('A payout names the provider\'s own id for it.');
+        if (! PaymentFields::isCompanyRecordId($companyReference)) {
+            throw new PluginNonsense('A payout names the plugin\'s own id for it.');
         }
         $returnedAmount = $returned === null ? 0 : $returned->amount;
         $adjustedAmount = $adjustments === null ? 0 : $adjustments->amount;
@@ -47,11 +47,11 @@ final readonly class PaymentSettlement
         if (count($currencies) !== 1 || $gross->amount - $returnedAmount - $fees->amount + $adjustedAmount !== $net->amount
             || ! PaymentFields::isAmount($gross) || ! PaymentFields::isAmount($fees) || ($returned !== null && ! PaymentFields::isAmount($returned))
             || preg_match('/^[A-Z]{3}\z/', $net->currency) !== 1) {
-            throw new ProviderNonsense('A payout is in one currency, and pays out what its charges came to, less what it took back and its fees, with its adjustments.');
+            throw new PluginNonsense('A payout is in one currency, and pays out what its charges came to, less what it took back and its fees, with its adjustments.');
         }
-        foreach ($chargeProviderReferences as $charge) {
-            if (! PaymentFields::isProviderRecordId($charge)) {
-                throw new ProviderNonsense('A payout names each charge it carried by the provider\'s own id.');
+        foreach ($chargeCompanyReferences as $charge) {
+            if (! PaymentFields::isCompanyRecordId($charge)) {
+                throw new PluginNonsense('A payout names each charge it carried by the plugin\'s own id.');
             }
         }
     }

@@ -119,10 +119,10 @@ final class LedgerValuesTest extends TestCase
         $other = new InvoiceLine;
         $other->id = 42;
         $payer = new Person;
-        new NewPayment($payer, new Money(2000, 'USD'), LedgerPaymentMethod::Provider, 'charge.sampleReference', '2000-01-01', [$line, $other]);
+        new NewPayment($payer, new Money(2000, 'USD'), LedgerPaymentMethod::Plugin, 'charge.sampleReference', '2000-01-01', [$line, $other]);
 
         $this->expectException(\InvalidArgumentException::class);
 
-        new NewPayment($payer, new Money(2000, 'USD'), LedgerPaymentMethod::Provider, 'charge.sampleReference', '2000-01-01', [$line, $other, $line]);
+        new NewPayment($payer, new Money(2000, 'USD'), LedgerPaymentMethod::Plugin, 'charge.sampleReference', '2000-01-01', [$line, $other, $line]);
     }
 }

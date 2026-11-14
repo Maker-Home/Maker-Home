@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * What a payment provider reports about a subscription it runs itself (docs/design.md section 8.8,
+ * What a payment plugin reports about a subscription its payment company runs itself (docs/design.md section 8.8,
  * PAY-56), as it hands it to the core's SubscriptionReports.
  */
 enum SubscriptionReportKind: string
@@ -22,6 +22,6 @@ enum SubscriptionReportKind: string
     /** A payment of the subscription was refunded or reversed. */
     case Refunded = 'refunded';
 
-    /** Anything else the provider says about it, kept with its history and acted on by nobody. */
+    /** Anything else the plugin says about it, kept with its history and acted on by nobody. */
     case Other = 'other';
 }

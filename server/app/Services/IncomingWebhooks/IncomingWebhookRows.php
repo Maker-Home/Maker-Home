@@ -27,12 +27,12 @@ use Psr\Clock\ClockInterface;
  * The webhook queue's rows (docs/design.md OPS-13, D164): the one place the working table
  * `incoming_webhooks` is written and read.
  *
- * A row's id is the order its call arrived in, and the calls about one record of one provider are worked
+ * A row's id is the order its call arrived in, and the calls about one record of one plugin are worked
  * in that order. A call refused at the door is kept through the rollback of the operation that refused
  * it. A failed row holds the later rows of its record; a refused one holds nothing. A refused call keeps
  * its body only when it is no larger than the setting allows, so a caller with no proof cannot fill the
- * disk; its size is kept either way. A proven call keeps the sender's own id for it where its provider
- * reads one, unique for the provider, so a second arrival of it is known; while the migration of that
+ * disk; its size is kept either way. A proven call keeps the sender's own id for it where its plugin
+ * reads one, unique for the plugin, so a second arrival of it is known; while the migration of that
  * column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body and no
  * headers: only one call read, and the worker, read them. Calls that are done with, refused or
  * processed, are purged by age, from the moment they were done with.
@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
 final readonly class IncomingWebhookRows
 {
     /** The columns of a row a list reads: everything but the body and the headers. */
-    private const array LIST_COLUMNS = ['id', 'public_id', 'provider_id', 'record_key', 'state', 'proven', 'content_type', 'body_bytes', 'attempts', 'last_error', 'received_at', 'processed_at'];
+    private const array LIST_COLUMNS = ['id', 'public_id', 'plugin_id', 'record_key', 'state', 'proven', 'content_type', 'body_bytes', 'attempts', 'last_error', 'received_at', 'processed_at'];
 
     /** The columns of a row, the body and the headers as stored. */
     private const array COLUMNS = [...self::LIST_COLUMNS, 'body_base64', 'headers'];
@@ -71,19 +71,19 @@ final readonly class IncomingWebhookRows
      * Store a call that was proven, or that is to be proven by asking its sender back, to wait for its
      * record's job.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  string  $recordKey  The record it is about.
      * @param  IncomingCall  $call  The call.
      * @param  bool  $proven  Whether it was proven at the door.
-     * @param  list<string>  $keptHeaders  The headers, by lower-case name, its provider keeps after the door.
+     * @param  list<string>  $keptHeaders  The headers, by lower-case name, its plugin keeps after the door.
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
-     * @param  ?string  $senderCallId  The sender's own id for the call, which is unique for its provider;
-     *                                 null where its provider reads none.
+     * @param  ?string  $senderCallId  The sender's own id for the call, which is unique for its plugin;
+     *                                 null where its plugin reads none.
      */
-    public function store(int $providerRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null): IncomingWebhookRow
+    public function store(int $pluginRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null): IncomingWebhookRow
     {
         $headers = array_intersect_key($call->headers, array_flip($keptHeaders));
-        $row = $this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
+        $row = $this->newRow($pluginRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
         if ($this->senderIds->areKept()) {
             $row['sender_call_id'] = $senderCallId;
         }
@@ -93,30 +93,30 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Whether a call with the sender's own id is stored for a provider already: its second arrival. While
+     * Whether a call with the sender's own id is stored for a plugin already: its second arrival. While
      * the column's migration is pending no id is kept, and no call has arrived before.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  string  $senderCallId  The sender's id for the call.
      */
-    public function arrivedBefore(int $providerRecordId, string $senderCallId): bool
+    public function arrivedBefore(int $pluginRecordId, string $senderCallId): bool
     {
         return $this->senderIds->areKept()
-            && $this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)->where('sender_call_id', $senderCallId)->exists();
+            && $this->store->table(WorkingTable::IncomingWebhooks)->where('plugin_id', $pluginRecordId)->where('sender_call_id', $senderCallId)->exists();
     }
 
     /**
      * Store a call refused at the door, for the log, with its body only when it is small enough. It is
      * kept even when the operation that refused it rolls back.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  IncomingCall  $call  The call.
      * @param  string  $reason  Why it was refused, in words that carry nothing of it.
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
      */
-    public function storeRefused(int $providerRecordId, IncomingCall $call, string $reason, string $callerAddress): void
+    public function storeRefused(int $pluginRecordId, IncomingCall $call, string $reason, string $callerAddress): void
     {
-        $row = $this->newRow($providerRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason, $callerAddress);
+        $row = $this->newRow($pluginRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason, $callerAddress);
         if (strlen($call->body) > $this->refusedBodyBytes()) {
             $row['body_base64'] = null;
         }
@@ -128,13 +128,13 @@ final readonly class IncomingWebhookRows
     /**
      * The first call about a record that is not done with: waiting, or failed and holding the rest.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  string  $recordKey  The record.
      */
-    public function next(int $providerRecordId, string $recordKey): ?IncomingWebhookRow
+    public function next(int $pluginRecordId, string $recordKey): ?IncomingWebhookRow
     {
         $row = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::COLUMNS)
-            ->where('provider_id', $providerRecordId)->where('record_key', $recordKey)
+            ->where('plugin_id', $pluginRecordId)->where('record_key', $recordKey)
             ->whereIn('state', [IncomingWebhookState::Waiting->value, IncomingWebhookState::Failed->value])
             ->orderBy('id')->first();
 
@@ -156,15 +156,15 @@ final readonly class IncomingWebhookRows
     /**
      * One page of the log, the newest first.
      *
-     * @param  ?int  $providerRecordId  Only this provider's calls; null for every provider's.
+     * @param  ?int  $pluginRecordId  Only this plugin's calls; null for every plugin's.
      * @param  ?IncomingWebhookState  $state  Only calls in this state.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<IncomingWebhookRow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?int $providerRecordId, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
+    public function page(?int $pluginRecordId, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::LIST_COLUMNS)
-            ->when($providerRecordId !== null, static fn (Builder $query): Builder => $query->where('provider_id', $providerRecordId))
+            ->when($pluginRecordId !== null, static fn (Builder $query): Builder => $query->where('plugin_id', $pluginRecordId))
             ->when($state !== null, static fn (Builder $query): Builder => $query->where('state', $state?->value))
             ->orderByDesc('id');
         $rows = $this->pager->page($query, $page);
@@ -182,26 +182,26 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * How many of a provider's calls are not done with: waiting, or failed.
+     * How many of a plugin's calls are not done with: waiting, or failed.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      */
-    public function unfinished(int $providerRecordId): int
+    public function unfinished(int $pluginRecordId): int
     {
-        return $this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)
+        return $this->store->table(WorkingTable::IncomingWebhooks)->where('plugin_id', $pluginRecordId)
             ->whereIn('state', [IncomingWebhookState::Waiting->value, IncomingWebhookState::Failed->value])->count();
     }
 
     /**
-     * The records of a provider that have calls waiting.
+     * The records of a plugin that have calls waiting.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @return list<string> Each record's key, once.
      */
-    public function waitingRecords(int $providerRecordId): array
+    public function waitingRecords(int $pluginRecordId): array
     {
         $keys = [];
-        foreach ($this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)
+        foreach ($this->store->table(WorkingTable::IncomingWebhooks)->where('plugin_id', $pluginRecordId)
             ->where('state', IncomingWebhookState::Waiting->value)->whereNotNull('record_key')->distinct()->orderBy('record_key')->pluck('record_key') as $key) {
             $keys[] = (string) $key;
         }
@@ -215,7 +215,7 @@ final readonly class IncomingWebhookRows
      * id is kept.
      *
      * @param  IncomingWebhookRow  $row  The call.
-     * @param  ?string  $senderCallId  The sender's id for the call, unique for its provider; null for none.
+     * @param  ?string  $senderCallId  The sender's id for the call, unique for its plugin; null for none.
      */
     public function markProven(IncomingWebhookRow $row, ?string $senderCallId = null): void
     {
@@ -267,7 +267,7 @@ final readonly class IncomingWebhookRows
     /**
      * Mark a call refused because an admin gave it up, so it holds its record's later calls no more and
      * is purged by age like any refused call, counted from the moment it was given up (R213). It is a
-     * failed call, or, where the caller says so, a waiting one whose provider has no address now and so
+     * failed call, or, where the caller says so, a waiting one whose plugin has no address now and so
      * would never be worked. Its body is kept whole, since it was stored as a proven call or one to be
      * proven, and a replay needs it; the words that say who gave it up go before what it last failed with.
      *
@@ -337,7 +337,7 @@ final readonly class IncomingWebhookRows
         $this->update($row, ['state' => IncomingWebhookState::Waiting->value, 'record_key' => $recordKey]);
 
         return new IncomingWebhookRow(
-            $row->id, $row->publicId, $row->providerRecordId, $recordKey, IncomingWebhookState::Waiting, $row->proven,
+            $row->id, $row->publicId, $row->pluginRecordId, $recordKey, IncomingWebhookState::Waiting, $row->proven,
             $row->contentType, $row->body, $row->bodyBytes, $row->headers, $row->attempts, $row->lastError, $row->receivedAt, $row->processedAt,
         );
     }
@@ -356,7 +356,7 @@ final readonly class IncomingWebhookRows
     /**
      * The columns of a new row.
      *
-     * @param  int  $providerRecordId  The provider's record.
+     * @param  int  $pluginRecordId  The plugin's record.
      * @param  ?string  $recordKey  The record it is about.
      * @param  IncomingWebhookState  $state  Its state.
      * @param  bool  $proven  Whether it is proven.
@@ -366,11 +366,11 @@ final readonly class IncomingWebhookRows
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
      * @return array<string, string|int|bool|null>
      */
-    private function newRow(int $providerRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, array $headers, ?string $error, string $callerAddress): array
+    private function newRow(int $pluginRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, array $headers, ?string $error, string $callerAddress): array
     {
         return [
             'public_id' => $this->ids->next()->value,
-            'provider_id' => $providerRecordId,
+            'plugin_id' => $pluginRecordId,
             'record_key' => $recordKey,
             'state' => $state->value,
             'proven' => $proven,
@@ -424,7 +424,7 @@ final readonly class IncomingWebhookRows
         return new IncomingWebhookRow(
             (int) $row->id,
             $publicId,
-            (int) $row->provider_id,
+            (int) $row->plugin_id,
             $row->record_key === null ? null : (string) $row->record_key,
             $state,
             (bool) $row->proven,

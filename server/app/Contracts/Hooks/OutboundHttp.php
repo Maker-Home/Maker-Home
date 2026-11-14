@@ -9,7 +9,7 @@ use App\Support\Refusal;
 
 /**
  * The one way the server calls an address that came from a setting or from a person (docs/design.md
- * SEC-65): an outgoing webhook's address now, a provider's settings later. No code calls such an address
+ * SEC-65): an outgoing webhook's address now, a plugin's settings later. No code calls such an address
  * around it.
  *
  * At every call it checks, and refuses with `addressRefused`, an address that is not HTTPS, carries a user

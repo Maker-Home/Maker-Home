@@ -9,7 +9,7 @@ use App\Enums\AuditClass;
 use App\Enums\Files\StoredFileType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Integrations\ProviderRecord;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\WritesMoments;
 use App\Services\Files\StoredFiles;
 use App\Support\Audit\AuditReference;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One file the system keeps (docs/design.md SEC-17, CNT-3, decision 51 of the plan): what it is for, the
  * record it belongs to, its type as its bytes decided it, its size and fingerprint, and where it is kept,
- * at which storage provider and in that provider's terms. A file kept encrypted carries its own key,
+ * at which storage plugin and in that plugin's terms. A file kept encrypted carries its own key,
  * itself encrypted under the keyring, so a replaced master key encrypts again only that key (SEC-64), and
  * no fingerprint of its plain bytes: the sealed stream proves them, and a fingerprint kept in clear here
  * and in the audit trail would let anyone who reads either confirm a guessed document (SEC-4, AUD-9).
@@ -38,16 +38,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property StoredFileType $file_type Its type.
  * @property int $size_bytes Its own size.
  * @property ?string $sha256 The SHA-256 of its own bytes, in hex; null for a file kept encrypted.
- * @property int $provider_id The storage provider that keeps it.
- * @property string $location Where that provider keeps it.
- * @property int $kept_size_bytes The size of what the provider keeps.
- * @property string $kept_sha256 The SHA-256 of what the provider keeps, in hex.
+ * @property int $plugin_id The storage plugin that keeps it.
+ * @property string $location Where that plugin keeps it.
+ * @property int $kept_size_bytes The size of what the plugin keeps.
+ * @property string $kept_sha256 The SHA-256 of what the plugin keeps, in hex.
  * @property ?string $encrypted_key Its own key under the keyring; null for a file kept as it is.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('stored_files')]
-#[Fillable(['purpose', 'owner_id', 'file_type', 'size_bytes', 'sha256', 'provider_id', 'location', 'kept_size_bytes', 'kept_sha256', 'encrypted_key'])]
+#[Fillable(['purpose', 'owner_id', 'file_type', 'size_bytes', 'sha256', 'plugin_id', 'location', 'kept_size_bytes', 'kept_sha256', 'encrypted_key'])]
 final class StoredFile extends Model implements AuditedRecord
 {
     use Audited;
@@ -70,7 +70,7 @@ final class StoredFile extends Model implements AuditedRecord
             'file_type' => AuditClass::Ordinary,
             'size_bytes' => AuditClass::Ordinary,
             'sha256' => AuditClass::Ordinary,
-            'provider_id' => AuditClass::Ordinary,
+            'plugin_id' => AuditClass::Ordinary,
             'location' => AuditClass::Ordinary,
             'kept_size_bytes' => AuditClass::Ordinary,
             'kept_sha256' => AuditClass::Ordinary,
@@ -91,7 +91,7 @@ final class StoredFile extends Model implements AuditedRecord
     {
         return [
             'owner_id' => AuditReference::withheld(),
-            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+            'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
     }
 
@@ -107,7 +107,7 @@ final class StoredFile extends Model implements AuditedRecord
             'owner_id' => 'integer',
             'file_type' => StoredFileType::class,
             'size_bytes' => 'integer',
-            'provider_id' => 'integer',
+            'plugin_id' => 'integer',
             'kept_size_bytes' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

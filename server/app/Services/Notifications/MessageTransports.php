@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
-use App\Enums\Integrations\ProviderWork;
+use App\Enums\Integrations\PluginWork;
 use App\Enums\Notifications\Channel;
-use App\Services\Integrations\ProviderRegistry;
-use App\Support\Integrations\InstalledProvider;
+use App\Services\Integrations\PluginRegistry;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\HandedTransport;
 use App\Support\Notifications\NotificationSettings;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
 
 /**
  * The message transports a notification can be handed to (docs/design.md MSG-1, INT-4, INT-11): asked of
- * the provider registry, by what each declares it carries, never by its name. Email goes by the first
+ * the plugin registry, by what each declares it carries, never by its name. Email goes by the first
  * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post goes by the transport the
  * account or the place is at. A transport is handed only inside its guard, and only while it is on.
  * Where the setting names the transport that sends email (INT-13), email goes by that one alone, and by
@@ -28,11 +28,11 @@ use App\Support\PublicId;
 final readonly class MessageTransports
 {
     /**
-     * @param  ProviderRegistry  $registry  The providers.
+     * @param  PluginRegistry  $registry  The plugins.
      * @param  SettingsReader  $settings  Which transport sends email.
      */
     public function __construct(
-        private ProviderRegistry $registry,
+        private PluginRegistry $registry,
         private SettingsReader $settings,
     ) {}
 
@@ -44,20 +44,20 @@ final readonly class MessageTransports
      */
     public function for(Channel $channel, Destination $destination): ?HandedTransport
     {
-        $chosen = $channel === Channel::Email && $destination->providerRecordId === null ? $this->settings->text(NotificationSettings::EMAIL_TRANSPORT) : '';
-        foreach ($this->registry->ofCapability(Capability::MessageTransport) as $provider) {
-            if ($destination->providerRecordId !== null && $provider->recordId !== $destination->providerRecordId) {
+        $chosen = $channel === Channel::Email && $destination->pluginRecordId === null ? $this->settings->text(NotificationSettings::EMAIL_TRANSPORT) : '';
+        foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
+            if ($destination->pluginRecordId !== null && $plugin->recordId !== $destination->pluginRecordId) {
                 continue;
             }
-            if ($chosen !== '' && $provider->id->value !== $chosen) {
+            if ($chosen !== '' && $plugin->id->value !== $chosen) {
                 continue;
             }
-            if (! self::carries($provider, $channel)) {
+            if (! self::carries($plugin, $channel)) {
                 continue;
             }
-            $transport = $this->registry->messageTransport($provider);
-            if ($transport instanceof MessageTransport) {
-                return new HandedTransport($provider, $transport);
+            $transport = $this->registry->messageTransport($plugin);
+            if ($transport instanceof MessageTransportInterface) {
+                return new HandedTransport($plugin, $transport);
             }
         }
 
@@ -70,11 +70,11 @@ final readonly class MessageTransports
      * @param  int  $recordId  The row key.
      * @param  Channel  $channel  The channel it must carry.
      */
-    public function onByRecord(int $recordId, Channel $channel): ?InstalledProvider
+    public function onByRecord(int $recordId, Channel $channel): ?InstalledPlugin
     {
-        foreach ($this->registry->ofCapability(Capability::MessageTransport) as $provider) {
-            if ($provider->recordId === $recordId && self::carries($provider, $channel)) {
-                return $provider;
+        foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
+            if ($plugin->recordId === $recordId && self::carries($plugin, $channel)) {
+                return $plugin;
             }
         }
 
@@ -82,15 +82,15 @@ final readonly class MessageTransports
     }
 
     /**
-     * An installed message transport by its public id, on or not; null for any other provider.
+     * An installed message transport by its public id, on or not; null for any other plugin.
      *
-     * @param  PublicId  $providerId  The id.
+     * @param  PublicId  $pluginId  The id.
      */
-    public function installed(PublicId $providerId): ?InstalledProvider
+    public function installed(PublicId $pluginId): ?InstalledPlugin
     {
-        $provider = $this->registry->find($providerId->value);
+        $plugin = $this->registry->find($pluginId->value);
 
-        return $provider !== null && $provider->manifest->capability === Capability::MessageTransport ? $provider : null;
+        return $plugin !== null && $plugin->manifest->capability === Capability::MessageTransportInterface ? $plugin : null;
     }
 
     /**
@@ -109,30 +109,30 @@ final readonly class MessageTransports
         if ($value === '') {
             return null;
         }
-        $providerId = PublicId::fromText($value);
-        $provider = $providerId instanceof PublicId ? $this->installed($providerId) : null;
-        if ($provider === null || ! self::carries($provider, $channel)) {
+        $pluginId = PublicId::fromText($value);
+        $plugin = $pluginId instanceof PublicId ? $this->installed($pluginId) : null;
+        if ($plugin === null || ! self::carries($plugin, $channel)) {
             return 'No installed message transport with this id '.($channel->isShared() ? 'posts to a shared place' : 'carries '.$channel->value).'.';
         }
-        if ($provider->unfit !== null) {
-            return "The transport {$provider->name()} does not fit, so it takes on nothing: {$provider->unfit}";
+        if ($plugin->unfit !== null) {
+            return "The transport {$plugin->name()} does not fit, so it takes on nothing: {$plugin->unfit}";
         }
 
-        return ProviderWork::New->allowedIn($provider->state)
-            ? null : "The transport {$provider->name()} is {$provider->state->value}, so it takes on nothing new; put it in use first, then name it.";
+        return PluginWork::New->allowedIn($plugin->state)
+            ? null : "The transport {$plugin->name()} is {$plugin->state->value}, so it takes on nothing new; put it in use first, then name it.";
     }
 
     /**
-     * Whether a provider is a message transport that declares it carries a channel, a shared place too
+     * Whether a plugin is a message transport that declares it carries a channel, a shared place too
      * for a post.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledPlugin  $plugin  The plugin.
      * @param  Channel  $channel  The channel.
      */
-    public static function carries(InstalledProvider $provider, Channel $channel): bool
+    public static function carries(InstalledPlugin $plugin, Channel $channel): bool
     {
-        return $provider->manifest->capability === Capability::MessageTransport
-            && $provider->can($channel->carriedAs()->ability())
-            && (! $channel->isShared() || $provider->can(MessageTransportAbility::ToSharedPlace));
+        return $plugin->manifest->capability === Capability::MessageTransportInterface
+            && $plugin->can($channel->carriedAs()->ability())
+            && (! $channel->isShared() || $plugin->can(MessageTransportAbility::ToSharedPlace));
     }
 }

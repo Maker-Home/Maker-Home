@@ -24,7 +24,7 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * R97, R98): the one implementation of {@see SecondFactorChecks}.
  *
  * Each answer is counted before it is checked ({@see WrongAnswers}), and the count is cleared when it is
- * right. An authenticator code is checked by Fortify's provider against each of the person's apps, and
+ * right. An authenticator code is checked by Fortify's `TwoFactorAuthenticationProvider` against each of the person's apps, and
  * claimed once by the part ({@see SecondFactorService::codeMatches()}). A passkey's challenge is made with
  * the part's own options and its answer verified by the passkeys library's action, against a challenge
  * this server began for the same person as a check and has not had answered ({@see PasskeyCeremonies});

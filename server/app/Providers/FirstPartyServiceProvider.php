@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
  * first-party frontend may call stands behind ({@see FirstPartyOnly}), the session
  * of the browser such a call is made for ({@see BrowserSessions}) and the
  * number of browsers one key may open ({@see KeyBrowserLimit}). Each is made
- * anew where it is asked for, so nothing of one request is kept for the next. This provider declares the
+ * anew where it is asked for, so nothing of one request is kept for the next. This service provider declares the
  * step's one setting, a whole number from 1.
  */
 final class FirstPartyServiceProvider extends ServiceProvider

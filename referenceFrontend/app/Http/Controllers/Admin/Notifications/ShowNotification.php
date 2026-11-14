@@ -9,7 +9,7 @@ use App\ApiClient\Audience;
 use App\ApiClient\Capability;
 use App\ApiClient\Notification;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\ProviderList;
+use App\ApiClient\PluginList;
 use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -27,8 +27,8 @@ use Illuminate\Http\Response;
  * offered the form that changes either version and the shared places it is posted to, a preview of each
  * version with the wording in the form, saved or not, and a test of each version sent to themselves
  * alone. Each test form carries a new idempotency key each time the page is drawn, so a test
- * sent twice is sent once (API-4). A shared place's message provider is chosen by name from the message
- * transports, by `listProviders`, where the person may list providers; otherwise it is typed by its id.
+ * sent twice is sent once (API-4). A shared place's transport is chosen by name from the message
+ * transports, by `listPlugins`, where the person may list plugins; otherwise it is typed by its id.
  */
 final readonly class ShowNotification
 {
@@ -71,14 +71,14 @@ final readonly class ShowNotification
         }
 
         $showPlaces = $notification->audience === Audience::Channel || $notification->sharedPlaces !== [];
-        $transports = $showPlaces && $this->permissions->holds(PermissionKey::SystemProviderView)
-            ? $this->api->listProviders(Capability::MessageTransport, null, null, self::MOST_TRANSPORTS)
+        $transports = $showPlaces && $this->permissions->holds(PermissionKey::SystemPluginView)
+            ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST_TRANSPORTS)
             : null;
 
         return $this->views->make('admin.notifications.show', [
             'notification' => $notification,
             'showPlaces' => $showPlaces,
-            'transports' => $transports instanceof ProviderList ? $transports->items : null,
+            'transports' => $transports instanceof PluginList ? $transports->items : null,
             'mayManage' => $this->permissions->holds(PermissionKey::MessagesNotificationManage),
             'testKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
             'preview' => $this->feedback->kept(self::PREVIEW),

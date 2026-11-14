@@ -116,31 +116,31 @@ final readonly class MembershipImport
      * household's membership is placed from its payer's record before its members' are linked to it;
      * then end what the people who moved to another plan held on the old one.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  list<ImportedRecord>  $records  The records, in the source's order.
      * @param  array<string, Plan>  $planMap  The source's plans mapped to plans here.
      * @param  ImportTally  $tally  What the run has done.
      */
-    public function placeAll(int $providerId, array $records, array $planMap, ImportTally $tally): void
+    public function placeAll(int $pluginId, array $records, array $planMap, ImportTally $tally): void
     {
         $written = [];
         $placed = [];
         $members = [];
         foreach ($records as $record) {
-            if (! $this->place($providerId, $record, $planMap, $tally, false, $written, $placed)) {
+            if (! $this->place($pluginId, $record, $planMap, $tally, false, $written, $placed)) {
                 $members[] = $record;
             }
         }
         foreach ($members as $record) {
-            $this->place($providerId, $record, $planMap, $tally, true, $written, $placed);
+            $this->place($pluginId, $record, $planMap, $tally, true, $written, $placed);
         }
-        $this->endMoved($providerId, $written, $placed, $tally);
+        $this->endMoved($pluginId, $written, $placed, $tally);
     }
 
     /**
      * Place one record of memberships.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedRecord  $record  The record.
      * @param  array<string, Plan>  $planMap  The source's plans mapped to plans here.
      * @param  ImportTally  $tally  What the run has done.
@@ -150,7 +150,7 @@ final readonly class MembershipImport
      * @return bool Whether it was placed or listed; false for a household member's record that waits
      *              until the payers' records are placed, of which nothing is written or counted yet.
      */
-    private function place(int $providerId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed): bool
+    private function place(int $pluginId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed): bool
     {
         $imported = ImportedMembership::from($record);
         if (is_string($imported)) {
@@ -164,13 +164,13 @@ final readonly class MembershipImport
             // A record that does not carry its last paid day says nothing of it, which is never read as paid with no end.
             $tally->read(ImportKind::Memberships, $record->outsideId);
             $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.');
-            $tally->membership($imported->outsideId, $plan?->id, $this->links->find($providerId, ImportLinkKind::Membership, $imported->outsideId)?->membership_id, $imported->standing, $imported->personReference);
+            $tally->membership($imported->outsideId, $plan?->id, $this->links->find($pluginId, ImportLinkKind::Membership, $imported->outsideId)?->membership_id, $imported->standing, $imported->personReference);
 
             return true;
         }
-        $link = $this->links->find($providerId, ImportLinkKind::Membership, $imported->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkKind::Membership, $imported->outsideId);
         $membership = $link === null ? null : Membership::query()->whereKey($link->localId())->first();
-        $personLink = $this->links->find($providerId, ImportLinkKind::Person, $imported->personReference);
+        $personLink = $this->links->find($pluginId, ImportLinkKind::Person, $imported->personReference);
         $holder = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
         if ($membership !== null && $holder !== null && $membership->household_id !== null && $this->households->of($holder)?->id !== $membership->household_id) {
             // Linked to the membership of a household its person has left: placed afresh, and the link moved (R207).
@@ -209,7 +209,7 @@ final readonly class MembershipImport
 
                 return true;
             }
-            $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $membership, true), $holder, $written, $holder, $placed);
+            $this->settle($tally, $plan, $imported, fn (): array => $this->update($pluginId, $imported, $membership, true), $holder, $written, $holder, $placed);
 
             return true;
         }
@@ -221,12 +221,12 @@ final readonly class MembershipImport
         }
         if ($household !== null) {
             if ($shared !== null) {
-                $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $shared, $pays), $pays ? $holder : null, $written, $holder, $placed);
+                $this->settle($tally, $plan, $imported, fn (): array => $this->update($pluginId, $imported, $shared, $pays), $pays ? $holder : null, $written, $holder, $placed);
 
                 return true;
             }
             if (! $pays) {
-                $payerPlaced = $this->links->isLinked($providerId, ImportLinkKind::Person, $this->households->payer($household)->id);
+                $payerPlaced = $this->links->isLinked($pluginId, ImportLinkKind::Person, $this->households->payer($household)->id);
                 $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $payerPlaced
                     ? 'Its household has no membership on this plan from the record of the person who pays for it.'
                     : 'The person who pays for its household is not placed.');
@@ -234,7 +234,7 @@ final readonly class MembershipImport
 
                 return true;
             }
-            $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan, $household), $holder, $written, $holder, $placed);
+            $this->settle($tally, $plan, $imported, fn (): array => $this->open($pluginId, $imported, $holder, $plan, $household), $holder, $written, $holder, $placed);
 
             return true;
         }
@@ -247,7 +247,7 @@ final readonly class MembershipImport
         }
 
         $candidates = Membership::query()->where('person_id', $holder->id)->where('plan_id', $plan->id)->whereNull('household_id')->orderBy('id')->get()
-            ->filter(fn (Membership $candidate): bool => ! $this->links->isLinked($providerId, ImportLinkKind::Membership, $candidate->id))->values();
+            ->filter(fn (Membership $candidate): bool => ! $this->links->isLinked($pluginId, ImportLinkKind::Membership, $candidate->id))->values();
         if ($candidates->count() > 1) {
             $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $candidates->count().' memberships on record match it, and none is chosen for it.');
             $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
@@ -256,11 +256,11 @@ final readonly class MembershipImport
         }
         $matched = $candidates->first();
         if ($matched instanceof Membership) {
-            $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $matched, true), $holder, $written, $holder, $placed);
+            $this->settle($tally, $plan, $imported, fn (): array => $this->update($pluginId, $imported, $matched, true), $holder, $written, $holder, $placed);
 
             return true;
         }
-        $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan, null), $holder, $written, $holder, $placed);
+        $this->settle($tally, $plan, $imported, fn (): array => $this->open($pluginId, $imported, $holder, $plan, null), $holder, $written, $holder, $placed);
 
         return true;
     }
@@ -344,7 +344,7 @@ final readonly class MembershipImport
     /**
      * Open a membership the source bills, link it and record its span.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedMembership  $imported  The record.
      * @param  Person  $holder  Who holds it, placed.
      * @param  Plan  $plan  Its plan here.
@@ -353,13 +353,13 @@ final readonly class MembershipImport
      *
      * @throws RecordRefused When the writer refuses it.
      */
-    private function open(int $providerId, ImportedMembership $imported, Person $holder, Plan $plan, ?Household $household): array
+    private function open(int $pluginId, ImportedMembership $imported, Person $holder, Plan $plan, ?Household $household): array
     {
         $opened = $this->memberships->open(new NewMembership($holder, $plan, household: $household, billedBy: MembershipBiller::ImportSource));
         if ($opened instanceof Refusal) {
             throw new RecordRefused($opened);
         }
-        $this->links->linkMembership($providerId, $imported->outsideId, $opened->id, $imported->personReference);
+        $this->links->linkMembership($pluginId, $imported->outsideId, $opened->id, $imported->personReference);
         $this->recordSpan($opened, $imported);
 
         return [ImportOutcome::Made, $opened->id];
@@ -370,7 +370,7 @@ final readonly class MembershipImport
      * date from it where the record writes it: this system's own is left as it is and counted refused
      * (MIG-25).
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedMembership  $imported  The record.
      * @param  Membership  $membership  The membership here.
      * @param  bool  $writes  Whether the record writes the membership's dates.
@@ -378,10 +378,10 @@ final readonly class MembershipImport
      *
      * @throws RecordRefused When the writer refuses a span.
      */
-    private function update(int $providerId, ImportedMembership $imported, Membership $membership, bool $writes): array
+    private function update(int $pluginId, ImportedMembership $imported, Membership $membership, bool $writes): array
     {
-        $before = $this->links->find($providerId, ImportLinkKind::Membership, $imported->outsideId)?->membership_id;
-        $this->links->linkMembership($providerId, $imported->outsideId, $membership->id, $imported->personReference);
+        $before = $this->links->find($pluginId, ImportLinkKind::Membership, $imported->outsideId)?->membership_id;
+        $this->links->linkMembership($pluginId, $imported->outsideId, $membership->id, $imported->personReference);
         $linked = $before !== $membership->id;
         if (! $writes) {
             return [$linked ? ImportOutcome::Changed : ImportOutcome::Unchanged, $membership->id];
@@ -478,12 +478,12 @@ final readonly class MembershipImport
      * a change of level says nothing of when the level changed. The difference names the day its spans
      * now end on. One this system bills is left and listed.
      *
-     * @param  int  $providerId  The source's provider record.
+     * @param  int  $pluginId  The source's plugin record.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  What each person's records write now, by the person's row key.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $placed  What each person's records were placed on now, writers or not, by the person's row key.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function endMoved(int $providerId, array $written, array $placed, ImportTally $tally): void
+    private function endMoved(int $pluginId, array $written, array $placed, ImportTally $tally): void
     {
         $read = array_fill_keys($tally->readOf(ImportKind::Memberships), true);
         $yesterday = MembershipFacts::addDays($this->days->today(), -1);
@@ -504,7 +504,7 @@ final readonly class MembershipImport
                 }
             })->orderBy('id')->get();
             foreach ($theirs as $old) {
-                $links = $this->links->toMemberships($providerId, [$old->id]);
+                $links = $this->links->toMemberships($pluginId, [$old->id]);
                 if ($links === [] || array_filter($links, static fn (ImportLink $link): bool => isset($read[$link->source_reference])) !== []) {
                     continue;
                 }

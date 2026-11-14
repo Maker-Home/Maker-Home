@@ -9,15 +9,15 @@ use App\Enums\Integrations\Capability;
 use App\Http\Requests\Payments\RecordHandedOverMethodsRequest;
 use App\Http\Resources\Payments\PaymentsHandOver;
 use App\Services\Payments\PaymentMethods;
-use App\Support\Integrations\InstalledProvider;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Record saved methods another payment company handed over to this provider (docs/design.md PAY-48, W-91
+ * Record saved methods another payment company handed over to this plugin (docs/design.md PAY-48, W-91
  * step 2): each pair gives a saved method's old token and its new token here. Each method found waits
- * until the provider says it holds the new token, which a worker asks it afterwards; it then becomes the
- * saved method in place of the old, at this provider, and the member does nothing. A pair that names no
- * saved method is not recorded. Refused unless the provider declares that it receives methods this way.
+ * until the plugin says it holds the new token, which a worker asks it afterwards; it then becomes the
+ * saved method in place of the old, at this payment company, and the member does nothing. A pair that names no
+ * saved method is not recorded. Refused unless the plugin declares that it receives methods this way.
  * It asks for a fresh proof each time.
  */
 final readonly class RecordHandedOverMethods
@@ -31,17 +31,17 @@ final readonly class RecordHandedOverMethods
      * Record them.
      *
      * @param  RecordHandedOverMethodsRequest  $request  The pairs.
-     * @param  InstalledProvider  $providerId  The provider the path named, which the methods were handed to.
-     * @return PaymentsHandOver|Refusal A refusal with code `providerNotOffered` for a provider that is not a
-     *                                  payment provider, does not declare that it receives handed-over
+     * @param  InstalledPlugin  $pluginId  The plugin the path named, which the methods were handed to.
+     * @return PaymentsHandOver|Refusal A refusal with code `pluginNotOffered` for a plugin that is not a
+     *                                  payment plugin, does not declare that it receives handed-over
      *                                  methods, or takes on nothing new.
      */
-    public function __invoke(RecordHandedOverMethodsRequest $request, InstalledProvider $providerId): PaymentsHandOver|Refusal
+    public function __invoke(RecordHandedOverMethodsRequest $request, InstalledPlugin $pluginId): PaymentsHandOver|Refusal
     {
-        if ($providerId->manifest->capability !== Capability::PaymentProvider) {
-            return new Refusal(RefusalCode::ProviderNotOffered, 'That provider does not keep payment methods.', 'The provider is not a payment provider.');
+        if ($pluginId->manifest->capability !== Capability::PaymentInterface) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'That plugin does not keep payment methods.', 'The plugin is not a payment plugin.');
         }
-        $ordered = $this->methods->orderHandOver($providerId, $request->pairs());
+        $ordered = $this->methods->orderHandOver($pluginId, $request->pairs());
 
         return $ordered instanceof Refusal ? $ordered : PaymentsHandOver::of($ordered);
     }

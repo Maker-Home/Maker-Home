@@ -63,7 +63,7 @@ final readonly class NamesShown
     {
         return new QueueItemFactsShown(
             $this->permissions->holdsForEveryRecord($caller, Permission::SystemRateLimitView) === true,
-            $this->permissions->holdsForEveryRecord($caller, Permission::SystemProviderView) === true,
+            $this->permissions->holdsForEveryRecord($caller, Permission::SystemPluginView) === true,
             $this->permissions->holdsForEveryRecord($caller, Permission::SystemBackupView) === true,
         );
     }
