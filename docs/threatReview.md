@@ -44,6 +44,7 @@ Section 17 gathers everything that is left into one table, and says for each wha
 
 - **Accepted.** A risk taken on purpose, with the decision or requirement that takes it.
 - **Not built.** Specified, and not in the code yet.
+- **Closed.** It was left when this review was first written, and the code as it now stands closes it. The line says by what. It stays listed so that the sign-off sees it was checked.
 - **Open defect.** A review found it, and the code as it stands still has it.
 - **Reported.** The last review found it and rated it medium. Its fix is in the round in hand, and this review did not check it against the code again.
 - **To confirm.** A fact nobody has checked yet.
@@ -51,7 +52,7 @@ Section 17 gathers everything that is left into one table, and says for each wha
 - **Procedure.** It depends on people and not on code.
 - **Independent test.** Only the independent security test can show it.
 
-**The reviews of the code.** Three independent reviews read the code of phase 1, part by part, for security and for correctness. Most of what they found is fixed. The fixes from the last of the three are in hand, and are not in the code this review read. Where a defect that a review rated high is still in that code, the section it belongs to says so. The reviews rated many more defects medium or low. Those of the last review that weaken a protection named here are marked Reported in their sections. This review checked none of the medium and low findings against the code one by one (section 17). The design also holds rules that were proposed while those reviews were settled (R91 to R109), and the code that follows some of them is in the same fix round. Two rounds of work came after the code this review read: that fix round, and one that closes gaps this review lists as not built. What they chose is in the design as R134 to R160. This review's lists of what is left, and rows 1 to 4, 6, 7, 10, 12 to 15 and 22 of its closing table, are read again against that code before the sign-off.
+**The reviews of the code.** Independent reviews have read the code of phase 1, part by part, for security and for correctness, and later reviews have read the fixes. Most of what they found is fixed. This review was first written against earlier code. Its lists of what is left and its closing table have since been read again against the code as it now stands, with every round of fixes joined. The code and its tests were read for it, and nothing was run. A line that was left then and is closed now is marked Closed and says by what. Where a defect that a review rated high is still in the code, the section it belongs to says so, and section 17 has a row for it: the four of the latest review are rows 25 to 28. The reviews rated many more defects medium or low, and this review checked none of those one by one (row 21). The last round of fixes, which closes many lines here, has not itself been reviewed yet. What the builders chose where no ruling named a thing is in the design as R134 to R160 and R214 to R237, and the rulings on the later reviews are R201 to R213. Some of those rulings are not built yet, and the lines they bear on say so.
 
 ## 3. The public side
 
@@ -80,8 +81,8 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 - **Not built.** The defenses against card testing and seat hoarding, and the challenge on public forms (SEC-12, SEC-13, SEC-15). The forms they protect are phases 2 and 3. The interface for a challenge provider and a stand-in for it exist.
 - **Not built.** The origin rule (SEC-49). The server sends nothing about origins. That keeps an answer to a credential unreadable from another site, which is the rule at launch. Public reading from another site waits for it.
-- **Not built.** A published security contact (SEC-31).
-- **Reported.** Two of the pages that email a link do not count by the address the link goes to, so SEC-14 does not hold on them yet.
+- **Closed.** A published security contact (SEC-31). The server and the frontend each publish it at the standard address, with a test on each side (R154, R235). Nothing is published until the setting is set.
+- **Closed.** Two of the pages that email a link did not count by the address the link goes to. Both now count by the person's own sign-in address, with a test for each (SEC-14).
 - **Accepted.** The costs in the table of SEC-63: a person who shares an address with an attacker waits, and anyone who knows a person's address can slow that person's sign-in. Nobody is locked out.
 - **Independent test.** Whether the answers of SEC-16 take the same time. Whether the limits hold against many addresses at once. What the front's own settings let through (section 16).
 
@@ -105,20 +106,20 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 | MEM-10, SEC-21 | A suspension ends every sign-in session of the person. A changed password, a changed address and a reset second factor end every other one | Test: `server/tests/Feature/SignIn`, `server/tests/Feature/People` |
 | NTF-9 | A change to how a person signs in is told to them on every channel they have | Test: `server/tests/Feature/Notifications` |
 | SEC-18 | The pages set one cookie, for their exact host and unreadable by scripts, carry a content security policy, and refuse a form that lacks the session's secret | Test: `server/tests/Feature/SignInPages`, `tests/e2e/signIn` |
-| AUD-3 | Each sign-in, each proof and each change to how a person signs in is recorded | Test: `server/tests/Feature/SecondFactor`, for a second factor set up, removed or reset. A sign-in or a proof that is refused is not recorded yet (below) |
+| AUD-3 | Each sign-in, each proof and each change to how a person signs in is recorded | Test: `server/tests/Feature/SecondFactor`, for a second factor set up, removed or reset. A sign-in or a proof that is refused is logged and counted as a security event: `server/tests/Feature/SignInPages` |
 | OPS-37 | The sample admin of a development machine, who signs in with a known password and no second factor, exists nowhere else. Two checks that do not depend on each other hold that | Test: `server/tests/Feature/SignInPages`, `server/tests/Feature/SecondFactorPages` |
 
 **What is left**
 
-- **Open defect.** A link that confirms a new sign-in address still works after the session that asked for it has ended, or after the password has been changed. Someone who held an account for a moment can ask for the change, and finish it after the owner has taken the account back.
-- **Open defect.** A merge of two people's records takes no account of either person's second factors. What the record kept then holds is not decided by any rule.
-- **Open defect.** The sign-in pages' own browser session lasts two hours. After that the browser can give no fresh proof until the person signs out and in again. An admin whose role powers have lapsed has no page on which to give the second factor again. Both stop an honest admin from working. Neither lets anyone in.
-- **Open defect.** When a person's address for messages is changed, the address it replaced is not told.
-- **Reported.** A person's unused links outlive a change of password or of sign-in address, and the command that signs everyone out. Guesses sent together are not slowed, for a password or for a second factor, and an authenticator's code can be guessed at a steady rate with no end. The rules that close this are R97 and R98. A typed password is kept in the session the pages hold for that browser when a form fails its checks, and so is a link's secret. A sign-in or a proof that is refused leaves no record of any kind (AUD-3, SEC-28). A sign-in from a new device is not announced. A reset or a removal of a second factor can leave a short password as the only factor, which R99 closes.
-- **Not built.** The check against known-breached passwords. The seam for it and a stand-in that knows none are proposed (R119). Which source fills it is to confirm.
-- **Not built.** A person given a role is not led to set a second factor up. The role's powers are held back until they do, so the gap costs time and gives nothing away.
-- **Not built.** The screen on which a volunteer gives a person a sign-in address after checking a photo ID. The operation exists. Until the screen does, only a system admin can be given a first sign-in.
-- **Not built.** The link that confirms an address a person typed for their own messages (R120).
+- **Closed.** A link that confirms a new sign-in address still worked after the session that asked for it had ended, or after the password had been changed. It now changes nothing in either case, with a test for each.
+- **Closed.** A merge of two people's records took no account of either person's second factors. The record kept now holds the factors of the sign-in that is kept, and the other's are removed, with tests.
+- **Closed.** The sign-in pages' own browser session lasted two hours, and an admin whose role powers had lapsed had no page on which to give the second factor again. The session's life is a setting that starts at a year (R93). The page exists, and the frontend's screens send a person to it and bring them back (R127, R226).
+- **Open defect.** When a person's address for messages is changed, the address it replaced is not told. The change is told to the address the person signs in with.
+- **Closed.** Six things that a review reported, each with a test now. A person's unused links outlived a change of password or of sign-in address, and the command that signs everyone out (R94, R201). Guesses sent together were not slowed, for a password or for a second factor, and an authenticator's code could be guessed at a steady rate with no end (R97, R98, R202). A typed password was kept in the session the pages hold for that browser when a form failed its checks, and so was a link's secret. A sign-in or a proof that was refused left no record of any kind (AUD-3, SEC-28). A sign-in from a new device was not announced. A reset or a removal of a second factor could leave a short password as the only factor (R99).
+- **To confirm.** The check against known-breached passwords is in place and is asked when a password is chosen, through a stand-in that knows none (R119). Which source fills it is to confirm (row 16).
+- **Closed.** A person given a role was not led to set a second factor up. A role holder who has none is now led to the set-up page straight after signing in (R227).
+- **Closed.** The screen on which a volunteer gives a person a sign-in address after checking a photo ID is built, on the person's page, with a test.
+- **Closed.** The link that confirms an address a person typed for their own messages is built (R120, R224).
 - **Accepted.** A member who has no second factor is as safe as their mailbox, because a link sent by email signs them in (D110). An admin is not, because of SEC-2.
 - **Accepted.** The passkeys package the second factor is built on has not reached its first full version (OPS-18).
 - **Independent test.** Guessing and flooding against the pages as a stranger would. Whether a sign-in can be fixed on a victim's browser or carried to another. The passkey exchange.
@@ -145,8 +146,8 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Open defect.** At the token address a frontend's allowance is one count, shared by everyone who signs in through it. One browser can spend it and keep everyone else from signing in or renewing for a time. The design's answer is R109, and its code is in the fix round.
-- **Reported.** Anyone who names a client's public id can make the server check a secret for it at full cost, hundreds of times a minute from one address, and a refused client secret is not counted as a refused credential.
+- **Closed.** At the token address a frontend's allowance was one count, shared by everyone who signed in through it. It is counted by the browser's address now (R109), under a count of its own that a call is taken back off when tokens are issued, and the credential is checked before any count (R203).
+- **Closed.** Anyone who named a client's public id could make the server check a secret for it at full cost, and a refused client secret was not counted as a refused credential. A client's secret is now compared as a key's is, with no slow check, and a refusal is counted, each with a test.
 - **Accepted.** A frontend's session store holds the token of everyone signed in through it (SEC-19). Whoever reads that store acts as those people until their sessions end. The response is to sign everyone out (`workflows.md` W-115).
 - **Not built.** Consent, scopes for apps and clients that run wholly in a browser. They come with members' apps, which are marked Later.
 - **Independent test.** The exchange at the two standard addresses as an attacker would try it: a return address that nearly matches, a request with no PKCE, a code or a renewal value replayed, a token signed with another key.
@@ -173,9 +174,10 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Not built.** The first frontend's key cannot be made on a new install. A key is made only from the admin screens, and the frontend that serves them makes no call without a key. The command line makes it under R111, which is asked (question 70).
-- **Not built.** The daily summary to system admins of the keys made and replaced (SEC-28). A key used from a new address is counted and alerts nobody (section 9). The alert on a key whose volume is far from its norm is not built.
-- **Not built.** The report of PRM-8 does not list the keys that read personal data, or the keys whose maker no longer holds what the key holds.
+- **Asked.** The first frontend's key is made on the command line, with the first client (R111, R223). It is built, and the proposal waits for the project lead's answer (question 70).
+- **Not built.** The daily summary to system admins of the keys made and replaced (SEC-28).
+- **Closed.** A key used from a new address, and a key whose volume is far from its norm, each become an item of the security events queue, which system admins work and which can post each new item (R135, R144).
+- **Closed.** The report of PRM-8 lists the keys that read personal data, the keys that have outlived their maker and the subscriptions that carry personal data (R130).
 - **Not built.** A reader's key, the card system's key and the rule that they work only from the building's own network (SEC-22, SEC-60). They are phase 4.
 - **Accepted.** A key works from anywhere (D105). A stolen key works until someone revokes it, and revoking is a person's step.
 - **Asked.** Whether a key stops when its maker steps down is question 68. The proposal, R71, is what is built.
@@ -202,11 +204,12 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Open defect.** A role that a merge moves to the record kept is announced by no hook, so the notice that a role was given is not sent for it. The job that announces a role ending by its date looks back one week and no further.
-- **Not built.** Who may have a shell on the server is recorded nowhere in the system (PRM-8, OPS-31).
+- **Closed.** A role that a merge moves to the record kept is announced, and the job that announces a role ending by its date no longer stops at one week back, each with a test.
+- **Closed.** Who may have a shell on the server is kept as a setting, and the report of PRM-8 shows it (R132). Keeping the list true is procedure (section 14).
 - **Not built.** A role limited to one shop, one course or one mailing list (PRM-5). The instructor's and the shop steward's starting roles are left out until it is, so that neither is held over everyone (R59).
-- **Not built.** The age bands have no screen of their own. They are changed as one raw setting, which invites a mistake.
-- **Accepted.** No action waits for a second person (D127). A system admin, or whoever holds a system admin's password and second factor, can do everything at once. The board is told afterwards of five acts, and two of the five are not told yet (section 10).
+- **Not built.** A screen that changes the age bands. They are shown on a page beside the permissions (R234), and are still changed as one setting, which invites a mistake.
+- **Not built.** Where the board's role is held by nobody but the person who did an act, the notice of that act reaches nobody independent. The rule that sends it on to the other system admins, and that refuses to retire the board's role, is R211.
+- **Accepted.** No action waits for a second person (D127). A system admin, or whoever holds a system admin's password and second factor, can do everything at once. The board is told afterwards of five acts.
 - **Asked.** Which volunteers see which fields of a person is question 67. The proposal, R76, is what is built.
 
 ## 8. People's data and who sees which field
@@ -233,8 +236,8 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 - **Not built.** A copy of a person's data, and the removal of their details (SEC-5). Both are built once every kind of record exists, after phase 4 (R200). Until then a request to be forgotten cannot be carried out here. While the mirror runs, Wild Apricot is in charge of the record.
 - **Not built.** Export of a list (R113). Until it is, no list leaves through a screen.
 - **Not built.** Stored identity documents, the access record and the member directory (SEC-35, SEC-8, SEC-9). They are later phases, and the first of them is the most sensitive thing the system will hold.
-- **Open defect.** A list of people filtered by standing and sorted by when each was made can repeat or skip a row from page to page. Nothing leaks by it.
-- **Reported.** A queue's item about a person gives that person's id to a caller who may not see them, and a note on an item names its writer the same way. The rule that closes it is R106.
+- **Closed.** A list of people filtered by standing and sorted by when each was made could repeat or skip a row from page to page. A page's position is now kept to the full moment, with a test.
+- **Closed.** A queue's item about a person gave that person's id to a caller who may not see them, and a note on an item named its writer the same way. An item is given, and a writer named, only to a caller who may see the person (R106, R129), with tests.
 - **Accepted.** Every volunteer role can find any person by name (R76).
 - **To confirm.** How long each kind of record is kept is written policy that does not exist yet (question 37).
 - **Independent test.** Reaching another person's record by every way an id travels: a path, a filter, a sort, a queue's item, a message's record, the audit trail.
@@ -261,15 +264,16 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Open defect.** The web server's own log writes the address of every request, and the secret of a sign-in link is in its address. So that log holds every link's secret (LOG-3).
-- **Not built.** Nobody is alerted. Rate limit hits are shown on a screen. Every other security event is counted and shown nowhere, and none sends a message (SEC-28). An error raises no alert of its own (LOG-5). Permission refusals are not counted, and neither is a refused sign-in (section 4). System admins get no daily summary of keys.
-- **Open defect.** The daily summary that a queue posts to an admin channel is never posted. The job needs someone to be acting, and when the scheduler runs it nobody is.
-- **Not built.** Reading the before and after of a sensitive field. They are withheld from everyone, which errs on the safe side. The rule proposed is R116.
-- **Not built.** Export of the trail (R113), and finding the entries about one person from that person's page.
-- **Not built.** One id that ties a click in the frontend's log to the server's (LOG-2), and a log line for a provider call that succeeds or a job that runs (LOG-1).
+- **Open defect.** The secret of a sign-in link still travels in the path of its address, where R191 has it in the query. The web server's own request log, in development and in production, now writes that path without the secret. The tunnel connector's own error lines can still write a whole address to the host's journal, and the written install does not yet say what the connector logs (LOG-3).
+- **Closed.** Nobody was alerted. An error now raises an alert that is posted to a shared place (R145, R217), and security events reach a queue that system admins work and that can post each new item (R144). Permission refusals and refused sign-ins are counted (R134, R218). The alert posts nothing until its place is set, which is a step of the install. The daily summary of keys is still not built (section 6).
+- **Open defect.** An error that is logged inside a request whose database transaction has failed is not posted, and it stops every process's alerts for a minute (LOG-5). So the failures most worth an alert can pass unseen until the health address reports them. The latest review rated it high.
+- **Closed.** The daily summary that a queue posts to an admin channel was never posted, because the job needed someone to be acting. The job now acts as the system. No test holds it.
+- **Closed.** The before and after of a sensitive field are read by whoever may see that field on that person today (R116, R159, R210), and a page that shows them is recorded as that person's record opened (R236), with tests.
+- **Not built.** Export of the trail (R113). The server finds every entry about one person. The person's page still leads to the history of their record and to what they did as two lists, and not to that one.
+- **Closed.** One id ties a click in the frontend's log to the server's (LOG-2, R149), and a provider call that succeeds, a job that runs and a scheduler's run each leave a log line (LOG-1), each with a test.
 - **Accepted.** Someone with the database itself can rewrite the trail. The fingerprints and the copy show it only while the copy is out of that person's reach, and the copy goes to a folder (D180).
 - **To confirm.** The list of tables that are working state, and so outside the trail, is still to be reviewed (R48).
-- **Procedure.** Who may read the copy of the trail. Until alerts are built, who reads the limits screen, the stored log and the system faults queue, and how often.
+- **Procedure.** Who may read the copy of the trail. Who reads the alerts, the security events queue and the system faults queue, and how soon.
 
 ## 10. Providers and outgoing calls
 
@@ -293,13 +297,14 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Open defect.** No call to the chat service works: the locked HTTP library refuses one option the provider passes. A real send by email or chat ends in a fault after the outside system has taken the message. So a security notice may be recorded as failed although it was sent, and a notice by chat is not sent at all.
-- **To confirm.** No provider's tests go through the real HTTP client, which is why that defect passed them. Each provider needs one test that does.
-- **Reported.** The mail provider is handed a service that reaches the whole application, which is more than a manifest should be able to name (SEC-25). Its fetch of the mail service's signing certificate goes around the one checked call (SEC-65).
-- **Not built.** The check of dependencies for known vulnerabilities (SEC-27).
-- **Not built.** Telling the board when a provider's keys are changed, and when a webhook starts to carry personal data to an outside address. They are two of the five acts of D127.
-- **Not built.** Anything that stops a development machine from sending through a real provider once real keys are typed into it (OPS-6).
-- **Not built.** Only waiting incoming calls stop a provider from being switched off. Chat accounts tied to it, the backup setting that names it and an import under way do not (INT-15).
+- **Closed.** No call to the chat service worked, because the locked HTTP library refused one option the provider passed, and a real send ended in a fault after the outside system had taken the message. The option is gone, the chat provider has a test through the real HTTP client, and an answer that comes late from a transport that took the message is kept (R101). One real message sent from the real host is still row 9.
+- **To confirm.** The chat provider and the Wild Apricot provider each have a test that goes through the real HTTP client now. The mail provider has none.
+- **Closed.** The mail provider was handed a service that reaches the whole application, and its fetch of the mail service's signing certificate went around the one checked call. It is handed a small contract that builds a mailer (R137), and the certificate is fetched through the checked call (SEC-65), each with a test.
+- **Reported.** The check of dependencies for known vulnerabilities is one of the checks of `mh lint`, for both apps (SEC-27, R155). The part for the browser tests' packages needs a tool that the server's container does not have. So the check fails there, and that part runs nowhere yet.
+- **Closed.** The board is told when a provider's keys are changed, and when a webhook starts to carry personal data to an outside address (R142, R143), each with a test. What is left of the board's notices is in section 7.
+- **Closed.** A development machine cannot switch on a provider that reaches an outside system (OPS-6, R151, R221), with tests.
+- **Closed.** Chat accounts tied to a provider, the backup setting that names it and an import under way each stop it from being switched off, as waiting incoming calls do (INT-15, R150), each with a test.
+- **Not built.** The rule that says which change of a provider's state asks which check (R213). As built, a provider that email or the alert goes by can be set to closing or to history only, and so go dark. A provider that no longer fits can be refused its way out. A failed incoming call cannot be given up, so it keeps its provider on. A chat account can be tied again at a transport that was wound down and is now off (R212).
 - **Accepted.** A provider is trusted code (SEC-25). A provider or a library that turns hostile has the whole server. Review and pinning are what stand in the way.
 - **Accepted.** The mail sender, the chat service and the front each handle members' addresses and what is sent to them.
 - **Procedure.** Each outside account is owned by a role, has a second factor, and is taken from a person who leaves the role (OPS-32).
@@ -316,15 +321,15 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 | Protection | What it does | How it is checked |
 |---|---|---|
 | SEC-26 | A call is accepted only with a valid signature and a recent timestamp. An address fetched while proving it comes from the provider's settings and never from the call | Test: `server/tests/Feature/IncomingWebhooks`, `server/providers/SesEmail/Tests`, `server/providers/Slack/Tests` |
-| OPS-13, INT-9 | A call is proven at the door, stored and answered at once. Calls for one record are worked in the order they came, and each can be seen and replayed | Test: `server/tests/Feature/IncomingWebhooks` |
-| SEC-7 | Refused calls are counted against their address. A body has a largest size, a refused body is kept only in part, and stored calls are purged | Test: `server/tests/Feature/IncomingWebhooks`, `server/tests/Feature/RateLimits` |
+| OPS-13, INT-9 | A call is proven at the door, stored and answered at once. Calls for one record are worked in the order they came, and each can be seen and replayed. A second arrival of a call that its sender names is answered as taken | Test: `server/tests/Feature/IncomingWebhooks` |
+| SEC-7 | Unproven calls are counted against their address, and a proven call is stored whatever that count. A body has a largest size, a refused body is kept only in part, and stored calls are purged | Test: `server/tests/Feature/IncomingWebhooks`, `server/tests/Feature/RateLimits` |
 | SEC-45 | Where there is a choice the server fetches a provider's reports and gives it no address to call | Review |
 | MSG-6, NTF-9 | A bounce or a complaint lists the address. A security notice that goes everywhere still reaches a listed address | Test: `server/tests/Feature/Notifications` |
 
 **What is left**
 
-- **Open defect.** The mail service's signing certificate can never be fetched, for the same refused option as in section 10. So no bounce or complaint notice is ever proven, and none is acted on. Nothing is let in by it. Bounces and complaints go unlearned.
-- **Reported.** A malformed notice with no signature makes the mail provider fault where it should be refused. A bounce is listed for an address read from the notice, and not for the address the message was sent to, which is what R104 asks.
+- **Closed.** The mail service's signing certificate could never be fetched, so no bounce or complaint notice was proven. It is fetched through the checked call now, with a test that fetches over a real connection. One real notice proven from the real host is still row 9.
+- **Closed.** A malformed notice with no signature is refused, and a bounce is listed for the address the message was sent to (R104), each with a test.
 - **Not built.** Payment notifications, and proof by asking the provider back (INT-16, PAY-54). They are phase 2, and they raise what is at stake here from a silenced address to money.
 - **Independent test.** Forged, replayed, oversized and malformed calls at the public address.
 
@@ -348,10 +353,10 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **To confirm.** The Wild Apricot provider passes the HTTP library the same option that makes every call of the chat provider fail (section 10), and its tests use a recorded account and not the real client. So a real read may be refused at its first call. One real dry run settles it.
-- **Not built.** The mirror does not follow a change of household at the source. A person who left a family membership there keeps its standing here.
-- **Not built.** Settling a record that is gone from the source (R117), following a change of plan, linking a record by hand, and a comparison that names the records that differ. Until they are built a comparison cannot come out clean.
-- **Not built.** Three rules that are proposed and in hand: a paid period is never changed (R125), a run reads by id (R126), and a place in a household starts with the household's membership (R118).
+- **To confirm.** The Wild Apricot provider no longer passes the option that the HTTP library refuses, and a test reads through the real client. One real dry run against the real account is still to be made (row 11).
+- **Closed.** The mirror follows a change of household at the source (R139). A person who leaves a family membership there loses standing through it from their last day, the person who pays included (R207), with tests.
+- **Closed.** Settling a record that is gone from the source (R117), following a change of plan (R208), linking a record by hand (R229), and a comparison that names the records that differ are built, each with a test. This code has not been reviewed yet.
+- **Closed.** Three rules are built, each with a test: a paid period is never changed (R125), a run reads by id (R126), and a place in a household starts with the household's membership (R118).
 - **Accepted.** A source record that carries an address known to be a person's is taken to be that person, whatever its name and date of birth (D189). So whoever can make or change a contact in Wild Apricot can change the name and date of birth here of the person with that address. They gain no sign-in, no role and no second factor by it.
 - **Accepted.** While the mirror runs the roll is in two systems, and a breach of either exposes it.
 - **To confirm.** The account inventory has not been run, so the names of the fields at the source are not confirmed (MIG-21).
@@ -379,10 +384,12 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Not built.** Replacing the master key cannot be finished. The values the audit trail keeps apart are counted and not encrypted again, so the retired key has to stay in the environment (SEC-64, `workflows.md` W-115).
-- **Not built.** The restore test cannot run under the database account production uses. It needs a function that a database superuser installs once, and nothing hands that person the statements. So the tested restore that MIG-30 asks for cannot pass on a real host yet.
-- **Open defect.** A backup that has gone stale leaves the system faults queue after a set number of hours although it is still stale. With no alert built (section 9), a backup can fail unseen.
-- **Not built.** `mh update` takes no backup before it migrates (R124).
+- **Closed.** Replacing the master key can be finished. The values the audit trail keeps apart are encrypted again, and the one-off script is given the key's version and says when the retired key can leave (SEC-64, R158, R214, `workflows.md` W-115). It has not been tried.
+- **Open defect.** The run that encrypts again takes a lock for each record with a value kept apart, and holds them all until its one commit. Past a few thousand such records the database refuses more, the run fails, and the retired key can never leave. This is reasoned from the code, and was not run. The latest review rated it high.
+- **Closed.** The restore test could not run under the database account production uses. `mh db disk-probe` now prints the statements that a database superuser runs once, and the written install has the step (R156). The tested restore that MIG-30 asks for has not been made on a real host (row 3).
+- **Closed.** A backup that has gone stale stays in the system faults queue for as long as it is stale, with a test, and an error now raises an alert (section 9).
+- **Closed.** `mh update` takes a backup before it migrates, and records the version it left (R124, R157), with tests.
+- **Open defect.** An update that was abandoned, or that finished without marking its record, is resumed by the next update, whenever that is. The next one then migrates with no backup of its own (OPS-5). The latest review rated it high.
 - **Accepted.** Backups go to a folder (D180). Whether a copy leaves the building depends on how that folder is set up. A fire or a theft can take the server and its backups together.
 - **Accepted.** The master key is in the environment of the machine, so that the server starts by itself after a power cut (D129). Whoever can read the running machine reads everything it holds.
 - **Procedure.** Where the sealed copies are, which roles hold them, and a restore tested with those copies and not with the keys on the machine (OPS-30).
@@ -397,7 +404,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 | Protection | What it does | How it is checked |
 |---|---|---|
-| OPS-31 | A shell is limited to named system admins. A write from the command line names the person it is made for, and the trail records the host and the account | Test: `server/tests/Feature/Audit`, `server/tests/Unit/Audit`, `server/tests/Feature/SignInPages`, `server/tests/Feature/SignIn`. Who has a shell is procedure |
+| OPS-31 | A shell is limited to named system admins. A write from the command line names the person it is made for, and the trail records the host and the account | Test: `server/tests/Feature/Audit`, `server/tests/Unit/Audit`, `server/tests/Feature/SignInPages`, `server/tests/Feature/SignIn`. Who has a shell is a setting that the report of PRM-8 shows. Keeping it true is procedure |
 | SEC-29 | Signing everyone out is a command on the server, with no operation, screen or permission, so nothing on the internet can trigger it | Test: `server/tests/Feature/SignIn` |
 | OPS-9 | No set-up page is open to the web. The first system admin is made from the command line | Test: `server/tests/Unit/Api` holds every route on the server to a known list |
 | OPS-15 | A one-off script is a dry run unless told otherwise | Test: `server/tests/Unit/Console` |
@@ -409,9 +416,9 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Not built.** Anything that runs the system on a real host: a production arrangement, the environment it needs, and written steps to install from nothing (OPS-19, R110, question 69).
-- **Not built.** The command line does not yet reset a lost second factor (SEC-61, OPS-31). A sole system admin who loses theirs cannot be let back in.
-- **Not built.** `mh update` cannot restore the version it replaced. The health address cannot say that the server is failing, and nothing reports a scheduler or a worker that has stopped.
+- **Closed.** What runs the system on a real host is built, in `production/`: the arrangement, the environment it needs, and written steps to install from nothing (OPS-19, R110, R160). It has not been run on a real host (row 1), and the proposal is asked (question 69).
+- **Closed.** The command line resets a lost second factor when it restores a system admin's access (SEC-61, OPS-31), with a test.
+- **Closed.** `mh update` records the version it left, and the written install says how to go back to it. The health address says that the server is failing when the database does not answer, or when the scheduler or a worker has stopped (R148), with tests. Something outside the building has to watch that address, which is a step of the written install.
 - **To confirm.** On the real host, that it is not named a development machine: signing in as the sample admin is refused, the fixture address does not exist, and errors show no detail.
 - **Procedure.** The enclosure and who holds its key. The encrypted disk. The list of who has a shell, and taking it from a person who leaves the role. The firewall and the part of the network the server sits on.
 - **Independent test.** The host and the building's network are outside the code. The test should take them in.
@@ -438,8 +445,8 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 **What is left**
 
 - **Not built.** The browser test that SEC-18 asks for, which sends a state-changing request from a sibling host name and expects a refusal.
-- **To confirm.** That the browser specs for the admin screens and for the second factor's pages have been run and pass. They were written with those screens.
-- **Not built.** A way from the frontend to the page where a person changes their password, sign-in address or second factor, and the step that brings back lapsed role powers (section 4).
+- **To confirm.** The browser specs for the admin screens and for the second factor's pages were run, and passed, on earlier code. The specs are 35 files now, and none of them has been run on the code as it stands.
+- **Closed.** Every signed-in layout of the frontend leads to the page where a person changes their password, sign-in address or second factor. A call that is refused because a role's powers have lapsed sends the person to give the second factor again and brings them back (R127, R226), with a test on each side.
 - **Accepted.** The frontend is inside the trust boundary for credentials (SEC-19). Its host is protected as the server's is.
 - **Not built.** The portal, the public forms, the checkout pages that load the payment provider's script, and the badge keys a browser holds. Each widens what a script on this origin could reach, and each is reviewed with its phase.
 - **Independent test.** Text that carries script, on every page that shows what a person wrote. Forged requests from another site and from a sibling host name.
@@ -469,37 +476,42 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 - **To confirm.** What the tunnel can in fact read, and what it costs (question 54). How the server's certificate is renewed with nothing open to the internet (SEC-57).
 - **To confirm.** The two host names, and whether they sit under a registered name of the member system's own (question 57). If they share a name with the wiki or the public website, a fault in either could reach into the member system.
 - **Not built.** The tunnel has not been run on a real host, and stopping it has not been tried there (section 14).
+- **Open defect.** Through the tunnel the server takes every request for plain HTTP, because the listener that the connector reaches gives the server no mark that the request came over HTTPS. The frontend sets that mark for itself, and the server does not. So the server's redirects to the sign-in pages carry plain addresses, and unless the front itself redirects, the page where a password is typed loads over plain HTTP (SEC-18, SEC-53). This is reasoned from the site file, and was not run. The latest review rated it high.
 - **Not built.** The rule that a reader's key works only from the building's own network (SEC-60). It is phase 4.
 - **Procedure.** The firewall, the name service inside the building, and the accounts of OPS-32.
 - **Independent test.** The whole public face through the front, and the same from inside the building where the front is not in the way (SEC-50).
 
 ## 17. What is left, and what must happen before the first import
 
-Every row is from a section above. The last column is what this review proposes must happen before real people's data is imported, and the sign-off is where each is agreed or changed. "Nothing" means the import need not wait for it.
+Every row is from a section above. The fourth column is what this review proposes must happen before real people's data is imported, and the sign-off is where each is agreed or changed. "Nothing" means the import need not wait for it. The last column says how the row stands in the code now: closed, and by what; open; or new, for a row added since this review was first written. No row is removed.
 
-| # | What is left | Section | Before the first import of real people |
-|---|---|---|---|
-| 1 | No production arrangement and no written install. The tunnel has not been run or stopped on a real host | 14, 16 | Built, written down and tried on the real host. Question 69 answered |
-| 2 | The first frontend's key cannot be made on a new install | 6 | Built. Question 70 answered |
-| 3 | The restore test cannot run under the production database account | 13 | Built, and one restore tested on the real host with the sealed copies of the keys |
-| 4 | Replacing the master key cannot be finished | 13 | Built, and tried once before real data is there |
-| 5 | Open defects of signing in: an address link that outlives its session, a merge that ignores second factors, and no way to give a proof or the second factor again once a time has run out | 4 | Fixed, each with a test in the default run |
-| 6 | A sole system admin who loses their second factor cannot be let back in from the command line | 14 | Built. Until then at least two people hold the system admin role |
-| 7 | One browser can spend a frontend's whole allowance at the token address | 5 | Fixed |
-| 8 | The web server's log holds the secret of every sign-in link | 9 | Fixed, and no such log kept from before the fix |
-| 9 | Sending by email and chat faults, and no bounce or complaint notice is proven | 10, 11 | Fixed. One real message sent and one real notice proven from the real host |
-| 10 | Nobody is alerted: security events, errors and the daily summaries reach no person, a stale backup leaves its queue, and nothing reports a scheduler or a worker that has stopped | 6, 9, 13, 14 | Built and fixed, and one alert seen to arrive. Until then a named role reads the screens each day, by written procedure |
-| 11 | Whether the Wild Apricot provider can make a real call at all | 12 | One real dry run, read through the real client |
-| 12 | The mirror does not follow a household change or settle a record gone from the source | 12 | Built before a comparison is relied on. The first import may be made without it |
-| 13 | Dependencies are not checked for known vulnerabilities, and nothing stops a development machine sending through a real provider | 10 | The check built and run clean. No real key is typed into a development machine, by procedure |
-| 14 | The board is not told of a changed provider key or a webhook that starts to carry personal data | 7, 10 | Built |
-| 15 | Who has a shell on the server is recorded nowhere, and the report of who may do what is not complete | 6, 7, 14 | The list of shell holders written down and reviewed, by procedure. The report completed |
-| 16 | The check for breached passwords knows none | 4 | Accepted for the import, while only volunteers sign in and each role needs a second factor. A source chosen before members claim their records |
-| 17 | The host, the keys and the outside accounts: the enclosure, the encrypted disk, the sealed copies, a backup folder on another disk, each account owned by a role | 13, 14, 16 | Done and written down as step 3.1 of `migrationPlan.md` |
-| 18 | To confirm on the real host: it is not a development machine, the host names are chosen, and what the tunnel reads is known | 14, 16 | Confirmed. Questions 54 and 57 answered |
-| 19 | Tests not written or not known to pass: a request forged from a sibling host name, each provider through the real HTTP client, the browser specs of the admin screens | 10, 15 | Written, and run green |
-| 20 | Risks accepted: a member with no second factor is as safe as their mailbox, the front's operator reads what passes, a match by email alone, a provider is trusted code, no second person for a system admin's act, backups in a folder, the master key on the machine | 4, 7, 10, 12, 13, 16 | The board reads them and accepts them with the sign-off |
-| 21 | The medium and low findings of the three reviews, which this review did not check one by one | 2, and each section that marks one Reported | Each closed, or accepted in writing |
-| 22 | Not built, and not needed for the mirror: the origin rule, reading sensitive values in the trail, export, removing a person's details, the security contact | 3, 8, 9 | Nothing. The security contact is published before the site is announced |
-| 23 | The independent security test | All | Nothing. It comes before the first real payment (SEC-30) |
-| 24 | Later phases: payments and their notifications, claiming a record, identity documents, public forms, readers and doors | 3, 8, 11, 12, 15, 16 | Nothing. This review is brought up to date before each |
+| # | What is left | Section | Before the first import of real people | How it stands now |
+|---|---|---|---|---|
+| 1 | No production arrangement and no written install. The tunnel has not been run or stopped on a real host | 14, 16 | Built, written down and tried on the real host. Question 69 answered | Open in part. Built and written down, in `production/`. Not run on a real host, and question 69 is not answered. Rows 25 and 26 are defects in it |
+| 2 | The first frontend's key cannot be made on a new install | 6 | Built. Question 70 answered | Closed in the code: `mh client add` makes it (R111, R223). Question 70 is not answered |
+| 3 | The restore test cannot run under the production database account | 13 | Built, and one restore tested on the real host with the sealed copies of the keys | Closed in the code: `mh db disk-probe`, and the install's step (R156). Open: the restore tested on the real host |
+| 4 | Replacing the master key cannot be finished | 13 | Built, and tried once before real data is there | Closed in the code (R158, R214). Open: it has not been tried, and row 27 can stop it on real data |
+| 5 | Open defects of signing in: an address link that outlives its session, a merge that ignores second factors, and no way to give a proof or the second factor again once a time has run out | 4 | Fixed, each with a test in the default run | Closed: each has a test in the default run, and the page where the second factor is given again is built (R93, R127) |
+| 6 | A sole system admin who loses their second factor cannot be let back in from the command line | 14 | Built. Until then at least two people hold the system admin role | Closed: the command line resets it, with a test |
+| 7 | One browser can spend a frontend's whole allowance at the token address | 5 | Fixed | Closed: counted by the browser's address, under a count of its own (R109, R203) |
+| 8 | The web server's log holds the secret of every sign-in link | 9 | Fixed, and no such log kept from before the fix | Open in part. The web server's request logs no longer write it. The secret still travels in the path, where R191 has it in the query, and the tunnel connector's error lines can write whole addresses |
+| 9 | Sending by email and chat faults, and no bounce or complaint notice is proven | 10, 11 | Fixed. One real message sent and one real notice proven from the real host | Closed in the code, with tests through the real HTTP client for the chat provider and for the certificate's fetch. Open: the real message and the real notice from the real host |
+| 10 | Nobody is alerted: security events, errors and the daily summaries reach no person, a stale backup leaves its queue, and nothing reports a scheduler or a worker that has stopped | 6, 9, 13, 14 | Built and fixed, and one alert seen to arrive. Until then a named role reads the screens each day, by written procedure | Closed for the most part: errors alert (R145, R217), security events reach a queue (R144), a stale backup stays in its queue, and the health address reports a stopped scheduler or worker (R148). Open: the daily summary of keys, one alert seen to arrive, a monitor on the health address, and row 28 |
+| 11 | Whether the Wild Apricot provider can make a real call at all | 12 | One real dry run, read through the real client | Closed in the code: the refused option is gone, with a test through the real client. Open: the real dry run |
+| 12 | The mirror does not follow a household change or settle a record gone from the source | 12 | Built before a comparison is relied on. The first import may be made without it | Closed: both are built, with linking by hand and a change of level (R117, R139, R207, R208, R229). That code has not been reviewed |
+| 13 | Dependencies are not checked for known vulnerabilities, and nothing stops a development machine sending through a real provider | 10 | The check built and run clean. No real key is typed into a development machine, by procedure | Closed for both apps and for a development machine (R155, R151, R221). Open: the check of the browser tests' packages runs nowhere yet |
+| 14 | The board is not told of a changed provider key or a webhook that starts to carry personal data | 7, 10 | Built | Closed (R142, R143). Open beside it: a board held by nobody but the person who did the act is told nothing independent, which R211 rules and is not built |
+| 15 | Who has a shell on the server is recorded nowhere, and the report of who may do what is not complete | 6, 7, 14 | The list of shell holders written down and reviewed, by procedure. The report completed | Closed: the shell list is a setting, and the report shows it with the keys and the subscriptions (R130, R132). Keeping the list true is procedure |
+| 16 | The check for breached passwords knows none | 4 | Accepted for the import, while only volunteers sign in and each role needs a second factor. A source chosen before members claim their records | Open, as accepted. The check is in place and asks a stand-in (R119) |
+| 17 | The host, the keys and the outside accounts: the enclosure, the encrypted disk, the sealed copies, a backup folder on another disk, each account owned by a role | 13, 14, 16 | Done and written down as step 3.1 of `migrationPlan.md` | Open: procedure |
+| 18 | To confirm on the real host: it is not a development machine, the host names are chosen, and what the tunnel reads is known | 14, 16 | Confirmed. Questions 54 and 57 answered | Open |
+| 19 | Tests not written or not known to pass: a request forged from a sibling host name, each provider through the real HTTP client, the browser specs of the admin screens | 10, 15 | Written, and run green | Open in part. The chat and Wild Apricot providers have a test through the real HTTP client, and the mail provider has none. The forged request is not written. The browser specs ran green on earlier code, and none of the 35 files has been run on the code as it stands |
+| 20 | Risks accepted: a member with no second factor is as safe as their mailbox, the front's operator reads what passes, a match by email alone, a provider is trusted code, no second person for a system admin's act, backups in a folder, the master key on the machine | 4, 7, 10, 12, 13, 16 | The board reads them and accepts them with the sign-off | Open: for the sign-off |
+| 21 | The medium and low findings of the three reviews, which this review did not check one by one | 2, and each section that marks one Reported | Each closed, or accepted in writing | Open. The latest review added 49 medium and low findings, and the last round of fixes has not been reviewed |
+| 22 | Not built, and not needed for the mirror: the origin rule, reading sensitive values in the trail, export, removing a person's details, the security contact | 3, 8, 9 | Nothing. The security contact is published before the site is announced | Closed in part: reading sensitive values in the trail and the security contact are built (R116, R154, R235). The origin rule, export and removing a person's details are not, and need not be |
+| 23 | The independent security test | All | Nothing. It comes before the first real payment (SEC-30) | Open |
+| 24 | Later phases: payments and their notifications, claiming a record, identity documents, public forms, readers and doors | 3, 8, 11, 12, 15, 16 | Nothing. This review is brought up to date before each | Open |
+| 25 | Through the tunnel the server takes every request for plain HTTP, so its redirects to the sign-in pages carry plain addresses | 16 | Fixed, with a test, and the sign-in pages seen to load over HTTPS through the tunnel on the real host | New, and open. The latest review rated it high. Reasoned, not run |
+| 26 | An update that was abandoned, or that finished unmarked, is resumed by the next one, which then migrates with no backup of its own | 13 | Fixed, with a test | New, and open. The latest review rated it high |
+| 27 | The run that encrypts again after a new master key holds a lock for every record with a value kept apart, and fails past a few thousand of them | 13 | Fixed, and the replacement tried once with as many records as the import brings | New, and open. The latest review rated it high. Reasoned, not run |
+| 28 | An error logged inside a request whose database transaction has failed is not posted, and stops every process's alerts for a minute | 9 | Fixed, with a test | New, and open. The latest review rated it high |

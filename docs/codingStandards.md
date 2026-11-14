@@ -143,11 +143,11 @@ One repository, with a folder for each part that is deployed, named for its role
 
   | Value | The log goes to | Used for |
   |---|---|---|
-  | `stdout` | Standard output | Containers, where the container's own log collects it, and development |
+  | `stdout` | The process's standard error, in every kind of process. Standard output is a command's answer and nothing else (`docs/design.md` LOG-7, R209) | Containers, where the container's own log collects it, and development |
   | `file` | The path in `MH_LOG_FILE` | Test runs, each of which gets a file of its own, and a one-off script that wants its own log |
   | `syslog` | The host's system log | A server run directly on a host. This is the default when nothing is set |
 
-- **Every process honors the same setting,** in both apps, under the web server and under artisan: the API, the sign-in pages, the reference frontend, the worker, the scheduler and every command. A process that should also show its log somewhere else (a worker on its console) adds a second channel. It never replaces the configured one.
+- **Every process honors the same setting,** in both apps, under the web server and under artisan: the API, the sign-in pages, the reference frontend, the worker, the scheduler and every command. A process that should also show its log somewhere else (a worker on its console) adds a second channel. It never replaces the configured one. A job that the scheduler starts in the background sends its output to the container's own standard error, so its log is collected with the rest. A line's level is in the line: the priority that a host's journal gives the stream is not the level.
 - **The level is a setting too** (`MH_LOG_LEVEL`). Detail is turned up or down by level, never by leaving context out of an entry: the detail is there for the day the debug log is needed.
 - **Context is added once, through Laravel's `Context`, not by every caller:** the request id, the person or integration key acting, where the request came from, and the job or hook being worked. `Context` carries it into every queued job the request leads to. Where it came from is three things, as in the audit trail: the address stated, the address of the connection, and what vouched for the first (`docs/design.md` AUD-1). A log call adds only what is particular to it, as named context fields and never pasted into the message:
   `$this->log->info('Renewal charged', ['membershipId' => $membershipId, 'invoiceId' => $invoiceId]);`
@@ -165,7 +165,7 @@ One repository, with a folder for each part that is deployed, named for its role
 - **Never log a secret.** The list is `docs/design.md` LOG-3, and it holds more than passwords, keys and tokens: a link that carries a secret, a pass code, a private feed's address, a second factor's code, a scanned credential, an identity document and the body of an incoming notification are all on it. A card number never reaches the server (**Database and data**). Log the credential's kind and the person it resolved to.
 - **The request log records which operation was called,** never the query string and never a secret that travels in an address (`docs/design.md` LOG-1). The web server's own log, set in its site file under `dev/`, keeps the same rule.
 - **The log is not the audit trail.** A change is recorded by the audit path. A log line about it is extra, and nothing reads the log to find out what happened to a record.
-- **An alert is one more log channel** at `error`: a push message, a chat channel. It is attached only in web, worker and scheduler processes, and never in a test run. It posts straight to a shared place at a message transport, both named by settings, and sends nothing while they are empty (`docs/design.md` LOG-5, R145).
+- **An alert is one more log channel** at `error`: a push message, a chat channel. It is attached only in web, worker and scheduler processes, and never in a test run. It posts straight to a shared place at a message transport, both named by settings, and sends nothing while they are empty (`docs/design.md` LOG-5, R145). A guard that every process shares, kept in the cache, posts one fault once in a set time, a setting, and no more than ten alerts go out in a minute (R217).
 - **The log an admin searches is one more channel too:** a table, the stored log, added beside the configured one and never in its place (`docs/design.md` LOG-4).
 - **A test run has its own log.** The test bootstrap sets `MH_LOG_WRITE=file` and points `MH_LOG_FILE` inside that run's temp directory. When the run ends the file is copied to `server/tests/testLog`, so the last run's log is always in one known place. A test that asserts on logging is given a logger that records in memory. It never reads a log file from disk.
 
@@ -271,6 +271,7 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
 - **Every script has `--dry-run`, which is on by default,** and says what it would change before it changes anything.
 - A script's class opens with a doc comment giving what it does and examples of its use.
 - A script changes records through the same audit path as everything else (**Answers, failures and guards**), and names the person the change is made for with `--for` (**The command line tool**).
+- **The person named with `--for` is found before the run, dry or not.** `OneOffCommand` refuses an id that names nobody on file and a record that was merged into another, and a script that is for one kind of person only says whom it refuses. So no entry names a person who is not on file (`docs/design.md` OPS-15, R215).
 
 ## The command line tool
 - **`mh` is the short front, and artisan is underneath** (`docs/design.md` D165). Every command of MakerHome's own is an artisan command in the server app, named under `mh:`, and `mh a b` runs `artisan mh:a:b`. `mh` runs artisan directly where the host's own PHP can run the server, which takes the PostgreSQL driver, and in the server's container everywhere else. On a production host it names production's compose files itself, so the development file never reaches production (**Containers**). It keeps the menu and the two commands that drive the containers, `mh update` and `mh test`.
@@ -279,22 +280,23 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
   ```
   mh config generate-key                 Generate the master encryption key for the environment
   mh signIn make-signing-key [--replace] Make the key pair that signs people's tokens. With --replace, replace it: every token and personal token stops at once
-  mh api generate [--write]              Generate the contract from the code and compare it with api/openapi.json. With --write, write that file and then the reference frontend's client from it
+  mh api generate [--write] [--client]   Generate the contract from the code and compare it with api/openapi.json. With --write, write that file and then the reference frontend's client from it. With --client, write only the client, from that file as it is
   mh api release                         Make the current contract the released one. Run only when the project lead asks
   mh update [--for=<id>]                 Pull the code, install the packages, apply pending migrations and restart the workers. In production it is made for a person, and first takes a backup and records the version it leaves (proposed, R124, R157)
   mh admin add <email>                   Add a system admin and print their one-time sign-in link (the first one, a new one, or to restore access, which resets a second factor the person has)
   mh admin sign-everyone-out             Sign everyone out and end every personal token. Run on the server after a breach
-  mh client add [--frontend-key]         Register a client and print its id and its secret once (the first client, and the development client). With --frontend-key, also make that frontend's key and print it once (proposed, R111)
+  mh client add [--frontend-key]         Register a client and print its id and its secret once (the first client, and the development client). With --frontend-key, also make that frontend's key and print it once, and register the address its fresh proof comes back to (proposed, R111, R223)
   mh dev check-sign-in                   Walk the sign-in round trip on the development site as the sample admin and say which step fails. Refused outside development
   mh backup run                          Make a backup now and send it to the destination
   mh backup restore-test [name]          Restore a backup into a scratch database and check it
   mh backup status                       Show the last good backup and the last tested restore
   mh backup restore <name>               Restore a backup into a named empty database, never the live one (proposed, R84)
   mh backup decrypt <name>               Write a backup's decrypted contents to standard output (proposed, R84)
-  mh oneoff reencrypt-secrets            Encrypt every stored secret again under the current keys, after a key was replaced. A one-off script, so a dry run unless told otherwise
+  mh providers waiting                   Show each provider in use that is handed to nothing, and why. It changes nothing, and fails while there is one (proposed, R220)
+  mh oneoff reencrypt-secrets <version>  Encrypt every stored secret again under the current keys, after a key was replaced, given the version of the master key the environment now carries (proposed, R214). A one-off script, so a dry run unless told otherwise
   ```
 
-- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh signIn`, `mh admin`, `mh client`, `mh dev`, `mh backup` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:signIn:`, `mh:admin:`, `mh:client:`, `mh:dev:`, `mh:backup:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands for the tick and the list, and the project's `mh:scheduling:run-job` for one job (**Scheduled jobs and background work**). `mh update` and `mh test` are `mh`'s own. Two artisan commands are started by the system and never typed: `mh:scheduling:run-scheduled-job`, by which the scheduler runs a job a person scheduled, and `mh:test:stage`, which `mh test e2e` starts to hold a browser stage.
+- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh signIn`, `mh admin`, `mh client`, `mh dev`, `mh backup`, `mh providers` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:signIn:`, `mh:admin:`, `mh:client:`, `mh:dev:`, `mh:backup:`, `mh:providers:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands for the tick and the list, and the project's `mh:scheduling:run-job` for one job (**Scheduled jobs and background work**). `mh update` and `mh test` are `mh`'s own. Two artisan commands are started by the system and never typed: `mh:scheduling:run-scheduled-job`, by which the scheduler runs a job a person scheduled, and `mh:test:stage`, which `mh test e2e` starts to hold a browser stage.
 - Run with no arguments on a terminal, it shows a menu, made from artisan's own list of commands.
 - **A write from the command line names the person it is made for** (`docs/design.md` OPS-31). A command or a one-off script that changes a record takes that person as a parameter, `--for`, and writes nothing without one. The audit path records the entry as the command line's, with the host and the operating-system account, for that person.
 - **The first system admin is made by the tool, on the server, and in no other way** (`docs/design.md` OPS-31). No page that can be opened without signing in sets the system up or makes an admin (OPS-9). The same tool is the only way to restore access when no system admin can sign in (SEC-61).
@@ -388,6 +390,7 @@ mh test phpunit integration    Integration tests only
 mh test e2e                    Every browser test, with an HTML report
 mh test e2e portal             One browser project
 mh test stage                  The test that brings a real browser stage up and takes it down. Left out of the default runs
+mh test phpunit integration --group races   The tests of two requests sent at once. Left out of the default runs (proposed, R228)
 mh test sandbox                The provider sandboxes. Run on purpose, never as part of a gate
 mh lint                        The formatter, the code checker, the standards test and the check of the dependencies, on demand
 mh lint --fix                  The same, with the formatter rewriting the files
@@ -412,7 +415,7 @@ mh lint dependencies           The check of the dependencies alone (proposed, R1
 - **Residue is by design.** There is no cleanup between test classes. A test makes what it needs under names of its own, and neither depends on nor disturbs what another class left.
 - **A test that prints fails.** Output during a test is treated as a failure.
 - **Names are sentences.** The class is `<ClassName>Test`, and a method says what it proves: `test_a_lapsed_member_is_refused_at_a_reader`.
-- **Long tests stay out of the default run.** A soak, a race or a proving run goes in a group the default run leaves out, with the command to run it in the class header.
+- **Long tests stay out of the default run.** A soak, a race or a proving run goes in a group the default run leaves out, with the command to run it in the class header. The tests of two requests sent at once are the group `races`: each request runs in a process of its own, and all are released from one gate (`docs/design.md` R228).
 
 ### Browser tests (Playwright)
 - **One command builds the stage and takes it down.** It creates a fresh database with every migration applied, seeds it through the same fixture classes PHPUnit uses, starts the API and the reference frontend on free ports against that database, runs Playwright, and stops everything. The development database and servers are never touched.
