@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Audit\AuditReference;
+use App\Support\FirstParty\FrontendOrigin;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -30,18 +31,24 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
  * library's owner column is `user_id`; here the owner is the person, in `person_id`, and the library's
  * name for it reads that column, so the library's own relation to the owner finds the person. Nothing in the credential is secret: it holds the public key.
  *
+ * A passkey belongs to the address it was made at (R274), kept in `origin` as an origin in canonical
+ * form ({@see FrontendOrigin}): a first-party frontend's, or the server's own. It is set
+ * when the passkey is stored and never changed. A check offers and accepts only the passkeys of the
+ * address it is made at; whether a person has a second factor counts every passkey, wherever it belongs.
+ *
  * @property int $id
  * @property string $public_id
  * @property int $person_id
  * @property string $name What the person calls it.
  * @property string $credential_id The credential's id, base64url without padding.
  * @property array<string, mixed> $credential The credential record as the library writes it.
+ * @property string $origin The address it was made at and is checked for, as an origin.
  * @property ?CarbonImmutable $last_used_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('passkeys')]
-#[Fillable(['person_id', 'name', 'credential_id', 'credential', 'last_used_at'])]
+#[Fillable(['person_id', 'name', 'credential_id', 'credential', 'origin', 'last_used_at'])]
 final class Passkey extends LibraryPasskey implements AuditedRecord
 {
     use Audited;
@@ -62,6 +69,7 @@ final class Passkey extends LibraryPasskey implements AuditedRecord
             'name' => AuditClass::Ordinary,
             'credential_id' => AuditClass::Ordinary,
             'credential' => AuditClass::Ordinary,
+            'origin' => AuditClass::Ordinary,
             'last_used_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,

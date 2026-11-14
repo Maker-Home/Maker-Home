@@ -22,6 +22,8 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Models\People\Person;
 use App\Support\Contract\FieldPresence;
+use App\Support\Contract\SecretInput;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
 
 /**
@@ -44,6 +46,18 @@ use Illuminate\Routing\Route;
  * from the return type of its controller, and never marked. An operation whose answer is not one
  * person's record, a list of a person's records or an answer with no body, says so with
  * {@see CheckPermission::namingPerson()}, and a caller must see the name of the person its path names.
+ *
+ * Two more declarations are made where they apply, each a middleware that takes no value (API-10, API-13).
+ * First-party only ({@see self::FIRST_PARTY_ONLY}) says that only a first-party frontend's marked key may
+ * call the operation. It is held three ways: a route file named `frontend*.php` is loaded under it
+ * ({@see self::routeFileMiddleware()}); an operation whose controller is in a `Frontend…` folder, or whose
+ * form request declares a secret input ({@see SecretInput}), is a problem without it; and the tables of the
+ * route walk hold it as a fact of each row. Keeping its own transactions ({@see self::KEEPS_OWN_TRANSACTIONS})
+ * says that the layer opens no transaction around the operation's code, which counts a guess outside any
+ * transaction and opens its own after the check (SEC-20, R97). It is a problem on an operation that is not
+ * first-party, beside a fresh proof and beside an idempotency key, since the layer's one transaction is
+ * where a proof is claimed and a first answer kept; and no first-party operation takes an idempotency key
+ * (API-4). The two are named here as text: the middleware are the first-party step's own.
  */
 final readonly class OperationDeclarations
 {
@@ -56,6 +70,18 @@ final readonly class OperationDeclarations
     /** The namespace an operation's controller is in, under a folder for its tag. */
     public const string CONTROLLER_NAMESPACE = 'App\\Http\\Controllers\\Api\\';
 
+    /** The declaration that only a first-party frontend's marked key may call an operation. */
+    public const string FIRST_PARTY_ONLY = 'App\\Http\\Middleware\\FirstPartyOnly';
+
+    /** The declaration that the layer opens no transaction around an operation's code. */
+    public const string KEEPS_OWN_TRANSACTIONS = 'App\\Http\\Middleware\\KeepsOwnTransactions';
+
+    /** How a controller's folder begins when every operation in it is first-party only. */
+    public const string FIRST_PARTY_FOLDER = 'Frontend';
+
+    /** How the name of a route file begins when every operation in it is first-party only. */
+    public const string FIRST_PARTY_ROUTE_FILE = 'frontend';
+
     /**
      * Whether a route is an operation of the API.
      *
@@ -64,6 +90,36 @@ final readonly class OperationDeclarations
     public function isOperation(Route $route): bool
     {
         return in_array(self::GROUP, $this->middlewareOf($route), true);
+    }
+
+    /**
+     * The middleware a route file of `routes/api/` is loaded under: the `api` group, and for a file whose
+     * name begins `frontend` the first-party declaration as well, so that no operation written there can
+     * lack it. The application and the route walk both load the folder by this.
+     *
+     * @param  string  $file  The route file's path.
+     * @return list<string>
+     */
+    public static function routeFileMiddleware(string $file): array
+    {
+        return str_starts_with(basename($file), self::FIRST_PARTY_ROUTE_FILE) ? [self::GROUP, self::FIRST_PARTY_ONLY] : [self::GROUP];
+    }
+
+    /**
+     * Whether a route declares itself first-party only, read from its middleware alone, for a step that
+     * must not stop at a route that declares itself badly.
+     *
+     * @param  Route  $route  The route.
+     */
+    public function declaresFirstParty(Route $route): bool
+    {
+        foreach ($this->middlewareOf($route) as $middleware) {
+            if (explode(':', $middleware, 2)[0] === self::FIRST_PARTY_ONLY) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -113,6 +169,8 @@ final readonly class OperationDeclarations
             $found['ownRecordsOnly'],
             $found['namesPathPerson'] || $found['pathPersonClasses'] !== [],
             $found['pathPersonClasses'],
+            $found['firstParty'],
+            $found['keepsOwnTransactions'],
         );
     }
 
@@ -141,18 +199,18 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'freshProof' => null,
-            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null];
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
             [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
             $values = $parameters === '' ? [] : explode(',', $parameters);
             if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckFreshProof::class, CheckScope::class,
-                KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class], true)) {
+                KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS], true)) {
                 continue;
             }
             if (isset($seen[$name])) {
@@ -166,7 +224,9 @@ final readonly class OperationDeclarations
                 RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
                 CheckFreshProof::class => $found['freshProof'] = $this->one(FreshProof::class, $values, 'fresh proof', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
-                KeepIdempotency::class => $found['takesIdempotencyKey'] = $this->none($values, $found['problems']),
+                KeepIdempotency::class => $found['takesIdempotencyKey'] = $this->none($name, $values, $found['problems']),
+                self::FIRST_PARTY_ONLY => $found['firstParty'] = $this->none($name, $values, $found['problems']),
+                self::KEEPS_OWN_TRANSACTIONS => $found['keepsOwnTransactions'] = $this->none($name, $values, $found['problems']),
                 DeclareRefusals::class => $found['refusals'] = $this->many(RefusalCode::class, $values, 'refusal code', $found['problems']),
                 AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
             };
@@ -192,8 +252,82 @@ final readonly class OperationDeclarations
         if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
+        $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['freshProof'], $found['takesIdempotencyKey'])];
 
         return $found;
+    }
+
+    /**
+     * Where a route breaks the rules of the two declarations made where they apply: an operation of a
+     * `Frontend…` folder, or one whose form request declares a secret input, that is not first-party only;
+     * one that keeps its own transactions and is not first-party, asks a fresh proof or takes an
+     * idempotency key; and a first-party operation that takes an idempotency key.
+     *
+     * @param  Route  $route  The route.
+     * @param  bool  $firstParty  Whether it declares itself first-party only.
+     * @param  bool  $ownTransactions  Whether it declares that it keeps its own transactions.
+     * @param  ?FreshProof  $freshProof  The fresh proof it declares; null where it declares none.
+     * @param  bool  $idempotencyKey  Whether it takes an idempotency key.
+     * @return list<string>
+     */
+    private function firstPartyProblems(Route $route, bool $firstParty, bool $ownTransactions, ?FreshProof $freshProof, bool $idempotencyKey): array
+    {
+        $problems = [];
+        $firstPartyOnly = class_basename(self::FIRST_PARTY_ONLY);
+        $ownName = class_basename(self::KEEPS_OWN_TRANSACTIONS);
+        $controller = (string) $route->getControllerClass();
+        $segments = explode('\\', $controller);
+        $folder = count($segments) > 1 ? $segments[count($segments) - 2] : '';
+        if (! $firstParty && str_starts_with($folder, self::FIRST_PARTY_FOLDER)) {
+            $problems[] = "its controller is in the folder {$folder}, whose operations are first-party only, and it does not declare {$firstPartyOnly}";
+        }
+        if (! $firstParty) {
+            foreach ($this->secretInputs($controller) as $request => $fields) {
+                $problems[] = 'its form request '.class_basename($request).' declares the secret input '.implode(', ', $fields).", which only a first-party operation takes, and it does not declare {$firstPartyOnly}";
+            }
+        }
+        if ($ownTransactions && ! $firstParty) {
+            $problems[] = "declares {$ownName}, which only a first-party operation may, and it does not declare {$firstPartyOnly}";
+        }
+        if ($ownTransactions && $freshProof !== null && $freshProof !== FreshProof::None) {
+            $problems[] = "declares {$ownName} beside the fresh proof {$freshProof->value}, which is claimed in the layer's one transaction";
+        }
+        if ($ownTransactions && $idempotencyKey) {
+            $problems[] = "declares {$ownName} beside KeepIdempotency, whose first answer is kept in the layer's one transaction";
+        }
+        if ($firstParty && $idempotencyKey) {
+            $problems[] = "declares {$firstPartyOnly} beside KeepIdempotency, and no first-party operation takes an idempotency key";
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The secret inputs the form request of a controller's `__invoke` declares, by the request's class.
+     *
+     * @param  string  $controller  The controller's class; one that is not a class has none.
+     * @return array<class-string<FormRequest>, non-empty-list<string>>
+     */
+    private function secretInputs(string $controller): array
+    {
+        if (! class_exists($controller) || ! method_exists($controller, '__invoke')) {
+            return [];
+        }
+        $secrets = [];
+        foreach ((new \ReflectionMethod($controller, '__invoke'))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if (! $type instanceof \ReflectionNamedType || $type->isBuiltin() || ! is_a($type->getName(), FormRequest::class, true)) {
+                continue;
+            }
+            /** @var class-string<FormRequest> $request */
+            $request = $type->getName();
+            $fields = array_map(static fn (\ReflectionAttribute $attribute): string => $attribute->newInstance()->field, (new \ReflectionClass($request))->getAttributes(SecretInput::class));
+            if ($fields !== []) {
+                $secrets[$request] = $fields;
+            }
+        }
+
+        return $secrets;
     }
 
     /**
@@ -316,15 +450,16 @@ final readonly class OperationDeclarations
     /**
      * A declaration that takes no value.
      *
+     * @param  string  $name  The middleware's class.
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
      *
      * @param-out list<string> $problems
      */
-    private function none(array $values, array &$problems): bool
+    private function none(string $name, array $values, array &$problems): bool
     {
         if ($values !== []) {
-            $problems[] = 'gives KeepIdempotency a value, where it takes none';
+            $problems[] = 'gives '.class_basename($name).' a value, where it takes none';
         }
 
         return true;

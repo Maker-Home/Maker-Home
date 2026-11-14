@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\Catalogue\RefusalCode;
+use App\Enums\FrontendSignIn\SecondFactorStepKind;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\PressRequest;
-use App\Models\SignIn\SignInSession;
-use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Services\SecondFactorPages\SignInPresses;
-use App\Services\SignInPages\SignIns;
-use App\Support\Api\AddressFacts;
-use App\Support\Refusal;
+use App\Services\SecondFactorPages\StepFlows;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\StepOutcome;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -44,7 +40,8 @@ use Illuminate\Routing\Redirector;
  * new; where the note's answer is its own and that sign-in session is live, the browser is signed in to
  * it and sent to the same address. So only the same answer arriving twice is one answer: the old cookie
  * with any other answer signs nobody in, ends the note and is counted. Nothing is checked, counted or
- * started a second time.
+ * started a second time. Those rules are the step's flow ({@see StepFlows}), which a first-party
+ * operation calls as well: the page draws what the flow offers and goes where its outcome says.
  */
 final readonly class SignInStepPage extends StepPageController
 {
@@ -52,19 +49,13 @@ final readonly class SignInStepPage extends StepPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  SecondFactorPagesStep  $step  Checks the answer and finishes the sign-in.
-     * @param  SignIns  $signIns  Signs the browser in.
-     * @param  SignInPresses  $presses  The note a first press leaves, and its look-up.
-     * @param  ConnectionInterface  $database  The one transaction a sign-in is finished in.
+     * @param  StepFlows  $flows  The step's rules: what it offers, and where an answer leaves the browser.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         SecondFactorChecks $checks,
-        private SecondFactorPagesStep $step,
-        private SignIns $signIns,
-        private SignInPresses $presses,
-        private ConnectionInterface $database,
+        private StepFlows $flows,
     ) {
         parent::__construct($views, $redirect, $checks);
     }
@@ -76,13 +67,12 @@ final readonly class SignInStepPage extends StepPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $signIn = SignInInProgress::of($request->session());
-        $person = $signIn === null ? null : $this->step->personSigningIn($signIn);
-        if ($signIn === null || $person === null || $person instanceof Refusal || $this->checks->waysFor($person) === []) {
-            return $this->again($request);
+        $begun = $this->flows->begin($request, SecondFactorStepKind::SignIn);
+        if ($begun instanceof StepOutcome) {
+            return $this->goOn($request, $begun);
         }
 
-        return $this->stepPage($request->session(), $person, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesAddresses::SIGN_IN_STEP, startAgain: true);
+        return $this->offeredPage($begun, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesAddresses::SIGN_IN_STEP, startAgain: true);
     }
 
     /**
@@ -105,43 +95,13 @@ final readonly class SignInStepPage extends StepPageController
      * @param  SecondFactorKind  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     *
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
     #[\Override]
     protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
-        $pressedWith = $form->session()->getId();
-        $signIn = SignInInProgress::of($form->session());
-        if ($signIn === null) {
-            $pressed = $this->presses->recall($pressedWith, $way, $answer, AddressFacts::of($form)->callerAddress());
-
-            return $pressed !== null && $this->signIns->signInAgain($form, $pressed['session']) ? $this->onTo($pressed['address']) : $this->again($form);
-        }
-        $person = $this->step->personSigningIn($signIn);
-        if ($person instanceof Refusal) {
-            return $this->again($form);
-        }
-        $checked = $this->step->check($person, $way, $answer, $ceremony);
-        if ($checked instanceof Refusal) {
-            return $this->wrong(SecondFactorPagesAddresses::SIGN_IN_STEP, $checked);
-        }
-        $device = $this->signIns->deviceOf($form);
-        $from = AddressFacts::of($form)->callerAddress();
-        $session = $this->database->transaction(function () use ($form, $signIn, $way, $device, $from): SignInSession|Refusal {
-            $session = $this->step->finishSignIn($signIn, $way->signInFactor(), $device, $from);
-            if (! $session instanceof Refusal) {
-                $this->signIns->signIn($form, $session);
-            }
-
-            return $session;
-        });
-        if ($session instanceof Refusal) {
-            return $session->code === RefusalCode::NoCredential ? $this->again($form) : $this->wrong(SecondFactorPagesAddresses::SIGN_IN_STEP, $session);
-        }
-        SignInInProgress::forget($form->session());
-        $address = $this->signIns->returnAddress($form);
-        $this->presses->note([$pressedWith, $form->session()->getId()], $way, $answer, $session->id, $address);
-
-        return $this->onTo($address);
+        return $this->goOn($form, $this->flows->answer($form, SecondFactorStepKind::SignIn, $way, $answer, $ceremony));
     }
 
     /**
@@ -150,22 +110,6 @@ final readonly class SignInStepPage extends StepPageController
     #[\Override]
     protected function stepName(): string
     {
-        return 'signIn';
-    }
-
-    /**
-     * Send the browser to sign in again: its sign-in in progress is gone, has run out or cannot be
-     * finished.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     */
-    private function again(Request $request): RedirectResponse
-    {
-        if (SignInInProgress::of($request->session()) !== null) {
-            $request->session()->flash('status', 'That sign-in has run out. Sign in again.');
-        }
-        SignInInProgress::forget($request->session());
-
-        return $this->onTo(SignInPagesAddresses::SIGN_IN);
+        return SecondFactorStepKind::SignIn->value;
     }
 }

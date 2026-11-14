@@ -18,6 +18,11 @@ use Illuminate\Contracts\Cache\Repository;
  * session the press started, where it sent the browser, and the SHA-256 of the way and the answer it
  * carried.
  *
+ * A press that came through a first-party frontend with a browser handle the server did not know is
+ * known by the SHA-256 of that handle as stated ({@see StepFlows::PRESSED_AS}), which is the fingerprint
+ * the first press's note was kept under when that handle was its own: so the notes are kept and found by
+ * fingerprint ({@see noteAs()}, {@see recallAs()}), and a session id is one way of coming to one.
+ *
  * A later press with no sign-in in progress is looked up by its session id alone. The same answer finds
  * the note, and the browser is signed in again to that session. Any other answer forgets both notes and
  * is counted as a bad credential against the caller's address: so whoever holds the cookie of before the
@@ -49,7 +54,22 @@ final readonly class SignInPresses
      */
     public function note(#[\SensitiveParameter] array $sessionIds, SecondFactorKind $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
     {
-        $keys = array_values(array_unique(array_map(self::keyOf(...), $sessionIds)));
+        $this->noteAs(array_map(self::fingerprintOf(...), $sessionIds), $way, $answer, $sessionKey, $address);
+    }
+
+    /**
+     * Note a press that finished a sign-in, under the fingerprints of the browser sessions it came with and
+     * was given, once its transaction has committed.
+     *
+     * @param  list<string>  $fingerprints  The SHA-256 of each session id or handle the browser held, as hex.
+     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  string  $answer  The code as typed, or the browser's credential.
+     * @param  int  $sessionKey  The row key of the sign-in session the press started.
+     * @param  string  $address  Where the press sent the browser.
+     */
+    public function noteAs(array $fingerprints, SecondFactorKind $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
+    {
+        $keys = array_values(array_unique(array_map(static fn (string $fingerprint): string => self::KEY.$fingerprint, $fingerprints)));
         $note = ['session' => $sessionKey, 'address' => $address, 'answer' => self::answerHash($way, $answer), 'keys' => $keys];
         foreach ($keys as $key) {
             $this->cache->put($key, $note, SecondPress::SECONDS);
@@ -69,13 +89,30 @@ final readonly class SignInPresses
      */
     public function recall(#[\SensitiveParameter] string $sessionId, SecondFactorKind $way, #[\SensitiveParameter] string $answer, string $callerAddress): ?array
     {
-        $note = $this->cache->get(self::keyOf($sessionId));
+        return $this->recallAs(self::fingerprintOf($sessionId), $way, $answer, $callerAddress);
+    }
+
+    /**
+     * The first press's sign-in session and address, for a press with no sign-in in progress that came
+     * with the same answer and one of the fingerprints the note was kept under; null otherwise. A press that
+     * finds a note and came with another answer forgets the note under every fingerprint and is counted as
+     * a bad credential.
+     *
+     * @param  string  $fingerprint  The SHA-256 of the session id or handle the press came with, as hex.
+     * @param  SecondFactorKind  $way  What it answered with.
+     * @param  string  $answer  The code as typed, or the browser's credential.
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     * @return ?array{session: int, address: string}
+     */
+    public function recallAs(string $fingerprint, SecondFactorKind $way, #[\SensitiveParameter] string $answer, string $callerAddress): ?array
+    {
+        $note = $this->cache->get(self::KEY.$fingerprint);
         if (! is_array($note)) {
             return null;
         }
         if (! is_int($note['session'] ?? null) || ! is_string($note['address'] ?? null) || ! is_string($note['answer'] ?? null)
             || ! hash_equals($note['answer'], self::answerHash($way, $answer))) {
-            foreach (is_array($note['keys'] ?? null) ? $note['keys'] : [self::keyOf($sessionId)] as $key) {
+            foreach (is_array($note['keys'] ?? null) ? $note['keys'] : [self::KEY.$fingerprint] as $key) {
                 if (is_string($key)) {
                     $this->cache->forget($key);
                 }
@@ -89,13 +126,13 @@ final readonly class SignInPresses
     }
 
     /**
-     * The cache's key for the note of one pages' session id.
+     * The fingerprint of a pages' session id or a browser handle: its SHA-256, as hex, never the id.
      *
-     * @param  string  $sessionId  The pages' session id.
+     * @param  string  $sessionId  The session id or handle.
      */
-    private static function keyOf(#[\SensitiveParameter] string $sessionId): string
+    public static function fingerprintOf(#[\SensitiveParameter] string $sessionId): string
     {
-        return self::KEY.hash('sha256', $sessionId);
+        return hash('sha256', $sessionId);
     }
 
     /**

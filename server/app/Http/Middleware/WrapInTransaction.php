@@ -42,9 +42,23 @@ use Symfony\Component\HttpFoundation\Response;
  * A successful answer to a key alone, from an operation whose permission reads personal data, that held
  * people's records is an export, written on the audit path in the same transaction before it commits:
  * the key, the operation, how many people and the address the answer went to (REP-7, AUD-2, PRM-12).
+ *
+ * An operation that keeps its own transactions ({@see KeepsOwnTransactions}) is run with the actor set
+ * and no transaction opened: it claims no proof and keeps no answer, since it may declare neither, and
+ * its service opens its own after its check. An operation that is first-party only
+ * ({@see FirstPartyOnly}) and takes the key alone is the system's doing, with no credential, for the
+ * cause `frontendSignIn`, with the address the key stated, the connection's and the key that vouched:
+ * the key passes on what a person typed and is not who acted, and the first-party step refuses such a
+ * call that states no address, so the key is always named (API-13, AUD-1).
  */
 final readonly class WrapInTransaction
 {
+    /** The cause of what the system does for a call with no credential. */
+    private const string PUBLIC_CALL_CAUSE = 'publicCall';
+
+    /** The cause of what the system does for a person whose typing a first-party frontend passed on. */
+    public const string PASSED_ON_CAUSE = 'frontendSignIn';
+
     /**
      * @param  ConnectionInterface  $database  The database.
      * @param  ActorContext  $actors  Who is acting, for the audit path.
@@ -65,7 +79,7 @@ final readonly class WrapInTransaction
     ) {}
 
     /**
-     * Run the operation in one transaction.
+     * Run the operation in one transaction, or with none where it keeps its own.
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation, and the steps after this one.
@@ -75,6 +89,10 @@ final readonly class WrapInTransaction
     public function handle(Request $request, Closure $next): Response
     {
         $actor = $this->actorFor($request);
+        $route = $request->route();
+        if ($route instanceof Route && KeepsOwnTransactions::isDeclaredOn($route)) {
+            return $this->actors->actingAs($actor, static fn (): Response => $next($request));
+        }
         $this->database->beginTransaction();
         try {
             if (! $this->proofs->claim()) {
@@ -140,8 +158,10 @@ final readonly class WrapInTransaction
         $address = AddressFacts::of($request);
         $route = $request->route();
         $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $passedOn = $route instanceof Route && FirstPartyOnly::isDeclaredOn($route) && ! $caller->hasToken();
         $kind = match (true) {
             $caller->hasToken() => ActorKind::Person,
+            $passedOn => ActorKind::System,
             $caller->credential === CredentialKind::IntegrationKey => ActorKind::IntegrationKey,
             default => ActorKind::System,
         };
@@ -149,11 +169,11 @@ final readonly class WrapInTransaction
         return new Actor(
             ActorOrigin::Request,
             $kind,
-            $caller->credential,
+            $passedOn ? CredentialKind::None : $caller->credential,
             is_string($requestId) ? $requestId : null,
             personId: $caller->personId?->value,
             integrationKeyId: $kind === ActorKind::IntegrationKey ? $caller->integrationKeyId?->value : null,
-            cause: $kind === ActorKind::System ? 'publicCall' : null,
+            cause: $kind === ActorKind::System ? ($passedOn ? self::PASSED_ON_CAUSE : self::PUBLIC_CALL_CAUSE) : null,
             scope: $caller->scopes === [] ? null : implode(' ', array_map(static fn (TokenScope $scope): string => $scope->value, $caller->scopes)),
             operationId: $route instanceof Route ? $this->operations->operationId($route) : null,
             statedAddress: $address->statedAddress,

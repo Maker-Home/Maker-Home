@@ -75,6 +75,14 @@
             "expect": {"connectionAddress": "192.0.2.10", "statedAddress": "203.0.113.9", "vouchedBy": "frontendKey", "callerAddress": "203.0.113.9"}
         },
         {
+            "name": "A first-party call states the address as any frontend's key does, whatever else it states",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {"MH-Caller-Address": "203.0.113.9", "MH-Frontend-Origin": "https://frontend.example.org", "MH-Browser-Session": "aSampleHandleOfFortyLettersAndDigits0123", "MH-Caller-Device": "A sample browser"},
+            "caller": "keyWithPermission",
+            "expect": {"connectionAddress": "192.0.2.10", "statedAddress": "203.0.113.9", "vouchedBy": "frontendKey", "callerAddress": "203.0.113.9"}
+        },
+        {
             "name": "An address stated beside a person's token by a frontend's key is believed",
             "listener": "direct",
             "connectionAddress": "192.0.2.10",

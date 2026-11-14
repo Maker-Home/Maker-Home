@@ -3,7 +3,11 @@
 /*
  * Routes that break the rules, for the route walk's own test: an operation declared twice, one that
  * lacks its fresh proof, a controller not named for its operation, a path parameter nothing resolves,
- * and one that declares itself whole and takes its permission step off again.
+ * one that declares itself whole and takes its permission step off again, and each rule of the
+ * declarations made where they apply: an operation of a Frontend folder and one that takes a secret
+ * input, neither first-party only; one that keeps its own transactions and is not first-party, asks a
+ * fresh proof or takes an idempotency key; a first-party operation that takes an idempotency key; and
+ * a first-party declaration given a value.
  */
 
 declare(strict_types=1);
@@ -15,8 +19,14 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Support\Api\OperationDeclarations;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ChangeSampleSecret;
+use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ReadSampleSignIn;
+use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
+use Tests\Support\Api\DeclarationSamples\TakeSampleSecret;
 use Tests\Support\Api\Operations\ReadSampleStatus;
 
 Route::get('/health', ReadSampleStatus::class)->middleware([
@@ -42,3 +52,19 @@ Route::get('/unguarded', ReadSampleStatus::class)->middleware([
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ])->withoutMiddleware(CheckPermission::class);
+
+$keyAlone = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
+Route::get('/frontendFolder', ReadSampleSignIn::class)->middleware($keyAlone);
+Route::post('/secretInput', TakeSampleSecret::class)->middleware($keyAlone);
+Route::post('/ownTransactions', ReadSampleStatus::class)->middleware([...$keyAlone, OperationDeclarations::KEEPS_OWN_TRANSACTIONS]);
+Route::post('/ownTransactionsWithProof', ChangeSampleSecret::class)->middleware([
+    CheckPermission::using(Permission::MembersSignInOwn),
+    RateLimit::using(RateLimitClass::SignIn),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    OperationDeclarations::FIRST_PARTY_ONLY,
+    OperationDeclarations::KEEPS_OWN_TRANSACTIONS,
+]);
+Route::post('/ownTransactionsWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS, KeepIdempotency::class]);
+Route::post('/firstPartyWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, KeepIdempotency::class]);
+Route::post('/firstPartyWithValue', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY.':maybe']);

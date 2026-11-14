@@ -15,13 +15,17 @@
  * The layer every request passes through, in order: the request on the connector's listener marked
  * secure, its id, the content security policy, then Laravel's web group: no-store for a signed-in person
  * outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
- * request of a browser at a time, config/session.php), the forgery check, set to send no cookie of its
- * own, the refusal of a front header that is not an address, and the fields of a form sent again
- * after a fresh proof put back from the session store. A request that waits too long for the lock on its
+ * request of a browser at a time, config/session.php, never keeping a link's landing address or a
+ * sign-in secret flashed for a form), the forgery check, set to send no cookie of its own, the browser's
+ * handle read from its cookie and any new one written back, the refusal of a front header that is not
+ * an address, and the fields of a form sent again after a fresh proof put back from the session store. A request that waits too long for the lock on its
  * session is answered with the page that says to try again, never an error page. Laravel's
  * middleware that trusts proxies, trims strings and turns empty strings into nulls is left out: input is
  * read as it was sent, and only the caller-address function reads an address. Errors are Laravel's
- * handler with the pages of resources/views/errors/.
+ * handler with the pages of resources/views/errors/. A field that carries a sign-in secret is never
+ * flashed back after a refused form, and a failure on a request that takes a secret is drawn as the plain
+ * error page, never as the framework's development page, which prints the request's body (LOG-3,
+ * App\Support\SecretFields).
  */
 
 declare(strict_types=1);
@@ -29,12 +33,16 @@ declare(strict_types=1);
 use App\Http\Controllers\Public\ShowNotFound;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\ContentSecurityHeaders;
+use App\Http\Middleware\KeepBrowserHandle;
 use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\PreventForgery;
 use App\Http\Middleware\RequireSignIn;
 use App\Http\Middleware\ResumeAfterFreshProof;
 use App\Http\Middleware\SecureOnConnector;
+use App\Http\Middleware\StartBrowserSession;
 use App\Http\Middleware\TraceRequest;
+use App\Support\SecretFields;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,9 +50,14 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Middleware\ValidatePathEncoding;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withEvents(discover: false)
@@ -70,14 +83,21 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [CheckCallerAddress::class, ResumeAfterFreshProof::class],
+            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ResumeAfterFreshProof::class],
             prepend: [MarkNoStore::class],
-            replace: [PreventRequestForgery::class => PreventForgery::class],
+            replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
         );
         $middleware->alias([RequireSignIn::ALIAS => RequireSignIn::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(static fn (LockTimeoutException $waited): Response => new Response(view('errors.busy')->render(), 503, ['Retry-After' => '5']));
+        $exceptions->dontFlash(SecretFields::NAMES);
+        $exceptions->render(static function (Throwable $failure, Request $request): ?Response {
+            $answeredOtherwise = $failure instanceof HttpExceptionInterface || $failure instanceof HttpResponseException
+                || $failure instanceof ValidationException || $failure instanceof AuthenticationException;
+
+            return $answeredOtherwise || ! SecretFields::inRequest($request) ? null : new Response(view('errors.500')->render(), 500);
+        });
     })
     ->create();
 

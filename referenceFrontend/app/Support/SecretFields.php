@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+/**
+ * The fields and the pages by which a sign-in secret passes through the frontend, and the one place
+ * that says which they are (docs/design.md LOG-3, SEC-18, D199).
+ *
+ * A typed password, a code, a recovery code, a passkey's answer and a link's secret are passed on to
+ * the server in the body of a call and kept nowhere here. So such a field is never flashed back into
+ * the session for a form drawn again (only the address is put back), a link's landing address, whose
+ * query carries the link's secret once, is never kept in the session as the previous address, and a
+ * failure on a page that takes a secret is drawn as the plain error page, never as the framework's
+ * development page, which prints the request's body.
+ */
+final class SecretFields
+{
+    /**
+     * The names of the fields that carry a sign-in secret, as the frontend's forms name them and as the
+     * server's first-party operations take them.
+     *
+     * @var list<string>
+     */
+    public const array NAMES = [
+        'password',
+        'passwordInUse',
+        'password_confirmation',
+        'current_password',
+        'code',
+        'recoveryCode',
+        'answer',
+        'secret',
+    ];
+
+    /**
+     * The pages a link lands on with its secret in the query.
+     *
+     * @var list<string>
+     */
+    public const array LINK_LANDINGS = ['signin/link', 'confirm/link'];
+
+    /**
+     * The pages that take a sign-in secret: signing in, the dialog that confirms it is you, and the
+     * security pages.
+     *
+     * @var list<string>
+     */
+    public const array SECRET_PAGES = ['signin', 'signin/*', 'confirm', 'confirm/*', 'portal/security/*'];
+
+    /**
+     * Whether a request is one whose address carries a link's secret: a link's landing page, or any
+     * address whose query has a field of that name. Its address is never kept.
+     *
+     * @param  Request  $request  The request.
+     */
+    public static function inAddress(Request $request): bool
+    {
+        return $request->query->has('secret') || Str::is(self::LINK_LANDINGS, strtolower($request->decodedPath()));
+    }
+
+    /**
+     * Whether a request takes a sign-in secret: it is for one of the pages that take one, or it carries
+     * a field of one of those names, as the dialog's answer does on the page of the form it confirms.
+     *
+     * @param  Request  $request  The request.
+     */
+    public static function inRequest(Request $request): bool
+    {
+        if (self::inAddress($request) || Str::is(self::SECRET_PAGES, strtolower($request->decodedPath()))) {
+            return true;
+        }
+        foreach (self::NAMES as $name) {
+            if ($request->request->has($name) || $request->query->has($name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Fields to be put back into a form, with every field that carries a sign-in secret taken out.
+     *
+     * @param  array<array-key, mixed>  $fields  The fields, as a form sent them.
+     * @return array<array-key, mixed>
+     */
+    public static function without(array $fields): array
+    {
+        return array_diff_key($fields, array_flip(self::NAMES));
+    }
+}

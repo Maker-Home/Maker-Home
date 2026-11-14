@@ -35,12 +35,20 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * and the step after the first factor starts the session with both factors in the same transaction
  * ({@see SecondFactorStep::finishSignIn()}). Every check needs somebody known to
  * be acting: the person, on the sign-in pages.
+ *
+ * A passkey belongs to the address it was made at, a first-party frontend's or the server's own, and a
+ * check offers, challenges and accepts only the passkeys of the address of the request in hand (R274).
+ * Whether a person has a second factor still counts every passkey, so a person whose only passkeys
+ * belong elsewhere is offered a recovery code and told where their passkey works, and is never let
+ * through on one factor.
  */
 interface SecondFactorChecks
 {
     /**
-     * The ways the person can prove a second factor now, in the order a page offers them; none when
-     * no factor is set up.
+     * The ways the person can prove a second factor now, in the order a page offers them: a passkey only
+     * where one belongs to the request's address, and a recovery code wherever the person has a factor
+     * and an unused code. None when no factor is set up, and none for a person whose only factors are
+     * passkeys of another address and who has no recovery code left.
      *
      * @param  Person  $person  The person.
      * @return list<SecondFactorKind>
@@ -48,7 +56,16 @@ interface SecondFactorChecks
     public function waysFor(Person $person): array;
 
     /**
-     * Make the challenge the person's passkey answers. The page keeps what the server keeps for the
+     * Whether the person has a passkey and none that belongs to the request's address: their passkey
+     * works on the sign-in pages at another address, and a page says so.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function passkeysElsewhere(Person $person): bool;
+
+    /**
+     * Make the challenge the person's passkey answers, which allows their passkeys of the request's
+     * address alone. The page keeps what the server keeps for the
      * answer, which must come back within the passkeys' timeout, and hands the rest to the browser; a
      * challenge is good for one answer.
      *
@@ -80,7 +97,8 @@ interface SecondFactorChecks
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @return true|Refusal A refusal with code `malformed` naming `passkey` for an answer that does not
      *                      verify, a challenge not made here for this person as a check, used already or
-     *                      past its time, or a passkey that is not the person's; `overLimit` and
+     *                      past its time, or a passkey that is not the person's or belongs to another
+     *                      address; `overLimit` and
      *                      `noCredential` as for a code.
      *
      * @throws \LogicException When a transaction is open.

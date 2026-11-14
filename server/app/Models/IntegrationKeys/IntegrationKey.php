@@ -10,7 +10,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -26,7 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * is live while it is not revoked and its end, if it has one, is still to come. Its kind follows from
  * its permissions and is not stored. A stored permission the catalogue no longer holds is left out of
  * what it was given, so such a key holds less and never more; a renamed permission is a migration of
- * the column.
+ * the column. A frontend's key that holds the mark of a first-party frontend names the one registered
+ * client it serves, set when it is made and never changed; no other key names one (API-17, API-13).
  *
  * @property int $id
  * @property string $public_id
@@ -37,12 +40,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $ends_at When it stops working; null for no end.
  * @property ?int $expected_every_seconds How often it is expected to call at least; null for no expectation.
  * @property string $made_by_person The public id of the person who made it or last replaced it.
+ * @property ?string $client_id The public id of the client a marked frontend's key serves; null for any other key.
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('integration_keys')]
-#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'revoked_at'])]
+#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'client_id', 'revoked_at'])]
 final class IntegrationKey extends Model implements AuditedRecord
 {
     use Audited;
@@ -80,10 +84,23 @@ final class IntegrationKey extends Model implements AuditedRecord
             'ends_at' => AuditClass::Ordinary,
             'expected_every_seconds' => AuditClass::Ordinary,
             'made_by_person' => AuditClass::Ordinary,
+            'client_id' => AuditClass::Ordinary,
             'revoked_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * What each reference column refers to: the client a marked frontend's key serves, by its id, which
+     * is also its key.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['client_id' => AuditReference::toRecord(Client::class)];
     }
 
     /**
@@ -113,7 +130,7 @@ final class IntegrationKey extends Model implements AuditedRecord
     public function kind(): IntegrationKeyKind
     {
         return IntegrationKeyKind::of($this->givenPermissions())
-            ?? throw new \LogicException('A key\'s permissions fit no kind: the frontend\'s permission is held alone.');
+            ?? throw new \LogicException('A key\'s permissions fit no kind: the frontend\'s permission is held alone or with the mark.');
     }
 
     /**

@@ -36,6 +36,19 @@ use Psr\Log\LoggerInterface;
  * token reach only the API's own address (SEC-65): it is answered as `unexpected`, with its status in
  * the log.
  *
+ * A call to an operation that only a first-party frontend may call is marked so by the generated client,
+ * with the marker `MH-First-Party` among its headers, and one that is made with the frontend's key alone
+ * with `MH-Key-Only` (D199). Neither marker is sent. A first-party call also carries the browser's handle
+ * (`MH-Browser-Session`, from {@see BrowserHandle}) where the browser has one, what the browser says it
+ * is (`MH-Caller-Device`, cut to 200 characters), and the frontend's own address the browser used
+ * (`MH-Frontend-Origin`, from MH_FRONTEND_ADDRESSES and never from the request's Host); and the handle
+ * its answer gives, refusal or not, is kept in the holder in place of the old one. No other call carries
+ * any of the three, nor reads the handle off its answer. A key-only call carries no token, whoever is
+ * signed in, and nothing about the person's token is asked or renewed for it.
+ *
+ * What a call sends is marked sensitive, so a trace of a failure never shows a password, a code or a
+ * token passed through here (LOG-3).
+ *
  * Every call keeps to the request's one deadline ({@see RequestDeadline}), so a slow API cannot keep a
  * request running past the web server's limit and past the lock on the browser's session. A read's wait
  * is cut to the time left, and once too little is left it is answered as `unavailable` without being
@@ -75,6 +88,24 @@ final readonly class HttpApiTransport implements ApiTransport
     /** The header the person's address is stated in. */
     public const string ADDRESS_HEADER = 'MH-Caller-Address';
 
+    /** The marker among an operation's headers that the operation is first-party only. It is not sent. */
+    public const string FIRST_PARTY_MARKER = 'MH-First-Party';
+
+    /** The marker among an operation's headers that it is called with the key alone. It is not sent. */
+    public const string KEY_ONLY_MARKER = 'MH-Key-Only';
+
+    /** The header the browser's handle travels in, on a first-party call and on its answer. */
+    public const string BROWSER_HEADER = 'MH-Browser-Session';
+
+    /** The header what the browser says it is travels in, on a first-party call. */
+    public const string DEVICE_HEADER = 'MH-Caller-Device';
+
+    /** The header the frontend's own address is stated in, on a first-party call. */
+    public const string ORIGIN_HEADER = 'MH-Frontend-Origin';
+
+    /** The most characters of what the browser says it is that are sent. */
+    public const int DEVICE_MOST = 200;
+
     /**
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  FrontendWiring  $wiring  The API's address and the frontend's key.
@@ -86,6 +117,8 @@ final readonly class HttpApiTransport implements ApiTransport
      * @param  RequestDeadline  $deadline  The deadline of the request's calls.
      * @param  int  $writeWait  How long a write waits for its answer, in seconds: longer than the server
      *                          lets a request run.
+     * @param  BrowserHandle  $handle  The browser's handle, sent on a first-party call and replaced by
+     *                                 the one its answer gives.
      */
     public function __construct(
         private Factory $http,
@@ -97,6 +130,7 @@ final readonly class HttpApiTransport implements ApiTransport
         private LoggerInterface $log,
         private RequestDeadline $deadline,
         private int $writeWait,
+        private BrowserHandle $handle,
     ) {}
 
     /**
@@ -106,13 +140,21 @@ final readonly class HttpApiTransport implements ApiTransport
      * @param  string  $path  The path, with each id in place.
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body as its fields, an opaque body as its bytes, or null for none.
-     * @param  array<string, string>  $headers  The headers the operation takes, such as Idempotency-Key.
+     * @param  array<string, string>  $headers  The headers the operation takes, such as Idempotency-Key,
+     *                                          with the markers of a first-party or a key-only call.
      *
-     * @throws \RuntimeException When the frontend's address or key is not set.
+     * @throws \RuntimeException When the API's address, the frontend's key or, for a first-party call,
+     *                           the frontend's own addresses are not set.
      */
     #[\Override]
-    public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
+    public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
+        $firstParty = array_key_exists(self::FIRST_PARTY_MARKER, $headers);
+        $keyOnly = array_key_exists(self::KEY_ONLY_MARKER, $headers);
+        unset($headers[self::FIRST_PARTY_MARKER], $headers[self::KEY_ONLY_MARKER]);
+        if ($keyOnly) {
+            return $this->attempt($method, $path, $query, $body, $headers, null, $firstParty);
+        }
         $token = $this->tokens->current();
         if ($token === SignInRefusal::Refused) {
             $this->log->info('The sign-in ended earlier in this request, so the call is not made as nobody', ['method' => $method, 'path' => $path]);
@@ -124,7 +166,7 @@ final readonly class HttpApiTransport implements ApiTransport
 
             return self::unavailable();
         }
-        $answer = $this->attempt($method, $path, $query, $body, $headers, $token);
+        $answer = $this->attempt($method, $path, $query, $body, $headers, $token, $firstParty);
         if ($token === null || self::envelopeCode($answer) !== RefusalCode::NoCredential->value) {
             return $answer;
         }
@@ -133,7 +175,7 @@ final readonly class HttpApiTransport implements ApiTransport
             return $answer;
         }
         if (is_string($renewed)) {
-            $again = $this->attempt($method, $path, $query, $body, $headers, $renewed);
+            $again = $this->attempt($method, $path, $query, $body, $headers, $renewed, $firstParty);
             if (self::envelopeCode($again) !== RefusalCode::NoCredential->value) {
                 return $again;
             }
@@ -152,11 +194,14 @@ final readonly class HttpApiTransport implements ApiTransport
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.
      * @param  array<string, string>  $headers  The operation's own headers.
-     * @param  ?string  $token  The person's token, or null when nobody is signed in.
+     * @param  ?string  $token  The person's token, or null when nobody is signed in or the call is
+     *                          key-only.
+     * @param  bool  $firstParty  Whether the operation is first-party only.
      *
-     * @throws \RuntimeException When the frontend's address or key is not set.
+     * @throws \RuntimeException When the API's address, the frontend's key or, for a first-party call,
+     *                           the frontend's own addresses are not set.
      */
-    private function attempt(string $method, string $path, array $query, array|string|null $body, array $headers, ?string $token): Response
+    private function attempt(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers, #[\SensitiveParameter] ?string $token, bool $firstParty): Response
     {
         $write = $method !== self::READ_METHOD;
         if ($write) {
@@ -178,7 +223,7 @@ final readonly class HttpApiTransport implements ApiTransport
         $pending = $this->http->timeout($wait)
             ->withoutRedirecting()
             ->acceptJson()
-            ->withHeaders([...$this->ownHeaders($token), ...$headers]);
+            ->withHeaders([...$this->ownHeaders($token), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers]);
         if (is_array($body)) {
             $pending = $pending->withBody((string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), 'application/json');
         } elseif (is_string($body)) {
@@ -196,6 +241,9 @@ final readonly class HttpApiTransport implements ApiTransport
             $this->log->warning('The API could not be reached', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
 
             return self::unavailable();
+        }
+        if ($firstParty) {
+            $this->keepHandle($response, $method, $path);
         }
         if ($response->successful()) {
             return $response;
@@ -247,12 +295,50 @@ final readonly class HttpApiTransport implements ApiTransport
     }
 
     /**
+     * The headers a first-party call carries beside those of every call: the browser's handle where it
+     * has one, what the browser says it is where it says, and the frontend's own address it used.
+     *
+     * @return array<string, string>
+     *
+     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     */
+    private function firstPartyHeaders(): array
+    {
+        $headers = [self::ORIGIN_HEADER => $this->wiring->addressToState($this->request->getSchemeAndHttpHost())];
+        $handle = $this->handle->current();
+        if ($handle !== null) {
+            $headers[self::BROWSER_HEADER] = $handle;
+        }
+        $device = $this->request->userAgent();
+        if (is_string($device) && $device !== '') {
+            $headers[self::DEVICE_HEADER] = mb_substr($device, 0, self::DEVICE_MOST, 'UTF-8');
+        }
+
+        return $headers;
+    }
+
+    /**
+     * Keep the handle a first-party call's answer gives, where it gives one.
+     *
+     * @param  Response  $response  The API's answer.
+     * @param  string  $method  The call's method, for the log.
+     * @param  string  $path  The call's path, for the log.
+     */
+    private function keepHandle(Response $response, string $method, string $path): void
+    {
+        $given = $response->header(self::BROWSER_HEADER);
+        if ($given !== '' && ! $this->handle->replace($given)) {
+            $this->log->warning('The API answered a browser handle that is not of the shape it gives, so it is not kept', ['method' => $method, 'path' => $path]);
+        }
+    }
+
+    /**
      * The headers every call carries.
      *
      * @param  ?string  $token  The person's token, or null when nobody is signed in.
      * @return array<string, string>
      */
-    private function ownHeaders(?string $token): array
+    private function ownHeaders(#[\SensitiveParameter] ?string $token): array
     {
         $headers = [self::KEY_HEADER => $this->wiring->frontendKey()];
         if ($token !== null) {

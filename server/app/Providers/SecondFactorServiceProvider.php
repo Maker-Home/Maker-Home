@@ -27,10 +27,12 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\SecondFactor\PasskeyAddress;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
 use Laravel\Fortify\Fortify;
@@ -49,8 +51,11 @@ use PragmaRX\Google2FA\Google2FA;
  * checker of an app's codes, given no cache: Fortify's own guard against a code used twice keeps the code
  * alone, so it would refuse a second person whose app shows the same six digits, and the part's own claim,
  * by secret and code, is the one guard ({@see SecondFactorService}). From the passkeys library the part
- * takes its actions, set to read and write this part's own models, with the server's own address as the
- * relying party and the one origin, and its option makers under the part's own options.
+ * takes its actions, set to read and write this part's own models, and its option makers under the part's
+ * own options. The address a passkey is made and checked for is the request's, read at each call
+ * ({@see PasskeyAddress}): a first-party frontend's where the first-party step kept one, else the server's
+ * own. The library's shared configuration is given no address at all, so a library call that would read
+ * one from there fails rather than check for the wrong address.
  *
  * The part binds {@see RolePowers} and {@see SecondFactorStates}, and nothing else does: neither has a
  * stand-in, so without this provider the container cannot make the sign-in pages, the permission function
@@ -73,6 +78,10 @@ final class SecondFactorServiceProvider extends ServiceProvider
         Passkeys::usePasskeyModel(Passkey::class);
 
         $this->app->singleton(AuthenticatorCodes::class, static fn (): TwoFactorAuthenticationProvider => new TwoFactorAuthenticationProvider(new Google2FA));
+        $this->app->singleton(PasskeyAddress::class, fn (): PasskeyAddress => new PasskeyAddress(
+            fn (): Request => $this->app->make('request'),
+            static fn (): string => (string) config('app.url'),
+        ));
         $this->app->singleton(WrongAnswers::class);
         $this->app->singleton(PasskeyCeremonies::class);
         $this->app->singleton(SecondFactorService::class);
@@ -83,7 +92,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
     }
 
     /**
-     * Point the passkeys library at the server, declare the settings and the notice to system admins, and
+     * Give the passkeys library its timeout, declare the settings and the notice to system admins, and
      * register the holder for a merge and the secrets' store.
      */
     public function boot(): void
@@ -97,12 +106,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
             $checks->add($name, $check);
         }
 
-        $server = rtrim((string) config('app.url'), '/');
-        config([
-            'passkeys.relying_party_id' => (string) parse_url($server, PHP_URL_HOST),
-            'passkeys.allowed_origins' => [$server],
-            'passkeys.timeout' => 60000,
-        ]);
+        config(['passkeys.timeout' => 60000]);
 
         $this->app->make(NotificationCatalogue::class)->declare(self::resetToAdmins());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SecondFactorReferenceHolder::class));

@@ -5,18 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
+use App\Enums\FrontendSignIn\SecondFactorStepKind;
 use App\Enums\SecondFactor\SecondFactorKind;
-use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\PageRequest;
-use App\Models\People\Person;
-use App\Models\SignInPages\SignInLink;
-use App\Services\SecondFactorPages\SecondFactorPagesStep;
-use App\Services\SignInPages\SignInAccounts;
-use App\Services\SignInPages\SignInLinks;
-use App\Support\Refusal;
+use App\Services\SecondFactorPages\StepFlows;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
-use App\Support\SignInPages\SignInPagesAddresses;
-use Illuminate\Contracts\Session\Session;
+use App\Support\SecondFactorPages\StepOutcome;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +26,9 @@ use Illuminate\Routing\Redirector;
  * kept in the browser's session for that link, for a few minutes, and the browser goes back to the page
  * that chooses the password, which sets it, uses the link up and signs the person in with both factors.
  * The answer is counted against the person, as at the sign-in step. While the factor is kept for the
- * link, an answer pressed again goes on to that page with nothing checked or counted (R128).
+ * link, an answer pressed again goes on to that page with nothing checked or counted (R128). Those rules
+ * are the step's flow ({@see StepFlows}), which a first-party operation calls as well: the page draws
+ * what the flow offers and goes where its outcome says.
  */
 final readonly class LinkStepPage extends StepPageController
 {
@@ -40,17 +36,13 @@ final readonly class LinkStepPage extends StepPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  SecondFactorPagesStep  $step  Checks the answer and keeps it for the link.
-     * @param  SignInLinks  $links  The link the browser opened.
-     * @param  SignInAccounts  $accounts  The person it names.
+     * @param  StepFlows  $flows  The step's rules: what it offers, and where an answer leaves the browser.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         SecondFactorChecks $checks,
-        private SecondFactorPagesStep $step,
-        private SignInLinks $links,
-        private SignInAccounts $accounts,
+        private StepFlows $flows,
     ) {
         parent::__construct($views, $redirect, $checks);
     }
@@ -62,15 +54,12 @@ final readonly class LinkStepPage extends StepPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        [$link, $person] = $this->opened($request->session());
-        if ($link === null || $person === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
-        }
-        if ($this->checks->waysFor($person) === []) {
-            return $this->onTo(SignInPagesAddresses::NEW_PASSWORD);
+        $begun = $this->flows->begin($request, SecondFactorStepKind::Link);
+        if ($begun instanceof StepOutcome) {
+            return $this->goOn($request, $begun);
         }
 
-        return $this->stepPage($request->session(), $person, 'Your second factor', 'Give your second factor before you choose a new password.', SecondFactorPagesAddresses::LINK_STEP);
+        return $this->offeredPage($begun, 'Your second factor', 'Give your second factor before you choose a new password.', SecondFactorPagesAddresses::LINK_STEP);
     }
 
     /**
@@ -84,20 +73,7 @@ final readonly class LinkStepPage extends StepPageController
     #[\Override]
     protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
-        [$link, $person] = $this->opened($form->session());
-        if ($link === null || $person === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
-        }
-        if ($this->step->linkProofKept($link)) {
-            return $this->onTo(SignInPagesAddresses::NEW_PASSWORD);
-        }
-        $checked = $this->step->check($person, $way, $answer, $ceremony);
-        if ($checked instanceof Refusal) {
-            return $this->wrong(SecondFactorPagesAddresses::LINK_STEP, $checked);
-        }
-        $this->step->keepLinkProof($link, $way->signInFactor());
-
-        return $this->onTo(SignInPagesAddresses::NEW_PASSWORD);
+        return $this->goOn($form, $this->flows->answer($form, SecondFactorStepKind::Link, $way, $answer, $ceremony));
     }
 
     /**
@@ -106,19 +82,6 @@ final readonly class LinkStepPage extends StepPageController
     #[\Override]
     protected function stepName(): string
     {
-        return 'link';
-    }
-
-    /**
-     * The set-up or reset link the browser opened, with its person; nulls when either is not there.
-     *
-     * @param  Session  $browser  The browser's session.
-     * @return array{0: ?SignInLink, 1: ?Person}
-     */
-    private function opened(Session $browser): array
-    {
-        $link = $this->links->openedIn($browser, LinkKind::SetUp, LinkKind::Reset);
-
-        return $link === null ? [null, null] : [$link, $this->accounts->byKey($link->person_id)];
+        return SecondFactorStepKind::Link->value;
     }
 }

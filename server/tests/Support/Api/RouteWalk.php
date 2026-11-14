@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\Route as RouteFacade;
 /**
  * Walks the API's route files as the application loads them, and says what is wrong with each
  * operation: a declaration missing, twice or outside its catalogue, a controller not named for its
- * operation, a path parameter that nothing resolves, and an operation declared twice.
+ * operation, a path parameter that nothing resolves, an operation declared twice, and the rules of the
+ * declarations made where they apply, first-party only and keeping its own transactions
+ * ({@see OperationDeclarations}). A file named `frontend*.php` is loaded under the first-party
+ * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says.
  */
 final readonly class RouteWalk
 {
@@ -24,7 +27,8 @@ final readonly class RouteWalk
     public function __construct(private Application $app) {}
 
     /**
-     * Load every route file of a folder as the application does, keeping every route added.
+     * Load every route file of a folder as the application does, each under the middleware its name
+     * gives it, keeping every route added.
      *
      * @param  string  $folder  The folder, such as `routes/api`.
      * @return list<Route>
@@ -40,7 +44,7 @@ final readonly class RouteWalk
             $files = glob($folder.'/*.php') ?: [];
             sort($files);
             foreach ($files as $file) {
-                $router->prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group($file);
+                $router->prefix('api/v1')->middleware(OperationDeclarations::routeFileMiddleware($file))->group($file);
             }
         } finally {
             RouteFacade::swap($applicationRouter);

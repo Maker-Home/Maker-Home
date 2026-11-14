@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SecondFactorPages;
+
+use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Models\People\Person;
+use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignInPages\ProofGiving;
+use App\Support\Api\AddressFacts;
+use App\Support\SignIn\CurrentAccessToken;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
+
+/**
+ * The base of the tests of the flows the server's pages and a first-party frontend's operations both
+ * run: beside the pages through the whole kernel, a call of a flow as a first-party frontend's operation
+ * makes it, on the browser session the pages' cookie names, with the frontend's address kept on the
+ * request where the first-party step keeps it.
+ */
+abstract class FlowsTestCase extends SecondFactorPagesTestCase
+{
+    /** The address a first-party frontend's calls state as its own, in the tests. */
+    protected const string FRONTEND_ORIGIN = 'https://frontend.example.org';
+
+    /**
+     * Run a flow as a first-party frontend's call does, on the browser's session, as a request of its
+     * own; the browser keeps the session the call leaves, under a new id where the flow gave it one.
+     *
+     * @template T
+     *
+     * @param  \Closure(Request): T  $act  What the call does with its request.
+     * @return T
+     */
+    protected function firstParty(\Closure $act): mixed
+    {
+        Once::flush();
+        $this->app->make('session')->forgetDrivers();
+        $this->app->forgetInstance('session.store');
+        $this->app->make('auth')->forgetGuards();
+        $this->app->forgetInstance('auth.driver');
+        $store = $this->app->make('session.store');
+        if ($this->cookie !== null) {
+            $store->setId($this->cookie);
+        }
+        $store->start();
+        $request = Request::create('/api/v1/frontendProofs', 'POST', server: ['REMOTE_ADDR' => $this->browserAddress]);
+        $request->setLaravelSession($store);
+        $request->attributes->set(ProofGiving::FIRST_PARTY_ORIGIN, self::FRONTEND_ORIGIN);
+        (new AddressFacts($this->browserAddress))->keepOn($request);
+        $this->app->instance('request', $request);
+        $done = $act($request);
+        $store->save();
+        $this->cookie = $store->getId();
+
+        return $done;
+    }
+
+    /**
+     * A proof asked as a first-party frontend asks it, with no address to come back to and no state,
+     * for an operation that takes no path parameter.
+     *
+     * @param  SignInSession  $session  The browser's sign-in session, which the frontend's token names.
+     * @param  string  $operationId  The operation.
+     */
+    protected function askedWithNoAddress(SignInSession $session, string $operationId = 'registerClient'): FreshProof
+    {
+        $now = CarbonImmutable::now();
+        $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
+        $proof = $this->app->make(FreshProofs::class)->request($token, $operationId, []);
+        $this->assertInstanceOf(FreshProof::class, $proof);
+
+        return $proof;
+    }
+
+    /**
+     * A proof, read afresh.
+     *
+     * @param  FreshProof  $proof  The proof.
+     */
+    protected function proofNow(FreshProof $proof): FreshProof
+    {
+        return (new FreshProof)->newQuery()->whereKey($proof->id)->firstOrFail();
+    }
+
+    /**
+     * End every open browser session of a person the whole run shares, such as the sample admin, so the
+     * tests that read that person's sessions find none of this test's.
+     *
+     * @param  Person  $person  The person.
+     */
+    protected function endSessionsOf(Person $person): void
+    {
+        DB::transaction(function () use ($person): void {
+            foreach ($this->sessionsOf($person) as $session) {
+                $this->app->make(SignInSessions::class)->end($session, SignInSessionEnd::SignedOut);
+            }
+        });
+    }
+}

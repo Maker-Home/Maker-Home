@@ -19,6 +19,7 @@ use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
 use App\Http\Middleware\SignIn\IssueInOneTransaction;
 use App\Http\Middleware\SignIn\LimitTokenAddress;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
+use App\Http\Middleware\SignInPages\StartPagesSession;
 use App\Jobs\SignIn\PurgeOAuthRows;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
@@ -59,7 +60,6 @@ use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -82,8 +82,8 @@ use League\OAuth2\Server\ResourceServer;
  *
  * Passport is set up here and nowhere else. Its own routes are off, and two are registered with this
  * project's middleware, outside the API's group and under OAuth's own names: `GET /oauth/authorize`,
- * on the sign-in pages' browser session and the PKCE check, which sends a browser that is not signed in
- * to `/signIn` and back; and `POST /oauth/token`, under the sign-in rate limit class, acting as the
+ * on the sign-in pages' browser session ({@see StartPagesSession}, so a session a frontend's key opened is
+ * unknown there) and the PKCE check, which sends a browser that is not signed in to `/signIn` and back; and `POST /oauth/token`, under the sign-in rate limit class, acting as the
  * system. The device grant is off, and so are the password and implicit grants, by Passport's default.
  * What Passport signs in is the sign-in session, through the one provider over live sessions. Its
  * client model is ours, its two scopes are the catalogue's, the two stores whose reuse it does not act
@@ -253,7 +253,7 @@ final class SignInServiceProvider extends ServiceProvider
     private function registerAddresses(): void
     {
         Route::get(self::AUTHORIZATION_ADDRESS, [AuthorizationController::class, 'authorize'])
-            ->middleware([RateLimit::using(RateLimitClass::SignIn), StartSession::class, RequireS256Challenge::class])
+            ->middleware([RateLimit::using(RateLimitClass::SignIn), StartPagesSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
         Route::post(self::TOKEN_ADDRESS, [AccessTokenController::class, 'issueToken'])
             ->middleware([LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])

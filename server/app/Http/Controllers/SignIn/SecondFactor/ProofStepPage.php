@@ -6,28 +6,22 @@ namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Contracts\SignIn\FreshProofs;
 use App\Enums\SecondFactor\SecondFactorKind;
-use App\Http\Controllers\SignIn\FreshProofPage;
 use App\Http\Requests\SignInPages\PageRequest;
-use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
-use App\Models\SignIn\SignInSession;
-use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Services\SignInPages\FreshProofWords;
+use App\Services\SignInPages\ProofGiving;
 use App\Services\SignInPages\SignInAccounts;
-use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\SecondPress;
+use App\Support\SignInPages\ProofOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
-use Psr\Clock\ClockInterface;
 
 /**
  * The second factor in a fresh proof (docs/design.md SEC-59, SEC-2): a person who has a second factor
@@ -41,6 +35,8 @@ use Psr\Clock\ClockInterface;
  * `error=signInNeeded`, so the person signs in again there and the client asks again (SEC-59, R91); a
  * proof that does not wait any more is answered with the page that says a link does not work. A second
  * press of the right answer, within seconds, is sent back to the client as the first was ({@see SecondPress}).
+ * A proof a first-party frontend asked with no address to come back to is not given here. Every rule of
+ * it is {@see ProofGiving}'s.
  */
 final readonly class ProofStepPage extends StepPageController
 {
@@ -48,25 +44,19 @@ final readonly class ProofStepPage extends StepPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  SecondFactorPagesStep  $step  Checks the answer and gives the proof.
-     * @param  FreshProofs  $proofs  Finds the proof.
+     * @param  ProofGiving  $giving  Finds the proof, checks the answer and gives it.
      * @param  FreshProofWords  $words  What it is for.
      * @param  SignInAccounts  $accounts  The person who proves.
      * @param  SecondFactorStates  $factors  Whether they have a second factor.
-     * @param  SignIns  $signIns  The session the browser is signed in to.
-     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         SecondFactorChecks $checks,
-        private SecondFactorPagesStep $step,
-        private FreshProofs $proofs,
+        private ProofGiving $giving,
         private FreshProofWords $words,
         private SignInAccounts $accounts,
         private SecondFactorStates $factors,
-        private SignIns $signIns,
-        private ClockInterface $clock,
     ) {
         parent::__construct($views, $redirect, $checks);
     }
@@ -79,9 +69,11 @@ final readonly class ProofStepPage extends StepPageController
      */
     public function show(Request $request, string $proofId): Response|RedirectResponse
     {
-        [$proof, $person] = $this->awaiting($proofId);
-        if ($proof === null || $person === null) {
-            return $this->notGiven($proofId);
+        $waiting = $this->giving->waiting($request, $proofId);
+        $proof = $waiting->answer;
+        $person = $proof instanceof FreshProof ? $this->accounts->ofProof($proof) : null;
+        if (! $proof instanceof FreshProof || $person === null) {
+            return $this->onTo($waiting->next ?? SignInPagesAddresses::LINK_NOT_WORKING);
         }
         if (! $this->factors->isSetUp($person)) {
             return $this->onTo(SignInPagesAddresses::FRESH_PROOF.$proof->public_id);
@@ -110,30 +102,11 @@ final readonly class ProofStepPage extends StepPageController
     protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
         $proofId = $form->route('proofId');
-        $browser = $this->signIns->current();
         if (! is_string($proofId)) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        $pressed = $browser === null ? null : SecondPress::recall($form->session(), $this->stepName(), $browser->public_id.'|'.$proofId, $this->now());
-        if ($pressed !== null) {
-            return $this->onTo($pressed);
-        }
-        [$proof, $person] = $this->awaiting($proofId);
-        if ($proof === null || $person === null || $browser === null) {
-            return $this->notGiven($proofId);
-        }
-        $checked = $this->step->check($browser, $way, $answer, $ceremony);
-        if ($checked instanceof Refusal) {
-            return $this->wrong(SecondFactorPagesAddresses::PROOF_STEP.$proof->public_id, $checked);
-        }
-        $given = $this->step->finishProof($proof, $browser, $way->signInFactor());
-        if ($given instanceof Refusal) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
-        }
-        $address = self::toClient($given, ['state' => $given->state]);
-        SecondPress::note($form->session(), $this->stepName(), $browser->public_id.'|'.$proofId, $address, $this->now());
 
-        return $this->onTo($address);
+        return $this->answer($this->giving->bySecondFactor($form, $proofId, $way, $answer, $ceremony));
     }
 
     /**
@@ -142,59 +115,19 @@ final readonly class ProofStepPage extends StepPageController
     #[\Override]
     protected function stepName(): string
     {
-        return 'proof';
+        return ProofGiving::STEP;
     }
 
     /**
-     * The answer to a step whose proof the browser cannot give: back to the client with
-     * `error=signInNeeded` while the proof still waits on another session than the browser's, so the
-     * person signs in again there; otherwise the page that says the link does not work.
+     * Where the flow's outcome sends the browser: back to the step with what was not right, where it
+     * says so, and otherwise on to its address.
      *
-     * @param  string  $proofId  The proof's id, from the address.
+     * @param  ProofOutcome  $outcome  The flow's outcome.
      */
-    private function notGiven(string $proofId): RedirectResponse
+    private function answer(ProofOutcome $outcome): RedirectResponse
     {
-        $proof = $this->proofs->waiting($proofId);
-        if ($proof === null || $proof->sign_in_session_id === $this->signIns->current()?->id) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
-        }
+        $next = $outcome->next ?? SignInPagesAddresses::LINK_NOT_WORKING;
 
-        return $this->onTo(self::toClient($proof, ['state' => $proof->state, 'error' => FreshProofPage::SIGN_IN_NEEDED]));
-    }
-
-    /**
-     * The client's address for a proof, with what it is told added to its query.
-     *
-     * @param  FreshProof  $proof  The proof.
-     * @param  array<string, string>  $told  The state, and the error where there is one.
-     */
-    private static function toClient(FreshProof $proof, array $told): string
-    {
-        $address = $proof->return_address;
-
-        return $address.(str_contains($address, '?') ? '&' : '?').http_build_query($told);
-    }
-
-    /**
-     * The time now.
-     */
-    private function now(): CarbonImmutable
-    {
-        return CarbonImmutable::instance($this->clock->now())->utc();
-    }
-
-    /**
-     * A proof waiting to be given by the browser's own sign-in session, with the person who gives it;
-     * nulls when either is not there.
-     *
-     * @param  string  $proofId  The proof's id.
-     * @return array{0: ?FreshProof, 1: ?Person}
-     */
-    private function awaiting(string $proofId): array
-    {
-        $browser = $this->signIns->current();
-        $proof = $browser instanceof SignInSession ? $this->proofs->awaiting($proofId, $browser) : null;
-
-        return $proof === null ? [null, null] : [$proof, $this->accounts->ofProof($proof)];
+        return $outcome->back && $outcome->answer instanceof Refusal ? $this->wrong($next, $outcome->answer) : $this->onTo($next);
     }
 }

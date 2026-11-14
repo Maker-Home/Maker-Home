@@ -16,6 +16,7 @@ use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignIn\ClientService;
+use App\Services\SignIn\FrontendCodes;
 use App\Services\SignIn\PersonalTokenService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Api\Caller;
@@ -23,9 +24,7 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInInProgress;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\HttpFactory;
-use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
-use Laravel\Passport\Bridge\User;
 use League\OAuth2\Server\AuthorizationServer;
 use PragmaRX\Google2FA\Google2FA;
 use Psr\Clock\ClockInterface;
@@ -36,8 +35,10 @@ use Psr\Container\ContainerInterface;
  * a person signed in with a token, a person with a personal token, a caller for a test's own caller
  * identifier, and a registered client with its secret. Built through the sign-in part's services and
  * Passport's own authorization server, as a browser and a client would: the session is started as the
- * sign-in pages start it, and its token comes from the authorization code flow with PKCE, at the two
- * steps the OAuth addresses take, never written as rows.
+ * sign-in pages start it, and its token comes from the authorization code flow with PKCE, never written
+ * as rows: the code from the sign-in part's service for a browser's code ({@see FrontendCodes}), which
+ * makes the library's own two calls as the authorization address does, and the exchange at the token
+ * address's own step.
  *
  * A browser's session is one in which a second factor was just proven, unless the test asks for one
  * without, so a caller who holds a role has its powers (SEC-21): the person is given an authenticator app
@@ -76,8 +77,8 @@ final class CallerFixture
      * @param  ClientService  $clients  Registers clients.
      * @param  PersonalTokenService  $personalTokens  Makes personal tokens.
      * @param  SigningKeys  $keys  Makes the signing pair where none is in place.
-     * @param  ContainerInterface  $container  Makes Passport's authorization server once the pair is in place.
-     * @param  RandomSource  $random  Each code verifier and state.
+     * @param  ContainerInterface  $container  Makes Passport's authorization server, and the service for a browser's code, once the pair is in place.
+     * @param  RandomSource  $random  Each code verifier.
      * @param  SecondFactorService  $factors  Sets an authenticator app up.
      * @param  SecondFactorChecks  $checks  Checks its code, as the sign-in pages do.
      * @param  Google2FA  $codes  The code an app shows now, as the person's phone works it out.
@@ -205,41 +206,25 @@ final class CallerFixture
     }
 
     /**
-     * The one-time code the authorization address would send back for a signed-in browser, with PKCE.
+     * The one-time code the authorization address would send back for a signed-in browser, with PKCE,
+     * issued by the sign-in part's own service for a browser's code ({@see FrontendCodes}).
      *
      * @param  SignInSession  $session  The browser's session.
      * @param  array{client: Client, secret: string, returnAddress: string}  $client  The client.
      * @return array{code: string, verifier: string} The code and the verifier its challenge was made from.
+     *
+     * @throws \LogicException When no code is issued.
      */
     public function authorize(SignInSession $session, array $client): array
     {
-        $server = $this->server();
         $verifier = $this->tail(48);
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
-        $state = $this->tail();
-        $request = (new ServerRequest('GET', '/oauth/authorize'))->withQueryParams([
-            'response_type' => 'code',
-            'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
-            'code_challenge' => $challenge,
-            'code_challenge_method' => 'S256',
-            'state' => $state,
-            'scope' => TokenScope::Everything->value,
-        ]);
-        $authorization = $server->validateAuthorizationRequest($request);
-        $subject = $session->public_id;
-        if ($subject === '') {
-            throw new \LogicException('A sign-in session has a public id once it is saved.');
-        }
-        $authorization->setUser(new User($subject));
-        $authorization->setAuthorizationApproved(true);
-        $location = $server->completeAuthorizationRequest($authorization, new Response)->getHeaderLine('Location');
-        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
-        if (! is_string($query['code'] ?? null) || ($query['state'] ?? null) !== $state) {
-            throw new \LogicException('The authorization address gave back no code for the sample client.');
+        $issued = $this->codes()->issueFor($session, $client['client'], $client['returnAddress'], $challenge);
+        if ($issued instanceof Refusal) {
+            throw new \LogicException('No code was issued for the sample client: '.$issued->devMessage);
         }
 
-        return ['code' => $query['code'], 'verifier' => $verifier];
+        return ['code' => $issued->code, 'verifier' => $verifier];
     }
 
     /**
@@ -341,6 +326,20 @@ final class CallerFixture
         }
 
         return $server;
+    }
+
+    /**
+     * The sign-in part's service for a browser's code, once a signing pair is in place.
+     */
+    private function codes(): FrontendCodes
+    {
+        $this->ensureKeys();
+        $codes = $this->container->get(FrontendCodes::class);
+        if (! $codes instanceof FrontendCodes) {
+            throw new \LogicException('The container gave no service for a browser\'s code.');
+        }
+
+        return $codes;
     }
 
     /**

@@ -19,9 +19,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A fresh proof (docs/design.md SEC-59, API-14): asked for, on one sign-in session, for one operation
- * and the records its path names, with the address on the client to send the browser back to; and,
- * once the person has proven again on the sign-in pages, when and how. Made and given only through
- * {@see FreshProofService}.
+ * and the records its path names, with the address on the client to send the browser back to, or with
+ * none where a first-party frontend asked it for its own dialog; and, once the person has proven again,
+ * when and how. Made and given only through {@see FreshProofService}.
  *
  * Whether a proof given for one call has been used is a claim kept apart (`fresh_proof_uses`), written
  * inside that call's transaction, so the record itself is written only by the person's own acts.
@@ -31,8 +31,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $sign_in_session_id
  * @property string $operation The operation, as the contract names it.
  * @property list<string> $record_ids The public ids its path names, in order.
- * @property string $return_address
- * @property string $state The client's value, sent back with the browser.
+ * @property ?string $return_address Null for a proof a first-party frontend asked, which the server's pages never give.
+ * @property ?string $state The client's value, sent back with the browser; null exactly when the address is.
  * @property CarbonImmutable $expires_at When the proof can no longer be given.
  * @property ?CarbonImmutable $given_at
  * @property ?SignInFactor $given_with The factor the person proved again with.

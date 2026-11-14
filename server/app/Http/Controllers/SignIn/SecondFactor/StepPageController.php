@@ -11,12 +11,16 @@ use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\SecondFactor\CodeRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Models\People\Person;
+use App\Services\SecondFactorPages\StepFlows;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\StepOffer;
+use App\Support\SecondFactorPages\StepOutcome;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
@@ -29,7 +33,9 @@ use Illuminate\Routing\Redirector;
  * back to the page saying what was not right, in the same words whichever way it was given, so nothing
  * is told about the person beyond the ways the page offered. A passkey's challenge is made each time the
  * page is drawn, kept in the browser's server-side session for its one answer, and handed to the pages'
- * one script in an attribute of its form.
+ * one script in an attribute of its form. What a step offers is one {@see StepOffer}, made in one place
+ * for a page and for an operation; the rules of the sign-in's step and of a link's are in their flow
+ * ({@see StepFlows}), and a page only draws an offer or goes where an outcome says.
  */
 abstract readonly class StepPageController extends SignInPageController
 {
@@ -105,26 +111,56 @@ abstract readonly class StepPageController extends SignInPageController
      */
     protected function stepPage(Session $browser, Person $person, string $title, string $intro, string $base, ?string $action = null, array $records = [], bool $startAgain = false): Response
     {
-        $ways = array_map(static fn (SecondFactorKind $way): string => $way->value, $this->checks->waysFor($person));
-        $options = null;
-        if (in_array(SecondFactorKind::PasskeyOrSecurityKey->value, $ways, true)) {
-            $ceremony = $this->checks->beginPasskeyCheck($person);
-            KeptInBrowser::keepCeremony($browser, $this->stepName(), $ceremony->kept);
-            $options = json_encode($ceremony->forBrowser, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        }
+        return $this->offeredPage(StepOffer::make($this->checks, $browser, $this->stepName(), $person), $title, $intro, $base, $action, $records, $startAgain);
+    }
 
+    /**
+     * The page that asks the person for their second factor, drawn from what the step offers them, its
+     * passkey challenge already kept.
+     *
+     * @param  StepOffer  $offer  The ways offered, and the passkey challenge's options.
+     * @param  string  $title  The page's title.
+     * @param  string  $intro  What the page says first.
+     * @param  string  $base  The path the page's forms post to, before the way.
+     * @param  ?string  $action  What is about to be done, for a fresh proof or a change.
+     * @param  list<string>  $records  The records it is for.
+     * @param  bool  $startAgain  Whether the page offers to drop the sign-in in progress and start again.
+     *
+     * @throws \JsonException When the passkey options cannot be written as JSON.
+     */
+    protected function offeredPage(StepOffer $offer, string $title, string $intro, string $base, ?string $action = null, array $records = [], bool $startAgain = false): Response
+    {
         return $this->page('signIn.secondFactor.step', [
             'title' => $title,
             'intro' => $intro,
             'base' => $base,
-            'ways' => $ways,
-            'passkeyOptions' => $options,
+            'ways' => $offer->wayValues(),
+            'passkeyOptions' => $offer->passkeyOptionsJson(),
             'passkeyScript' => SecondFactorPagesAddresses::passkeyScript(),
             'action' => $action,
             'records' => $records,
             'startAgain' => $startAgain,
             'startAgainAddress' => SecondFactorPagesAddresses::START_AGAIN,
         ]);
+    }
+
+    /**
+     * Send the browser where a step's flow left it: back to the step's page with what was not right, or
+     * on to the outcome's address with its line, where it has one.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  StepOutcome  $outcome  What the flow answered.
+     */
+    protected function goOn(Request $request, StepOutcome $outcome): RedirectResponse
+    {
+        if ($outcome->answeredWrong && $outcome->refusal !== null) {
+            return $this->wrong($outcome->address, $outcome->refusal);
+        }
+        if ($outcome->notice !== null) {
+            $request->session()->flash('status', $outcome->notice);
+        }
+
+        return $this->onTo($outcome->address);
     }
 
     /**

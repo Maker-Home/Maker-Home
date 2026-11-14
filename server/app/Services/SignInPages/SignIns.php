@@ -9,12 +9,14 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
+use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\AddressFacts;
 use App\Support\SignInPages\SignInInProgress;
+use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\SessionGuard;
@@ -49,6 +51,12 @@ final readonly class SignIns
     /** Where Laravel keeps the address a browser was sent to the pages from. */
     private const string INTENDED = 'url.intended';
 
+    /**
+     * The request attribute that holds what a browser says it is, as a first-party frontend stated it
+     * for the browser it calls for: a string, set by the step that passes such a call.
+     */
+    public const string CALLER_DEVICE = 'mh.callerDevice';
+
     /** The name of the pages' guard, in config/auth.php. */
     public const string GUARD = 'signIn';
 
@@ -74,7 +82,7 @@ final readonly class SignIns
     ) {}
 
     /**
-     * Go on from a first factor proven: the address to send the browser to.
+     * Go on from a first factor proven: the address to send the browser to ({@see firstFactor()}).
      *
      * @param  Request  $request  The page's request, with its browser session.
      * @param  Person  $person  The person proven, who may sign in.
@@ -82,12 +90,27 @@ final readonly class SignIns
      */
     public function afterFirstFactor(Request $request, Person $person, SignInFactor $factor): string
     {
+        return $this->firstFactor($request, $person, $factor)->next;
+    }
+
+    /**
+     * Go on from a first factor proven, for a page and an operation alike: where the person has a second
+     * factor, the sign-in in progress is kept in the browser's session and the step comes next, with
+     * nothing signed in; otherwise the browser is signed in with that factor, and goes where it was on its
+     * way to, or first to set up a second factor where the person holds a role and has none.
+     *
+     * @param  Request  $request  The request, with its browser session.
+     * @param  Person  $person  The person proven, who may sign in.
+     * @param  SignInFactor  $factor  A password or an emailed link.
+     */
+    public function firstFactor(Request $request, Person $person, SignInFactor $factor): SignInOutcome
+    {
         $inProgress = new SignInInProgress($person->publicId(), $factor, CarbonImmutable::instance($this->clock->now())->utc());
         $step = $this->secondFactor->forSignIn($inProgress);
         if ($step !== null) {
             $inProgress->keepIn($request->session());
 
-            return $step;
+            return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
         }
         SignInInProgress::forget($request->session());
         $session = $this->database->transaction(function () use ($request, $person, $factor): SignInSession {
@@ -99,24 +122,36 @@ final readonly class SignIns
         $next = $this->returnAddress($request);
         $setUp = $this->secondFactor->forSetUp($person);
         if ($setUp === null) {
-            return $next;
+            return new SignInOutcome(FrontendSignInState::SignedIn, $next);
         }
         if ($next !== SignInPagesAddresses::SECURITY) {
             $this->secondFactor->keepSetUpReturn($session, $next);
         }
 
-        return $setUp;
+        return new SignInOutcome(FrontendSignInState::SignedIn, $setUp);
     }
 
     /**
-     * Go on from the sample admin's password on a developer's machine ({@see DevelopmentSignIns}): the
-     * browser's sign-in session, started with the password and recording the development sign-in, with no
-     * second factor asked; the address to send the browser to.
+     * Go on from the sample admin's password on a developer's machine ({@see developmentSignIn()}): the
+     * address to send the browser to.
      *
      * @param  Request  $request  The page's request, with its browser session.
      * @param  Person  $person  The sample admin, whose password was just checked.
      */
     public function afterDevelopmentSignIn(Request $request, Person $person): string
+    {
+        return $this->developmentSignIn($request, $person)->next;
+    }
+
+    /**
+     * Go on from the sample admin's password on a developer's machine ({@see DevelopmentSignIns}), for a
+     * page and an operation alike: the browser's sign-in session, started with the password and recording
+     * the development sign-in, with no second factor asked; signed in, and on to where it was on its way.
+     *
+     * @param  Request  $request  The request, with its browser session.
+     * @param  Person  $person  The sample admin, whose password was just checked.
+     */
+    public function developmentSignIn(Request $request, Person $person): SignInOutcome
     {
         SignInInProgress::forget($request->session());
         $this->database->transaction(function () use ($request, $person): void {
@@ -124,7 +159,7 @@ final readonly class SignIns
             $this->signIn($request, $this->sessions->prove($session, SignInFactor::DevelopmentSignIn));
         });
 
-        return $this->returnAddress($request);
+        return new SignInOutcome(FrontendSignInState::SignedIn, $this->returnAddress($request));
     }
 
     /**
@@ -250,13 +285,16 @@ final readonly class SignIns
     }
 
     /**
-     * A few words naming the device and browser: what the browser says it is, cut short.
+     * A few words naming the device and browser, cut short: what the browser says it is, as a first-party
+     * frontend states it for the browser it calls for ({@see CALLER_DEVICE}), or else as the browser says
+     * it to the pages itself. Shown to the person as text, and used for nothing else.
      *
-     * @param  Request  $request  The page's request.
+     * @param  Request  $request  The request.
      */
     public function deviceOf(Request $request): string
     {
-        $agent = trim((string) $request->userAgent());
+        $stated = $request->attributes->get(self::CALLER_DEVICE);
+        $agent = trim(is_string($stated) ? $stated : (string) $request->userAgent());
 
         return $agent === '' ? 'A browser that did not say what it is' : mb_substr($agent, 0, self::DEVICE_LENGTH);
     }

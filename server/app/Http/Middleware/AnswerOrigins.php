@@ -20,7 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  * only to an origin that has been registered, and none is. Nothing else answers about origins, and no
  * header that allows credentials is ever sent. A public operation takes no header a browser would ask
  * about first, so no preflight is answered. An operation is public by its own declaration on its route
- * ({@see CheckPermission::public()}), the one the permission step reads.
+ * ({@see CheckPermission::public()}), the one the permission step reads. An operation that only a
+ * first-party frontend may call is never answered as readable by any origin, whatever its permission: its
+ * answers carry a browser's handle and a sign-in code, and are for that frontend's server alone (API-13).
  */
 final readonly class AnswerOrigins
 {
@@ -45,7 +47,8 @@ final readonly class AnswerOrigins
     {
         $response = $next($request);
         $route = $request->route();
-        if ($route instanceof Route && $this->operations->isOperation($route) && in_array(CheckPermission::public(), $route->middleware(), true)) {
+        if ($route instanceof Route && $this->operations->isOperation($route) && in_array(CheckPermission::public(), $route->middleware(), true)
+            && ! $this->operations->declaresFirstParty($route)) {
             $response->headers->set(self::HEADER, self::ANY);
         } else {
             $response->headers->remove(self::HEADER);

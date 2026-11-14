@@ -19,7 +19,9 @@ use App\Services\SignInPages\SignInAccounts;
  * here, in the worker. The link is made here too, so its secret is never in the queue. A job tried again
  * after a failure sends a new link, which leaves the first one working. An address on the do-not-send
  * list asked for from a browser that has not signed in with it is sent one link a day at most
- * ({@see LinkAsks::mayGoTo()}), decided here, so the page answers the same (MSG-6, R79).
+ * ({@see LinkAsks::mayGoTo()}), decided here, so the page answers the same (MSG-6, R79). A link asked
+ * through a first-party frontend lands where the job says, on that frontend; one asked on the server's
+ * pages lands there (SEC-20, R271).
  */
 final class SendSignInLink extends QueuedJob
 {
@@ -27,11 +29,14 @@ final class SendSignInLink extends QueuedJob
      * @param  string  $address  The address typed.
      * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
      * @param  bool  $fromKnownBrowser  Whether the browser that asked had signed in with the address before.
+     * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend; null
+     *                            for the server's pages.
      */
     public function __construct(
         public readonly string $address,
         public readonly LinkKind $kind,
         public readonly bool $fromKnownBrowser = false,
+        public readonly ?string $landsAt = null,
     ) {}
 
     /**
@@ -45,7 +50,7 @@ final class SendSignInLink extends QueuedJob
     {
         $person = $accounts->byAddress($this->address);
         if ($person !== null && $asks->mayGoTo($this->address, $this->fromKnownBrowser)) {
-            $messages->sendToSignInAddress($person, $this->kind);
+            $messages->sendToSignInAddress($person, $this->kind, $this->landsAt);
         }
     }
 }

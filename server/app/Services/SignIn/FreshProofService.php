@@ -18,6 +18,7 @@ use App\Models\SignIn\Client;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
+use App\Services\SignInPages\ProofGiving;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\StandardRefusals;
@@ -48,9 +49,11 @@ use Psr\Clock\ClockInterface;
  * one proof, the second waits on the first one's claim, finds it taken once that commits, and is refused
  * before its code runs.
  *
- * A proof is given only on the page of the browser signed in to the proof's own session, while it still
- * waits, and only with a factor that person may prove with: a second factor where they have one set up,
- * and otherwise their password or a new emailed link (SEC-59).
+ * A proof is given only by the browser signed in to the proof's own session, while it still waits, and
+ * only with a factor that person may prove with: a second factor where they have one set up, and
+ * otherwise their password or a new emailed link (SEC-59). One asked with a return address is given on
+ * the server's proof pages; one asked with none, by a first-party frontend for its own dialog, is given
+ * only through that frontend's operations ({@see ProofGiving}).
  */
 final readonly class FreshProofService implements FreshProofs, FreshProofVerifier
 {
@@ -153,12 +156,17 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
      * @param  CurrentAccessToken  $token  The token the call is made with.
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  Its path parameters, by name.
-     * @param  string  $returnAddress  Where to send the browser back.
-     * @param  string  $state  The client's value.
+     * @param  ?string  $returnAddress  Where to send the browser back; null for a first-party frontend's own dialog.
+     * @param  ?string  $state  The client's value; null exactly when the address is.
+     *
+     * @throws \LogicException For a state with no address, or an address with no state.
      */
     #[\Override]
-    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, string $returnAddress, string $state): FreshProof|Refusal
+    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnAddress = null, ?string $state = null): FreshProof|Refusal
     {
+        if (($returnAddress === null) !== ($state === null)) {
+            throw new \LogicException('A proof is asked with a return address and a state, or with neither.');
+        }
         $route = $this->routeOf($operationId);
         if ($route === null || $this->operations->read($route)->freshProof === FreshProofAsked::None) {
             return new Refusal(
@@ -176,8 +184,8 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
         if ($given !== $wanted) {
             return StandardRefusals::malformed(['pathParameters' => 'These are the path parameters of the operation, by name: '.($names === [] ? 'none' : implode(', ', $names)).'.']);
         }
-        $client = $token->clientId === null ? null : Client::query()->where('revoked', false)->find($token->clientId);
-        if (! $client instanceof Client || ! in_array($returnAddress, $client->redirect_uris, true)) {
+        $client = $returnAddress === null || $token->clientId === null ? null : Client::query()->where('revoked', false)->find($token->clientId);
+        if ($returnAddress !== null && (! $client instanceof Client || ! in_array($returnAddress, $client->redirect_uris, true))) {
             return new Refusal(
                 RefusalCode::ReturnAddressRefused,
                 'That address to come back to is not one this app registered.',

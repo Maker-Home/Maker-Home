@@ -17,6 +17,7 @@ use App\Models\SignIn\SignInSession;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\SignInPages\IssuedLink;
+use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
@@ -33,6 +34,10 @@ use Psr\Log\LoggerInterface;
  * and nowhere else; an undo's link goes
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
  * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link.
+ *
+ * A sign-in or reset link asked through a first-party frontend lands on that frontend, at the address
+ * it is given ({@see SignInPagesAddresses::landedAt()}); one asked on the server's pages, given none,
+ * lands on those pages (SEC-20, R271).
  */
 final readonly class LinkMessages
 {
@@ -60,17 +65,19 @@ final readonly class LinkMessages
      *
      * @param  Person  $person  The person, who may sign in.
      * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
+     *                            {@see SignInPagesAddresses::frontendLanding()} gives it; null for the server's pages.
      *
      * @throws \InvalidArgumentException For another kind.
      */
-    public function sendToSignInAddress(Person $person, LinkKind $kind): void
+    public function sendToSignInAddress(Person $person, LinkKind $kind, ?string $landsAt = null): void
     {
         $key = match ($kind) {
             LinkKind::SignIn => SignInPagesNotices::SIGN_IN_LINK,
             LinkKind::Reset => SignInPagesNotices::RESET_LINK,
             default => throw new \InvalidArgumentException('Only a sign-in link or a reset link goes to the sign-in address by itself.'),
         };
-        $this->send($person, $kind, $key);
+        $this->send($person, $kind, $key, landsAt: $landsAt);
     }
 
     /**
@@ -194,8 +201,9 @@ final readonly class LinkMessages
      * @param  LinkKind  $kind  The kind.
      * @param  string  $key  The notice.
      * @param  ?FreshProof  $proof  The proof, for that kind.
+     * @param  ?string  $landsAt  Where the link lands; null for the server's pages.
      */
-    private function send(Person $person, LinkKind $kind, string $key, ?FreshProof $proof = null): void
+    private function send(Person $person, LinkKind $kind, string $key, ?FreshProof $proof = null, ?string $landsAt = null): void
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
@@ -204,7 +212,7 @@ final readonly class LinkMessages
             return;
         }
         $issued = $this->links->issue($person, $kind, $proof);
-        $this->deliver($key, Recipient::personAt($person, $address), $person, $kind, $issued->address, $issued->link->public_id);
+        $this->deliver($key, Recipient::personAt($person, $address), $person, $kind, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
     }
 
     /**

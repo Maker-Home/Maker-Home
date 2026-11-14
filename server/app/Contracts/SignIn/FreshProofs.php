@@ -24,17 +24,23 @@ interface FreshProofs
     /**
      * Ask for a proof, inside the asking operation's transaction.
      *
+     * A proof asked with no return address, and so with no state, is one a first-party frontend asks for
+     * its own dialog: it is given only through the operations such a frontend calls, and the server's
+     * proof pages answer it as a link that does not work.
+     *
      * @param  CurrentAccessToken  $token  The token the call is made with.
      * @param  string  $operationId  The operation the proof is for.
      * @param  array<string, string>  $pathParameters  That operation's path parameters, by name.
-     * @param  string  $returnAddress  Where the sign-in pages send the browser back.
-     * @param  string  $state  The client's value, sent back with the browser.
+     * @param  ?string  $returnAddress  Where the sign-in pages send the browser back; null for none.
+     * @param  ?string  $state  The client's value, sent back with the browser; null exactly when the address is.
      * @return FreshProof|Refusal A refusal with code `noProofAsked` when the operation asks none,
      *                            `returnAddressRefused` when the token's client did not register the
      *                            address exactly, or `malformed` naming `pathParameters` when they are
      *                            not exactly that operation's.
+     *
+     * @throws \LogicException For a state with no address, or an address with no state.
      */
-    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, string $returnAddress, string $state): FreshProof|Refusal;
+    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnAddress = null, ?string $state = null): FreshProof|Refusal;
 
     /**
      * A proof asked for and not yet given, still within its time, on a live session that is the one the

@@ -26,6 +26,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\NewAuthenticator;
+use App\Support\SecondFactor\PasskeyAddress;
 use App\Support\SecondFactor\PasskeyCeremony;
 use App\Support\SecondFactor\SecondFactorKeys;
 use App\Support\Secrets\Keyring;
@@ -35,7 +36,6 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\ConnectionInterface;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Passkeys\Actions\DeletePasskey;
-use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Support\WebAuthn;
 use ParagonIE\ConstantTime\Base32;
@@ -53,7 +53,9 @@ use Webauthn\PublicKeyCredentialCreationOptions;
  *   types a code their app made from it is it stored, encrypted through the keyring. Every code is
  *   checked by Fortify's provider and is good once.
  * - A passkey or security key is registered through the passkeys library's actions: the options are made
- *   for the person, and the browser's answer is verified and stored as the part's own record.
+ *   for the person, and the browser's answer is verified and stored as the part's own record. It belongs
+ *   to the address of the request it was made in ({@see PasskeyAddress}), a first-party frontend's or the
+ *   server's own, and works only there; a person who has one anywhere has a second factor (R274).
  * - Each factor set up comes with a new set of recovery codes, shown that once and kept as fingerprints;
  *   the set it replaces stops working. When the last factor is removed its recovery codes go with it.
  * - A reset removes every factor and every recovery code of the person at once and ends every browser's
@@ -105,7 +107,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  RandomSource  $random  Each secret and recovery code.
      * @param  TwoFactorAuthenticationProvider  $codes  Fortify's checker of an app's codes.
      * @param  SecondFactorRegistrationOptions  $registrationOptions  The options for a new passkey.
-     * @param  StorePasskey  $storePasskey  The library's check and store of a new passkey.
+     * @param  StorePasskeyAtAddress  $storePasskey  The library's check and store of a new passkey, for the request's address.
      * @param  DeletePasskey  $deletePasskey  The library's removal of a passkey.
      * @param  PasskeyCeremonies  $ceremonies  The registrations this server began.
      * @param  HookAnnouncer  $hooks  Announces each change.
@@ -116,6 +118,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  LoggerInterface  $log  The log.
      * @param  Repository  $cache  The cache every server process shares, which keeps each code used.
      * @param  NamedLock  $locks  The person's lock for a change.
+     * @param  PasskeyAddress  $address  The address of the request in hand, where a passkey works.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -123,7 +126,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private RandomSource $random,
         private TwoFactorAuthenticationProvider $codes,
         private SecondFactorRegistrationOptions $registrationOptions,
-        private StorePasskey $storePasskey,
+        private StorePasskeyAtAddress $storePasskey,
         private DeletePasskey $deletePasskey,
         private PasskeyCeremonies $ceremonies,
         private HookAnnouncer $hooks,
@@ -134,6 +137,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private LoggerInterface $log,
         private Repository $cache,
         private NamedLock $locks,
+        private PasskeyAddress $address,
     ) {}
 
     /**
@@ -161,7 +165,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * The person's passkeys and security keys, the oldest first.
+     * The person's passkeys and security keys, the oldest first, whatever address each belongs to.
      *
      * @param  Person  $person  The person.
      * @return list<Passkey>
@@ -169,6 +173,29 @@ final readonly class SecondFactorService implements SecondFactorStates
     public function passkeysOf(Person $person): array
     {
         return array_values(Passkey::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The person's passkeys and security keys that belong to the address of the request in hand, the
+     * oldest first: the ones a check there offers and accepts.
+     *
+     * @param  Person  $person  The person.
+     * @return list<Passkey>
+     */
+    public function passkeysHere(Person $person): array
+    {
+        return array_values(Passkey::query()->where('person_id', $person->id)->where('origin', $this->address->origin())->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Whether a passkey belongs to the address of the request in hand, and so works here. One that does
+     * not still counts as a second factor and can be removed.
+     *
+     * @param  Passkey  $passkey  One of a person's passkeys.
+     */
+    public function worksHere(Passkey $passkey): bool
+    {
+        return $passkey->origin === $this->address->origin();
     }
 
     /**

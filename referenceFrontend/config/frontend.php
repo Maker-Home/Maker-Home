@@ -16,6 +16,9 @@
  * - MH_FRONT_SCHEME_HEADER: the header the front states the scheme a browser reached it by in, read only
  *   on the connector's own listener; a request it does not state came over HTTPS is sent to the https
  *   address (SEC-18). Empty, it is X-Forwarded-Proto.
+ * - MH_FRONTEND_ADDRESSES: the frontend's own addresses, separated by commas, such as
+ *   https://members.example.org. A call that only a first-party frontend may make states the one the
+ *   browser used where it is on the list, and otherwise the first, never the Host of a request (API-17).
  *
  * Four numbers of time, in seconds, which are wiring and not the environment's. The web server's limit
  * is how long it waits for the frontend's answer (`fastcgi_read_timeout` in dev/site.conf and
@@ -50,6 +53,7 @@ return [
     'source_url' => $read('MH_SOURCE_URL'),
     'front_address_header' => $read('MH_FRONT_ADDRESS_HEADER'),
     'front_scheme_header' => $read('MH_FRONT_SCHEME_HEADER'),
+    'frontend_addresses' => $read('MH_FRONTEND_ADDRESSES'),
     'web_server_limit_seconds' => 60,
     'request_deadline_seconds' => 50,
     'token_address_wait_seconds' => 35,

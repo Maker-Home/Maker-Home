@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Support\SecretFields;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Session\SessionManager;
+
+/**
+ * Laravel's session step, with the lock on one browser's session as config/session.php sets it, and
+ * two things kept out of the session's entry (docs/design.md LOG-3, SEC-18, D199).
+ *
+ * The address of a link's landing page is never kept as the previous address, since its query carries
+ * the link's secret once ({@see SecretFields::inAddress()}); the previous address stays what it was.
+ * And a field that carries a sign-in secret is taken out of the fields flashed for a form drawn again,
+ * whoever flashed them, just before the session is written, so no controller's slip keeps one.
+ */
+final class StartBrowserSession extends StartSession
+{
+    /** The session's key for the fields a form is drawn again with, as Laravel names it. */
+    private const string OLD_INPUT = '_old_input';
+
+    /**
+     * @param  SessionManager  $manager  The session manager.
+     * @param  CacheFactory  $cache  The cache, whose store holds the locks on browsers' sessions.
+     */
+    public function __construct(SessionManager $manager, CacheFactory $cache)
+    {
+        parent::__construct($manager, static fn (): CacheFactory => $cache);
+    }
+
+    /**
+     * Keep the request's address as the previous one, unless it carries a link's secret.
+     *
+     * @param  Request  $request  The request.
+     * @param  Session  $session  The request's session.
+     */
+    #[\Override]
+    protected function storeCurrentUrl(Request $request, mixed $session): void
+    {
+        if (SecretFields::inAddress($request)) {
+            return;
+        }
+        parent::storeCurrentUrl($request, $session);
+    }
+
+    /**
+     * Write the session, with every sign-in secret taken out of the fields flashed for a form.
+     *
+     * @param  Request  $request  The request.
+     */
+    #[\Override]
+    protected function saveSession(mixed $request): void
+    {
+        $session = $this->manager->driver();
+        $flashed = $session->get(self::OLD_INPUT);
+        if (is_array($flashed)) {
+            $session->put(self::OLD_INPUT, SecretFields::without($flashed));
+        }
+        parent::saveSession($request);
+    }
+}

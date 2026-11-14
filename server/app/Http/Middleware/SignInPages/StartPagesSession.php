@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\SignInPages;
 
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\System\ShutdownSteps;
 use Closure;
 use Illuminate\Cache\Lock as CacheLock;
@@ -27,6 +28,11 @@ use Symfony\Component\HttpFoundation\Response;
  * request PHP stops at its time limit frees its browser at once, where Laravel's own release is never
  * reached and the browser would wait out the lock's whole time (R128, SEC-48). A request the web server
  * ends from outside is still covered by the lock's own time.
+ *
+ * A session opened through a frontend's key ({@see FirstPartyCall::openedThroughAKey()}) is unknown here:
+ * its cookie is answered as one the pages never gave, with a new, empty session under a new id, and the
+ * session it named is left as it was. So a handle read on a frontend's host is of no use at the pages or
+ * at the authorization address, which starts its session here too (API-16, SEC-21).
  */
 final class StartPagesSession extends StartSession
 {
@@ -83,6 +89,26 @@ final class StartPagesSession extends StartSession
                 $this->shutdown->forget($step);
             }
         }
+    }
+
+    /**
+     * Laravel's start of the browser's session, but for a session opened through a frontend's key, which
+     * is replaced by a new one and never adopted.
+     *
+     * @param  Request  $request  The request.
+     * @param  Session  $session  The browser's session; Laravel declares it with no type.
+     */
+    #[\Override]
+    protected function startSession(Request $request, mixed $session): Session
+    {
+        $started = parent::startSession($request, $session);
+        if (FirstPartyCall::openedThroughAKey($started)) {
+            $started->flush();
+            $started->migrate();
+            $started->regenerateToken();
+        }
+
+        return $started;
     }
 
     /**

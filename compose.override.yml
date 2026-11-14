@@ -91,7 +91,7 @@ services:
         # which from inside a container is the container itself) and the server's as a browser does, its own key, its id and
         # secret as a registered client, the key that encrypts its session store, the address its pages
         # link to for the source (POR-17), the front's address header (none in development, which has no
-        # connector), and where its log goes. The key, the client id and the secret are the development
+        # connector), its own addresses (the origins of the client's return addresses), and where its log goes. The key, the client id and the secret are the development
         # frontend's, which the server's sample data registers (mh db load-samples, which mh db install
         # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return,
         # and the same at https://<address>:8191 when MH_DEV_ADDRESS is set; a test holds them to the values
@@ -107,6 +107,7 @@ services:
             MH_SOURCE_URL: https://example.org/makerhome
             MH_FRONT_ADDRESS_HEADER: ""
             MH_FRONT_SCHEME_HEADER: ""
+            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://${MH_DEV_ADDRESS:-frontend.localhost}:8191
             MH_LOG_WRITE: stdout
             MH_LOG_LEVEL: debug
         volumes:

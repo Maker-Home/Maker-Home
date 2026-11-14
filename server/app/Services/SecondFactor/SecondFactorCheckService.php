@@ -14,7 +14,6 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\Guess;
 use App\Support\SecondFactor\PasskeyCeremony;
 use Illuminate\Database\ConnectionInterface;
-use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Psr\Log\LoggerInterface;
 use Webauthn\Exception\WebauthnException;
@@ -38,6 +37,11 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * the page drawn again) is no guess, and is refused before anything is counted, so the page is drawn
  * again with a new challenge. An answer whose signature the library cannot even read is a wrong answer,
  * as one it reads and rejects is.
+ *
+ * A passkey is offered, challenged and accepted only at the address it belongs to: the address of the
+ * request in hand, a first-party frontend's or the server's own (R274). A person whose passkeys all
+ * belong elsewhere is offered no passkey here, still has a second factor, and is told so
+ * ({@see passkeysElsewhere()}).
  */
 final readonly class SecondFactorCheckService implements SecondFactorChecks
 {
@@ -49,7 +53,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  SecondFactorService  $factors  The person's factors.
      * @param  SignInSessions  $sessions  Records the proof on the session.
      * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
-     * @param  VerifyPasskey  $verifyPasskey  The library's check of an answer.
+     * @param  VerifyPasskeyAtAddress  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
      * @param  WrongAnswers  $wrong  Counts each answer for the person.
      * @param  LoggerInterface  $log  The log.
@@ -59,14 +63,15 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         private SecondFactorService $factors,
         private SignInSessions $sessions,
         private SecondFactorVerificationOptions $verificationOptions,
-        private VerifyPasskey $verifyPasskey,
+        private VerifyPasskeyAtAddress $verifyPasskey,
         private PasskeyCeremonies $ceremonies,
         private WrongAnswers $wrong,
         private LoggerInterface $log,
     ) {}
 
     /**
-     * The ways the person can prove a second factor now.
+     * The ways the person can prove a second factor now: a passkey only where one belongs to the
+     * request's address.
      *
      * @param  Person  $person  The person.
      * @return list<SecondFactorKind>
@@ -75,17 +80,28 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     public function waysFor(Person $person): array
     {
         $ways = [];
-        if ($this->factors->passkeysOf($person) !== []) {
+        if ($this->factors->passkeysHere($person) !== []) {
             $ways[] = SecondFactorKind::PasskeyOrSecurityKey;
         }
         if ($this->factors->authenticatorsOf($person) !== []) {
             $ways[] = SecondFactorKind::AuthenticatorCode;
         }
-        if ($ways !== [] && $this->factors->unusedRecoveryCodes($person) > 0) {
+        if ($this->factors->isSetUp($person) && $this->factors->unusedRecoveryCodes($person) > 0) {
             $ways[] = SecondFactorKind::RecoveryCode;
         }
 
         return $ways;
+    }
+
+    /**
+     * Whether the person has a passkey and none of the request's address.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function passkeysElsewhere(Person $person): bool
+    {
+        return $this->factors->passkeysOf($person) !== [] && $this->factors->passkeysHere($person) === [];
     }
 
     /**

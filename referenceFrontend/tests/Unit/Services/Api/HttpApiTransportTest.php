@@ -9,6 +9,7 @@ use App\ApiClient\Health;
 use App\ApiClient\Refusal;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Api\BrowserHandle;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RequestDeadline;
@@ -37,6 +38,14 @@ final class HttpApiTransportTest extends TestCase
     private FixedClock $clock;
 
     private RequestDeadline $deadline;
+
+    private BrowserHandle $handle;
+
+    /** A handle as the server gives one. */
+    private const string HANDLE = 'aBrowserHandleOfFortyLettersAndDigits123';
+
+    /** Another handle as the server gives one. */
+    private const string OTHER_HANDLE = 'anotherBrowserHandleOfFortyLettersAnd456';
 
     /** The deadline of the request the transport serves, in seconds. */
     private const int DEADLINE_SECONDS = 50;
@@ -374,6 +383,173 @@ final class HttpApiTransportTest extends TestCase
         $this->assertInstanceOf(Health::class, (new ApiClient($this->transport(new FakeAccessTokens, '198.51.100.7')))->readHealth());
     }
 
+    public function test_a_first_party_call_carries_the_handle_the_device_and_the_frontends_address_and_no_marker(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'])]);
+        $this->handle->arrived(self::HANDLE);
+
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://Members.Example.org/signIn', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], ['address' => 'a@example.org'], [HttpApiTransport::FIRST_PARTY_MARKER => '1', HttpApiTransport::KEY_ONLY_MARKER => '1']);
+
+        $sent = $this->onlySent();
+        $this->assertSame(self::HANDLE, $sent->header('MH-Browser-Session')[0]);
+        $this->assertSame('Browser/1.0', $sent->header('MH-Caller-Device')[0]);
+        $this->assertSame('https://members.example.org', $sent->header('MH-Frontend-Origin')[0]);
+        $this->assertSame('mhk_front_secret', $sent->header('MH-Integration-Key')[0]);
+        $this->assertSame('198.51.100.7', $sent->header('MH-Caller-Address')[0]);
+        $this->assertFalse($sent->hasHeader('MH-First-Party'));
+        $this->assertFalse($sent->hasHeader('MH-Key-Only'));
+    }
+
+    public function test_a_call_that_is_not_first_party_carries_none_of_the_three_and_keeps_no_handle_its_answer_gives(): void
+    {
+        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
+        $this->handle->arrived(self::HANDLE);
+
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')->send('GET', '/api/v1/health', [], null, []);
+
+        $sent = $this->onlySent();
+        $this->assertFalse($sent->hasHeader('MH-Browser-Session'));
+        $this->assertFalse($sent->hasHeader('MH-Caller-Device'));
+        $this->assertFalse($sent->hasHeader('MH-Frontend-Origin'));
+        $this->assertSame(self::HANDLE, $this->handle->current());
+        $this->assertNull($this->handle->toWrite());
+    }
+
+    public function test_a_browser_with_no_handle_sends_none_and_says_nothing_of_a_device_it_does_not_name(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'])]);
+
+        $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://members.example.org/', null)
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $sent = $this->onlySent();
+        $this->assertFalse($sent->hasHeader('MH-Browser-Session'));
+        $this->assertFalse($sent->hasHeader('MH-Caller-Device'));
+        $this->assertTrue($sent->hasHeader('MH-Frontend-Origin'));
+    }
+
+    public function test_what_the_browser_says_it_is_is_cut_to_two_hundred_characters(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'])]);
+
+        $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://members.example.org/', str_repeat('é', 150).str_repeat('b', 100))
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $this->assertSame(str_repeat('é', 150).str_repeat('b', 50), $this->onlySent()->header('MH-Caller-Device')[0]);
+    }
+
+    public function test_an_address_the_browser_used_that_is_not_the_frontends_own_is_never_stated(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'])]);
+
+        $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://attacker.example/', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $this->assertSame('https://members.example.org', $this->onlySent()->header('MH-Frontend-Origin')[0]);
+    }
+
+    public function test_the_handle_an_answer_gives_replaces_the_old_one_for_the_next_call_and_the_cookie(): void
+    {
+        $this->http->fake(['*' => $this->http->sequence()
+            ->push(['state' => 'secondFactorNeeded'], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])
+            ->push(['state' => 'signedIn'])]);
+        $this->handle->arrived(self::HANDLE);
+        $transport = $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://members.example.org/', 'Browser/1.0');
+
+        $transport->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+        $transport->send('POST', '/api/v1/frontendSignIns/secondFactorAnswers', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $recorded = $this->http->recorded();
+        $this->assertCount(2, $recorded);
+        $second = $recorded->get(1);
+        $this->assertIsArray($second);
+        $this->assertSame(self::OTHER_HANDLE, $second[0]->header('MH-Browser-Session')[0]);
+        $this->assertSame(self::OTHER_HANDLE, $this->handle->toWrite());
+    }
+
+    public function test_a_refusal_that_gives_a_handle_replaces_it_too(): void
+    {
+        $this->http->fake(['*' => Factory::response(['error' => ['code' => 'signInRefused', 'message' => 'No.', 'devMessage' => 'No.', 'fields' => []]], 422, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
+
+        $answer = $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $this->assertSame(422, $answer->status());
+        $this->assertSame(self::OTHER_HANDLE, $this->handle->current());
+    }
+
+    public function test_a_handle_not_of_the_shape_the_server_gives_is_not_kept(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'], 200, ['MH-Browser-Session' => 'short; Path=/'])]);
+        $this->handle->arrived(self::HANDLE);
+
+        $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $this->assertSame(self::HANDLE, $this->handle->current());
+        $this->assertNull($this->handle->toWrite());
+        $this->assertTrue($this->log->has('warning', 'The API answered a browser handle that is not of the shape it gives, so it is not kept'));
+    }
+
+    public function test_a_key_only_call_carries_no_token_whoever_is_signed_in_and_asks_no_renewal(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('personToken', 'renewedToken');
+
+        $answer = $this->transport($tokens, '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1', HttpApiTransport::KEY_ONLY_MARKER => '1']);
+
+        $this->assertSame(401, $answer->status());
+        $this->assertFalse($this->onlySent()->hasHeader('Authorization'));
+        $this->assertSame(0, $tokens->notTaken);
+        $this->assertFalse($tokens->wasRefused);
+    }
+
+    public function test_a_key_only_call_is_made_after_the_sign_in_ended_in_this_request(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'])]);
+
+        $answer = $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1', HttpApiTransport::KEY_ONLY_MARKER => '1']);
+
+        $this->assertSame(200, $answer->status());
+        $this->assertFalse($this->onlySent()->hasHeader('Authorization'));
+    }
+
+    public function test_a_first_party_call_with_a_token_carries_both(): void
+    {
+        $this->http->fake(['*' => Factory::response(['id' => 'proof1'])]);
+        $this->handle->arrived(self::HANDLE);
+
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
+            ->send('POST', '/api/v1/frontendProofs', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+
+        $sent = $this->onlySent();
+        $this->assertSame('Bearer personToken', $sent->header('Authorization')[0]);
+        $this->assertSame(self::HANDLE, $sent->header('MH-Browser-Session')[0]);
+    }
+
+    public function test_a_first_party_call_with_no_frontend_addresses_set_stops_loudly(): void
+    {
+        $this->http->fake(['*' => Factory::response(['state' => 'signedIn'])]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('MH_FRONTEND_ADDRESSES is not set');
+
+        $this->transport(new FakeAccessTokens, '198.51.100.7', 'https://members.example.org/', 'Browser/1.0', '')
+            ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+    }
+
+    public function test_what_is_sent_is_left_out_of_a_trace(): void
+    {
+        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['ownHeaders', 'token']] as [$method, $parameter]) {
+            $found = array_values(array_filter((new \ReflectionMethod(HttpApiTransport::class, $method))->getParameters(), static fn (\ReflectionParameter $one): bool => $one->getName() === $parameter));
+            $this->assertCount(1, $found);
+            $this->assertNotEmpty($found[0]->getAttributes(\SensitiveParameter::class), "{$method}'s {$parameter} is marked sensitive.");
+        }
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -382,6 +558,7 @@ final class HttpApiTransportTest extends TestCase
         $this->log = new MemoryLogger;
         $this->clock = new FixedClock(CarbonImmutable::now('UTC'));
         $this->deadline = new RequestDeadline($this->clock, new Repository(new Dispatcher), self::DEADLINE_SECONDS);
+        $this->handle = new BrowserHandle;
     }
 
     /**
@@ -399,23 +576,33 @@ final class HttpApiTransportTest extends TestCase
      *
      * @param  FakeAccessTokens  $tokens  The person's token.
      * @param  string  $connectionAddress  Where the request to the frontend came from.
+     * @param  string  $requestUrl  The address of the request to the frontend, as the browser used it.
+     * @param  ?string  $device  What the browser says it is; null for nothing.
+     * @param  string  $frontendAddresses  The frontend's own addresses, as MH_FRONTEND_ADDRESSES lists them.
      */
-    private function transport(FakeAccessTokens $tokens, string $connectionAddress): HttpApiTransport
-    {
+    private function transport(
+        FakeAccessTokens $tokens,
+        string $connectionAddress,
+        string $requestUrl = '/',
+        ?string $device = null,
+        string $frontendAddresses = 'https://members.example.org, https://frontend.example:8443',
+    ): HttpApiTransport {
         $context = new Repository(new Dispatcher);
         $context->add(TraceRequest::CONTEXT_KEY, 'requestId123');
-        $wiring = new FrontendWiring('https://api.example/', 'https://signin.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '');
+        $wiring = new FrontendWiring('https://api.example/', 'https://signin.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $frontendAddresses);
+        $server = ['REMOTE_ADDR' => $connectionAddress, 'HTTP_USER_AGENT' => $device ?? ''];
 
         return new HttpApiTransport(
             $this->http,
             $wiring,
             $tokens,
             new CallerAddress(''),
-            Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => $connectionAddress]),
+            Request::create($requestUrl, 'GET', [], [], [], $server),
             $context,
             $this->log,
             $this->deadline,
             self::WRITE_WAIT_SECONDS,
+            $this->handle,
         );
     }
 

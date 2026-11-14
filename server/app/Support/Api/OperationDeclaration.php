@@ -13,8 +13,8 @@ use App\Enums\Catalogue\VisibilityClass;
 
 /**
  * What one operation declares on its route (docs/design.md API-10, API-4), read back by
- * {@see OperationDeclarations}: the four declarations every operation makes, and the three it makes
- * only when they apply.
+ * {@see OperationDeclarations}: the four declarations every operation makes, and those it makes only
+ * when they apply, first-party only and keeping its own transactions among them (API-10, API-13).
  */
 final readonly class OperationDeclaration
 {
@@ -36,6 +36,10 @@ final readonly class OperationDeclaration
      *                                 who may not see that person's name is answered not found (R129).
      * @param  list<VisibilityClass>  $pathPersonClasses  What a caller must see of that person to be
      *                                                    answered at all; none where it names no person.
+     * @param  bool  $firstParty  Whether only a first-party frontend's marked key may call it, so it is
+     *                            refused to any other caller as missing `system.signIn.pass` (API-13).
+     * @param  bool  $keepsOwnTransactions  Whether the layer opens no transaction around its code, which
+     *                                      opens its own after it has counted and checked a secret (R97).
      */
     public function __construct(
         public string $operationId,
@@ -52,6 +56,8 @@ final readonly class OperationDeclaration
         public bool $ownRecordsOnly = false,
         public bool $namesPathPerson = false,
         public array $pathPersonClasses = [],
+        public bool $firstParty = false,
+        public bool $keepsOwnTransactions = false,
     ) {}
 
     /**
@@ -77,7 +83,9 @@ final readonly class OperationDeclaration
      * an undeclared refusal read: the API layer's own, for every operation (a malformed request, a
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
      * unexpected failure, the server unable to answer), for what it declares (a record its path names, an
-     * idempotency key, a permission and its scopes, a fresh proof), and its own.
+     * idempotency key, a permission and its scopes, a fresh proof), and its own. A first-party operation
+     * can also be refused as missing the mark, whatever its permission, and one that takes the person's
+     * token beside the key as having a browser that is not signed in to the session the token names.
      *
      * @return list<RefusalCode>
      */
@@ -86,6 +94,11 @@ final readonly class OperationDeclaration
         $codes = [RefusalCode::Malformed, RefusalCode::NoCredential];
         if (! $this->isPublic()) {
             array_push($codes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded);
+        } elseif ($this->firstParty) {
+            $codes[] = RefusalCode::PermissionMissing;
+        }
+        if ($this->firstParty && ! $this->isPublic()) {
+            $codes[] = RefusalCode::SignInNeeded;
         }
         if ($this->freshProof !== FreshProof::None) {
             $codes[] = RefusalCode::FreshProofNeeded;

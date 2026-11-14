@@ -51,10 +51,12 @@ final readonly class LinkAsks
      * @param  Request  $request  The page's request, with the browser's session.
      * @param  string  $address  The address typed.
      * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend; null
+     *                            for the server's pages.
      */
-    public function ask(Request $request, string $address, LinkKind $kind): void
+    public function ask(Request $request, string $address, LinkKind $kind, ?string $landsAt = null): void
     {
-        $this->jobs->dispatch((new SendSignInLink($address, $kind, $this->known->hasSignedInAs($request, $address)))->onQueue($this->queue->name));
+        $this->jobs->dispatch((new SendSignInLink($address, $kind, $this->known->hasSignedInAs($request, $address), $landsAt))->onQueue($this->queue->name));
     }
 
     /**

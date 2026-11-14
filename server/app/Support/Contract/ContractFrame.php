@@ -11,6 +11,7 @@ use App\Providers\SignInServiceProvider;
 use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\PageRequest;
 use App\Support\Api\RefusalResponse;
+use App\Support\FirstParty\FirstPartyCall;
 
 /**
  * The parts of the API contract that are not operations (docs/design.md API-1, D153): the document's
@@ -56,6 +57,21 @@ final readonly class ContractFrame
 
     /** The shared parameter of the address a frontend states. */
     public const string CALLER_ADDRESS = 'callerAddress';
+
+    /** The shared parameter of the address a first-party frontend states, which it must state. */
+    public const string FIRST_PARTY_CALLER_ADDRESS = 'firstPartyCallerAddress';
+
+    /** The shared parameter, and the shared header of an answer, of a browser's handle (API-16). */
+    public const string BROWSER_SESSION = 'browserSession';
+
+    /** The shared parameter of what the browser says it is. */
+    public const string CALLER_DEVICE = 'callerDevice';
+
+    /** The shared parameter of a first-party frontend's own address. */
+    public const string FRONTEND_ORIGIN = 'frontendOrigin';
+
+    /** The parameters every first-party operation takes, after the idempotency key's place, in order. */
+    public const array FIRST_PARTY_PARAMETERS = [self::FIRST_PARTY_CALLER_ADDRESS, self::BROWSER_SESSION, self::CALLER_DEVICE, self::FRONTEND_ORIGIN];
 
     /** The shared parameter of the key that makes a call safe to repeat. */
     public const string IDEMPOTENCY_KEY = 'idempotencyKey';
@@ -112,11 +128,19 @@ A frontend presents its own key on every call: alone for a public operation, bes
 person's token for a signed-in one (API-17). It states the address of the person it is
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
 nothing else (SEC-54). It presents its key and states the browser's address at the token
-address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16). No operation
-accepts a password or a second factor: those are typed only on the server's own sign-in
-pages (API-13, `x-signInPages`). A client gets a person's token by the OAuth 2
-authorization code flow with PKCE, at the two addresses `x-signInPages` gives (API-14). Those
-two addresses follow OAuth's own names and are not operations of this API.
+address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).
+A password, a second factor, a link's secret and a fresh proof are typed on the server's own
+sign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to
+the operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds
+the mark `system.signIn.pass`, and names the one registered client it serves, may call those. It
+states its own address in `MH-Frontend-Origin`, which must be the origin of one of that client's
+return addresses, and the person's in `MH-Caller-Address`; it names the browser's session at the
+sign-in part by its handle in `MH-Browser-Session`, which an answer gives back to keep; and it
+states what the browser says it is in `MH-Caller-Device` (API-16, API-17). A client that is not
+first-party gets a person's token by the OAuth 2 authorization code flow with PKCE, at the two
+addresses `x-signInPages` gives (API-14). A first-party frontend is given the one-time code by an
+operation and exchanges it at the token address in the same way. Those two addresses follow
+OAuth's own names and are not operations of this API.
 
 **What every operation declares** (API-10). Four extensions, each drawing its value from
 `x-catalogues`:
@@ -128,6 +152,11 @@ two addresses follow OAuth's own names and are not operations of this API.
   operation consults no scope and lists none. A call made with a key alone consults none.
 
 The API layer enforces all four before the operation's own code runs (SEC-47).
+
+An operation that only a first-party frontend may call is marked `x-firstParty` (API-13). Its
+security requires the integration key, alone or beside the person's token, and a call without a
+marked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever its
+`x-permission`. It takes no `Idempotency-Key` (API-4), and its answers are never stored.
 
 **Fields of a person.** Every property of a record that belongs to a person carries
 `x-visibility`, a key from `visibilityClasses`. An answer carries only the properties whose
@@ -143,9 +172,10 @@ own request in the same header: from a frontend's key, and in the shape of an id
 keeps it in its log beside its own, so one click can be followed through both logs.
 
 **Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any
-origin may read the answer of a public operation, which carries `Access-Control-Allow-Origin: *`
-(EVT-16). The answer of an operation that takes a credential carries no such header, so no
-page of another site can read it (API-16).
+origin may read the answer of a public operation that is not marked `x-firstParty`, which
+carries `Access-Control-Allow-Origin: *` (EVT-16). The answer of an operation that takes a
+credential, or that only a first-party frontend may call, carries no such header, so no page of
+another site can read it (API-16).
 
 TEXT;
 
@@ -177,6 +207,14 @@ TEXT;
     /** Every tag, in the order the contract lists them, with what each covers. */
     public const array TAGS = [
         'signIn' => 'Tokens, sign-in sessions, personal tokens, fresh proof and registered clients (design sections 5.3 and 15.3).',
+        'frontendSignIn' => 'Signing a browser in with a password on a first-party frontend\'s own pages, the one-time code a signed-in browser is given, and signing it out (API-13, API-14).',
+        'frontendSignInLinks' => 'Emailed sign-in and reset links asked for, opened and pressed on a first-party frontend, and a password set from one (API-13, SEC-20, SEC-32).',
+        'frontendSecondFactorStep' => 'The second factor\'s step of a sign-in or of a link, on a first-party frontend (API-13, SEC-2).',
+        'frontendProof' => 'A fresh proof asked and given in one dialog on a first-party frontend (API-13, SEC-59, D200).',
+        'frontendSecondFactorAgain' => 'The second factor given again on a first-party frontend, which brings a role\'s powers back (API-13, SEC-59).',
+        'frontendSecurity' => 'A person\'s own password and sign-in address, read and changed on a first-party frontend (API-13, SEC-20).',
+        'frontendAuthenticators' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).',
+        'frontendPasskeys' => 'A person\'s own passkeys and security keys, each of the address it was made at, on a first-party frontend (API-13, SEC-2).',
         'people' => 'The people on record, their households and guardians (design section 7).',
         'memberships' => 'Plans, memberships, paid-through dates and standing, as records (MEM-3, MEM-6, MEM-11).',
         'roles' => 'Permissions, roles and who holds them (design section 13.3).',
@@ -262,6 +300,13 @@ TEXT;
                 '$ref' => '#/components/schemas/id',
             ],
         ],
+        'browserSession' => [
+            'description' => 'The handle of the browser\'s session at the sign-in part, on an answer of an operation marked `x-firstParty` (API-16): exactly 40 letters and digits. Where it differs from the handle stated, or none was stated, the frontend keeps this one for the browser and states it on the next such call. It is a secret: never logged, never in an address.',
+            'schema' => [
+                'type' => 'string',
+                'pattern' => FirstPartyCall::HANDLE_PATTERN,
+            ],
+        ],
         'retryAfter' => [
             'description' => 'The time to wait, in seconds (SEC-7).',
             'schema' => [
@@ -314,6 +359,45 @@ TEXT;
             'schema' => [
                 'type' => 'string',
                 'maxLength' => 45,
+            ],
+        ],
+        'firstPartyCallerAddress' => [
+            'name' => 'MH-Caller-Address',
+            'in' => 'header',
+            'required' => true,
+            'description' => 'The address of the person the call is made for. A first-party operation is refused as malformed without it (API-17, SEC-54).',
+            'schema' => [
+                'type' => 'string',
+                'maxLength' => 45,
+            ],
+        ],
+        'browserSession' => [
+            'name' => 'MH-Browser-Session',
+            'in' => 'header',
+            'required' => false,
+            'description' => 'The handle of the browser\'s session at the sign-in part, as an answer gave it (API-16): exactly 40 letters and digits. A handle the server did not give through this same key, one of another form, or none, starts a new session, whose handle the answer carries. It is a secret: never logged, never in an address.',
+            'schema' => [
+                'type' => 'string',
+                'pattern' => FirstPartyCall::HANDLE_PATTERN,
+            ],
+        ],
+        'callerDevice' => [
+            'name' => 'MH-Caller-Device',
+            'in' => 'header',
+            'required' => false,
+            'description' => 'What the browser says it is, as it says it. The server keeps its first 200 characters, shows them to the person as text and uses them for nothing else (API-17).',
+            'schema' => [
+                'type' => 'string',
+            ],
+        ],
+        'frontendOrigin' => [
+            'name' => 'MH-Frontend-Origin',
+            'in' => 'header',
+            'required' => true,
+            'description' => 'The first-party frontend\'s own address: a scheme, a host and a port where it is not the default. It is believed only where it is, in canonical form, the origin of one of the return addresses of the client the key names, and a call is refused as malformed otherwise. A link lands there, and a passkey is checked for it (API-17).',
+            'schema' => [
+                'type' => 'string',
+                'minLength' => 1,
             ],
         ],
     ];
@@ -455,13 +539,18 @@ TEXT;
      *
      * @param  int  $status  The status.
      * @param  list<string>  $codes  The codes, in the order they are listed.
+     * @param  bool  $firstParty  Whether it is an operation's that only a first-party frontend may call,
+     *                            whose every answer may carry the browser's handle.
      * @return array<string, mixed>
      *
      * @throws \LogicException For a status this frame has no words for.
      */
-    public static function refusalResponse(int $status, array $codes): array
+    public static function refusalResponse(int $status, array $codes, bool $firstParty = false): array
     {
         $headers = $status === 429 ? ['Retry-After' => ['$ref' => '#/components/headers/retryAfter']] : [];
+        if ($firstParty) {
+            $headers['MH-Browser-Session'] = ['$ref' => '#/components/headers/'.self::BROWSER_SESSION];
+        }
 
         return [
             'description' => self::REFUSAL_DESCRIPTIONS[$status] ?? throw new \LogicException("The contract frame has no words for the refusal status {$status}."),

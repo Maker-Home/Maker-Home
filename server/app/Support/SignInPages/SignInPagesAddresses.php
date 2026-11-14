@@ -13,6 +13,11 @@ use App\Support\SignIn\SignInPageAddresses;
  * A link's address carries its secret in its query string, never in its path (SEC-32, R191, LOG-3), so
  * nothing that records a path records a secret. The pages answer that address by keeping the link in the
  * browser's session and sending the browser on to a page whose address carries no secret.
+ *
+ * A sign-in or reset link asked through a first-party frontend lands on that frontend instead, at
+ * {@see FRONTEND_LINK} on the origin of the frontend's own that its key's client registered (SEC-20,
+ * R271): the same secret, in the same query field, at another address ({@see landedAt()}). Which origin
+ * that is, is decided where the call is passed; here it is only joined to the path.
  */
 final readonly class SignInPagesAddresses
 {
@@ -73,6 +78,12 @@ final readonly class SignInPagesAddresses
     /** The page an emailed link for a fresh proof opens. */
     public const string FRESH_PROOF_LINK = '/signIn/freshProofLink';
 
+    /** Where a sign-in or reset link asked through a first-party frontend lands, on that frontend's origin. */
+    public const string FRONTEND_LINK = '/signIn/link';
+
+    /** Where a fresh proof's link asked through a first-party frontend lands, on that frontend's origin. */
+    public const string FRONTEND_PROOF_LINK = '/confirm/link';
+
     /**
      * @param  string  $serverAddress  The server's address, with its scheme.
      */
@@ -86,5 +97,55 @@ final readonly class SignInPagesAddresses
     public function link(#[\SensitiveParameter] string $secret): string
     {
         return rtrim($this->serverAddress, '/').self::LINK.'?'.http_build_query([self::LINK_SECRET => $secret]);
+    }
+
+    /**
+     * Where a link lands on a first-party frontend: a path of the frontend's joined to its origin.
+     *
+     * @param  string  $origin  The frontend's origin, its scheme, host and any port, with no path.
+     * @param  string  $path  {@see FRONTEND_LINK} or {@see FRONTEND_PROOF_LINK}.
+     *
+     * @throws \InvalidArgumentException When the origin is not one, or the path is neither.
+     */
+    public static function frontendLanding(string $origin, string $path): string
+    {
+        if (! in_array($path, [self::FRONTEND_LINK, self::FRONTEND_PROOF_LINK], true)) {
+            throw new \InvalidArgumentException('A link lands on a frontend at one of the two paths it has for links.');
+        }
+        $parts = parse_url($origin);
+        if (! is_array($parts) || ! in_array($parts['scheme'] ?? null, ['https', 'http'], true) || ($parts['host'] ?? '') === ''
+            || isset($parts['path']) || isset($parts['query']) || isset($parts['fragment']) || isset($parts['user'])) {
+            throw new \InvalidArgumentException('A frontend\'s origin is a scheme, a host and a port, with nothing after them.');
+        }
+
+        return $origin.$path;
+    }
+
+    /**
+     * The same link, landing at another address: its secret, in the same query field, on a page that is
+     * not one of the server's. A link whose landing is null is the server's own and is answered as it is.
+     *
+     * @param  string  $link  The link's address on the server, carrying its secret.
+     * @param  ?string  $landsAt  Where it lands instead, as {@see frontendLanding()} gives it; null for the
+     *                            server's pages.
+     *
+     * @throws \InvalidArgumentException When the link carries no secret, or the landing has a query or a
+     *                                   fragment of its own.
+     */
+    public static function landedAt(#[\SensitiveParameter] string $link, ?string $landsAt): string
+    {
+        if ($landsAt === null) {
+            return $link;
+        }
+        parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+        $secret = $query[self::LINK_SECRET] ?? null;
+        if (! is_string($secret) || $secret === '') {
+            throw new \InvalidArgumentException('A link carries its secret in its query.');
+        }
+        if (str_contains($landsAt, '?') || str_contains($landsAt, '#')) {
+            throw new \InvalidArgumentException('Where a link lands has no query or fragment of its own.');
+        }
+
+        return $landsAt.'?'.http_build_query([self::LINK_SECRET => $secret]);
     }
 }

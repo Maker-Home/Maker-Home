@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Enums\SignIn\SignInFactor;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkKind;
-use App\Enums\SignInPages\PasswordCheck;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
-use App\Services\SignInPages\DevelopmentSignIns;
-use App\Services\SignInPages\LinkAsks;
-use App\Services\SignInPages\PasswordProofs;
-use App\Services\SignInPages\SignInAccounts;
+use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignIns;
-use App\Support\SignInPages\SampleAdmin;
+use App\Support\Api\RefusalResponse;
+use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -25,37 +22,30 @@ use Illuminate\Routing\Redirector;
 /**
  * The sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-20): a password, or an emailed link.
  *
- * Both forms are offered to every address alike. A password is checked with the same work whether or
- * not the address is on file, and a refusal never says which part was wrong. A right password shorter
- * than the account now asks signs nobody in: the page says so and offers the link that sets a new one. Asking for a link answers
- * at once, the same for every address, and leaves whether to send one to a job, so the page does the
- * same work either way; the link signs in the browser that opens it. Once signed in, the browser goes
- * back to the authorization address that sent it here, which returns the code to the client.
+ * Both forms are offered to every address alike, and each runs its flow ({@see SignInFlows}), which a
+ * first-party frontend's operations run too: a password is checked with the same work whether or not the
+ * address is on file, and a refusal never says which part was wrong; a right password shorter than the
+ * account now asks signs nobody in, and the page says so and offers the link that sets a new one. Asking
+ * for a link answers at once, the same for every address; the link signs in the browser that opens it.
+ * Once signed in, the browser goes back to the authorization address that sent it here, which returns
+ * the code to the client.
  */
 final readonly class SignInPage extends SignInPageController
 {
     /** What a wrong address or password is told: never which. */
-    public const string WRONG = 'That address and password do not go together. Check both, or ask for a sign-in link.';
+    public const string WRONG = SignInFlows::WRONG;
 
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  SignInAccounts  $accounts  Who an address names.
-     * @param  PasswordProofs  $passwords  Checks the password, counting and slowing guesses at one address.
-     * @param  SignIns  $signIns  Signs the browser in.
-     * @param  LinkAsks  $asks  Asks for a link.
-     * @param  SampleAdmin  $sampleAdmin  The short name a developer's machine takes for its sample admin.
-     * @param  DevelopmentSignIns  $development  Whether it is the sample admin's sign-in there.
+     * @param  SignIns  $signIns  The browser's sign-in, for a browser already signed in.
+     * @param  SignInFlows  $flows  Signs in with a password, and asks for a link.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
-        private SignInAccounts $accounts,
-        private PasswordProofs $passwords,
         private SignIns $signIns,
-        private LinkAsks $asks,
-        private SampleAdmin $sampleAdmin,
-        private DevelopmentSignIns $development,
+        private SignInFlows $flows,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -81,24 +71,19 @@ final readonly class SignInPage extends SignInPageController
      */
     public function password(PasswordSignInRequest $form): RedirectResponse
     {
-        $address = $this->sampleAdmin->addressFor($form->address());
-        $person = $this->accounts->byAddress($address);
-        $checked = $this->passwords->check($form, $person, $address, $form->password());
-        if ($checked === PasswordCheck::Held) {
-            return $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => $this->passwords->heldWords($form, $address)], ['address' => $address]);
+        $outcome = $this->flows->byPassword($form, $form->address(), $form->password());
+        if ($outcome instanceof RefusalResponse) {
+            $outcome = $outcome->refusal;
         }
-        if ($person === null || $checked === PasswordCheck::Wrong) {
-            return $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => self::WRONG], ['address' => $address]);
-        }
-        if ($checked === PasswordCheck::TooShort) {
-            return $this->tooShort(SignInPagesAddresses::SIGN_IN, 'password', ['address' => $address]);
+        if (! $outcome instanceof SignInOutcome) {
+            $kept = ['address' => $this->flows->addressOf($form->address())];
+
+            return $outcome->code === RefusalCode::PasswordTooShort
+                ? $this->tooShort(SignInPagesAddresses::SIGN_IN, 'password', $kept)
+                : $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => $outcome->message], $kept);
         }
 
-        if ($this->development->appliesTo($person, $form->password())) {
-            return $this->onTo($this->signIns->afterDevelopmentSignIn($form, $person));
-        }
-
-        return $this->onTo($this->signIns->afterFirstFactor($form, $person, SignInFactor::Password));
+        return $this->onTo($outcome->next);
     }
 
     /**
@@ -108,7 +93,7 @@ final readonly class SignInPage extends SignInPageController
      */
     public function link(AddressRequest $form): RedirectResponse
     {
-        $this->asks->ask($form, $form->address(), LinkKind::SignIn);
+        $this->flows->askLink($form, $form->address(), LinkKind::SignIn);
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

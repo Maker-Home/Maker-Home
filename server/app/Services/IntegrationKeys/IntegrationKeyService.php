@@ -55,6 +55,10 @@ use Psr\Clock\ClockInterface;
  * outlived its maker is listed for a system admin to look at (PRM-8), and a frontend's key goes on working
  * meanwhile; a key that can no longer be used has outlived nobody.
  *
+ * A frontend's key that holds the mark of a first-party frontend names the one registered client it
+ * serves, given when it is made and never changed, and no other key names one (API-17, API-13): making a
+ * key that breaks that throws, since the rules a maker answers to ({@see KeyGrantRules}) come first.
+ *
  * A development environment or a browser stage makes its frontend's key with a text it already names
  * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
  * source.
@@ -102,15 +106,17 @@ final readonly class IntegrationKeyService
      * @param  ?\DateTimeImmutable  $endsAt  When it stops working; null for no end.
      * @param  ?int  $expectedEverySeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
+     * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
+     *                             null for any other key.
      *
-     * @throws \InvalidArgumentException When the permissions fit no kind: the frontend's one permission
-     *                                   beside another.
+     * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
+     *                                   without the mark or none for a key with it.
      */
-    public function make(string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
+    public function make(string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId = null): MadeKey
     {
         $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
 
-        return $this->saveNew($text, $name, $permissions, $endsAt, $expectedEverySeconds, $madeBy);
+        return $this->saveNew($text, $name, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId);
     }
 
     /**
@@ -122,17 +128,20 @@ final readonly class IntegrationKeyService
      * @param  string  $name  What it is called.
      * @param  list<Permission>  $permissions  What it is given, each once.
      * @param  PublicId  $madeBy  The person making it.
+     * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
+     *                             null for any other key.
      *
      * @throws \LogicException In production, where every key's text comes from the random source.
-     * @throws \InvalidArgumentException When the permissions fit no kind.
+     * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
+     *                                   without the mark or none for a key with it.
      */
-    public function makeKnown(KeyText $text, string $name, array $permissions, PublicId $madeBy): MadeKey
+    public function makeKnown(KeyText $text, string $name, array $permissions, PublicId $madeBy, ?string $clientId = null): MadeKey
     {
         if ($this->environment->isProduction()) {
             throw new \LogicException('A key with a given text is made only in development and in a test run.');
         }
 
-        return $this->saveNew($text, $name, $permissions, null, null, $madeBy);
+        return $this->saveNew($text, $name, $permissions, null, null, $madeBy, $clientId);
     }
 
     /**
@@ -144,18 +153,22 @@ final readonly class IntegrationKeyService
      * @param  ?\DateTimeImmutable  $endsAt  When it stops working; null for no end.
      * @param  ?int  $expectedEverySeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
+     * @param  ?string  $clientId  The client a marked frontend's key serves; null for any other key.
      *
-     * @throws \InvalidArgumentException When the permissions fit no kind: the frontend's one permission
-     *                                   beside another.
+     * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
+     *                                   without the mark or none for a key with it.
      */
-    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
+    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId): MadeKey
     {
         $kind = IntegrationKeyKind::of($permissions);
         if ($kind === null) {
-            throw new \InvalidArgumentException('A frontend\'s key holds system.callerAddress.state and nothing else (API-17).');
+            throw new \InvalidArgumentException('A frontend\'s key holds system.callerAddress.state, alone or with system.signIn.pass, and nothing else (API-17).');
+        }
+        if (IntegrationKeyKind::marked($permissions) !== ($clientId !== null)) {
+            throw new \InvalidArgumentException('A key with system.signIn.pass names the one client it serves, and no other key names one (API-17).');
         }
 
-        return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy): MadeKey {
+        return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId): MadeKey {
             $key = new IntegrationKey([
                 'short_code' => $text->shortId,
                 'name' => $name,
@@ -164,6 +177,7 @@ final readonly class IntegrationKeyService
                 'ends_at' => $endsAt,
                 'expected_every_seconds' => $expectedEverySeconds,
                 'made_by_person' => $madeBy->value,
+                'client_id' => $clientId,
                 'revoked_at' => null,
             ]);
             $key->save();

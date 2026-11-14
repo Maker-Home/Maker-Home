@@ -32,15 +32,21 @@ use Illuminate\Routing\Route;
  * - Security. A public operation takes no credential or a key; another takes a person's token, with or
  *   without a frontend's key, and a key alone where the permission is not a person's alone
  *   ({@see Permission::personOnly()}) and no fresh proof is asked, since a key can give none. A
- *   public operation with an opaque body is a provider's outside system calling in, and has no key.
+ *   public operation with an opaque body is a provider's outside system calling in, and has no key. An
+ *   operation that only a first-party frontend may call requires the key: alone where it is public, and
+ *   beside the person's token where it is not (API-13).
  * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
  *   {@see OperationDeclaration::answerableRefusals()} lists them, each under the status of its kind; a
  *   status whose one code is a shared answer's refers to it ({@see ContractFrame::SHARED_REFUSALS}).
- * - Headers. Every answer carries its request id; every answer that is not public carries no-store.
+ * - Headers. Every answer carries its request id; every answer that is not public carries no-store, and
+ *   so does every answer of a first-party operation, which may also carry the browser's handle. A
+ *   first-party operation takes the three values a marked key states beside the caller's address, which
+ *   it must state ({@see ContractFrame::FIRST_PARTY_PARAMETERS}).
  * - Own records. A permission the route declares for the caller's own records alone is `x-ownRecords`.
  * - The person a path names. An operation about the person its path names, which answers a caller who
  *   may not see what it needs of that person as not found ({@see OperationDeclaration::$namesPathPerson}),
  *   is `x-namesPerson`.
+ * - First party. An operation that only a first-party frontend's marked key may call is `x-firstParty`.
  *
  * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
  * list whose request has no page fields, and an answer that may not be given, so is not found, where the
@@ -177,6 +183,8 @@ final readonly class OperationDescriber
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
             // A person the caller may not see is answered as not found, as an id that names nobody (R129).
             ...($declared->namesPathPerson ? ['x-namesPerson' => true] : []),
+            // Only a marked key may call it, whatever its permission (API-13).
+            ...($declared->firstParty ? ['x-firstParty' => true] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];
@@ -297,6 +305,9 @@ final readonly class OperationDescriber
      */
     private function security(OperationDeclaration $declared, bool $opaque): array
     {
+        if ($declared->firstParty) {
+            return $declared->permission === null ? [['integrationKey' => []]] : [['personToken' => [], 'integrationKey' => []]];
+        }
         if ($declared->permission === null) {
             return $opaque ? [new \stdClass] : [new \stdClass, ['integrationKey' => []]];
         }
@@ -310,7 +321,8 @@ final readonly class OperationDescriber
 
     /**
      * The operation's parameters: the idempotency key, the stated address, then its query. An outside
-     * system calling in with an opaque body comes with no key, so it states no address.
+     * system calling in with an opaque body comes with no key, so it states no address. A first-party
+     * operation states the address it must, and the three values of a marked key, in its place.
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>  $query  Its query's fields.
@@ -323,7 +335,11 @@ final readonly class OperationDescriber
         if ($declared->takesIdempotencyKey) {
             $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::IDEMPOTENCY_KEY];
         }
-        if (! $opaque) {
+        if ($declared->firstParty) {
+            foreach (ContractFrame::FIRST_PARTY_PARAMETERS as $name) {
+                $parameters[] = ['$ref' => '#/components/parameters/'.$name];
+            }
+        } elseif (! $opaque) {
             $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::CALLER_ADDRESS];
         }
         foreach ($query as $field) {
@@ -368,9 +384,12 @@ final readonly class OperationDescriber
      */
     private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false): array
     {
-        $public = $declared->isPublic();
+        $public = $declared->isPublic() && ! $declared->firstParty;
         $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
-        $headers = $public ? [] : ['Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE]];
+        $headers = $declared->firstParty ? ['MH-Browser-Session' => ['$ref' => '#/components/headers/'.ContractFrame::BROWSER_SESSION]] : [];
+        if (! $public) {
+            $headers['Cache-Control'] = ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE];
+        }
         $headers['MH-Request-Id'] = ['$ref' => '#/components/headers/'.ContractFrame::REQUEST_ID];
         $success = ['description' => self::SUCCESS[$status] ?? 'The answer.', 'headers' => $headers];
         if ($body !== null) {
@@ -390,7 +409,7 @@ final readonly class OperationDescriber
             $groups[RefusalResponse::statusOf($code->kind())][] = $code->value;
         }
         foreach ($groups as $codeStatus => $codes) {
-            $responses[$codeStatus] = $this->refusalResponse($codeStatus, $codes);
+            $responses[$codeStatus] = $declared->firstParty ? ContractFrame::refusalResponse($codeStatus, $codes, firstParty: true) : $this->refusalResponse($codeStatus, $codes);
         }
         ksort($responses);
 

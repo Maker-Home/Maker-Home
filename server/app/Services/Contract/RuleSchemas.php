@@ -15,6 +15,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\Contract\SecretInput;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\Rules\Enum;
 
@@ -54,6 +55,10 @@ use Illuminate\Validation\Rules\Enum;
  *   `examples`.
  * - Names: an object the request names with {@see NamedInput} is written once as a named schema, and
  *   referred to wherever an operation takes it.
+ * - Secrets: a field the request declares a secret with {@see SecretInput} is marked `x-secret`, on the
+ *   field's outermost schema, so a client can keep it out of its traces and logs (docs/design.md LOG-3,
+ *   R269). A secret travels in a JSON body and never in a query, and is said once, of a key the rules
+ *   declare.
  */
 final readonly class RuleSchemas
 {
@@ -126,7 +131,7 @@ final readonly class RuleSchemas
         $least = $this->leastFields($request, count($fields), $isQuery || $opaque);
         [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), array_map('strval', array_keys($rules)), $isQuery || $opaque || $fields === []);
         [$defaults, $misdefaulted] = $this->defaults($request, $fields, $required);
-        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$this->checksBeyondRules($request)];
+        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$this->checksBeyondRules($request), ...$this->misplacedSecrets($request, array_map('strval', array_keys($rules)), $isQuery || $opaque)];
         if ($problems !== []) {
             throw new ContractError($problems);
         }
@@ -316,6 +321,50 @@ final readonly class RuleSchemas
     }
 
     /**
+     * What is wrong with where a form request declares its secrets ({@see SecretInput}): each is said
+     * once, of a key its rules declare, and of a JSON body, since a secret is never put in an address.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @param  list<string>  $keys  Every key its rules declare.
+     * @param  bool  $noBody  Whether its input is a query or an opaque body.
+     * @return list<string>
+     */
+    private function misplacedSecrets(string $request, array $keys, bool $noBody): array
+    {
+        $problems = [];
+        $said = [];
+        foreach (self::secretsOf($request) as $field) {
+            if ($noBody) {
+                $problems[] = "{$request}: the secret {$field} travels in a JSON body, and the request takes a query or an opaque body";
+            } elseif (! in_array($field, $keys, true)) {
+                $problems[] = "{$request}: a secret names {$field}, which is not a key its rules declare";
+            } elseif (isset($said[$field])) {
+                $problems[] = "{$request}: the secret {$field} is declared twice";
+            }
+            $said[$field] = true;
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The fields a form request declares secrets ({@see SecretInput}), by the key as the rules write it,
+     * in the order declared.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @return list<string>
+     */
+    private static function secretsOf(string $request): array
+    {
+        $fields = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(SecretInput::class) as $attribute) {
+            $fields[] = $attribute->newInstance()->field;
+        }
+
+        return $fields;
+    }
+
+    /**
      * The least number of fields a body declares it must carry, if it declares one.
      *
      * @param  class-string<ApiRequest>  $request  The form request.
@@ -492,6 +541,9 @@ final readonly class RuleSchemas
         }
         if ($nullable) {
             $schema = TypeSchemas::nullable($schema);
+        }
+        if (in_array($path, self::secretsOf($request), true)) {
+            $schema['x-secret'] = true;
         }
 
         return ['schema' => $schema, 'required' => $required, 'requiredInParent' => $requiredWith !== null, 'distinct' => $distinct, 'plainBoolean' => $plainBoolean];

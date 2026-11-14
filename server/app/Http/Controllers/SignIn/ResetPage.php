@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\AddressRequest;
-use App\Services\SignInPages\LinkAsks;
+use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -16,19 +16,20 @@ use Illuminate\Routing\Redirector;
 /**
  * The page that asks for a link to set a new password (docs/design.md SEC-16, SEC-20): it answers at
  * once, and the same for every address, and leaves whether to send the link to a job, so the page does
- * the same work whether or not the address is on file. A new link leaves any older one working.
+ * the same work whether or not the address is on file. A new link leaves any older one working. The ask
+ * is the flow's ({@see SignInFlows}), which a first-party frontend's operation runs too.
  */
 final readonly class ResetPage extends SignInPageController
 {
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  LinkAsks  $asks  Asks for the link.
+     * @param  SignInFlows  $flows  Asks for the link.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
-        private LinkAsks $asks,
+        private SignInFlows $flows,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -48,7 +49,7 @@ final readonly class ResetPage extends SignInPageController
      */
     public function send(AddressRequest $form): RedirectResponse
     {
-        $this->asks->ask($form, $form->address(), LinkKind::Reset);
+        $this->flows->askLink($form, $form->address(), LinkKind::Reset);
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

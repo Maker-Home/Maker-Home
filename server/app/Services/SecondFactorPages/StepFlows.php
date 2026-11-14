@@ -1,0 +1,303 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SecondFactorPages;
+
+use App\Contracts\SecondFactor\SecondFactorChecks;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\FrontendSignIn\FrontendSignInState;
+use App\Enums\FrontendSignIn\SecondFactorStepKind;
+use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SignInPages\LinkKind;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use App\Models\SignInPages\SignInLink;
+use App\Services\SignInPages\SignInAccounts;
+use App\Services\SignInPages\SignInLinks;
+use App\Services\SignInPages\SignIns;
+use App\Support\Api\AddressFacts;
+use App\Support\Refusal;
+use App\Support\SecondFactorPages\KeptInBrowser;
+use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\StepOffer;
+use App\Support\SecondFactorPages\StepOutcome;
+use App\Support\SignInPages\SignInInProgress;
+use App\Support\SignInPages\SignInPagesAddresses;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Http\Request;
+
+/**
+ * The step after the first factor, for a sign-in and for a set-up or reset link (docs/design.md SEC-2,
+ * SEC-20, SEC-61, API-13, D117, D199, R96, R128, R270): the one home of its rules, which the step's pages
+ * and the first-party operations both call. Each answers a typed outcome, never a page: a {@see StepOffer}
+ * where the step is to be shown, and a {@see StepOutcome} that carries the state an operation answers
+ * and the address a page sends the browser to. It works on the request's own browser session, which is
+ * the pages' session for a page and the session a browser handle names for an operation.
+ *
+ * A sign-in in progress is finished only once its answer is right: the answer is checked first, since a
+ * check counts and claims outside any transaction, and then one transaction of the flow's own starts the
+ * sign-in session with both factors, signs the browser in, which gives its session a new id, ends the
+ * one it held before and announces a new device. The flow then writes the note that answers a second
+ * press of the same answer ({@see SignInPresses}), under the fingerprint the press came with and the one
+ * of the new session id. A press is known by the SHA-256 of its session id, or, where the first-party
+ * step did not know the handle a press stated and gave it a new one, by the SHA-256 of the handle as
+ * stated, which the step keeps on the request under {@see PRESSED_AS}: so a press that arrives twice
+ * with the old handle finds the note, and no handle is adopted. At a link's step the right answer is
+ * kept in the browser's session for that link, and the link stays unused until the new password is set;
+ * an answer pressed again while it is kept goes on with nothing checked or counted.
+ *
+ * The flow keeps no state and is made afresh for each request: it is not registered as a singleton.
+ */
+final readonly class StepFlows
+{
+    /** The request attribute the first-party step keeps the SHA-256 of a handle it did not know under, as hex. */
+    public const string PRESSED_AS = 'mh.pressedAs';
+
+    /** What the person is told when their sign-in in progress has run out. */
+    private const string RAN_OUT = 'That sign-in has run out. Sign in again.';
+
+    /** What the person is told when the link the step was for no longer works. */
+    private const string LINK_GONE = 'That link has been used already or has run out. Ask for a new one.';
+
+    /**
+     * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
+     * @param  SecondFactorPagesStep  $step  Checks the answer, finishes the sign-in and keeps a link's proof.
+     * @param  SignIns  $signIns  Signs the browser in.
+     * @param  SignInPresses  $presses  The note a first press leaves, and its look-up.
+     * @param  SignInLinks  $links  The link the browser opened.
+     * @param  SignInAccounts  $accounts  The person a link names, while they may sign in.
+     * @param  ConnectionInterface  $database  The one transaction a sign-in is finished in.
+     */
+    public function __construct(
+        private SecondFactorChecks $checks,
+        private SecondFactorPagesStep $step,
+        private SignIns $signIns,
+        private SignInPresses $presses,
+        private SignInLinks $links,
+        private SignInAccounts $accounts,
+        private ConnectionInterface $database,
+    ) {}
+
+    /**
+     * Begin a step: what it offers, its passkey challenge kept in the browser's session; or, where it
+     * cannot be shown, where the browser goes instead. A sign-in in progress that is gone, has run out,
+     * whose person may no longer sign in or has no way to give here, is ended and taken out of the
+     * browser's session. A link step whose link no longer works is ended; one whose person has no second
+     * factor needs no step and goes on to the new password.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  SecondFactorStepKind  $step  Which step.
+     */
+    public function begin(Request $request, SecondFactorStepKind $step): StepOffer|StepOutcome
+    {
+        return match ($step) {
+            SecondFactorStepKind::SignIn => $this->beginSignIn($request),
+            SecondFactorStepKind::Link => $this->beginLink($request),
+        };
+    }
+
+    /**
+     * Answer a step.
+     *
+     * At a sign-in: the browser signed in, with the address it goes back to; the answer wrong, with the
+     * check's refusal (`malformed` with the field at fault, or `overLimit` with the wait); or the sign-in
+     * ended with `signInRanOut`. With no sign-in in progress, the same answer pressed again within seconds
+     * signs the browser in again to the session the first press started, and any other answer ends it.
+     *
+     * At a link's step: the new password needed, with its page; the answer wrong; or the step ended with
+     * `signInRanOut` where the link no longer works.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  SecondFactorStepKind  $step  Which step.
+     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  string  $answer  The code as typed, or the browser's credential as JSON.
+     * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey ({@see takeCeremony()}).
+     *
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
+     */
+    public function answer(Request $request, SecondFactorStepKind $step, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    {
+        return match ($step) {
+            SecondFactorStepKind::SignIn => $this->answerSignIn($request, $way, $answer, $ceremony),
+            SecondFactorStepKind::Link => $this->answerLink($request, $way, $answer, $ceremony),
+        };
+    }
+
+    /**
+     * The passkey challenge a step's offer kept in the browser's session, taken out for its one answer;
+     * null when none is kept.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  SecondFactorStepKind  $step  Which step.
+     */
+    public function takeCeremony(Request $request, SecondFactorStepKind $step): ?string
+    {
+        return KeptInBrowser::takeCeremony($request->session(), $step->value);
+    }
+
+    /**
+     * The sign-in step begun.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     */
+    private function beginSignIn(Request $request): StepOffer|StepOutcome
+    {
+        $signIn = SignInInProgress::of($request->session());
+        $person = $signIn === null ? null : $this->step->personSigningIn($signIn);
+        if (! $person instanceof Person) {
+            return $this->ranOut($request);
+        }
+        $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepKind::SignIn->value, $person);
+
+        return $offer->ways === [] ? $this->ranOut($request) : $offer;
+    }
+
+    /**
+     * The link's step begun.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     */
+    private function beginLink(Request $request): StepOffer|StepOutcome
+    {
+        [$link, $person] = $this->opened($request);
+        if ($link === null || $person === null) {
+            return self::linkGone();
+        }
+        $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepKind::Link->value, $person);
+
+        return $offer->ways === [] ? StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD) : $offer;
+    }
+
+    /**
+     * The sign-in step answered.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  string  $answer  The code, or the browser's credential.
+     * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     *
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
+     */
+    private function answerSignIn(Request $request, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    {
+        $pressedAs = self::pressedAs($request);
+        $from = AddressFacts::of($request)->callerAddress();
+        $signIn = SignInInProgress::of($request->session());
+        if ($signIn === null) {
+            $pressed = $this->presses->recallAs($pressedAs, $way, $answer, $from);
+
+            return $pressed !== null && $this->signIns->signInAgain($request, $pressed['session'])
+                ? StepOutcome::passed(FrontendSignInState::SignedIn, $pressed['address'])
+                : $this->ranOut($request);
+        }
+        $person = $this->step->personSigningIn($signIn);
+        if ($person instanceof Refusal) {
+            return $this->ranOut($request);
+        }
+        $checked = $this->step->check($person, $way, $answer, $ceremony);
+        if ($checked instanceof Refusal) {
+            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::SIGN_IN_STEP);
+        }
+        $device = $this->signIns->deviceOf($request);
+        $session = $this->database->transaction(function () use ($request, $signIn, $way, $device, $from): SignInSession|Refusal {
+            $session = $this->step->finishSignIn($signIn, $way->signInFactor(), $device, $from);
+            if (! $session instanceof Refusal) {
+                $this->signIns->signIn($request, $session);
+            }
+
+            return $session;
+        });
+        if ($session instanceof Refusal) {
+            return $session->code === RefusalCode::NoCredential ? $this->ranOut($request) : StepOutcome::wrong($session, SecondFactorPagesAddresses::SIGN_IN_STEP);
+        }
+        SignInInProgress::forget($request->session());
+        $address = $this->signIns->returnAddress($request);
+        $this->presses->noteAs([$pressedAs, SignInPresses::fingerprintOf($request->session()->getId())], $way, $answer, $session->id, $address);
+
+        return StepOutcome::passed(FrontendSignInState::SignedIn, $address);
+    }
+
+    /**
+     * The link's step answered.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  string  $answer  The code, or the browser's credential.
+     * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     */
+    private function answerLink(Request $request, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    {
+        [$link, $person] = $this->opened($request);
+        if ($link === null || $person === null) {
+            return self::linkGone();
+        }
+        $next = StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
+        if ($this->step->linkProofKept($link)) {
+            return $next;
+        }
+        $checked = $this->step->check($person, $way, $answer, $ceremony);
+        if ($checked instanceof Refusal) {
+            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::LINK_STEP);
+        }
+        $this->step->keepLinkProof($link, $way->signInFactor());
+
+        return $next;
+    }
+
+    /**
+     * End the sign-in in progress: take it out of the browser's session, with the line that says it ran
+     * out where one was there to run out.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     */
+    private function ranOut(Request $request): StepOutcome
+    {
+        $notice = SignInInProgress::of($request->session()) === null ? null : self::RAN_OUT;
+        SignInInProgress::forget($request->session());
+
+        return StepOutcome::ended(
+            new Refusal(RefusalCode::SignInRanOut, self::RAN_OUT, 'No sign-in waits for its second factor in this browser, or it waited too long, or its person may no longer sign in.'),
+            SignInPagesAddresses::SIGN_IN,
+            $notice,
+        );
+    }
+
+    /**
+     * The end of a link's step whose link no longer works.
+     */
+    private static function linkGone(): StepOutcome
+    {
+        return StepOutcome::ended(
+            new Refusal(RefusalCode::SignInRanOut, self::LINK_GONE, 'No set-up or reset link that still works is open in this browser.'),
+            SignInPagesAddresses::LINK_NOT_WORKING,
+            null,
+        );
+    }
+
+    /**
+     * The set-up or reset link the browser opened, with its person; nulls when either is not there.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @return array{0: ?SignInLink, 1: ?Person}
+     */
+    private function opened(Request $request): array
+    {
+        $link = $this->links->openedIn($request->session(), LinkKind::SetUp, LinkKind::Reset);
+
+        return $link === null ? [null, null] : [$link, $this->accounts->byKey($link->person_id)];
+    }
+
+    /**
+     * The fingerprint a press is known by: the one the first-party step kept for a handle it did not
+     * know, or else that of the session id the press came with.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     */
+    private static function pressedAs(Request $request): string
+    {
+        $stated = $request->attributes->get(self::PRESSED_AS);
+
+        return is_string($stated) && preg_match('/^[0-9a-f]{64}$/', $stated) === 1 ? $stated : SignInPresses::fingerprintOf($request->session()->getId());
+    }
+}

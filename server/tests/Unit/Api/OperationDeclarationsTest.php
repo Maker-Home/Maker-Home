@@ -166,6 +166,45 @@ final class OperationDeclarationsTest extends TestCase
         (new OperationDeclarations)->read($route);
     }
 
+    public function test_the_two_declarations_made_where_they_apply_read_back_and_default_to_false(): void
+    {
+        $keyAlone = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
+        $operations = new OperationDeclarations;
+
+        $firstParty = $operations->read($this->route([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS]));
+        $plain = $operations->read($this->route($keyAlone));
+
+        $this->assertSame([true, true], [$firstParty->firstParty, $firstParty->keepsOwnTransactions]);
+        $this->assertSame([false, false], [$plain->firstParty, $plain->keepsOwnTransactions]);
+        $this->assertTrue($operations->declaresFirstParty($this->route([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY])));
+        $this->assertTrue($operations->declaresFirstParty($this->route([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY.':maybe'])), 'A declaration given a value is still read as made, for the step that must not stop at it.');
+        $this->assertFalse($operations->declaresFirstParty($this->route($keyAlone)));
+        $this->assertContains('declares FirstPartyOnly twice', $this->problems([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::FIRST_PARTY_ONLY]));
+        $this->assertContains('gives KeepsOwnTransactions a value, where it takes none', $this->problems([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS.':yes']));
+    }
+
+    public function test_a_first_party_operation_can_be_refused_the_mark_whatever_its_permission_and_a_signed_in_one_a_sign_in(): void
+    {
+        $operations = new OperationDeclarations;
+        $keyAlone = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY]));
+        $withToken = $operations->read($this->route([CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY]));
+        $public = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()]));
+
+        $this->assertContains(RefusalCode::PermissionMissing, $keyAlone->answerableRefusals());
+        $this->assertNotContains(RefusalCode::SignInNeeded, $keyAlone->answerableRefusals(), 'A key alone names no sign-in session for the browser to be signed in to.');
+        $this->assertNotContains(RefusalCode::ScopeExcludes, $keyAlone->answerableRefusals());
+        $this->assertContains(RefusalCode::SignInNeeded, $withToken->answerableRefusals());
+        $this->assertSame(1, count(array_keys($withToken->answerableRefusals(), RefusalCode::PermissionMissing, true)));
+        $this->assertNotContains(RefusalCode::SignInNeeded, $public->answerableRefusals());
+    }
+
+    public function test_a_route_file_whose_name_begins_frontend_is_loaded_under_the_first_party_declaration(): void
+    {
+        $this->assertSame([OperationDeclarations::GROUP, OperationDeclarations::FIRST_PARTY_ONLY], OperationDeclarations::routeFileMiddleware('/server/routes/api/frontendSignIn.php'));
+        $this->assertSame([OperationDeclarations::GROUP], OperationDeclarations::routeFileMiddleware('/server/routes/api/signIn.php'));
+        $this->assertSame([OperationDeclarations::GROUP], OperationDeclarations::routeFileMiddleware('/server/routes/frontend/api/people.php'), 'The file\'s own name decides, never its folder.');
+    }
+
     /**
      * The problems of a route with these declarations.
      *

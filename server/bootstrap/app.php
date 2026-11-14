@@ -9,7 +9,8 @@
  * the environment comes from compose or the host (docs/design.md SEC-4).
  *
  * Routes. An operation is a route in routes/api/<part>.php, one file per part, every file loaded by
- * listing the folder, under /api/v1 and in the `api` group. A sign-in page is a route in
+ * listing the folder, under /api/v1 and in the `api` group; a file named routes/api/frontend*.php is
+ * loaded under the first-party step as well (App\Support\Api\ApiRouteFiles). A sign-in page is a route in
  * routes/signIn/<part>.php, loaded the same way; each such file names its own middleware.
  *
  * The layer is middleware, and its order is fixed here and nowhere else. Every request first: a
@@ -17,11 +18,12 @@
  * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
- * of the priority list: who the caller is, the caller's address, the rate limit, the scope, the
- * permission, the path's records, the permission for each, the input, a repeat that has a kept answer
- * (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a proof
- * given each time as its first statement and keeps a new answer to an idempotency key), and the
- * operation's own declarations of its refusals and status. The answer
+ * of the priority list: who the caller is, the caller's address, the rate limit, for an operation that
+ * is first-party only the first-party step (which holds the browser's session for the rest), the scope,
+ * the permission, the path's records, the permission for each, the input, a repeat that has a kept
+ * answer (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a
+ * proof given each time as its first statement and keeps a new answer to an idempotency key), unless
+ * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
  * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
  */
@@ -37,8 +39,10 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Http\Middleware\MarkNoStore;
@@ -49,6 +53,7 @@ use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
 use App\Http\Middleware\TraceRequest;
 use App\Http\Middleware\WrapInTransaction;
+use App\Support\Api\ApiRouteFiles;
 use App\Support\Api\ExceptionAnswers;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Foundation\Application;
@@ -67,11 +72,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         commands: __DIR__.'/../routes/console.php',
         then: function (): void {
-            $files = glob(__DIR__.'/../routes/api/*.php') ?: [];
-            sort($files);
-            foreach ($files as $file) {
-                Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group($file);
-            }
+            app(ApiRouteFiles::class)->load(__DIR__.'/../routes/api');
             $files = glob(__DIR__.'/../routes/signIn/*.php') ?: [];
             sort($files);
             foreach ($files as $file) {
@@ -105,6 +106,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             RateLimit::class,
+            FirstPartyOnly::class,
             CheckScope::class,
             CheckPermission::class,
             ResolvePathRecords::class,
@@ -113,6 +115,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             KeepIdempotency::class,
             CheckFreshProof::class,
             WrapInTransaction::class,
+            KeepsOwnTransactions::class,
             DeclareRefusals::class,
             AnswerStatus::class,
         ]);

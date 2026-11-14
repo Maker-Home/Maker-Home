@@ -28,15 +28,16 @@ use Tests\TestCase;
  * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
  * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
  *
- * A row says one more fact only where it holds, and one that leaves it out reads as the default written
- * in {@see self::LEFT_OUT}: the answer status it declares beyond 200 and 204.
+ * A row says three more facts only where they hold, and one that leaves a fact out reads as the default
+ * written in {@see self::LEFT_OUT}: the answer status it declares beyond 200 and 204 (none), whether
+ * only a first-party frontend may call it and whether it keeps its own transactions (both false).
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int}
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool}
  */
 final class RouteWalkTest extends TestCase
 {
     /** What a row that leaves a fact out says of it. */
-    private const array LEFT_OUT = ['answerStatus' => null];
+    private const array LEFT_OUT = ['answerStatus' => null, 'firstParty' => false, 'ownTransactions' => false];
 
     /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */
     private const array SIGN_IN_PAGES = [
@@ -204,6 +205,53 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('GET|HEAD api/v1/unguarded: takes the step '.CheckPermission::class.' off its route, where no operation leaves out a step of the layer', $findings);
     }
 
+    public function test_the_walk_fails_by_name_each_route_that_breaks_a_rule_of_first_party_and_own_transactions(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('GET|HEAD api/v1/frontendFolder: its controller is in the folder FrontendDeclared, whose operations are first-party only, and it does not declare FirstPartyOnly', $findings);
+        $this->assertContains('POST api/v1/secretInput: its form request SampleSecretRequest declares the secret input password, which only a first-party operation takes, and it does not declare FirstPartyOnly', $findings);
+        $this->assertContains('POST api/v1/ownTransactions: declares KeepsOwnTransactions, which only a first-party operation may, and it does not declare FirstPartyOnly', $findings);
+        $this->assertContains('POST api/v1/ownTransactionsWithProof: declares KeepsOwnTransactions beside the fresh proof each, which is claimed in the layer\'s one transaction', $findings);
+        $this->assertContains('POST api/v1/ownTransactionsWithKey: declares KeepsOwnTransactions beside KeepIdempotency, whose first answer is kept in the layer\'s one transaction', $findings);
+        $this->assertContains('POST api/v1/firstPartyWithKey: declares FirstPartyOnly beside KeepIdempotency, and no first-party operation takes an idempotency key', $findings);
+        $this->assertContains('POST api/v1/firstPartyWithValue: gives FirstPartyOnly a value, where it takes none', $findings);
+        $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'POST api/v1/ownTransactionsWithProof: its controller'))), 'An operation of a Frontend folder that declares FirstPartyOnly keeps the rule.');
+    }
+
+    public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $operations = $this->app->make(OperationDeclarations::class);
+
+        $routes = $walk->load(base_path('tests/Support/Api/FirstPartyRoutes'));
+
+        $this->assertCount(2, $routes);
+        $this->assertSame([], array_values(array_filter($walk->findings($routes), static fn (string $finding): bool => ! str_contains($finding, 'names the controller'))));
+        $this->assertSame([[true, false], [true, true]], array_map(static fn (Route $route): array => [$operations->read($route)->firstParty, $operations->read($route)->keepsOwnTransactions], $routes));
+        $this->assertSame([OperationDeclarations::GROUP], OperationDeclarations::routeFileMiddleware(base_path('routes/api/people.php')));
+    }
+
+    public function test_a_row_that_differs_from_its_route_in_first_party_or_own_transactions_fails_by_name(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $row = ['table' => 'FrontendDeclared', 'permission' => 'public', 'rateLimitClass' => 'signIn', 'freshProof' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
+        $routes = $walk->load(base_path('tests/Support/Api/FirstPartyRoutes'));
+
+        $leftOut = $this->differences($routes, ['readSampleSignIn' => $row, 'signInWithSample' => [...$row, 'firstParty' => true]]);
+        $written = $this->differences($routes, ['readSampleSignIn' => [...$row, 'firstParty' => true, 'ownTransactions' => false], 'signInWithSample' => [...$row, 'firstParty' => true, 'ownTransactions' => true]]);
+        $tables = self::tables();
+        $tables['giveRole'] = [...$tables['giveRole'], 'firstParty' => true];
+        $tables['readCurrentToken'] = [...$tables['readCurrentToken'], 'ownTransactions' => true];
+        $loosened = $this->differences($walk->load(base_path('routes/api')), $tables);
+
+        $this->assertSame(['readSampleSignIn: firstParty is true, where its row says false', 'signInWithSample: ownTransactions is true, where its row says false'], $leftOut, 'A row that leaves a fact out reads as false.');
+        $this->assertSame([], $written);
+        $this->assertSame(['giveRole: firstParty is false, where its row says true', 'readCurrentToken: ownTransactions is false, where its row says true'], $loosened);
+    }
+
     public function test_every_route_on_the_server_is_one_the_plan_accounts_for(): void
     {
         $operations = $this->app->make(OperationDeclarations::class);
@@ -273,7 +321,7 @@ final class RouteWalkTest extends TestCase
      * What an operation declares, as its row writes it.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int}
+     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool}
      */
     private static function facts(OperationDeclaration $declared): array
     {
@@ -292,6 +340,8 @@ final class RouteWalkTest extends TestCase
             'idempotencyKey' => $declared->takesIdempotencyKey,
             'refusals' => $refusals,
             'answerStatus' => $declared->answerStatus,
+            'firstParty' => $declared->firstParty,
+            'ownTransactions' => $declared->keepsOwnTransactions,
         ];
     }
 
@@ -302,9 +352,9 @@ final class RouteWalkTest extends TestCase
      */
     private static function tagOf(OperationDeclaration $declared): string
     {
-        $parts = explode('\\', substr($declared->controller, strlen(OperationDeclarations::CONTROLLER_NAMESPACE)));
+        $parts = explode('\\', $declared->controller);
 
-        return $parts[0];
+        return $parts[count($parts) - 2] ?? '';
     }
 
     /**

@@ -47,8 +47,8 @@ use Psr\Clock\ClockInterface;
  * the sign-in the link then finishes starts with both factors.
  *
  * A check counts and claims before any transaction opens ({@see SecondFactorChecks}), so an answer is
- * checked first and only then is the transaction opened that starts the session; the sign-in step's page
- * opens it around the finish and the browser's sign-in, and the finish takes the person's lock on their
+ * checked first and only then is the transaction opened that starts the session; the sign-in step's flow
+ * ({@see StepFlows}) opens it around the finish and the browser's sign-in, and the finish takes the person's lock on their
  * factors in it and reads again under the lock whether they still have one.
  */
 final readonly class SecondFactorPagesStep implements SecondFactorStep

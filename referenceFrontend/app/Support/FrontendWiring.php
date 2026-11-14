@@ -29,6 +29,8 @@ final readonly class FrontendWiring
      * @param  string  $frontAddressHeader  The front's address header; empty when none is believed.
      * @param  string  $frontScheme  The header the front states a browser's scheme in; empty for the
      *                               usual one.
+     * @param  string  $frontendAddresses  The frontend's own addresses, separated by commas; empty when
+     *                                     unset.
      */
     public function __construct(
         private string $apiUrl,
@@ -39,6 +41,7 @@ final readonly class FrontendWiring
         private string $sourceUrl,
         public string $frontAddressHeader,
         private string $frontScheme = '',
+        private string $frontendAddresses = '',
     ) {}
 
     /**
@@ -59,6 +62,7 @@ final readonly class FrontendWiring
             $text('source_url'),
             $text('front_address_header'),
             $text('front_scheme_header'),
+            $text('frontend_addresses'),
         );
     }
 
@@ -140,6 +144,74 @@ final readonly class FrontendWiring
     public function sourceUrl(): string
     {
         return self::required($this->sourceUrl, 'MH_SOURCE_URL');
+    }
+
+    /**
+     * The frontend's own addresses, as MH_FRONTEND_ADDRESSES lists them, each in canonical form: the
+     * scheme and the host in lower case, and a default port left out (docs/design.md API-17). The server
+     * takes a stated address only where it is, in that form, the origin of one of the return addresses
+     * of the client the frontend's key names.
+     *
+     * @return non-empty-list<string>
+     *
+     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set, or holds what is not an address
+     *                           of a site (a scheme of http or https and a host, with no path, query or
+     *                           credentials).
+     */
+    public function frontendAddresses(): array
+    {
+        $addresses = [];
+        foreach (explode(',', self::required(trim($this->frontendAddresses), 'MH_FRONTEND_ADDRESSES')) as $listed) {
+            $address = self::origin(trim($listed));
+            if ($address === null) {
+                throw new \RuntimeException('MH_FRONTEND_ADDRESSES holds something that is not the address of a site: each is a scheme, a host and a port where it is not the default, such as https://members.example.org, separated by commas.');
+            }
+            $addresses[] = $address;
+        }
+
+        return array_values(array_unique($addresses));
+    }
+
+    /**
+     * The frontend's address to state to the server for a request: the one the browser used where it is
+     * one of the frontend's own addresses, and otherwise the first of them. The address the browser
+     * used is only matched against the list, so a Host the browser sent is never stated as it came.
+     *
+     * @param  string  $used  The scheme and host the browser used, with a port where it named one.
+     *
+     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     */
+    public function addressToState(string $used): string
+    {
+        $addresses = $this->frontendAddresses();
+        $origin = self::origin($used);
+
+        return $origin !== null && in_array($origin, $addresses, true) ? $origin : $addresses[0];
+    }
+
+    /**
+     * An address of a site in canonical form.
+     *
+     * @param  string  $address  An address such as https://Members.Example.org:443.
+     * @return ?string The scheme, host and a port that is not the default, such as
+     *                 https://members.example.org; null when it is not the address of a site.
+     */
+    private static function origin(string $address): ?string
+    {
+        $parts = parse_url($address);
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host']) || $parts['host'] === ''
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || ! in_array($parts['path'] ?? '', ['', '/'], true)) {
+            return null;
+        }
+        $scheme = strtolower($parts['scheme']);
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return null;
+        }
+        $port = $parts['port'] ?? null;
+        $default = $scheme === 'https' ? 443 : 80;
+
+        return $scheme.'://'.strtolower($parts['host']).($port === null || $port === $default ? '' : ':'.$port);
     }
 
     /**

@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignInFlows;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\FrontendSignIn\FrontendSignInState;
+use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\SignInPages\LinkKind;
+use App\Services\SignInPages\KeyAttemptLimits;
+use App\Support\Api\RefusalResponse;
+use App\Support\Refusal;
+use App\Support\SignInPages\KeyAttemptSettings;
+use App\Support\SignInPages\SignInOutcome;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The numbers a frontend's key is held to whatever it states (docs/design.md SEC-28, SEC-63): password
+ * checks a minute and links an hour for browsers not known to the address typed, refused past the
+ * number with a security event of their own kind against the key and an error line, while a browser
+ * known to the address goes on; a call of the server's pages is never counted by a key.
+ */
+final class KeyAttemptLimitsTest extends SignInFlowsTestCase
+{
+    public function test_past_its_password_checks_a_key_is_refused_and_a_browser_known_to_the_address_goes_on(): void
+    {
+        $this->settings->set(KeyAttemptSettings::PASSWORD_CHECKS_PER_MINUTE, 1);
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $address = $this->addressOf($person);
+        $key = self::newKey();
+        $request = $this->flowRequest($key);
+        $this->flows()->byPassword($request, $address, self::PASSWORD);
+        $this->finish($request);
+        $known = $this->cookie;
+
+        $this->cookie = null;
+        $stranger = $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD);
+        $this->cookie = $known;
+        $again = $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD);
+
+        $this->assertInstanceOf(RefusalResponse::class, $stranger);
+        $this->assertSame(RefusalCode::OverLimit, $stranger->refusal->code);
+        $this->assertGreaterThan(0, (int) $stranger->headers->get('Retry-After'));
+        $this->assertInstanceOf(SignInOutcome::class, $again, 'A browser known to the address is not held by the key\'s number.');
+        $this->assertSame(FrontendSignInState::SignedIn, $again->state);
+        $this->assertSame(1, $this->eventsAbout(SecurityEventKind::KeyPasswordChecksOverLimit, $key->value));
+        $this->assertCount(1, $this->log->messages('error'));
+    }
+
+    public function test_past_its_link_requests_a_key_is_refused_and_no_link_is_asked(): void
+    {
+        $this->settings->set(KeyAttemptSettings::LINK_REQUESTS_PER_HOUR, 1);
+        $key = self::newKey();
+        $first = 'someone-'.bin2hex(random_bytes(4)).'@example.org';
+        $second = 'someone-else-'.bin2hex(random_bytes(4)).'@example.org';
+
+        $this->assertTrue($this->flows()->askLink($this->flowRequest($key), $first, LinkKind::SignIn));
+        $this->cookie = null;
+        $refused = $this->flows()->askLink($this->flowRequest($key), $second, LinkKind::Reset);
+        $other = $this->flows()->askLink($this->flowRequest(self::newKey()), $second, LinkKind::Reset);
+
+        $this->assertInstanceOf(RefusalResponse::class, $refused);
+        $this->assertSame(RefusalCode::OverLimit, $refused->refusal->code);
+        $this->assertTrue($other, 'Another key has a number of its own.');
+        $this->assertSame(2, $this->waitingJobs());
+        $this->assertSame(1, $this->eventsAbout(SecurityEventKind::KeyLinkRequestsOverLimit, $key->value));
+    }
+
+    public function test_a_call_of_the_server_pages_is_never_counted_by_a_key(): void
+    {
+        $this->settings->set(KeyAttemptSettings::PASSWORD_CHECKS_PER_MINUTE, 1);
+        $this->settings->set(KeyAttemptSettings::LINK_REQUESTS_PER_HOUR, 1);
+        $limits = $this->app->make(KeyAttemptLimits::class);
+
+        foreach ([1, 2, 3] as $try) {
+            $this->cookie = null;
+            $request = $this->flowRequest();
+            $this->assertNull($limits->keyOf($request));
+            $this->assertNull($limits->passwordCheck($request), "Try {$try}");
+            $this->assertNull($limits->linkRequest($request), "Try {$try}");
+            $refused = $this->flows()->byPassword($request, 'nobody-'.bin2hex(random_bytes(4)).'@example.org', self::PASSWORD);
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::SignInRefused, $refused->code);
+        }
+        $this->assertSame([], $this->log->messages('error'));
+    }
+
+    /**
+     * The count of the security events of a kind against a key.
+     *
+     * @param  SecurityEventKind  $kind  The kind.
+     * @param  string  $keyId  The key's public id.
+     */
+    private function eventsAbout(SecurityEventKind $kind, string $keyId): int
+    {
+        return (int) DB::table('security_events')->where('kind', $kind->value)->where('subject', $keyId)->sum('count');
+    }
+}
