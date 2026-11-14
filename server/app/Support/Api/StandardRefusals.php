@@ -6,6 +6,7 @@ namespace App\Support\Api;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\KeepIdempotency;
 use App\Support\Refusal;
 
 /**
@@ -126,6 +127,19 @@ final class StandardRefusals
             RefusalCode::IdempotencyKeyReused,
             'That was already sent with different details.',
             'This Idempotency-Key was used before with a different request. A new request takes a new key.',
+        );
+    }
+
+    /**
+     * The operation is refused without an Idempotency-Key, and none came (API-4).
+     */
+    public static function idempotencyKeyNeeded(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::IdempotencyKeyNeeded,
+            'Some of what was sent is not right.',
+            'The operation is refused without an Idempotency-Key header, so that a repeat of the call does it once. Send a new key with each new request, and the same key with a repeat of it.',
+            [KeepIdempotency::HEADER => 'The operation takes an idempotency key.'],
         );
     }
 

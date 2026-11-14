@@ -18,10 +18,12 @@
  * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
- * of the priority list: who the caller is, the caller's address, the rate limit, for an operation that
- * is first-party only the first-party step (which holds the browser's session for the rest), the scope,
- * the permission, the path's records, the permission for each, the input, a repeat that has a kept
- * answer (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a
+ * of the priority list: who the caller is, the caller's address, for an operation whose limit is also
+ * counted by target the target it names (read as sent, since the input is checked later), the rate limit,
+ * for an operation that is first-party only the first-party step (which holds the browser's session for
+ * the rest), the scope, the permission, the path's records, the permission for each, the input, for an
+ * operation refused without an idempotency key the refusal of a call that carries none, a repeat that
+ * has a kept answer (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a
  * proof given each time as its first statement and keeps a new answer to an idempotency key), unless
  * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
@@ -38,6 +40,7 @@ use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\IdentifyCaller;
@@ -47,6 +50,7 @@ use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolvePathRecords;
 use App\Http\Middleware\SecureOnConnector;
@@ -105,6 +109,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->priority([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
+            CountTarget::class,
             RateLimit::class,
             FirstPartyOnly::class,
             CheckScope::class,
@@ -112,6 +117,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ResolvePathRecords::class,
             CheckRecordPermission::class,
             CheckInput::class,
+            RequireIdempotencyKey::class,
             KeepIdempotency::class,
             CheckFreshProof::class,
             WrapInTransaction::class,

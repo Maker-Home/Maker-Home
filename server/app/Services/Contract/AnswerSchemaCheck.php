@@ -67,6 +67,10 @@ final readonly class AnswerSchemaCheck
                 /** @var array<string, mixed> $text */
                 return $this->validator->problems($content, $text, []);
             }
+            if (($response['content']['*/*']['schema']['format'] ?? null) === 'binary') {
+                // A stored file, whose bytes are the file's own: an answer of them is not empty.
+                return $content === '' ? ["{$label} answered {$status} with no file, where it declares one"] : [];
+            }
             $schema = $response['content']['application/json']['schema'] ?? null;
             if (! is_array($schema)) {
                 return $content === '' ? [] : ["{$label} answered {$status} with a body, where it declares none"];

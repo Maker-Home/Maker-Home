@@ -14,7 +14,7 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Ledger
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'adjustInvoice' => [
             'permission' => 'money.invoice.adjust',
@@ -26,6 +26,7 @@ final class Ledger
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'nothingOwed', 'unknownReference'],
             'answerStatus' => 201,
+            'idempotencyKeyRequired' => true,
         ],
         'confirmCreditPayout' => [
             'permission' => 'money.credit.payOut',
@@ -88,6 +89,7 @@ final class Ledger
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'notEnoughCredit'],
             'answerStatus' => 201,
+            'idempotencyKeyRequired' => true,
         ],
         'raiseInvoice' => [
             'permission' => 'money.invoice.raise',
@@ -99,6 +101,7 @@ final class Ledger
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'notFound', 'priceUnavailable', 'unknownReference'],
             'answerStatus' => 201,
+            'idempotencyKeyRequired' => true,
         ],
         'readInvoice' => [
             'permission' => 'money.invoice.view',
@@ -140,6 +143,7 @@ final class Ledger
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'nothingOwed'],
             'answerStatus' => 201,
+            'idempotencyKeyRequired' => true,
         ],
     ];
 }

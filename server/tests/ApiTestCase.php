@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The base of every test of an operation (docs/codingStandards.md, Tests): it calls the operation as a
@@ -23,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Every answer carries a request id and `Cache-Control: no-store`. A success has the status the
  * operation declares (200 with a body, 204 without, unless it declares another) and a body that is a
- * JSON object. A refusal is exactly the one envelope, with a code from the catalogue that the operation
+ * JSON object, but for a stored file, which is its bytes. A refusal is exactly the one envelope, with a code from the catalogue that the operation
  * can answer and the status that code's kind gives. A failure is the same envelope with its own code.
  * Each answer is also checked against the schema the contract gives its operation.
  */
@@ -53,6 +54,31 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
+     * Call an operation with a body that is not JSON, a file's bytes or a form, and check the answer
+     * against its declarations.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  string  $body  The body as it is sent.
+     * @param  string  $contentType  What it is said to be.
+     * @param  array<string, string>  $headers  Headers to send, such as `Authorization`.
+     * @return TestResponse<Response>
+     */
+    protected function callOperationWithBody(string $method, string $uri, string $body, string $contentType, array $headers = []): TestResponse
+    {
+        $server = [...$this->transformHeadersToServerVars($headers), 'CONTENT_TYPE' => $contentType];
+        $parameters = [];
+        if ($contentType === 'application/x-www-form-urlencoded') {
+            // A form is read into the request's fields, as PHP reads one that arrives.
+            parse_str($body, $parameters);
+        }
+        $response = $this->call($method, $uri, $parameters, [], [], $server, $body);
+        $this->assertAnswersAsDeclared($response);
+
+        return $response;
+    }
+
+    /**
      * Check one answer against what the operation it reached declares.
      *
      * @param  TestResponse<Response>  $response  The answer.
@@ -66,7 +92,7 @@ abstract class ApiTestCase extends TestCase
         $operations = $this->app->make(OperationDeclarations::class);
         $declaration = $route instanceof Route && $operations->isOperation($route) ? $operations->read($route) : null;
         $status = $response->getStatusCode();
-        $content = (string) $response->getContent();
+        $content = $response->baseResponse instanceof StreamedResponse ? (string) $response->streamedContent() : (string) $response->getContent();
         if ($route instanceof Route && $declaration !== null) {
             $this->assertSame([], $this->app->make(AnswerSchemaCheck::class)->problems($route, $status, $content), 'The answer is what its operation declares in the contract.');
         }
@@ -74,7 +100,7 @@ abstract class ApiTestCase extends TestCase
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
             $this->assertSame($declaration->answerStatus ?? ($content === '' ? 204 : 200), $status, 'The answer has the status the operation declares.');
-            if ($content !== '' && ! $response->baseResponse instanceof OpaqueAnswer) {
+            if ($content !== '' && ! $response->baseResponse instanceof OpaqueAnswer && ! $response->baseResponse instanceof StreamedResponse) {
                 $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object, but for a provider\'s own answer.');
             }
 

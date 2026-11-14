@@ -6,8 +6,9 @@
  * one that declares itself whole and takes its permission step off again, and each rule of the
  * declarations made where they apply: an operation of a Frontend folder and one that takes a secret
  * input, neither first-party only; one that keeps its own transactions and is not first-party, asks a
- * fresh proof or takes an idempotency key; a first-party operation that takes an idempotency key; and
- * a first-party declaration given a value.
+ * fresh proof or takes an idempotency key; a first-party operation that takes an idempotency key; a
+ * first-party declaration given a value; a limit counted by target on a class that counts none; and an
+ * idempotency key required where none is kept.
  */
 
 declare(strict_types=1);
@@ -19,8 +20,10 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ChangeSampleSecret;
@@ -68,3 +71,11 @@ Route::post('/ownTransactionsWithProof', ChangeSampleSecret::class)->middleware(
 Route::post('/ownTransactionsWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS, KeepIdempotency::class]);
 Route::post('/firstPartyWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, KeepIdempotency::class]);
 Route::post('/firstPartyWithValue', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY.':maybe']);
+Route::get('/uncountedTarget', ReadSampleStatus::class)->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CountTarget::caller(),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+]);
+Route::post('/keyNotKept', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIdempotencyKey::class]);

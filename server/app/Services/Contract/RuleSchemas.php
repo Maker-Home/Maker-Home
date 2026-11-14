@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\FileBodyRequest;
+use App\Support\Api\FormBodyRequest;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\DeclaresSchema;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\InQuery;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
@@ -59,6 +62,10 @@ use Illuminate\Validation\Rules\Enum;
  *   field's outermost schema, so a client can keep it out of its traces and logs (docs/design.md LOG-3,
  *   R269). A secret travels in a JSON body and never in a query, and is said once, of a key the rules
  *   declare.
+ * - Kinds of body: a JSON body, an opaque body ({@see OpaqueBodyRequest}), a file ({@see FileBodyRequest},
+ *   sent by a PUT or a POST, which declares no field), or a form ({@see FormBodyRequest}, sent by a POST,
+ *   each of whose fields is text). A POST may take one field in its query and not its body
+ *   ({@see InQuery}): a text or a number its rules declare at the top of its input.
  */
 final readonly class RuleSchemas
 {
@@ -87,8 +94,8 @@ final readonly class RuleSchemas
      * @param  ?class-string<ApiRequest>  $request  Its form request; null when it takes none.
      * @param  string  $method  Its HTTP method.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{query: list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>, body: ?array{required: bool, properties: array<string, array<string, mixed>>, names: list<string>, minProperties?: int, description?: string, examples?: list<array<string, mixed>>}, opaque: bool}
-     *                                                                                                                                                                                                                                                                                                                         The query parameters, or the body's fields (with the names of those required), and whether the body is opaque.
+     * @return array{query: list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>, body: ?array{required: bool, properties: array<string, array<string, mixed>>, names: list<string>, minProperties?: int, description?: string, examples?: list<array<string, mixed>>}, opaque: bool, file?: bool, form?: bool}
+     *                                                                                                                                                                                                                                                                                                                                                   The query parameters, or the body's fields (with the names of those required), and whether the body is opaque, a file or a form.
      *
      * @throws ContractError When a rule has no translation.
      */
@@ -98,6 +105,12 @@ final readonly class RuleSchemas
             return ['query' => [], 'body' => null, 'opaque' => false];
         }
         $opaque = is_a($request, OpaqueBodyRequest::class, true);
+        $file = is_a($request, FileBodyRequest::class, true);
+        $form = is_a($request, FormBodyRequest::class, true);
+        $kindProblems = $this->kindProblems($request, $method, $file, $form);
+        if ($kindProblems !== []) {
+            throw new ContractError($kindProblems);
+        }
         $rules = $this->rulesOf($request);
         foreach (array_keys(self::inputNames($request)) as $named) {
             if (! array_key_exists($named, $rules)) {
@@ -128,10 +141,11 @@ final readonly class RuleSchemas
                 $required[] = (string) $field;
             }
         }
-        $least = $this->leastFields($request, count($fields), $isQuery || $opaque);
-        [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), array_map('strval', array_keys($rules)), $isQuery || $opaque || $fields === []);
+        $least = $this->leastFields($request, count($fields), $isQuery || $opaque || $file);
+        [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), array_map('strval', array_keys($rules)), $isQuery || $opaque || $file || $fields === []);
         [$defaults, $misdefaulted] = $this->defaults($request, $fields, $required);
-        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$this->checksBeyondRules($request), ...$this->misplacedSecrets($request, array_map('strval', array_keys($rules)), $isQuery || $opaque)];
+        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$this->checksBeyondRules($request), ...$this->misplacedSecrets($request, array_map('strval', array_keys($rules)), $isQuery || $opaque || $file),
+            ...$this->formProblems($request, $form, $fields), ...$this->inQueryProblems($request, $fields)];
         if ($problems !== []) {
             throw new ContractError($problems);
         }
@@ -159,8 +173,22 @@ final readonly class RuleSchemas
         if ($opaque && $fields !== []) {
             throw new ContractError(["{$request}: an opaque body declares no fields"]);
         }
+        if ($file) {
+            return ['query' => [], 'body' => null, 'opaque' => false, 'file' => true];
+        }
+        $query = [];
+        $inQuery = InQuery::fieldOf($request);
+        if ($inQuery !== null) {
+            $parameter = ['name' => $inQuery, 'required' => in_array($inQuery, $required, true)];
+            if (isset($words[$inQuery])) {
+                $parameter['description'] = $words[$inQuery];
+            }
+            $query[] = [...$parameter, 'schema' => $fields[$inQuery]];
+            unset($fields[$inQuery], $words[$inQuery]);
+            $required = array_values(array_diff($required, [$inQuery]));
+        }
         if ($fields === []) {
-            return ['query' => [], 'body' => null, 'opaque' => $opaque];
+            return ['query' => $query, 'body' => null, 'opaque' => $opaque, 'form' => $form];
         }
         foreach ($words as $field => $text) {
             $fields[$field]['description'] = $text;
@@ -176,7 +204,81 @@ final readonly class RuleSchemas
             $body['examples'] = [$example->newInstance()->value];
         }
 
-        return ['query' => [], 'body' => $body, 'opaque' => false];
+        return ['query' => $query, 'body' => $body, 'opaque' => false, 'form' => $form];
+    }
+
+    /**
+     * Where a kind of body is sent by a method that does not send it: a file by any but a PUT or a POST, a
+     * form by any but a POST, and a field in the query beside a body by any but a POST with fields.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @param  string  $method  Its operation's method.
+     * @param  bool  $file  Whether its body is a file.
+     * @param  bool  $form  Whether its body is a form.
+     * @return list<string>
+     */
+    private function kindProblems(string $request, string $method, bool $file, bool $form): array
+    {
+        $problems = [];
+        if ($file && ! in_array($method, ['PUT', 'POST'], true)) {
+            $problems[] = "{$request}: a file is the body of a PUT or a POST, and its operation is a {$method}";
+        }
+        if ($form && $method !== 'POST') {
+            $problems[] = "{$request}: a form is the body of a POST, and its operation is a {$method}";
+        }
+        if (InQuery::fieldOf($request) !== null && ($method !== 'POST' || $file)) {
+            $problems[] = "{$request}: only a POST with fields takes a field in its query beside its body, and its operation is a {$method}".($file ? ' with a file for its body' : '');
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Where a form's field is not text, which is all a form carries.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @param  bool  $form  Whether its body is a form.
+     * @param  array<array-key, array<string, mixed>>  $fields  Its fields' schemas.
+     * @return list<string>
+     */
+    private function formProblems(string $request, bool $form, array $fields): array
+    {
+        if (! $form) {
+            return [];
+        }
+        $problems = [];
+        foreach ($fields as $field => $schema) {
+            $type = $schema['type'] ?? null;
+            if ($type !== 'string' && $type !== ['string', 'null']) {
+                $problems[] = "{$request} field {$field}: a form carries text, and the field is not text";
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Where the field a POST takes in its query is not one its rules declare at the top of its input as a
+     * text or a number.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @param  array<array-key, array<string, mixed>>  $fields  Its fields' schemas.
+     * @return list<string>
+     */
+    private function inQueryProblems(string $request, array $fields): array
+    {
+        $inQuery = InQuery::fieldOf($request);
+        if ($inQuery === null) {
+            return [];
+        }
+        if (! array_key_exists($inQuery, $fields)) {
+            return ["{$request}: InQuery names {$inQuery}, which its rules do not declare at the top of its input"];
+        }
+        if (! in_array($fields[$inQuery]['type'] ?? null, ['string', 'integer'], true)) {
+            return ["{$request}: InQuery names {$inQuery}, which is not a text or a number, all a query carries"];
+        }
+
+        return [];
     }
 
     /**

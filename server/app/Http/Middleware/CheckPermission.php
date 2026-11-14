@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -29,8 +30,10 @@ use Symfony\Component\HttpFoundation\Response;
  * ({@see CheckRecordPermission}): whether the caller holds the permission for every record, which a
  * relationship never gives. An operation that acts only on the caller's own records, such as the token
  * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInOwn)`.
- * Only a permission that the relationship `own` gives may be declared so, or one that `queueRole` gives,
- * for a list of the records given to the caller's roles, which asks the permission function of each.
+ * Only a permission one of four relationships gives may be declared so ({@see self::OWN_RECORD_RELATIONSHIPS}):
+ * `own`, `queueRole` for a list of the records given to the caller's roles, `audience` for a list of the
+ * pages written for the caller, and `scopeSubject` for what a link's token was issued for. The operation's
+ * own code then asks the permission function of each record it lists or its body names.
  *
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
@@ -46,6 +49,9 @@ final readonly class CheckPermission
 
     /** The declaration's second value for an operation that acts only on the caller's own records. */
     public const string OWN_RECORDS = 'ownRecords';
+
+    /** The relationships whose permission an operation may declare for the caller's own records alone. */
+    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::QueueRole, Relationship::Audience, Relationship::ScopeSubject];
 
     /** The declaration's second value for an operation about the person its path names. */
     public const string NAMES_PERSON = 'namesPerson';
@@ -73,7 +79,7 @@ final readonly class CheckPermission
      * The declaration of the permission a route requires, for an operation whose path names no record
      * because it acts only on the caller's own: the token in use, the caller's own sign-in session.
      *
-     * @param  Permission  $permission  The permission, one the relationship `own` or `queueRole` gives.
+     * @param  Permission  $permission  The permission, one a relationship of {@see self::OWN_RECORD_RELATIONSHIPS} gives.
      */
     public static function ownRecords(Permission $permission): string
     {

@@ -14,7 +14,8 @@ use App\Enums\Catalogue\VisibilityClass;
 /**
  * What one operation declares on its route (docs/design.md API-10, API-4), read back by
  * {@see OperationDeclarations}: the four declarations every operation makes, and those it makes only
- * when they apply, first-party only and keeping its own transactions among them (API-10, API-13).
+ * when they apply, first-party only, keeping its own transactions, a limit counted by target and an
+ * idempotency key it is refused without among them (API-10, API-13, SEC-7).
  */
 final readonly class OperationDeclaration
 {
@@ -40,6 +41,10 @@ final readonly class OperationDeclaration
      *                            refused to any other caller as missing `system.signIn.pass` (API-13).
      * @param  bool  $keepsOwnTransactions  Whether the layer opens no transaction around its code, which
      *                                      opens its own after it has counted and checked a secret (R97).
+     * @param  ?CountedTarget  $rateLimitTarget  What its limit is also counted by, beside its source; null
+     *                                           for none (SEC-7, R47).
+     * @param  bool  $requiresIdempotencyKey  Whether it is refused without an `Idempotency-Key`, which it
+     *                                        then always takes (API-4).
      */
     public function __construct(
         public string $operationId,
@@ -58,6 +63,8 @@ final readonly class OperationDeclaration
         public array $pathPersonClasses = [],
         public bool $firstParty = false,
         public bool $keepsOwnTransactions = false,
+        public ?CountedTarget $rateLimitTarget = null,
+        public bool $requiresIdempotencyKey = false,
     ) {}
 
     /**
@@ -83,7 +90,8 @@ final readonly class OperationDeclaration
      * an undeclared refusal read: the API layer's own, for every operation (a malformed request, a
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
      * unexpected failure, the server unable to answer), for what it declares (a record its path names, an
-     * idempotency key, a permission and its scopes, a fresh proof), and its own. A first-party operation
+     * idempotency key and the refusal of a call without one where it requires one, a permission and its
+     * scopes, a fresh proof), and its own. A first-party operation
      * can also be refused as missing the mark, whatever its permission, and one that takes the person's
      * token beside the key as having a browser that is not signed in to the session the token names.
      *
@@ -106,6 +114,9 @@ final readonly class OperationDeclaration
         $codes[] = RefusalCode::AddressBlocked;
         if (str_contains($this->path, '{')) {
             $codes[] = RefusalCode::NotFound;
+        }
+        if ($this->requiresIdempotencyKey) {
+            $codes[] = RefusalCode::IdempotencyKeyNeeded;
         }
         if ($this->takesIdempotencyKey) {
             array_push($codes, RefusalCode::IdempotencyKeyReused, RefusalCode::IdempotencyKeyInFlight);

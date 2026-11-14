@@ -28,16 +28,18 @@ use Tests\TestCase;
  * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
  * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
  *
- * A row says three more facts only where they hold, and one that leaves a fact out reads as the default
+ * A row says five more facts only where they hold, and one that leaves a fact out reads as the default
  * written in {@see self::LEFT_OUT}: the answer status it declares beyond 200 and 204 (none), whether
- * only a first-party frontend may call it and whether it keeps its own transactions (both false).
+ * only a first-party frontend may call it and whether it keeps its own transactions (both false), what
+ * its limit is also counted by, as `field:address`, `pathRecord:eventId` or `caller` (none), and whether
+ * it is refused without an `Idempotency-Key` (false).
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool}
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool}
  */
 final class RouteWalkTest extends TestCase
 {
     /** What a row that leaves a fact out says of it. */
-    private const array LEFT_OUT = ['answerStatus' => null, 'firstParty' => false, 'ownTransactions' => false];
+    private const array LEFT_OUT = ['answerStatus' => null, 'firstParty' => false, 'ownTransactions' => false, 'rateLimitTarget' => null, 'idempotencyKeyRequired' => false];
 
     /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */
     private const array SIGN_IN_PAGES = [
@@ -154,6 +156,8 @@ final class RouteWalkTest extends TestCase
             'refusals' => [['ownRoles'], '["ownRoles","roleAlreadyHeld","unknownReference"]', '["ownRoles"]'],
             'namesPerson' => [false, 'true', 'false'],
             'answerStatus' => [null, '201', 'null'],
+            'rateLimitTarget' => ['caller', 'null', '"caller"'],
+            'idempotencyKeyRequired' => [true, 'false', 'true'],
         ];
         foreach ($changed as $fact => [$value, $declared, $said]) {
             $tables = self::tables();
@@ -219,6 +223,16 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('POST api/v1/firstPartyWithKey: declares FirstPartyOnly beside KeepIdempotency, and no first-party operation takes an idempotency key', $findings);
         $this->assertContains('POST api/v1/firstPartyWithValue: gives FirstPartyOnly a value, where it takes none', $findings);
         $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'POST api/v1/ownTransactionsWithProof: its controller'))), 'An operation of a Frontend folder that declares FirstPartyOnly keeps the rule.');
+    }
+
+    public function test_the_walk_fails_a_target_on_a_class_that_counts_none_and_a_key_required_where_none_is_kept(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('GET|HEAD api/v1/uncountedTarget: declares a target to count, caller, and its rate limit class publicReading counts none', $findings);
+        $this->assertContains('POST api/v1/keyNotKept: declares RequireIdempotencyKey, and does not keep idempotency: it declares KeepIdempotency beside it', $findings);
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void
@@ -321,7 +335,7 @@ final class RouteWalkTest extends TestCase
      * What an operation declares, as its row writes it.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool}
+     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool, rateLimitTarget: ?string, idempotencyKeyRequired: bool}
      */
     private static function facts(OperationDeclaration $declared): array
     {
@@ -342,6 +356,8 @@ final class RouteWalkTest extends TestCase
             'answerStatus' => $declared->answerStatus,
             'firstParty' => $declared->firstParty,
             'ownTransactions' => $declared->keepsOwnTransactions,
+            'rateLimitTarget' => $declared->rateLimitTarget?->text(),
+            'idempotencyKeyRequired' => $declared->requiresIdempotencyKey,
         ];
     }
 

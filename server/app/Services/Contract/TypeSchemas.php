@@ -20,6 +20,7 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,8 +41,9 @@ use Symfony\Component\HttpFoundation\Response;
  * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
  * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
  * catalogue whose values `x-catalogues` explains ({@see CatalogueBlock::explainsValues()}); a {@see Page} of a class is the schema
- * `<name>List`. The published contract, served whole, is a {@see ServedDocument}, and no other response
- * an operation makes itself is an answer.
+ * `<name>List`. The published contract, served whole, is a {@see ServedDocument}; a stored file, sent as
+ * an attachment, is a {@see StoredFileDownload}, a binary answer; and no other response an operation
+ * makes itself is an answer.
  *
  * Nothing is guessed: a property with no type, an array with no declared items, or a type an answer
  * cannot carry stops the generator with the class and the property.
@@ -62,14 +64,15 @@ final readonly class TypeSchemas
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool} The body's schema; null
-     *                                                                                           when it answers with no body;
-     *                                                                                           `opaque` when it answers with no
-     *                                                                                           body or a body of a provider's;
-     *                                                                                           `withheld` when the record it
-     *                                                                                           answers may not be given, which
-     *                                                                                           is answered as not found;
-     *                                                                                           `page` when it is a page of a list.
+     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool, file?: bool} The body's schema; null
+     *                                                                                                        when it answers with no body;
+     *                                                                                                        `opaque` when it answers with no
+     *                                                                                                        body or a body of a provider's;
+     *                                                                                                        `withheld` when the record it
+     *                                                                                                        answers may not be given, which
+     *                                                                                                        is answered as not found;
+     *                                                                                                        `page` when it is a page of a list;
+     *                                                                                                        `file` when it is a stored file.
      *
      * @throws ContractError When the return type is not one an operation may declare.
      */
@@ -110,6 +113,10 @@ final readonly class TypeSchemas
         $name = $names[0];
         if ($name === 'null') {
             return ['schema' => null];
+        }
+        if ($name === StoredFileDownload::class) {
+            // A stored file, its bytes as an attachment: a binary answer with no schema of fields.
+            return ['schema' => null, 'file' => true];
         }
         if ($name === Page::class) {
             return ['schema' => $this->pageOf($invoke, $registry, $where), 'page' => true];

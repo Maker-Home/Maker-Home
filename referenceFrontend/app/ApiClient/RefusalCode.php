@@ -104,4 +104,5 @@ enum RefusalCode: string
     case SignInRanOut = 'signInRanOut';
     case SignInNeeded = 'signInNeeded';
     case NotEnoughCredit = 'notEnoughCredit';
+    case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
 }

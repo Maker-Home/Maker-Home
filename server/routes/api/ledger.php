@@ -33,6 +33,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/invoices', [ListInvoices::class, '__invoke'])->middleware([
@@ -49,6 +50,8 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     // A caller who may raise and not see the payer's money is answered not found, and nothing is kept (R129).
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
     KeepIdempotency::class,
+    // A repeat sent without a key would move the money twice (PAY-16).
+    RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);
 Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middleware([
@@ -64,6 +67,8 @@ Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invok
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed),
     KeepIdempotency::class,
+    // A repeat sent without a key would move the money twice (PAY-16).
+    RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);
 Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::class, '__invoke'])->middleware([
@@ -73,6 +78,8 @@ Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::clas
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
+    // A repeat sent without a key would move the money twice (PAY-16).
+    RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -114,6 +121,8 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
+    // A repeat sent without a key would move the money twice (PAY-16).
+    RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);
 Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmCreditPayout::class, '__invoke'])->middleware([

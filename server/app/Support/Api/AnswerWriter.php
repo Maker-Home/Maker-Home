@@ -10,9 +10,11 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
+use App\Services\Files\StoredFiles;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\JsonResponse;
@@ -43,7 +45,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * then rolls back whatever the operation wrote.
  *
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
- * envelope. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
+ * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
+ * gives) is its own response: its bytes as an attachment, marked as nothing along the way may keep,
+ * typed as its bytes are and in a sandbox (SEC-17, SEC-62). The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
  * declared. How many people the written answer holds, counting only the person records actually
  * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export; and the
  * classes of another person's fields that left in it are told to the permissions part
@@ -68,7 +72,7 @@ final readonly class AnswerWriter
     /**
      * The answer to a request.
      *
-     * @param  object|array<mixed>|scalar|null  $result  What the operation returned: a resource, null, a refusal, or a response it made itself; anything else is a mistake.
+     * @param  object|array<mixed>|scalar|null  $result  What the operation returned: a resource, null, a refusal, a stored file, or a response it made itself; anything else is a mistake.
      * @param  Request  $request  The request, which carries the caller.
      *
      * @throws \LogicException When the operation returned something that is none of those.
@@ -80,6 +84,9 @@ final readonly class AnswerWriter
         }
         if ($result instanceof Refusal) {
             return new RefusalResponse($result);
+        }
+        if ($result instanceof StoredFileDownload) {
+            return $result->toResponse($request);
         }
         if ($result === null) {
             return new Response('', 204);

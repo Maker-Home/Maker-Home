@@ -3052,16 +3052,14 @@ final readonly class ApiClient
      * `POST /api/v1/invoices`, permission money.invoice.raise.
      *
      * @param  RaiseInvoiceRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function raiseInvoice(RaiseInvoiceRequest $body, ?string $idempotencyKey = null): LedgerInvoice|Refusal
+    public function raiseInvoice(RaiseInvoiceRequest $body, string $idempotencyKey): LedgerInvoice|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
+        $headers['Idempotency-Key'] = $idempotencyKey;
         $response = $this->transport->send('POST', '/api/v1/invoices', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3096,16 +3094,14 @@ final readonly class ApiClient
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  AdjustInvoiceRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function adjustInvoice(string $invoiceId, AdjustInvoiceRequest $body, ?string $idempotencyKey = null): LedgerInvoice|Refusal
+    public function adjustInvoice(string $invoiceId, AdjustInvoiceRequest $body, string $idempotencyKey): LedgerInvoice|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
+        $headers['Idempotency-Key'] = $idempotencyKey;
         $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/adjustments', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3121,16 +3117,14 @@ final readonly class ApiClient
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  RecordOutsidePaymentRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function recordOutsidePayment(string $invoiceId, RecordOutsidePaymentRequest $body, ?string $idempotencyKey = null): LedgerPayment|Refusal
+    public function recordOutsidePayment(string $invoiceId, RecordOutsidePaymentRequest $body, string $idempotencyKey): LedgerPayment|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
+        $headers['Idempotency-Key'] = $idempotencyKey;
         $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/outsidePayments', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3215,16 +3209,14 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  OrderCreditPayoutRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function orderCreditPayout(string $personId, OrderCreditPayoutRequest $body, ?string $idempotencyKey = null): LedgerPayoutOrder|Refusal
+    public function orderCreditPayout(string $personId, OrderCreditPayoutRequest $body, string $idempotencyKey): LedgerPayoutOrder|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
+        $headers['Idempotency-Key'] = $idempotencyKey;
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/creditPayoutOrders', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);

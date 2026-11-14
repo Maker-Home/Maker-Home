@@ -55,7 +55,13 @@ final class ClientGenerator
     ];
 
     /** The names the client's own files take. */
-    private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'OperationProofs', 'Omitted', 'UnexpectedAnswer'];
+    private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationProofs', 'Omitted', 'UnexpectedAnswer'];
+
+    /** The type of a form body. */
+    private const string FORM = 'application/x-www-form-urlencoded';
+
+    /** The type of a file body. */
+    private const string FILE = 'application/octet-stream';
 
     /**
      * The headers the transport sets itself: the stated address on every call, and the browser's handle,
@@ -132,6 +138,7 @@ final class ClientGenerator
         $schemas = $this->schemas();
         foreach ($this->operations() as $operation) {
             $this->markRequestSide($operation['requestBody']['content']['application/json']['schema'] ?? null);
+            $this->markRequestSide($operation['requestBody']['content'][self::FORM]['schema'] ?? null);
         }
         $this->catalogueEnums();
         $names = array_keys($schemas);
@@ -142,6 +149,7 @@ final class ClientGenerator
         $this->files['ApiClient'] = $this->client();
         $this->files['ApiTransport'] = $this->transport();
         $this->files['Decode'] = $this->decoder();
+        $this->files['FileAnswer'] = $this->fileAnswer();
         $this->files['OperationProofs'] = $this->operationProofs();
         $this->files['Omitted'] = $this->omitted();
         $this->files['UnexpectedAnswer'] = $this->unexpectedAnswer();
@@ -490,7 +498,7 @@ final class ClientGenerator
         $fields = [];
         foreach (is_array($schema['properties']) ? $schema['properties'] : [] as $name => $property) {
             $name = (string) $name;
-            $type = $this->type(is_array($property) ? $property : [], $class.ucfirst($name), $requestSide);
+            $type = $this->type(is_array($property) ? $property : [], $class.ucfirst($this->variable($name)), $requestSide);
             $optional = ! in_array($name, $required, true);
             $fields[] = [
                 'name' => $name,
@@ -619,7 +627,9 @@ final class ClientGenerator
         $context = ucfirst($id);
         $arguments = [];
         $optionalArguments = [];
+        $headerArguments = [];
         $docs = [];
+        $headerDocs = [];
         $pathPairs = [];
         $queryLines = [];
         $headerLines = [];
@@ -635,6 +645,14 @@ final class ClientGenerator
                     continue;
                 }
                 $variable = $this->variable($name);
+                if (($parameter['required'] ?? false) === true) {
+                    // A header the operation is refused without is an argument the call cannot leave out.
+                    $headerArguments[] = 'string $'.$variable;
+                    $headerDocs[] = ['string', $variable, $description, 'string'];
+                    $headerLines[] = '        $headers['.var_export($name, true)."] = \${$variable};";
+
+                    continue;
+                }
                 $optionalArguments[] = '?string $'.$variable.' = null';
                 $docs[] = ['string|null', $variable, $description, '?string'];
                 $headerLines[] = "        if (\${$variable} !== null) {\n            \$headers[".var_export($name, true)."] = \${$variable};\n        }";
@@ -671,11 +689,25 @@ final class ClientGenerator
         if ($requestBody !== null) {
             $content = is_array($requestBody['content'] ?? null) ? $requestBody['content'] : [];
             $json = $content['application/json']['schema'] ?? null;
+            $form = $content[self::FORM]['schema'] ?? null;
             if (is_array($json)) {
                 $type = $this->type($json, $context.'Request', true);
                 array_splice($arguments, count($pathPairs), 0, [($this->carriesSecret($json) ? '#[\\SensitiveParameter] ' : '').$type->native.' $body']);
                 array_splice($docs, count($pathPairs), 0, [[$type->doc, 'body', 'What the operation takes.', $type->native]]);
                 $body = $type->encodes('$body');
+            } elseif (is_array($form)) {
+                // A form's fields, sent as a form: each is text.
+                $type = $this->type($form, $context.'Request', true);
+                array_splice($arguments, count($pathPairs), 0, [$type->native.' $body']);
+                array_splice($docs, count($pathPairs), 0, [[$type->doc, 'body', 'What the operation takes, sent as a form.', $type->native]]);
+                $headerLines[] = '        $headers[\'Content-Type\'] = '.var_export(self::FORM, true).';';
+                $body = 'http_build_query('.$type->encodes('$body').', \'\', \'&\', PHP_QUERY_RFC1738)';
+            } elseif (isset($content[self::FILE])) {
+                // A file's bytes, sent as they are: the server decides what they are.
+                array_splice($arguments, count($pathPairs), 0, ['string $file']);
+                array_splice($docs, count($pathPairs), 0, [['string', 'file', 'The file\'s bytes, sent as they are.', 'string']]);
+                $headerLines[] = '        $headers[\'Content-Type\'] = '.var_export(self::FILE, true).';';
+                $body = '$file';
             } else {
                 array_splice($arguments, count($pathPairs), 0, ['string $body', 'string $contentType']);
                 array_splice($docs, count($pathPairs), 0, [['string', 'body', 'The body, sent as it is.', 'string'], ['string', 'contentType', 'What the body is.', 'string']]);
@@ -694,7 +726,7 @@ final class ClientGenerator
         $summary = $this->oneLine((string) ($operation['summary'] ?? $id));
         $lines = ['    /**', '     * '.rtrim($summary, '.').'.', '     *', '     * `'.$operation['method'].' '.$operation['path'].'`, '.$this->permissionText($operation).'.', '     *'];
         $tags = [];
-        foreach ($docs as [$doc, $variable, $description, $native]) {
+        foreach ([...$docs, ...$headerDocs] as [$doc, $variable, $description, $native]) {
             if ($description !== '' || ! $this->sameType($doc, $native)) {
                 $tags[] = '     * @param  '.$doc.'  $'.$variable.($description !== '' ? '  '.$description : '');
             }
@@ -709,7 +741,7 @@ final class ClientGenerator
         }
         $lines[] = '     * @throws UnexpectedAnswer When the answer is not what the contract says.';
         $lines[] = '     */';
-        $signature = implode(', ', [...$arguments, ...$optionalArguments]);
+        $signature = implode(', ', [...$arguments, ...$headerArguments, ...$optionalArguments]);
         $lines[] = '    public function '.$id.'('.$signature.'): '.$returns.'|Refusal';
         $lines[] = '    {';
         $path = var_export((string) $operation['path'], true);
@@ -772,6 +804,9 @@ final class ClientGenerator
 
             // Decoded with objects kept, so a free-form value inside keeps an object apart from a list.
             return [$type->native, $type->doc, $type->decodes('$response->object()')];
+        }
+        if (($content['*/*']['schema']['format'] ?? null) === 'binary') {
+            return ['FileAnswer', 'FileAnswer', 'FileAnswer::of($response)'];
         }
         if ($content !== []) {
             return ['string', 'string', '$response->body()'];
@@ -1053,6 +1088,54 @@ PHP);
 enum Omitted
 {
     case Field;
+}
+
+PHP);
+    }
+
+    /**
+     * A stored file as an answer.
+     */
+    private function fileAnswer(): string
+    {
+        return $this->fixed($this->head("use Illuminate\\Http\\Client\\Response;\n\n").<<<'PHP'
+/**
+ * A file the API answered with: its bytes, the type they are and the name it is saved under. The server
+ * sends it as an attachment that must not be stored and must never be shown as a page, so a frontend
+ * that hands it on says the same.
+ *
+ * GENERATED
+ */
+final readonly class FileAnswer
+{
+    /**
+     * @param  string  $bytes  The file's bytes.
+     * @param  string  $mediaType  The type the server says they are.
+     * @param  string  $disposition  How it is to be saved: always an attachment, with its name.
+     */
+    public function __construct(
+        public string $bytes,
+        public string $mediaType,
+        public string $disposition,
+    ) {}
+
+    /**
+     * The file an answer carries.
+     *
+     * @param  Response  $response  The answer.
+     *
+     * @throws UnexpectedAnswer When it does not say what it is or that it is an attachment.
+     */
+    public static function of(Response $response): self
+    {
+        $type = $response->header('Content-Type');
+        $disposition = $response->header('Content-Disposition');
+        if ($type === '' || ! str_starts_with($disposition, 'attachment')) {
+            throw new UnexpectedAnswer('A file answer says what it is and that it is an attachment.');
+        }
+
+        return new self($response->body(), $type, $disposition);
+    }
 }
 
 PHP);

@@ -107,5 +107,7 @@ final class RefusalCodes
         'signInNeeded' => 401,
         // The ledger part.
         'notEnoughCredit' => 422,
+        // The API layer.
+        'idempotencyKeyNeeded' => 400,
     ];
 }

@@ -362,6 +362,14 @@ enum RefusalCode: string
     /** That is more than the person has in credit, so it cannot be paid out (PAY-41). */
     case NotEnoughCredit = 'notEnoughCredit';
 
+    // The API layer.
+
+    /**
+     * The operation is refused without an Idempotency-Key, and none came (API-4). A repeat of it would
+     * do it twice, so a client sends a key with every call of it.
+     */
+    case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -477,6 +485,8 @@ enum RefusalCode: string
             self::SignInNeeded => RefusalKind::NoCredential,
             // The ledger part.
             self::NotEnoughCredit => RefusalKind::Rule,
+            // The API layer.
+            self::IdempotencyKeyNeeded => RefusalKind::Malformed,
         };
     }
 }

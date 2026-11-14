@@ -16,13 +16,18 @@ use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Api\Operations\ChangeSample;
 use Tests\Support\Api\Operations\ReadSample;
+use Tests\Unit\Contract\Samples\Sketches\PutSketchPicture;
+use Tests\Unit\Contract\Samples\Sketches\UnsubscribeSketch;
 
 /**
  * An operation's declarations read back from its route, and every way a route can fail to declare
@@ -79,8 +84,64 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([Permission::MembersSignInOwn, true, false], [$own->permission, $own->ownRecordsOnly, $own->asksForEveryRecord()]);
         $this->assertFalse($byRoleAlone->asksForEveryRecord(), 'No relationship gives it, so the step for the operation has asked already.');
         $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::ownRecords(Permission::MembersSignInOwn), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'own'))));
-        $this->assertContains('declares system.job.view for own records alone, which the relationship own does not give', $this->problems([CheckPermission::ownRecords(Permission::SystemJobView), ...$rest]));
+        $this->assertContains('declares system.job.view for own records alone, which none of the relationships own, queueRole, audience and scopeSubject gives', $this->problems([CheckPermission::ownRecords(Permission::SystemJobView), ...$rest]));
         $this->assertContains('declares permission with 2 values, where it takes one', $this->problems([CheckPermission::class.':system.job.view,everyone', ...$rest]));
+    }
+
+    public function test_own_records_may_be_declared_for_a_permission_an_audience_or_a_tokens_subject_gives(): void
+    {
+        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+
+        foreach ([Permission::MessagesPageRead, Permission::MembersHandOverUse, Permission::MembersSignInOwn] as $permission) {
+            $declared = (new OperationDeclarations)->read($this->route([CheckPermission::ownRecords($permission), ...$rest]));
+
+            $this->assertSame([true, false], [$declared->ownRecordsOnly, $declared->asksForEveryRecord()], $permission->value);
+        }
+    }
+
+    public function test_a_limit_counted_by_target_reads_back_and_each_way_it_breaks_the_rules_is_a_problem(): void
+    {
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $operations = new OperationDeclarations;
+        $byField = new Route(['POST'], 'api/v1/samples/{sampleId}/changes', ['uses' => ChangeSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('name')]]);
+        $byPath = new Route(['POST'], 'api/v1/samples/{sampleId}/changes', ['uses' => ChangeSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('sampleId')]]);
+
+        $this->assertSame('field:name', $operations->read($byField)->rateLimitTarget?->text());
+        $this->assertSame(['by' => 'pathRecord', 'name' => 'sampleId'], $operations->read($byPath)->rateLimitTarget?->contract());
+        $this->assertSame('caller', $operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::SignedInMember), CountTarget::caller()]))->rateLimitTarget?->text());
+        $this->assertNull($operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::Admin)]))->rateLimitTarget);
+        $this->assertContains('declares a target to count, caller, and its rate limit class integration counts none', $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration), CountTarget::caller()]));
+        $this->assertContains('counts its limit by the field name, which its form request does not declare', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('name')]));
+        $this->assertContains('counts its limit by the field address, which its form request does not declare', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::typedAddress('address')]));
+        $this->assertContains("counts its limit by the path's parameter eventId, which its path does not have", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('eventId')]));
+        $this->assertContains("declares a target to count that is not a field, a path's parameter or the caller: everyone", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::class.':everyone']));
+        $this->assertContains("declares a target to count that is not a field, a path's parameter or the caller: field", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::class.':field']));
+        $this->assertContains('declares CountTarget twice', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::caller(), CountTarget::caller()]));
+    }
+
+    public function test_an_idempotency_key_required_reads_back_answers_its_refusal_and_needs_the_key_kept(): void
+    {
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+
+        $required = (new OperationDeclarations)->read($this->route([...$rest, KeepIdempotency::class, RequireIdempotencyKey::class]));
+        $kept = (new OperationDeclarations)->read($this->route([...$rest, KeepIdempotency::class]));
+
+        $this->assertSame([true, true], [$required->takesIdempotencyKey, $required->requiresIdempotencyKey]);
+        $this->assertContains(RefusalCode::IdempotencyKeyNeeded, $required->answerableRefusals());
+        $this->assertFalse($kept->requiresIdempotencyKey);
+        $this->assertNotContains(RefusalCode::IdempotencyKeyNeeded, $kept->answerableRefusals());
+        $this->assertContains('declares RequireIdempotencyKey, and does not keep idempotency: it declares KeepIdempotency beside it', $this->problems([...$rest, RequireIdempotencyKey::class]));
+        $this->assertContains('gives RequireIdempotencyKey a value, where it takes none', $this->problems([...$rest, KeepIdempotency::class, RequireIdempotencyKey::class.':always']));
+    }
+
+    public function test_a_file_or_a_form_body_is_never_a_first_party_operations(): void
+    {
+        $firstParty = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY];
+        $file = new Route(['PUT'], 'api/v1/sketches/{sketchId}/picture', ['uses' => PutSketchPicture::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$firstParty]]);
+        $form = new Route(['POST'], 'api/v1/sketchUnsubscribes', ['uses' => UnsubscribeSketch::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$firstParty]]);
+
+        $this->assertContains('declares FirstPartyOnly, and its form request SketchPictureRequest takes a file or a form as its body, which no first-party operation takes', (new OperationDeclarations)->problems($file));
+        $this->assertContains('declares FirstPartyOnly, and its form request SketchUnsubscribeRequest takes a file or a form as its body, which no first-party operation takes', (new OperationDeclarations)->problems($form));
     }
 
     public function test_each_of_the_four_left_out_is_a_problem(): void

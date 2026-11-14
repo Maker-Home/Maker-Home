@@ -30,7 +30,9 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * acting, every setting at its default but the organization's currency, fresh proofs the test gives, real
  * callers and the real permission function. Hooks go through the real outbox, so a test reads what was
  * announced from the rows a commit kept and a rollback took away; the price quote is the fake that prices
- * at face value; notices are kept by a notifier that sends nothing.
+ * at face value; notices are kept by a notifier that sends nothing. A POST a test sends with no
+ * `Idempotency-Key` is sent with a fresh one, as a client does, since the operations that move money by
+ * hand are refused without one; a test of that refusal sends none ({@see self::$freshKeyForEachWrite}).
  */
 abstract class LedgerTestCase extends MembershipsTestCase
 {
@@ -46,6 +48,9 @@ abstract class LedgerTestCase extends MembershipsTestCase
 
     protected RecordingNotifier $notifier;
 
+    /** Whether a POST sent with no `Idempotency-Key` is given a fresh one. */
+    protected bool $freshKeyForEachWrite = true;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -60,7 +65,8 @@ abstract class LedgerTestCase extends MembershipsTestCase
     }
 
     /**
-     * Call an operation, as the base class does, forgetting the ledger's form requests after it.
+     * Call an operation, as the base class does, with a fresh idempotency key on a POST that names none,
+     * forgetting the ledger's form requests after it.
      *
      * @param  string  $method  The HTTP method.
      * @param  string  $uri  The path, with any query.
@@ -71,6 +77,9 @@ abstract class LedgerTestCase extends MembershipsTestCase
     #[\Override]
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
+        if ($this->freshKeyForEachWrite && $method === 'POST' && ! array_key_exists('Idempotency-Key', $headers)) {
+            $headers['Idempotency-Key'] = 'fresh-'.$this->unknownId()->value;
+        }
         $response = parent::callOperation($method, $uri, $body, $headers);
         foreach (self::FORM_REQUESTS as $formRequest) {
             $this->app->forgetInstance($formRequest);

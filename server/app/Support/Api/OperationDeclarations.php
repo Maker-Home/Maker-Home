@@ -6,6 +6,7 @@ namespace App\Support\Api;
 
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -13,13 +14,17 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\RateLimitTargetKind;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Requests\ApiRequest;
 use App\Models\People\Person;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\SecretInput;
@@ -57,7 +62,14 @@ use Illuminate\Routing\Route;
  * transaction and opens its own after the check (SEC-20, R97). It is a problem on an operation that is not
  * first-party, beside a fresh proof and beside an idempotency key, since the layer's one transaction is
  * where a proof is claimed and a first answer kept; and no first-party operation takes an idempotency key
- * (API-4). The two are named here as text: the middleware are the first-party step's own.
+ * (API-4). The two are named here as text: the middleware are the first-party step's own. A file body or
+ * a form body ({@see FileBodyRequest}, {@see FormBodyRequest}) is never a first-party operation's.
+ *
+ * Two more are made where they apply. A limit also counted by what the call is aimed at
+ * ({@see CountTarget}) is a problem on a rate limit class that counts no target, and where it names a field
+ * the form request does not declare or a parameter the path does not have. An idempotency key the
+ * operation is refused without ({@see RequireIdempotencyKey}) is a problem on an operation that does not
+ * keep idempotency.
  */
 final readonly class OperationDeclarations
 {
@@ -171,6 +183,8 @@ final readonly class OperationDeclarations
             $found['pathPersonClasses'],
             $found['firstParty'],
             $found['keepsOwnTransactions'],
+            $found['rateLimitTarget'],
+            $found['requiresIdempotencyKey'],
         );
     }
 
@@ -199,18 +213,19 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'freshProof' => null,
-            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false];
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
             [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
             $values = $parameters === '' ? [] : explode(',', $parameters);
             if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckFreshProof::class, CheckScope::class,
-                KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS], true)) {
+                KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS,
+                CountTarget::class, RequireIdempotencyKey::class], true)) {
                 continue;
             }
             if (isset($seen[$name])) {
@@ -229,6 +244,8 @@ final readonly class OperationDeclarations
                 self::KEEPS_OWN_TRANSACTIONS => $found['keepsOwnTransactions'] = $this->none($name, $values, $found['problems']),
                 DeclareRefusals::class => $found['refusals'] = $this->many(RefusalCode::class, $values, 'refusal code', $found['problems']),
                 AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
+                CountTarget::class => $found['rateLimitTarget'] = $this->target($values, $found['problems']),
+                RequireIdempotencyKey::class => $found['requiresIdempotencyKey'] = $this->none($name, $values, $found['problems']),
             };
         }
         // Laravel drops at run time whatever withoutMiddleware() names, so a step listed above may not run.
@@ -253,8 +270,88 @@ final readonly class OperationDeclarations
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
         $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['freshProof'], $found['takesIdempotencyKey'])];
+        if ($found['requiresIdempotencyKey'] && ! $found['takesIdempotencyKey']) {
+            $found['problems'][] = 'declares '.class_basename(RequireIdempotencyKey::class).', and does not keep idempotency: it declares '.class_basename(KeepIdempotency::class).' beside it';
+        }
+        if ($found['rateLimitTarget'] !== null) {
+            $found['problems'] = [...$found['problems'], ...$this->targetProblems($route, $found['rateLimitTarget'], $found['rateLimitClass'])];
+        }
 
         return $found;
+    }
+
+    /**
+     * The declaration of what a limit is also counted by: a kind, and the field or the path's parameter
+     * for any kind but the caller.
+     *
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  list<string>  $problems  The problems met so far.
+     *
+     * @param-out list<string> $problems
+     */
+    private function target(array $values, array &$problems): ?CountedTarget
+    {
+        $kind = RateLimitTargetKind::tryFrom($values[0] ?? '');
+        $name = $values[1] ?? null;
+        if ($kind === null || count($values) > 2 || ($kind === RateLimitTargetKind::Caller) !== ($name === null) || $name === '') {
+            $problems[] = 'declares a target to count that is not a field, a path\'s parameter or the caller: '.implode(',', $values);
+
+            return null;
+        }
+
+        return new CountedTarget($kind, $name);
+    }
+
+    /**
+     * Where a limit counted by target breaks the rules: on a class that counts no target, whose limit would
+     * pass it over in silence (SEC-7, R181); naming a field the form request does not declare at the top of
+     * its input; naming a parameter the path does not have.
+     *
+     * @param  Route  $route  The route.
+     * @param  CountedTarget  $target  What it is counted by.
+     * @param  ?RateLimitClass  $class  The operation's rate limit class; null where it declares none.
+     * @return list<string>
+     */
+    private function targetProblems(Route $route, CountedTarget $target, ?RateLimitClass $class): array
+    {
+        $problems = [];
+        if ($class !== null && ! in_array(CountedBy::Target, $class->countedBy(), true)) {
+            $problems[] = "declares a target to count, {$target->text()}, and its rate limit class {$class->value} counts none";
+        }
+        if ($target->kind === RateLimitTargetKind::PathRecord && ! in_array($target->name, $route->parameterNames(), true)) {
+            $problems[] = "counts its limit by the path's parameter {$target->name}, which its path does not have";
+        }
+        if ($target->kind === RateLimitTargetKind::Field || $target->kind === RateLimitTargetKind::TypedAddress) {
+            $request = $this->formRequestOf((string) $route->getControllerClass());
+            $fields = $request === null || ! is_a($request, ApiRequest::class, true) ? [] : array_map('strval', array_keys((new \ReflectionClass($request))->newInstance()->rules()));
+            if (! in_array($target->name, $fields, true)) {
+                $problems[] = "counts its limit by the field {$target->name}, which its form request does not declare";
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The form request a controller's `__invoke` takes, if any.
+     *
+     * @param  string  $controller  The controller's class; one that is not a class takes none.
+     * @return ?class-string<FormRequest>
+     */
+    private function formRequestOf(string $controller): ?string
+    {
+        if (! class_exists($controller) || ! method_exists($controller, '__invoke')) {
+            return null;
+        }
+        foreach ((new \ReflectionMethod($controller, '__invoke'))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if ($type instanceof \ReflectionNamedType && ! $type->isBuiltin() && is_a($type->getName(), FormRequest::class, true)) {
+                /** @var class-string<FormRequest> */
+                return $type->getName();
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -297,6 +394,10 @@ final readonly class OperationDeclarations
         }
         if ($firstParty && $idempotencyKey) {
             $problems[] = "declares {$firstPartyOnly} beside KeepIdempotency, and no first-party operation takes an idempotency key";
+        }
+        $request = $this->formRequestOf($controller);
+        if ($firstParty && $request !== null && (is_a($request, FileBodyRequest::class, true) || is_a($request, FormBodyRequest::class, true))) {
+            $problems[] = "declares {$firstPartyOnly}, and its form request ".class_basename($request).' takes a file or a form as its body, which no first-party operation takes';
         }
 
         return $problems;
@@ -367,8 +468,9 @@ final readonly class OperationDeclarations
 
     /**
      * The permission declaration: one key, or `public`, and for an operation on the caller's own records
-     * alone, or on the records given to the caller's roles alone, `ownRecords` after the key, or for one
-     * about the person its path names, `namesPerson`.
+     * alone, or on the records given to the caller's roles, the audiences they are in or the subject of
+     * their token alone, `ownRecords` after the key, or for one about the person its path names,
+     * `namesPerson`.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -386,8 +488,8 @@ final readonly class OperationDeclarations
         $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
         $namesPerson = count($values) === 2 && $values[1] === CheckPermission::NAMES_PERSON;
         $permission = $this->one(Permission::class, $ownRecords || $namesPerson ? [$values[0]] : $values, 'permission', $problems);
-        if ($ownRecords && $permission !== null && array_intersect([Relationship::Own->value, Relationship::QueueRole->value], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
-            $problems[] = "declares {$permission->value} for own records alone, which the relationship own does not give";
+        if ($ownRecords && $permission !== null && array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, CheckPermission::OWN_RECORD_RELATIONSHIPS), array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
+            $problems[] = "declares {$permission->value} for own records alone, which none of the relationships own, queueRole, audience and scopeSubject gives";
         }
 
         return [$permission !== null, $permission, $ownRecords, $namesPerson];

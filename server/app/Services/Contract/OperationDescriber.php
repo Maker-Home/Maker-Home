@@ -10,6 +10,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\CountedTarget;
+use App\Support\Api\FormBodyRequest;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
@@ -47,6 +49,12 @@ use Illuminate\Routing\Route;
  *   may not see what it needs of that person as not found ({@see OperationDeclaration::$namesPathPerson}),
  *   is `x-namesPerson`.
  * - First party. An operation that only a first-party frontend's marked key may call is `x-firstParty`.
+ * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
+ *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
+ * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
+ *   `application/x-www-form-urlencoded`, the form's fields; any other is JSON. A stored file answered is
+ *   any type, its bytes as an attachment, with the headers that say so.
+ * - Idempotency. An operation refused without an `Idempotency-Key` takes it as a required parameter.
  *
  * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
  * list whose request has no page fields, and an answer that may not be given, so is not found, where the
@@ -56,6 +64,19 @@ final readonly class OperationDescriber
 {
     /** What a success says, by status. */
     private const array SUCCESS = [200 => 'The answer.', 201 => 'Made.', 202 => 'Taken.', 204 => 'Done. No content.'];
+
+    /** What the key a call is refused without says. */
+    private const string REQUIRED_KEY = 'A value of the caller\'s choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).';
+
+    /** What a stored file's answer says. */
+    private const string FILE_ANSWER = 'The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.';
+
+    /** The headers of a stored file's answer beside those of every answer: each says how a browser takes it. */
+    private const array FILE_HEADERS = [
+        'Content-Disposition' => ['description' => 'Always an attachment, with the name the file is saved under.', 'schema' => ['type' => 'string', 'pattern' => '^attachment;']],
+        'X-Content-Type-Options' => ['description' => 'Always nosniff: the type is the file\'s own, never guessed.', 'schema' => ['type' => 'string', 'enum' => ['nosniff']]],
+        'Content-Security-Policy' => ['description' => 'A sandbox with no source of its own, so a file opened in place anyway runs nothing.', 'schema' => ['type' => 'string']],
+    ];
 
     /**
      * @param  OperationDeclarations  $declarations  Reads the route's declarations.
@@ -135,7 +156,7 @@ final readonly class OperationDescriber
                 $problems = [...$problems, ...$error->problems];
             }
         }
-        $input = ['query' => [], 'body' => null, 'opaque' => false];
+        $input = ['query' => [], 'body' => null, 'opaque' => false, 'file' => false, 'form' => false];
         $answer = ['schema' => null];
         try {
             $input = $this->rules->input($this->requestOf($invoke), $declared->method, $registry);
@@ -147,7 +168,7 @@ final readonly class OperationDescriber
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];
         }
-        if ($declared->answerStatus === 204 && $answer['schema'] !== null) {
+        if ($declared->answerStatus === 204 && ($answer['schema'] !== null || ($answer['file'] ?? false))) {
             $problems[] = 'it declares the answer status 204, which has no body, and answers a body';
         }
         $queryFields = array_column($input['query'], 'name');
@@ -185,11 +206,19 @@ final readonly class OperationDescriber
             ...($declared->namesPathPerson ? ['x-namesPerson' => true] : []),
             // Only a marked key may call it, whatever its permission (API-13).
             ...($declared->firstParty ? ['x-firstParty' => true] : []),
+            // Its limit is also counted by what the call is aimed at (SEC-7, R47).
+            ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];
         if ($input['opaque']) {
             $operation['requestBody'] = ['required' => true, 'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]]];
+        } elseif ($input['file'] ?? false) {
+            $operation['requestBody'] = [
+                'description' => 'The file, its bytes as they are. Its type is decided from its bytes; what it is called or said to be is never read.',
+                'required' => true,
+                'content' => ['application/octet-stream' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
+            ];
         } elseif ($input['body'] !== null) {
             $body = $input['body'];
             $reference = $registry->reference($declared->operationId.'Request', 'the input of '.$declared->operationId, static function () use ($body): array {
@@ -209,9 +238,9 @@ final readonly class OperationDescriber
 
                 return [...$schema, 'properties' => $body['properties']];
             });
-            $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => $reference]]];
+            $operation['requestBody'] = ['required' => true, 'content' => [($input['form'] ?? false) ? FormBodyRequest::CONTENT_TYPE : 'application/json' => ['schema' => $reference]]];
         }
-        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false);
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false);
 
         return [
             'method' => strtolower($declared->method),
@@ -332,7 +361,10 @@ final readonly class OperationDescriber
     private function parameters(OperationDeclaration $declared, array $query, bool $opaque): array
     {
         $parameters = [];
-        if ($declared->takesIdempotencyKey) {
+        if ($declared->requiresIdempotencyKey) {
+            $shared = ContractFrame::PARAMETERS[ContractFrame::IDEMPOTENCY_KEY];
+            $parameters[] = ['name' => $shared['name'], 'in' => $shared['in'], 'required' => true, 'description' => self::REQUIRED_KEY, 'schema' => $shared['schema']];
+        } elseif ($declared->takesIdempotencyKey) {
             $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::IDEMPOTENCY_KEY];
         }
         if ($declared->firstParty) {
@@ -380,9 +412,10 @@ final readonly class OperationDescriber
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
      * @param  bool  $opaque  Whether it may answer a provider's short text, beside no body.
+     * @param  bool  $file  Whether it answers a stored file.
      * @return array<int, array<string, mixed>> By status.
      */
-    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false): array
+    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false): array
     {
         $public = $declared->isPublic() && ! $declared->firstParty;
         $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
@@ -394,6 +427,14 @@ final readonly class OperationDescriber
         $success = ['description' => self::SUCCESS[$status] ?? 'The answer.', 'headers' => $headers];
         if ($body !== null) {
             $success['content'] = ['application/json' => ['schema' => $body]];
+        }
+        if ($file) {
+            $status = $declared->answerStatus ?? 200;
+            $success = [
+                'description' => self::FILE_ANSWER,
+                'headers' => [...$headers, 'Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE], ...self::FILE_HEADERS],
+                'content' => ['*/*' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
+            ];
         }
         $responses = [$status => $success];
         if ($opaque) {
