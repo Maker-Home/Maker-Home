@@ -523,7 +523,7 @@
                     <div class="card-header">
                         <h2 class="card-title" id="membershipsTitle">Memberships</h2>
                         @if ($may['members.membership.assign'])
-                            <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}">Assign a membership</a></div>
+                            <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal>Assign a membership</a></div>
                         @endif
                     </div>
                     @if ($memberships instanceof ShownRefusal)

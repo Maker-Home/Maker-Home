@@ -1,0 +1,48 @@
+{{--
+    A form's own page, which public/assets/modal.js also shows in a modal over the page it was opened from
+    (the kit's modal, `.mh-modal`). The page of its own is the form as it always was, so with script off a
+    link to it opens it, and it works; the modal is only an enhancement of it.
+
+    It writes one element marked data-mh-modal-body, the part the script takes: the title, the place for a
+    refusal, the form with its method, its address and the forgery token, the fields (the slot), one Save,
+    whose words say what it does (`save`, "Assign it"), and Cancel, a link back to `back`. A line under
+    the title (`line`, a slot) says what the form is for where the title alone does not. Opened by itself
+    it holds a reading width.
+
+    `refusal` is the API's refusal of this form (App\Support\Api\ShownRefusal), drawn in the server's own
+    words where the script moves the focus to; `method` is the form's method, POST by default, with any
+    other sent as Laravel's `_method`; `testid` names the form for the tests; `id` keeps the title's id
+    apart where a page draws two; `level` is the title's heading level, 1 for a page of its own. The
+    script never sends a form that holds a password field, so a page that changes a sign-in secret is
+    never drawn with this (a test of the views holds to that).
+--}}
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'level' => 1])
+@php
+    $verb = strtoupper($method);
+@endphp
+<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title">
+    <header class="mh-modal__header">
+        <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
+        @if ($line !== null && trim((string) $line) !== '')
+            <p class="mh-modal__line">{{ $line }}</p>
+        @endif
+    </header>
+    @if ($refusal !== null)
+        <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">
+            <x-refusal :refusal="$refusal" />
+        </div>
+    @endif
+    <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($testid !== null) data-testid="{{ $testid }}"@endif>
+        @csrf
+        @if ($verb !== 'POST')
+            @method($verb)
+        @endif
+        <div class="mh-modal__fields">
+            {{ $slot }}
+        </div>
+        <footer class="mh-modal__actions">
+            <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+            <button type="submit" class="btn btn-primary">{{ $save }}</button>
+        </footer>
+    </form>
+</section>

@@ -6,6 +6,7 @@ namespace Tests\Feature\Confirm;
 
 use App\ApiClient\ApiTransport;
 use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\FreshProofs;
 use Illuminate\Http\Client\Response;
 use Illuminate\Testing\TestResponse;
@@ -18,7 +19,8 @@ use Tests\Support\ScriptedApi;
  * The answers of the dialog that confirms it is you are never kept (docs/design.md LOG-3, SEC-19, D200):
  * a code, a recovery code, a password and the password in use are passed on to the server in the body of
  * one call and are in no log, no session entry, no page drawn after, and no exception as reported, with
- * the development machine's debug pages on, whether the answer was taken, refused, or met a failure.
+ * the development machine's debug pages on, whether the answer was taken, refused, or met a failure,
+ * and whether the form was sent from its page or from a modal (App\Http\Middleware\AnswerModal).
  */
 final class NothingSecretKeptTest extends AdminTestCase
 {
@@ -67,6 +69,25 @@ final class NothingSecretKeptTest extends AdminTestCase
         ];
 
         $this->assertSame([self::SECRETS[0], self::SECRETS[2]], array_column(array_column($this->api->callsTo('POST', self::ANSWERS), 'body'), 'answer'), 'Each answer went to the server once.');
+        $this->assertKeptNowhere($pages);
+    }
+
+    public function test_a_form_sent_from_a_modal_that_asks_a_proof_keeps_its_answer_nowhere(): void
+    {
+        $this->api->answer('POST', self::ANSWERS, 204);
+        $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $fromModal = $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.'], [AnswerModal::HEADER => '1']);
+        $fromModal->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $state = $this->state();
+
+        $pages = [
+            $fromModal,
+            $this->get(self::PAGE),
+            $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, self::SECRETS[2])),
+            $this->get(self::PAGE),
+        ];
+
+        $this->assertSame([self::SECRETS[2]], array_column(array_column($this->api->callsTo('POST', self::ANSWERS), 'body'), 'answer'));
         $this->assertKeptNowhere($pages);
     }
 

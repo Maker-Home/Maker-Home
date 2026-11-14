@@ -139,14 +139,6 @@
         </section>
     </div>
 
-    <div class="col-12">
-        <section class="card" aria-labelledby="modalTitle" data-testid="modal">
-            <div class="card-header"><h2 class="card-title" id="modalTitle">Modal</h2></div>
-            <div class="card-body">
-                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#sampleModal">Remove the sample</button>
-            </div>
-        </section>
-    </div>
 </div>
 
 <section class="mh-kit-part" aria-labelledby="menusTitle" data-testid="menus">
@@ -341,18 +333,4 @@
     <x-calendar :today="$today" :query="new \App\Support\Calendar\CalendarQuery(show: [\App\Enums\CalendarShow::Classes])" id="filteredCalendar" title="A calendar filtered to nothing" testid="filteredCalendar" class="mt-4" />
 </section>
 
-<div class="modal modal-blur fade" id="sampleModal" tabindex="-1" aria-labelledby="sampleModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title h3" id="sampleModalTitle">Remove the sample?</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">The sample is removed for good. This shows the exact change before it is made.</div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
-                <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Remove</button>
-            </div>
-        </div>
-    </div>
-</div>
+@include('kit.modalParts')

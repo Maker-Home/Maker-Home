@@ -4,8 +4,11 @@
     Every page shows the kit's dark theme (D190), chosen here on the root element; there is no switcher,
     and no choice is kept in the browser.
     Every page loads the scripts every page shares: every POST form is sent once (assets/sendOnce.js), a
-    form marked data-mh-sign-out forgets what the portal keeps on the device (assets/signOut.js), and an
-    open menu list closes on Escape or a press elsewhere (assets/menu.js). Each file's address carries its
+    form marked data-mh-sign-out forgets what the portal keeps on the device (assets/signOut.js), an
+    open menu list closes on Escape or a press elsewhere (assets/menu.js), and a form's page opened by a
+    link marked data-mh-modal, or an "are you sure" box, is shown in the one modal the shell draws, an
+    empty <dialog data-mh-modal> at the end of the page (assets/modal.js, <x-modal-page>,
+    <x-confirm-action>). Each file's address carries its
     modification time, so a changed file is fetched again. No inline script and no style attribute
     (SEC-18). An area adds to the head with the `head` slot (a manifest link) and its own script files
     with the `scripts` slot, each a file of the frontend's own origin. The title ends with `siteName`:
@@ -35,7 +38,7 @@
 @php
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
-    $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js'];
+    $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js'];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -62,6 +65,7 @@
     <script src="{{ $versioned['assets/sendOnce.js'] }}" defer></script>
     <script src="{{ $versioned['assets/signOut.js'] }}" defer></script>
     <script src="{{ $versioned['assets/menu.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/modal.js'] }}" defer></script>
     {{ $head }}
     {{ $scripts }}
     @foreach ($dialogScripts as $script)
@@ -119,5 +123,6 @@
             </div>
         </div>
     @endif
+    <dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>
 </body>
 </html>

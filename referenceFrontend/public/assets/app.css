@@ -1748,3 +1748,187 @@ a.mh-month__day:hover {
         align-items: flex-start;
     }
 }
+
+/*
+ * ---------- The modal: a form's own page over the page it was opened from, and "are you sure" ----------
+ *
+ * <x-modal-page> writes a form's page as one box (`.mh-modal-page`): the title, the refusal, the fields
+ * and the actions, one Save and Cancel. Opened by itself it holds a reading width. assets/modal.js moves
+ * the same nodes into the shell's one <dialog class="mh-modal">, whose frame is the same box: the title at
+ * the top, the fields scrolling, the actions held at the bottom. Below 36rem, a phone, the modal fills the
+ * screen. <x-confirm-action> is a <details> whose summary is the button: with script off its body opens
+ * in place as the same box, under the button; with script it is shown in the dialog. The dialog that
+ * confirms it is you (dialog.mh-confirm) takes the same frame, so the two read as one thing.
+ */
+
+.mh-modal-page,
+.mh-modal__frame,
+.mh-confirm-action__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+}
+
+.mh-modal-page {
+    max-width: var(--mh-reading);
+}
+
+.mh-modal__header {
+    padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.mh-modal__title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.mh-modal__line {
+    margin: 0.25rem 0 0;
+    color: var(--mh-muted);
+}
+
+.mh-modal__refusal {
+    padding: 0 1.5rem;
+}
+
+.mh-modal__refusal:focus {
+    outline: none;
+}
+
+.mh-modal__form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+}
+
+.mh-modal__fields,
+.mh-modal__answer {
+    padding: 0.5rem 1.5rem 1.25rem;
+}
+
+.mh-modal__fields > :last-child,
+.mh-modal__answer > :last-child {
+    margin-bottom: 0;
+}
+
+.mh-modal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--tblr-bg-surface-tertiary);
+    border-top: 1px solid var(--mh-line);
+    border-radius: 0 0 var(--mh-radius) var(--mh-radius);
+}
+
+/* The dialog itself is only the place: the frame inside it is the box, so a press on the dimmed page
+   outside the frame is a press on the dialog. */
+dialog.mh-modal {
+    width: min(40rem, calc(100vw - 2 * var(--mh-gutter)));
+    max-width: none;
+    max-height: calc(100dvh - 2 * var(--mh-gutter));
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    color: inherit;
+}
+
+dialog.mh-modal::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+dialog.mh-modal .mh-modal__frame {
+    max-height: calc(100dvh - 2 * var(--mh-gutter));
+    overflow: hidden;
+    box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.6);
+}
+
+dialog.mh-modal .mh-modal__frame > .mh-confirm-action__body {
+    flex: 1;
+    min-height: 0;
+    background: transparent;
+    border: 0;
+}
+
+dialog.mh-modal .mh-modal__fields,
+dialog.mh-modal .mh-modal__answer {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+dialog.mh-modal .mh-modal__refusal {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+@media (width < 36rem) {
+    dialog.mh-modal {
+        width: 100vw;
+        height: 100dvh;
+        max-height: none;
+        margin: 0;
+    }
+
+    dialog.mh-modal .mh-modal__frame {
+        height: 100%;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    dialog.mh-modal .mh-modal__actions {
+        border-radius: 0;
+    }
+
+    dialog.mh-modal .mh-modal__actions .btn {
+        flex: 1;
+    }
+}
+
+/* An "are you sure" box: its summary is the button, with no marker; with script off its body opens in
+   place under it. */
+.mh-confirm-action {
+    display: inline-block;
+    max-width: 100%;
+}
+
+.mh-confirm-action > summary {
+    list-style: none;
+}
+
+.mh-confirm-action > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-confirm-action[open] {
+    display: block;
+}
+
+.mh-confirm-action[open] > .mh-confirm-action__body {
+    width: min(28rem, 100%);
+    margin-top: 0.5rem;
+    text-align: start;
+    white-space: normal;
+}
+
+.mh-confirm-action:not([open]) > .mh-confirm-action__body {
+    display: none;
+}
+
+/* The dialog that confirms it is you, in the same frame as the modal. */
+dialog.mh-confirm .modal-content {
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.6);
+}

@@ -1,0 +1,44 @@
+{{--
+    An "are you sure" box: a <details> element whose heading is the button (`label`), and whose body holds
+    the question (`title`), what will happen (the slot), the real button (`confirm`) in its form, and Keep
+    it. With script off it opens in place, under its button, and every part works. With script,
+    public/assets/modal.js shows the same body as a modal (the kit's `.mh-modal`), and gives it back when it
+    closes; the form is then sent as an ordinary form, so the page the server answers is drawn whole, its
+    sentence, its refusal or the dialog that confirms it is you among it, and there are never two dialogs
+    at once.
+
+    `action` and `method` are the form's address and method (POST by default; any other is sent as
+    Laravel's `_method`); `fields` is a slot for the form's hidden fields. `tone` is the kit's colour of
+    the two buttons, `danger` by default; `small` draws the opening button small, for a row of a table.
+    `keep` is where Keep it leads with script off: the page's own path by default, never its query, so the
+    box closes as the page is drawn again. `id` is the box's id, unique on its page; `testid` names it for
+    the tests; `level` is the question's heading level, 2 by default; `open` draws the box open, as the
+    component page shows it.
+--}}
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false])
+@php
+    $verb = strtoupper($method);
+    $keepHref = $keep ?? request()->getPathInfo();
+@endphp
+<details class="mh-confirm-action" id="{{ $id }}" data-mh-confirm-action @if ($testid !== null) data-testid="{{ $testid }}" @endif @if ($open) open @endif>
+    <summary @class(['btn', 'btn-outline-'.$tone, 'btn-sm' => $small])>{{ $label }}</summary>
+    <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="{{ $id }}Title">
+        <header class="mh-modal__header">
+            <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
+        </header>
+        <form class="mh-modal__form" method="post" action="{{ $action }}">
+            @csrf
+            @if ($verb !== 'POST')
+                @method($verb)
+            @endif
+            {{ $fields }}
+            <div class="mh-modal__fields">
+                {{ $slot }}
+            </div>
+            <footer class="mh-modal__actions">
+                <a class="btn btn-link" href="{{ $keepHref }}" data-mh-modal-close>Keep it</a>
+                <button type="submit" class="btn btn-{{ $tone }}">{{ $confirm }}</button>
+            </footer>
+        </form>
+    </div>
+</details>
