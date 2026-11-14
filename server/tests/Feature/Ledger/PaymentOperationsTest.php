@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ledger;
+
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditPayoutOrder;
+use App\Models\Ledger\Payment;
+use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
+use App\Services\Ledger\LedgerNotices;
+use App\Services\Ledger\LedgerReader;
+use App\Services\SignInPages\FreshProofWords;
+use App\Support\Ledger\NewRefund;
+use App\Support\Ledger\RefundPart;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+
+/**
+ * The operations on payments, balances and payouts of credit (docs/design.md PAY-5, PAY-10, PAY-12,
+ * PAY-13, PAY-41, SEC-59, PRM-15): recordOutsidePayment once for one key, with what is paid beyond what is
+ * owed kept as credit; readPayment and listPersonPayments with the receipt's facts for the payer and
+ * nobody else; listPayments; readPersonBalance; and a payout of credit ordered, then confirmed with a
+ * proof that names its amount and its person and counts for that order alone.
+ */
+final class PaymentOperationsTest extends LedgerTestCase
+{
+    public function test_an_admin_records_a_check_against_an_invoice_once_and_what_is_paid_beyond_it_is_credit(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView]);
+        $invoice = $this->ledgerRows->invoice(amounts: [1000, 500]);
+        $headers = [...$as, 'Idempotency-Key' => 'check-'.$this->unknownId()->value];
+        $body = ['method' => 'check', 'amount' => ['amount' => 1600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(-1), 'note' => 'Check 1042.'];
+
+        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, $headers)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, $headers)->assertStatus(201)->assertJsonPath('id', $response->json('id'));
+
+        $response->assertJsonPath('method', 'check')->assertJsonPath('amount.amount', 1600)->assertJsonPath('receivedOn', $this->ledgerRows->day(-1))
+            ->assertJsonPath('paidLines.0.amount.amount', 1000)->assertJsonPath('paidLines.1.amount.amount', 500)
+            ->assertJsonPath('paidLines.0.invoiceReference', substr($invoice->public_id, 0, 8))->assertJsonPath('leftAsCredit.amount', 100)
+            ->assertJsonPath('awaitingDecision', false)->assertJsonPath('note', 'Check 1042.');
+        $payment = $this->stored(Payment::class)->where('public_id', $response->json('id'))->sole();
+        $this->assertSame($admin->id, $payment->recorded_by_person_id);
+        $this->assertSame(1, $this->stored(Payment::class)->where('payer_person_id', $invoice->payer_person_id)->count(), 'A repeat records no second payment.');
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+        $this->assertSame(1, $this->hooksAbout('payment.succeeded', 'paymentId', $payment->public_id));
+        $this->assertSame([LedgerNotices::PAYMENT_RECEIVED], $this->noticesQueued($payment->public_id));
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $owing = $this->ledgerRows->invoice(amounts: [300]);
+        $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'receivedOn' => $this->ledgerRows->day(1)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['receivedOn']]]);
+        $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'method' => 'provider'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['method']]]);
+        $this->callOperation('POST', '/api/v1/invoices/'.$owing->public_id.'/outsidePayments', [...$body, 'amount' => ['amount' => 300, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $owing->payer_person_id)->count());
+    }
+
+    public function test_a_payer_reads_their_payment_with_its_receipt_and_refunds_and_another_persons_is_not_found(): void
+    {
+        $payer = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [2000]);
+        $payment = $this->ledgerRows->pay($invoice);
+        $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
+        $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'A class canceled.', [new RefundPart($line, 750)]));
+        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $other] = $this->signedIn();
+
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $own)->assertStatus(200)
+            ->assertJsonPath('reference', substr($payment->public_id, 0, 8))->assertJsonPath('refunded.amount', 750)
+            ->assertJsonPath('refunds.0.reason', 'A class canceled.')->assertJsonPath('paidLines.0.words', 'Sample line 1');
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $own)->assertStatus(200)->assertJsonPath('owed.amount', 0)->assertJsonPath('personId', $payer->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $other)->assertStatus(404);
+    }
+
+    public function test_an_admin_lists_payments_and_one_payers_alone(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyPaymentList]);
+        $payer = $this->people->person();
+        $first = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [100]));
+        $second = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [200]));
+        $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [300]));
+
+        $items = (array) $this->callOperation('GET', '/api/v1/payments?personId='.$payer->public_id, headers: $as)->assertStatus(200)->json('items');
+
+        $this->assertSame([$second->public_id, $first->public_id], array_map(static fn (array $item): string => (string) $item['id'], $items));
+        $this->callOperation('GET', '/api/v1/payments?limit=1', headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
+        [, $member] = $this->signedIn();
+        $this->callOperation('GET', '/api/v1/payments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_a_payout_of_credit_is_ordered_then_confirmed_once_and_spends_the_credit_then(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView]);
+        $payer = $this->people->person();
+        $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1400);
+        $reader = $this->app->make(LedgerReader::class);
+        $body = ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => 'To the account on file.'];
+        $rows = static fn (): array => [DB::table('credits')->count(), DB::table('payment_allocations')->count(), DB::table('credit_payouts')->count()];
+
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', [...$body, 'amount' => ['amount' => 401, 'currency' => self::CURRENCY]], $as)->assertStatus(422)->assertJsonPath('error.code', 'notEnoughCredit');
+        $before = $rows();
+        $ordered = $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', $body, [...$as, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201)
+            ->assertJsonPath('amount.amount', 300)->assertJsonPath('method', 'transfer')->assertJsonPath('confirmedAt', null);
+        $this->assertSame($before, $rows(), 'An order writes nothing to the ledger.');
+        $this->assertSame(400, $reader->balance($payer)->inCredit->amount);
+
+        $orderId = (string) $ordered->json('id');
+        $confirm = fn (array $headers): TestResponse => $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirmations', null, $headers);
+        $confirm($as)->assertStatus(201)->assertJsonPath('id', $orderId)->assertJsonPath('amount.amount', 300);
+        $this->assertContains(['each', 'confirmCreditPayout', [$orderId]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked), 'The proof is asked for each time, for this order.');
+        $confirm($as)->assertStatus(201);
+
+        $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $this->stored(CreditPayoutOrder::class)->where('public_id', $orderId)->sole()->id)->count(), 'Confirmed once.');
+        $this->assertSame(100, $reader->balance($payer)->inCredit->amount, 'The credit is spent once, by the order\'s amount.');
+        $this->assertSame($admin->id, $this->stored(CreditPayout::class)->latest('id')->firstOrFail()->confirmed_by_person_id);
+        $second = $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', [...$body, 'amount' => ['amount' => 100, 'currency' => self::CURRENCY]], $as)->assertStatus(201);
+        $this->ledger()->spendCredit($this->ledgerRows->invoice($payer, [80]));
+        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->json('id').'/confirmations', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'notEnoughCredit');
+        [, $member] = $this->signedIn();
+        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->json('id').'/confirmations', null, $member)->assertStatus(403);
+    }
+
+    public function test_a_proof_given_for_one_payout_order_names_it_and_does_not_count_for_another(): void
+    {
+        $this->app->forgetInstance(FreshProofVerifier::class);
+        $made = $this->callers->signedIn();
+        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->give($made['person'], [Permission::MoneyCreditPayOut]);
+        $payer = $this->people->person(name: 'Sample Payer');
+        $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
+        $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, $made['person']);
+        $second = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, $made['person']);
+        $this->assertInstanceOf(CreditPayoutOrder::class, $first);
+        $this->assertInstanceOf(CreditPayoutOrder::class, $second);
+
+        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+            'operationId' => 'confirmCreditPayout',
+            'pathParameters' => ['creditPayoutOrderId' => $first->public_id],
+            'returnAddress' => $made['client']->redirect_uris[0],
+            'state' => 'state-of-the-sample-client',
+        ], $made['headers'])->assertStatus(201);
+        $proof = $this->stored(FreshProof::class)->where('public_id', $asked->json('id'))->sole();
+        $session = $this->stored(SignInSession::class)->whereKey($proof->sign_in_session_id)->sole();
+        $this->assertSame(['A payout of 2.00 USD to Sample Payer by check'], $this->app->make(FreshProofWords::class)->records($proof), 'The proof\'s page names the amount and the person, from the order.');
+        $this->assertInstanceOf(FreshProof::class, $this->app->make(FreshProofs::class)->give($proof, $session, SignInFactor::AuthenticatorCode));
+
+        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->public_id.'/confirmations', null, $made['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$first->public_id.'/confirmations', null, $made['headers'])->assertStatus(201);
+        $this->assertSame(0, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $second->id)->count());
+    }
+}

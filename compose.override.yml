@@ -77,6 +77,9 @@ services:
         environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
+            # The files volume (compose.yml), which the entrypoint opens to every account that runs PHP
+            # here, as it does the backups volume; the scheduler and the worker mount it too.
+            - files:/var/lib/makerhome/files
         working_dir: /srv/makerhome
         extra_hosts:
             - "host.docker.internal:host-gateway"
@@ -122,12 +125,14 @@ services:
         environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
+            - files:/var/lib/makerhome/files
 
     mh-worker:
         image: *developmentImage
         environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
+            - files:/var/lib/makerhome/files
         extra_hosts:
             - "host.docker.internal:host-gateway"
 

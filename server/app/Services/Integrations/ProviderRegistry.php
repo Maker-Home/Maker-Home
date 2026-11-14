@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PaymentProvider;
 use App\Contracts\Capabilities\Provider;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\StorageProvider;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
@@ -217,6 +218,21 @@ final readonly class ProviderRegistry
         $made = $this->make($provider, Capability::BackupDestination, $work);
 
         return $made instanceof BackupDestination ? new GuardedBackupDestination($this->guard, $provider, $made) : $this->refusalOf($made);
+    }
+
+    /**
+     * A storage provider, guarded.
+     *
+     * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderWork  $work  What it is wanted for: a new file is new work, opening or removing a
+     *                              file it keeps is a question about the past.
+     * @return StorageProvider|Refusal As {@see MessageTransport()}.
+     */
+    public function storageProvider(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): StorageProvider|Refusal
+    {
+        $made = $this->make($provider, Capability::StorageProvider, $work);
+
+        return $made instanceof StorageProvider ? new GuardedStorageProvider($this->guard, $provider, $made) : $this->refusalOf($made);
     }
 
     /**

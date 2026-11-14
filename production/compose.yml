@@ -108,6 +108,7 @@ services:
             - .:/srv/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
             - *backups
+            - files:/var/lib/makerhome/files
         logging: *journal
 
     # The reference frontend under PHP-FPM: its own folder and the entrypoint, nothing of the server's.
@@ -148,6 +149,7 @@ services:
             - .:/srv/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
             - *backups
+            - files:/var/lib/makerhome/files
         logging: *journal
 
     # The job queue's worker, with development's limits. It exits on purpose after 500 jobs, an hour, or
@@ -170,6 +172,7 @@ services:
             - .:/srv/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
             - *backups
+            - files:/var/lib/makerhome/files
         logging: *journal
 
     # The worker for outgoing webhook deliveries alone, so a slow subscriber never holds up the job queue
@@ -285,3 +288,8 @@ networks:
 volumes:
     # The one storage volume of the server's four services.
     serverStorage:
+    # The local disk storage provider's folder, the stored files, at /var/lib/makerhome/files in mh-server,
+    # mh-scheduler and mh-worker (compose.yml). A volume on the server's own disk, which
+    # production/phpEntrypoint.sh gives to the account that owns the checkout. It is not in the database's
+    # backup.
+    files:

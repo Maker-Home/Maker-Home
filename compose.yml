@@ -72,6 +72,7 @@ services:
         volumes:
             - serverStorage:/var/lib/makerhome/storage
             - backups:/var/lib/makerhome/backups
+            - files:/var/lib/makerhome/files
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -113,6 +114,7 @@ services:
         volumes:
             - schedulerStorage:/var/lib/makerhome/storage
             - backups:/var/lib/makerhome/backups
+            - files:/var/lib/makerhome/files
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -135,6 +137,7 @@ services:
         volumes:
             - workerStorage:/var/lib/makerhome/storage
             - backups:/var/lib/makerhome/backups
+            - files:/var/lib/makerhome/files
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -270,3 +273,9 @@ volumes:
     # mount point of another disk or a network drive, never the server's own disk, where the operator
     # places the marker once on the drive itself.
     backups:
+    # Where stored files are kept: the local disk storage provider's folder (SEC-17, CNT-3), at
+    # /var/lib/makerhome/files in mh-server (the operations that take and give files), mh-scheduler and
+    # mh-worker (the jobs that read a file an operation kept, and remove one whose record is gone), the one
+    # path all three see. Nothing serves it: a file leaves only through an operation of the part it belongs
+    # to. It is not in the database's backup. Production: a volume of its own, on the server's disk.
+    files:

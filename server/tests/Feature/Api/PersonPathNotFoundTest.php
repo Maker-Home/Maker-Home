@@ -146,6 +146,26 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         }
     }
 
+    public function test_a_persons_invoices_payments_and_balance_answer_a_hidden_person_as_an_unknown_id(): void
+    {
+        $as = $this->person([], [Area::Money->value => Level::View, Area::Members->value => Level::View]);
+        $nameHidden = $this->people->person();
+        $moneyHidden = $this->people->person();
+        $shown = $this->people->person();
+        $hiding = $this->hiding();
+        $hiding->hide($nameHidden->publicId(), VisibilityClass::Name);
+        $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
+
+        // The lists declare that they name the person; the balance is that person's money, as its answer says.
+        foreach ([[$nameHidden, '/invoices?limit=1'], [$nameHidden, '/payments?limit=1'], [$moneyHidden, '/balance']] as [$payer, $tail]) {
+            $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.$tail, headers: $as);
+            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $as);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+            $this->callOperation('GET', '/api/v1/people/'.$shown->public_id.$tail, headers: $as)->assertStatus(200);
+        }
+    }
+
     public function test_a_persons_possible_duplicates_leave_out_the_people_the_caller_may_not_name_before_the_page_is_cut(): void
     {
         $person = $this->people->person();

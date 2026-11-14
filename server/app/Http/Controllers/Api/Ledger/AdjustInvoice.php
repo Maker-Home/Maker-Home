@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Ledger;
+
+use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Ledger\AdjustInvoiceRequest;
+use App\Http\Resources\Ledger\LedgerInvoice;
+use App\Models\Ledger\Invoice;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Void or waive part or all of a line of an invoice (docs/design.md PAY-5, P7): a correction of its own,
+ * naming the line, which is never changed. It takes off no more than is still owed on the line: what was
+ * paid goes back by a refund. It answers the invoice as it now stands. It takes an `Idempotency-Key`, so a
+ * second press adjusts nothing twice (API-4).
+ */
+final readonly class AdjustInvoice
+{
+    /**
+     * @param  Ledger  $ledger  Writes the adjustment.
+     * @param  LedgerReader  $reader  The line, and the invoice for the answer.
+     * @param  PersonRecords  $people  The admin.
+     */
+    public function __construct(
+        private Ledger $ledger,
+        private LedgerReader $reader,
+        private PersonRecords $people,
+    ) {}
+
+    /**
+     * Adjust it.
+     *
+     * @param  AdjustInvoiceRequest  $request  The kind, the line, the amount and the reason.
+     * @param  Invoice  $invoiceId  The invoice the path named.
+     * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a line that is not this
+     *                               invoice's, `currencyRefused` for an amount in another currency than the
+     *                               invoice's, or `nothingOwed` for more than is owed on the line.
+     */
+    public function __invoke(AdjustInvoiceRequest $request, Invoice $invoiceId): LedgerInvoice|Refusal
+    {
+        $line = $this->reader->lineOf($invoiceId, $request->lineId());
+        if ($line === null || $line->amount <= 0) {
+            return new Refusal(RefusalCode::UnknownReference, 'That is not a line of this invoice that charges something.', 'lineId names no line of this invoice above nothing.', ['lineId' => 'No such line on this invoice.']);
+        }
+        $amount = $request->amount();
+        if ($amount->currency !== $invoiceId->currency) {
+            return new Refusal(RefusalCode::CurrencyRefused, "This invoice is in {$invoiceId->currency}.", "The amount is in {$amount->currency}; the invoice is in {$invoiceId->currency}.", ['amount.currency' => "The invoice is in {$invoiceId->currency}."]);
+        }
+        $callerId = Caller::of($request)->personId;
+        $adjusted = $this->ledger->adjust($invoiceId, $line, $request->kind(), $amount->amount, $request->reason(), $callerId === null ? null : $this->people->find($callerId->value));
+        if ($adjusted instanceof Refusal) {
+            return $adjusted;
+        }
+
+        return LedgerInvoice::of($this->reader->view($invoiceId));
+    }
+}

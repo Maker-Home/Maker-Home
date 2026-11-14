@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ledger;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Http\Requests\Ledger\AdjustInvoiceRequest;
+use App\Http\Requests\Ledger\ListInvoicesRequest;
+use App\Http\Requests\Ledger\ListPaymentsRequest;
+use App\Http\Requests\Ledger\OrderCreditPayoutRequest;
+use App\Http\Requests\Ledger\RaiseInvoiceRequest;
+use App\Http\Requests\Ledger\RecordOutsidePaymentRequest;
+use App\Jobs\Ledger\SendLedgerNotice;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerNotices;
+use App\Support\System\SystemSettings;
+use Database\Fixtures\LedgerFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Seams\FakePriceQuotes;
+use Tests\Support\SignInPages\RecordingNotifier;
+
+/**
+ * The base of the ledger part's integration and operation tests, on the memberships part's base: a person
+ * acting, every setting at its default but the organization's currency, fresh proofs the test gives, real
+ * callers and the real permission function. Hooks go through the real outbox, so a test reads what was
+ * announced from the rows a commit kept and a rollback took away; the price quote is the fake that prices
+ * at face value; notices are kept by a notifier that sends nothing.
+ */
+abstract class LedgerTestCase extends MembershipsTestCase
+{
+    /** The currency the tests charge in. */
+    protected const string CURRENCY = 'USD';
+
+    /** The form requests an operation of the tag binds, forgotten after each call. */
+    private const array FORM_REQUESTS = [RaiseInvoiceRequest::class, AdjustInvoiceRequest::class, RecordOutsidePaymentRequest::class, OrderCreditPayoutRequest::class, ListInvoicesRequest::class, ListPaymentsRequest::class];
+
+    protected LedgerFixture $ledgerRows;
+
+    protected FakePriceQuotes $quotes;
+
+    protected RecordingNotifier $notifier;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->forgetInstance(HookAnnouncer::class);
+        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
+        $this->quotes = new FakePriceQuotes;
+        $this->app->instance(PriceQuotes::class, $this->quotes);
+        $this->notifier = new RecordingNotifier;
+        $this->app->instance(Notifier::class, $this->notifier);
+        $this->ledgerRows = $this->app->make(LedgerFixture::class);
+    }
+
+    /**
+     * Call an operation, as the base class does, forgetting the ledger's form requests after it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach (self::FORM_REQUESTS as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+
+        return $response;
+    }
+
+    /**
+     * The ledger's writer.
+     */
+    protected function ledger(): Ledger
+    {
+        return $this->app->make(Ledger::class);
+    }
+
+    /**
+     * How many hooks of one name the outbox holds about one record.
+     *
+     * @param  string  $hook  The hook's name.
+     * @param  string  $idName  The name of the id the hook carries.
+     * @param  string  $id  The record's public id.
+     */
+    protected function hooksAbout(string $hook, string $idName, string $id): int
+    {
+        return DB::table('hook_outbox')->where('name', $hook)->whereRaw('ids->>? = ?', [$idName, $id])->count();
+    }
+
+    /**
+     * The ledger's notices on the job queue about one record, by key.
+     *
+     * @param  string  $recordId  The record's public id.
+     * @return list<string> The keys, in the order they were pushed.
+     */
+    protected function noticesQueued(string $recordId): array
+    {
+        $keys = [];
+        foreach (DB::table('jobs')->orderBy('id')->get() as $job) {
+            $command = json_decode((string) $job->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $sent = is_string($command) ? unserialize($command, ['allowed_classes' => [SendLedgerNotice::class]]) : null;
+            if ($sent instanceof SendLedgerNotice && $sent->recordId === $recordId) {
+                $keys[] = $sent->notice;
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Run the job that sends one of the ledger's notices, as the worker would.
+     *
+     * @param  string  $key  The notice's key.
+     * @param  string  $recordId  The record's public id.
+     */
+    protected function runNotice(string $key, string $recordId): void
+    {
+        (new SendLedgerNotice($key, $recordId))->handle($this->app->make(LedgerNotices::class));
+    }
+}

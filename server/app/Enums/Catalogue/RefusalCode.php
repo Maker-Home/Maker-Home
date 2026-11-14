@@ -354,6 +354,11 @@ enum RefusalCode: string
      */
     case SignInNeeded = 'signInNeeded';
 
+    // The ledger part.
+
+    /** That is more than the person has in credit, so it cannot be paid out (PAY-41). */
+    case NotEnoughCredit = 'notEnoughCredit';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -466,6 +471,8 @@ enum RefusalCode: string
             self::LinkNotWorking => RefusalKind::Rule,
             self::SignInRanOut => RefusalKind::Conflict,
             self::SignInNeeded => RefusalKind::NoCredential,
+            // The ledger part.
+            self::NotEnoughCredit => RefusalKind::Rule,
         };
     }
 }

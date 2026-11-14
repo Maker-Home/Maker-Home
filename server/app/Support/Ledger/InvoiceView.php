@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Ledger;
+
+use App\Enums\Ledger\LedgerInvoiceState;
+use App\Models\Ledger\Invoice;
+use App\Models\People\Person;
+
+/**
+ * An invoice as read (docs/design.md PAY-5, PAY-13, P6): the invoice, its payer, its lines with what each
+ * comes to, and what each payment paid of it. Its total, what is owed and where it stands are worked out
+ * from the lines, never stored.
+ */
+final readonly class InvoiceView
+{
+    /**
+     * @param  Invoice  $invoice  The invoice.
+     * @param  Person  $payer  Who pays it.
+     * @param  list<LineView>  $lines  Its lines, in their order.
+     * @param  list<PaidShare>  $payments  What each payment paid of it, the oldest first.
+     * @param  string  $today  Today, `Y-m-d` in the organization's time zone, which tells whether it is overdue.
+     * @param  ?Person  $raisedBy  The admin who raised it by hand; null for one the system raised.
+     */
+    public function __construct(
+        public Invoice $invoice,
+        public Person $payer,
+        public array $lines,
+        public array $payments,
+        public string $today,
+        public ?Person $raisedBy = null,
+    ) {}
+
+    /**
+     * What it charged in all, every line and its tax, those that give back taken off.
+     */
+    public function total(): int
+    {
+        return array_sum(array_map(static fn (LineView $line): int => $line->figures->total, $this->lines));
+    }
+
+    /**
+     * Its taxes, added up.
+     */
+    public function tax(): int
+    {
+        return array_sum(array_map(static fn (LineView $line): int => $line->figures->tax, $this->lines));
+    }
+
+    /**
+     * What its lines charge after their adjustments.
+     */
+    public function charged(): int
+    {
+        return array_sum(array_map(static fn (LineView $line): int => $line->figures->charged(), $this->lines));
+    }
+
+    /**
+     * What was paid of it: by payments, by credit and by its lines that give back.
+     */
+    public function paid(): int
+    {
+        return array_sum(array_map(static fn (LineView $line): int => $line->figures->total > 0 ? $line->figures->paid : 0, $this->lines));
+    }
+
+    /**
+     * What is still owed on it.
+     */
+    public function owed(): int
+    {
+        return array_sum(array_map(static fn (LineView $line): int => $line->figures->owed(), $this->lines));
+    }
+
+    /**
+     * Whether something is owed on it past its due day.
+     */
+    public function overdue(): bool
+    {
+        return $this->owed() > 0 && $this->invoice->due_on < $this->today;
+    }
+
+    /**
+     * Where it stands.
+     */
+    public function state(): LedgerInvoiceState
+    {
+        $owed = $this->owed();
+        if ($owed > 0) {
+            return $owed < $this->charged() ? LedgerInvoiceState::PartPaid : LedgerInvoiceState::Open;
+        }
+
+        return $this->paid() > 0 ? LedgerInvoiceState::Paid : LedgerInvoiceState::Void;
+    }
+}

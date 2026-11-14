@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\MessageTransport;
 use App\Contracts\Capabilities\PaymentProvider;
 use App\Contracts\Capabilities\Provider;
 use App\Contracts\Capabilities\ProviderAbility;
+use App\Contracts\Capabilities\StorageProvider;
 
 /**
  * The capabilities (docs/design.md section 6.2): each a kind of thing the core needs done by an outside
@@ -48,6 +49,7 @@ enum Capability: string
             self::ImportSource => ImportSource::class,
             self::ChallengeProvider => ChallengeProvider::class,
             self::BackupDestination => BackupDestination::class,
+            self::StorageProvider => StorageProvider::class,
             default => null,
         };
     }
@@ -63,6 +65,7 @@ enum Capability: string
             self::ImportSource => ImportSource::VERSION,
             self::ChallengeProvider => ChallengeProvider::VERSION,
             self::BackupDestination => BackupDestination::VERSION,
+            self::StorageProvider => StorageProvider::VERSION,
             default => null,
         };
     }
@@ -80,6 +83,7 @@ enum Capability: string
             self::ImportSource => ImportSourceAbility::cases(),
             self::ChallengeProvider => ChallengeProviderAbility::cases(),
             self::BackupDestination => BackupDestinationAbility::cases(),
+            self::StorageProvider => StorageProviderAbility::cases(),
             default => [],
         };
     }

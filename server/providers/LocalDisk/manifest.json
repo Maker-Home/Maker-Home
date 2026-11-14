@@ -1,0 +1,16 @@
+{
+  "name": "LocalDisk",
+  "version": "1.0.0",
+  "description": "Keeps the files the system stores in a folder on this server's own disk, outside the web root, where nothing serves them: each file is reached only through the record it belongs to. In the containers it is the files volume, /var/lib/makerhome/files, the one path the server, the scheduler and the worker all see, so a job opens a file an operation stored. A folder inside the application's own folders is refused, and so is a name that would reach outside the folder.",
+  "capability": "storageProvider",
+  "contractVersion": "1",
+  "class": "Providers\\LocalDisk\\LocalDiskStorage",
+  "abilities": ["lists"],
+  "settings": [
+    {"key": "folder", "type": "text", "secret": false, "description": "The absolute path of the folder files are kept in, outside the application's own folders. In the containers it is the files volume, /var/lib/makerhome/files. The server's account must be able to write it."}
+  ],
+  "leastAuthority": "Write, read and remove files in the one folder, as the server's own account.",
+  "services": ["App\\Support\\Backups\\ApplicationFolders"],
+  "listensTo": [],
+  "local": true
+}

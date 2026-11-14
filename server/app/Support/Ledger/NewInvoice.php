@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Ledger;
+
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Models\People\Person;
+
+/**
+ * An invoice to raise (docs/design.md PAY-5, PAY-19, INT-10): who pays, where it comes from, its priced
+ * lines in the order they are shown, the day it is due, whether it blocks new registrations until paid,
+ * why and who raised it by hand, and what it is raised for. Only lines the price quote priced are ever
+ * invoiced (D103).
+ */
+final readonly class NewInvoice
+{
+    /**
+     * @param  Person  $payer  Who pays it.
+     * @param  LedgerInvoiceKind  $kind  Where it comes from.
+     * @param  list<PricedLine>  $lines  Its lines, as the price quote priced them; at least one.
+     * @param  string  $dueOn  The day it is due, `Y-m-d` in the organization's time zone.
+     * @param  bool  $blocksRegistrations  Whether it blocks new registrations until paid (EVT-21).
+     * @param  ?string  $reason  Why, as an admin wrote it; null for one the system raises.
+     * @param  ?Person  $raisedBy  The admin who raises it by hand; null for the system.
+     * @param  ?string  $originKey  What it is raised for, unique: a second raise with the same key answers
+     *                              the first invoice and writes nothing, so the same call made twice
+     *                              raises one invoice (PAY-16). Null where the caller keeps no key.
+     *
+     * @throws \InvalidArgumentException When it has no line, or the due day is not `Y-m-d`.
+     */
+    public function __construct(
+        public Person $payer,
+        public LedgerInvoiceKind $kind,
+        public array $lines,
+        public string $dueOn,
+        public bool $blocksRegistrations = false,
+        public ?string $reason = null,
+        public ?Person $raisedBy = null,
+        public ?string $originKey = null,
+    ) {
+        if ($lines === []) {
+            throw new \InvalidArgumentException('An invoice has at least one line.');
+        }
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $dueOn);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $dueOn) {
+            throw new \InvalidArgumentException("An invoice's due day is Y-m-d: {$dueOn}.");
+        }
+    }
+}

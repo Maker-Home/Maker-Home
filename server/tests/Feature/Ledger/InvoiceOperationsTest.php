@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ledger;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceAdjustment;
+use App\Services\Ledger\LedgerNotices;
+use App\Services\Ledger\LedgerReader;
+use App\Support\Ledger\LineTax;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The operations on invoices (docs/design.md PAY-5, PAY-13, PAY-19, PRM-15, SEC-10, D187): raiseInvoice
+ * by hand through the price quote with its fresh proof, once for one key; adjustInvoice; readInvoice and
+ * listPersonInvoices for the payer and the adults on their account and nobody else; and listInvoices with
+ * its filters, every figure worked out as it is read and never stored along the way.
+ */
+final class InvoiceOperationsTest extends LedgerTestCase
+{
+    /** The fields of an invoice, in their order, for a caller who sees the admin class too. */
+    private const array FIELDS = ['id', 'reference', 'payerId', 'kind', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'blocksRegistrations', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
+
+    public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        $payer = $this->people->person();
+        $this->quotes->tax($payer->public_id, [new LineTax('Sales tax', 70000, $this->ledgerRows->money(105))]);
+
+        $response = $this->callOperation('POST', '/api/v1/invoices', [
+            'personId' => $payer->public_id,
+            'lines' => [['kind' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]]],
+            'reason' => 'The blade broken in the shop.',
+            'dueOn' => $this->ledgerRows->day(14),
+            'blocksRegistrations' => true,
+        ], $as);
+
+        $response->assertStatus(201);
+        $this->assertSame(self::FIELDS, array_values(array_diff(array_keys((array) $response->json()), ['raisedByPersonId'])));
+        $response->assertJsonPath('payerId', $payer->public_id)->assertJsonPath('kind', 'byHand')->assertJsonPath('state', 'open')
+            ->assertJsonPath('total.amount', 1605)->assertJsonPath('tax.amount', 105)->assertJsonPath('owed.amount', 1605)
+            ->assertJsonPath('lines.0.taxes.0.name', 'Sales tax')->assertJsonPath('lines.0.forId', $payer->public_id)
+            ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('blocksRegistrations', true)->assertJsonPath('overdue', false)
+            ->assertJsonPath('reference', substr((string) $response->json('id'), 0, 8));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'raiseInvoice']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
+        $this->assertSame($payer->public_id, $this->quotes->requests[0]->payerPersonId, 'The quote priced the line for the payer.');
+        $invoice = $this->stored(Invoice::class)->where('public_id', $response->json('id'))->sole();
+        $this->assertSame($admin->id, $invoice->raised_by_person_id);
+        $entry = DB::table('audit_entries')->where('record_kind', 'invoice')->where('record_public_id', $invoice->public_id)->sole();
+        $this->assertSame([$admin->public_id, 'raiseInvoice'], [$entry->actor_person_id, $entry->operation_id]);
+        $this->assertSame([LedgerNotices::INVOICE_RAISED], $this->noticesQueued($invoice->public_id));
+    }
+
+    public function test_a_repeat_with_the_same_idempotency_key_raises_one_invoice(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        $payer = $this->people->person();
+        $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
+        $body = ['personId' => $payer->public_id, 'lines' => [['kind' => 'noShowFee', 'words' => 'Not coming', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'Booked and not there.'];
+
+        $first = $this->callOperation('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
+        $again = $this->callOperation('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
+
+        $this->assertSame($first->json('id'), $again->json('id'));
+        $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
+        $this->assertCount(1, $this->noticesQueued((string) $first->json('id')));
+    }
+
+    public function test_a_raise_is_refused_without_its_proof_its_permission_a_payer_a_price_or_the_currency_and_writes_nothing(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView]);
+        [, $plain] = $this->signedIn([Permission::MoneyInvoiceView]);
+        $payer = $this->people->person();
+        $line = ['kind' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]];
+        $body = ['personId' => $payer->public_id, 'lines' => [$line], 'reason' => 'A fee.'];
+        $before = $this->stored(Invoice::class)->count();
+
+        $this->callOperation('POST', '/api/v1/invoices', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'personId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'kind' => 'membershipTerm']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.kind']]]);
+        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'total' => 900], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['total']]]);
+        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'amount' => ['amount' => 900, 'currency' => 'EUR']]]], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->quotes->refuseWith(RefusalCode::PriceUnavailable);
+        $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertStatus(503)->assertJsonPath('error.code', 'priceUnavailable');
+        $this->proofs->given = false;
+        $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertJsonPath('error.code', 'freshProofNeeded');
+
+        $this->assertSame($before, $this->stored(Invoice::class)->count());
+    }
+
+    public function test_a_payer_reads_their_own_invoice_and_another_persons_is_not_found(): void
+    {
+        $payer = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [1200, 300]);
+        $this->ledgerRows->pay($invoice, 500);
+        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $other] = $this->signedIn();
+        $entries = $this->auditEntries();
+
+        $response = $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $own)->assertStatus(200);
+
+        $response->assertJsonPath('state', 'partPaid')->assertJsonPath('paid.amount', 500)->assertJsonPath('owed.amount', 1000)
+            ->assertJsonPath('lines.0.state', 'partPaid')->assertJsonPath('lines.1.state', 'open')->assertJsonPath('payments.0.amount.amount', 500);
+        $this->assertArrayNotHasKey('raisedByPersonId', (array) $response->json(), 'The admin class is not the payer\'s to see.');
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value, headers: $own)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $invoice->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $other)->assertStatus(404);
+        $this->assertSame($entries, $this->auditEntries(), 'Reading stores nothing.');
+    }
+
+    public function test_an_adult_on_the_account_reads_the_payers_invoice_and_a_person_under_18_on_it_reads_none(): void
+    {
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
+        $invoice = $this->ledgerRows->invoice($payer, [4000]);
+        [, $asAdult] = $this->signedIn(person: $adult);
+        [, $asMinor] = $this->signedIn(person: $minor);
+
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asAdult)->assertStatus(200)->assertJsonPath('owed.amount', 4000);
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asMinor)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $asMinor)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $asMinor)->assertStatus(404);
+    }
+
+    public function test_an_admin_lists_invoices_by_payer_kind_state_and_overdue(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceList]);
+        $payer = $this->people->person();
+        $open = $this->ledgerRows->invoice($payer, [500], dueInDays: -2);
+        $paid = $this->ledgerRows->invoice($payer, [700]);
+        $this->ledgerRows->pay($paid);
+        $part = $this->ledgerRows->invoice($payer, [900], dueInDays: 5);
+        $this->ledgerRows->pay($part, 100);
+        $void = $this->ledgerRows->invoice($payer, [300]);
+        $line = $this->app->make(LedgerReader::class)->linesOf($void)[0];
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($void, $line, LedgerAdjustmentKind::Void, 300, 'Raised by mistake.', null));
+        $listed = fn (string $query): array => array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/invoices?personId='.$payer->public_id.$query, headers: $as)->assertStatus(200)->json('items'));
+
+        $this->assertSame([$void->public_id, $part->public_id, $paid->public_id, $open->public_id], $listed(''));
+        $this->assertSame([$open->public_id], $listed('&state=open'));
+        $this->assertSame([$part->public_id], $listed('&state=partPaid'));
+        $this->assertSame([$paid->public_id], $listed('&state=paid'));
+        $this->assertSame([$void->public_id], $listed('&state=void'));
+        $this->assertSame([$open->public_id], $listed('&overdue=true'));
+        $this->assertSame([$void->public_id, $part->public_id, $paid->public_id], $listed('&overdue=false'));
+        $this->assertSame([], $listed('&kind=renewal'));
+        $this->assertSame([], array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/invoices?personId='.$this->unknownId()->value, headers: $as)->json('items')));
+        [, $member] = $this->signedIn();
+        $this->callOperation('GET', '/api/v1/invoices', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_an_admin_waives_part_of_a_line_and_no_more_than_is_owed(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView]);
+        $invoice = $this->ledgerRows->invoice(amounts: [1000]);
+        $this->ledgerRows->pay($invoice, 400);
+        $other = $this->ledgerRows->invoice(amounts: [1000]);
+        $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
+        $body = ['kind' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
+        $headers = [...$as, 'Idempotency-Key' => 'adjust-'.$this->unknownId()->value];
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)
+            ->assertJsonPath('owed.amount', 350)->assertJsonPath('lines.0.adjusted.amount', 250)->assertJsonPath('lines.0.adjustments.0.kind', 'waive');
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)->assertJsonPath('owed.amount', 350);
+        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count(), 'A repeat adjusts nothing twice.');
+        $this->assertSame($admin->id, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->sole()->made_by_person_id);
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 351, 'currency' => self::CURRENCY]], $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperation('POST', '/api/v1/invoices/'.$other->public_id.'/adjustments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 10, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'kind' => 'erase'], $as)->assertStatus(400);
+        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());
+    }
+}

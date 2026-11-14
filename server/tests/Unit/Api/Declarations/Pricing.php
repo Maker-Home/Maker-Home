@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `pricing` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Pricing
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'addTaxRate' => [
+            'permission' => 'money.taxTable.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'changeDiscountCode' => [
+            'permission' => 'money.discountCode.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
+        'changeTaxClass' => [
+            'permission' => 'money.taxTable.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'createDiscountCode' => [
+            'permission' => 'money.discountCode.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['currencyRefused', 'unknownReference'],
+        ],
+        'listDiscountCodes' => [
+            'permission' => 'money.discountCode.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'quotePrice' => [
+            'permission' => 'public',
+            'rateLimitClass' => 'publicWriting',
+            'freshProof' => 'none',
+            'scopes' => [],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['codeRefused', 'currencyRefused', 'priceUnavailable', 'unknownReference'],
+        ],
+        'readDiscountCode' => [
+            'permission' => 'money.discountCode.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readTaxTable' => [
+            'permission' => 'money.taxTable.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'setLineKindTaxClass' => [
+            'permission' => 'money.taxTable.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
+    ];
+}

@@ -2972,6 +2972,505 @@ final readonly class ApiClient
     }
 
     /**
+     * Confirm that a payout of credit was made.
+     *
+     * `POST /api/v1/creditPayoutOrders/{creditPayoutOrderId}/confirmations`, permission money.credit.payOut.
+     *
+     * @param  string  $creditPayoutOrderId  The credit payout order's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function confirmCreditPayout(string $creditPayoutOrderId, ?string $idempotencyKey = null): LedgerPayoutOrder|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/creditPayoutOrders/{creditPayoutOrderId}/confirmations', ['{creditPayoutOrderId}' => rawurlencode((string) $creditPayoutOrderId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayoutOrder::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List and search invoices.
+     *
+     * `GET /api/v1/invoices`, permission money.invoice.list.
+     *
+     * @param  string|null  $personId  Only invoices this person pays.
+     * @param  LedgerInvoiceKind|null  $kind  Only invoices of this kind.
+     * @param  LedgerInvoiceState|null  $state  Only invoices that stand so now.
+     * @param  \DateTimeImmutable|null  $raisedFrom  Only invoices raised at or after this time.
+     * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
+     * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listInvoices(?string $personId = null, ?LedgerInvoiceKind $kind = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($kind !== null) {
+            $query['kind'] = $kind->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($raisedFrom !== null) {
+            $query['raisedFrom'] = Decode::moment($raisedFrom);
+        }
+        if ($raisedBefore !== null) {
+            $query['raisedBefore'] = Decode::moment($raisedBefore);
+        }
+        if ($overdue !== null) {
+            $query['overdue'] = $overdue ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/invoices', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerInvoiceList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Raise an invoice to a person by hand.
+     *
+     * `POST /api/v1/invoices`, permission money.invoice.raise.
+     *
+     * @param  RaiseInvoiceRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function raiseInvoice(RaiseInvoiceRequest $body, ?string $idempotencyKey = null): LedgerInvoice|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/invoices', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerInvoice::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one invoice.
+     *
+     * `GET /api/v1/invoices/{invoiceId}`, permission money.invoice.view.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readInvoice(string $invoiceId): LedgerInvoice|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/invoices/{invoiceId}', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerInvoice::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Void or waive part or all of a line of an invoice.
+     *
+     * `POST /api/v1/invoices/{invoiceId}/adjustments`, permission money.invoice.adjust.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     * @param  AdjustInvoiceRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function adjustInvoice(string $invoiceId, AdjustInvoiceRequest $body, ?string $idempotencyKey = null): LedgerInvoice|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/adjustments', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerInvoice::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record a payment made outside the system against an invoice.
+     *
+     * `POST /api/v1/invoices/{invoiceId}/outsidePayments`, permission money.payment.recordOutside.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     * @param  RecordOutsidePaymentRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordOutsidePayment(string $invoiceId, RecordOutsidePaymentRequest $body, ?string $idempotencyKey = null): LedgerPayment|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/outsidePayments', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List payments.
+     *
+     * `GET /api/v1/payments`, permission money.payment.list.
+     *
+     * @param  string|null  $personId  Only payments this person made.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPayments(?string $personId = null, ?string $cursor = null, ?int $limit = null): LedgerPaymentList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/payments', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPaymentList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one payment.
+     *
+     * `GET /api/v1/payments/{paymentId}`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPayment(string $paymentId): LedgerPayment|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/payments/{paymentId}', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read what a person owes and what they have in credit, each added up from the ledger's rows as it is read.
+     *
+     * `GET /api/v1/people/{personId}/balance`, permission money.invoice.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonBalance(string $personId): LedgerBalance|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/balance', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerBalance::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Order a person's credit paid out to them outside the system.
+     *
+     * `POST /api/v1/people/{personId}/creditPayoutOrders`, permission money.credit.payOut.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  OrderCreditPayoutRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function orderCreditPayout(string $personId, OrderCreditPayoutRequest $body, ?string $idempotencyKey = null): LedgerPayoutOrder|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/creditPayoutOrders', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayoutOrder::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the invoices a person pays, the newest first, each with what it comes to now.
+     *
+     * `GET /api/v1/people/{personId}/invoices`, permission money.invoice.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonInvoices(string $personId, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/invoices', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerInvoiceList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the payments a person made, the newest first, each with its receipt.
+     *
+     * `GET /api/v1/people/{personId}/payments`, permission money.payment.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonPayments(string $personId, ?string $cursor = null, ?int $limit = null): LedgerPaymentList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/payments', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPaymentList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the discount codes.
+     *
+     * `GET /api/v1/discountCodes`, permission money.discountCode.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listDiscountCodes(?string $cursor = null, ?int $limit = null): DiscountCodeList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/discountCodes', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DiscountCodeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a discount code.
+     *
+     * `POST /api/v1/discountCodes`, permission money.discountCode.manage.
+     *
+     * @param  CreateDiscountCodeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createDiscountCode(CreateDiscountCodeRequest $body): DiscountCode|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/discountCodes', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DiscountCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a discount code.
+     *
+     * `GET /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.view.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDiscountCode(string $discountCodeId): DiscountCode|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DiscountCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a discount code's words, limits and end, never what it takes off.
+     *
+     * `PATCH /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.manage.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     * @param  ChangeDiscountCodeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body): DiscountCode|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DiscountCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Put a kind of invoice line in a tax class, or in none.
+     *
+     * `PUT /api/v1/lineKinds/{lineKind}/taxClass`, permission money.taxTable.manage.
+     *
+     * @param  InvoiceLineKind  $lineKind  A kind of invoice line.
+     * @param  SetLineKindTaxClassRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setLineKindTaxClass(InvoiceLineKind $lineKind, SetLineKindTaxClassRequest $body): LineKindTaxClass|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/lineKinds/{lineKind}/taxClass', ['{lineKind}' => rawurlencode((string) $lineKind->value)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LineKindTaxClass::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Ask the price of a thing.
+     *
+     * `POST /api/v1/priceQuotes`, public.
+     *
+     * @param  QuotePriceRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function quotePrice(QuotePriceRequest $body): PricingQuote|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/priceQuotes', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PricingQuote::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set a tax class by its key, making it where there is none.
+     *
+     * `PUT /api/v1/taxClasses/{taxClassKey}`, permission money.taxTable.manage.
+     *
+     * @param  string  $taxClassKey  The tax class's key.
+     * @param  ChangeTaxClassRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeTaxClass(string $taxClassKey, ChangeTaxClassRequest $body): TaxClass|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/taxClasses/{taxClassKey}', ['{taxClassKey}' => rawurlencode((string) $taxClassKey)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TaxClass::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Add a rate of a tax to a class.
+     *
+     * `POST /api/v1/taxClasses/{taxClassKey}/taxes`, permission money.taxTable.manage.
+     *
+     * @param  string  $taxClassKey  The tax class's key.
+     * @param  AddTaxRateRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addTaxRate(string $taxClassKey, AddTaxRateRequest $body): TaxRate|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/taxClasses/{taxClassKey}/taxes', ['{taxClassKey}' => rawurlencode((string) $taxClassKey)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TaxRate::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read the tax table.
+     *
+     * `GET /api/v1/taxTable`, permission money.taxTable.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readTaxTable(): TaxTable|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/taxTable', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TaxTable::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

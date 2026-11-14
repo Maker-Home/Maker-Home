@@ -29,6 +29,9 @@ final class ProductionFilesTest extends TestCase
     /** The server's services, which share one storage volume and get the server's block. */
     private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker'];
 
+    /** The services that keep and open stored files, which all see the files volume at one path. */
+    private const array FILES_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
+
     public function test_no_template_of_the_environment_holds_a_secret(): void
     {
         $templates = glob(self::root().'/production/environment/*.env.template') ?: [];
@@ -115,6 +118,21 @@ final class ProductionFilesTest extends TestCase
                 "{$service} of compose.yml is neither set up by the production file nor kept under a profile.",
             );
         }
+    }
+
+    public function test_the_services_that_keep_and_open_stored_files_see_the_files_volume_at_one_path_and_the_frontend_never_does(): void
+    {
+        $shared = self::services(self::shared());
+        $production = self::services(self::production());
+
+        foreach (self::FILES_SERVICES as $service) {
+            $this->assertStringContainsString('- files:/var/lib/makerhome/files', $shared[$service], "{$service} in compose.yml");
+            $this->assertStringContainsString('- files:/var/lib/makerhome/files', $production[$service], "{$service} in the production file");
+        }
+        $this->assertStringNotContainsString('files:/', $shared['mh-frontend']);
+        $this->assertStringNotContainsString('files:/', $production['mh-frontend']);
+        $this->assertSame(1, preg_match('/^    files:$/m', self::shared()), 'compose.yml declares the volume.');
+        $this->assertSame(1, preg_match('/^    files:$/m', self::production()), 'The production file declares the volume, in its own project.');
     }
 
     public function test_the_frontend_reaches_the_web_server_alone_and_never_the_servers_php_or_the_database(): void

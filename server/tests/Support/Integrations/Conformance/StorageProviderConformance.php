@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations\Conformance;
+
+use App\Contracts\Capabilities\StorageEntry;
+use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StorageProvider;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\StorageProviderAbility;
+use App\Support\Refusal;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The conformance suite of the `storageProvider` contract (docs/design.md INT-5, section 6.2, SEC-17): a
+ * provider's own test extends it. An object it keeps is held whole under its name, as its size and
+ * checksum say, and given back byte for byte; putting it again stores nothing new; putting other bytes
+ * under the name replaces them; it says whether it holds one; removing one leaves it not held and not
+ * found; a name or a location that would reach outside its store is refused as malformed and nothing is
+ * kept; and, where it declares it, it lists what it holds in byte order, a page at a time. Its own test
+ * answers without throwing. Every name is a fresh one, so a store that keeps what earlier tests put still
+ * passes.
+ */
+abstract class StorageProviderConformance extends TestCase
+{
+    /**
+     * A provider to try.
+     */
+    abstract protected function provider(): StorageProvider;
+
+    /**
+     * The abilities its manifest declares.
+     *
+     * @return list<StorageProviderAbility>
+     */
+    abstract protected function abilities(): array;
+
+    public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
+    {
+        $outcome = $this->provider()->selfTest();
+
+        $this->assertNotSame('', trim($outcome instanceof Refusal ? $outcome->message : $outcome->detail), 'It says what it found, or why it could not test.');
+    }
+
+    public function test_an_object_is_held_whole_given_back_byte_for_byte_and_stored_once(): void
+    {
+        $provider = $this->provider();
+        $bytes = random_bytes(200_000);
+        $object = $this->object($this->freshName('whole'), $bytes);
+
+        $entry = $provider->put($object);
+        $again = $provider->put($this->object($object->name, $bytes));
+
+        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $this->assertSame([strlen($bytes), hash('sha256', $bytes)], [$entry->sizeBytes, $entry->sha256]);
+        $this->assertInstanceOf(StorageEntry::class, $again);
+        $this->assertSame($entry->location, $again->location);
+        $this->assertTrue($provider->holds($entry));
+        $this->assertSame($bytes, $this->read($provider->open($entry)));
+    }
+
+    public function test_other_bytes_put_under_a_name_replace_what_it_held(): void
+    {
+        $provider = $this->provider();
+        $name = $this->freshName('replaced');
+        $first = $provider->put($this->object($name, 'the first bytes'));
+
+        $second = $provider->put($this->object($name, 'the second bytes'));
+
+        $this->assertInstanceOf(StorageEntry::class, $first);
+        $this->assertInstanceOf(StorageEntry::class, $second);
+        $this->assertSame('the second bytes', $this->read($provider->open($second)));
+    }
+
+    public function test_an_empty_object_is_kept_too(): void
+    {
+        $provider = $this->provider();
+
+        $entry = $provider->put($this->object($this->freshName('empty'), ''));
+
+        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $this->assertSame(0, $entry->sizeBytes);
+        $this->assertSame('', $this->read($provider->open($entry)));
+    }
+
+    public function test_a_removed_object_is_not_held_and_not_found(): void
+    {
+        $provider = $this->provider();
+        $entry = $provider->put($this->object($this->freshName('removed'), 'bytes'));
+        $this->assertInstanceOf(StorageEntry::class, $entry);
+
+        $removed = $provider->remove($entry);
+
+        $this->assertTrue($removed);
+        $this->assertFalse($provider->holds($entry));
+        $this->assertSame(RefusalCode::NotFound, $this->codeOf($provider->open($entry)));
+        $this->assertSame(RefusalCode::NotFound, $this->codeOf($provider->remove($entry)));
+    }
+
+    public function test_a_name_or_a_location_that_climbs_out_is_refused_and_nothing_is_kept(): void
+    {
+        $provider = $this->provider();
+        $outside = '../'.$this->freshName('outside');
+        $climbing = ['../'.$this->freshName('climbing'), $this->freshName('deep').'/../../'.$this->freshName('out'), '/'.$this->freshName('rooted'), $this->freshName('dot').'/./x', '.hidden'];
+
+        foreach ($climbing as $name) {
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->put($this->object($name, 'bytes'))), $name);
+        }
+        $entry = new StorageEntry($outside, 5, hash('sha256', 'bytes'));
+        $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->open($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->holds($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->codeOf($provider->remove($entry)));
+    }
+
+    public function test_what_it_declares_it_lists_in_byte_order_a_page_at_a_time(): void
+    {
+        if (! in_array(StorageProviderAbility::Lists, $this->abilities(), true)) {
+            $this->expectNotToPerformAssertions();
+
+            return;
+        }
+        $provider = $this->provider();
+        $stem = $this->freshName('listed');
+        $names = [$stem.'/b', $stem.'/a/c', $stem.'/a/b'];
+        foreach ($names as $name) {
+            $this->assertInstanceOf(StorageEntry::class, $provider->put($this->object($name, $name)));
+        }
+        $sorted = $names;
+        sort($sorted, SORT_STRING);
+
+        $all = $provider->held(null, 10_000);
+        $this->assertIsArray($all);
+        $page = $provider->held($sorted[0], 1);
+
+        $this->assertSame($sorted, array_values(array_filter($all, static fn (string $location): bool => str_starts_with($location, $stem.'/'))));
+        $this->assertSame([$sorted[1]], $page, 'A page begins after the location given and holds no more than asked.');
+    }
+
+    /**
+     * A fresh name, of one segment or several.
+     *
+     * @param  string  $stem  Its stem.
+     */
+    protected function freshName(string $stem): string
+    {
+        return $stem.bin2hex(random_bytes(6)).'/'.bin2hex(random_bytes(4));
+    }
+
+    /**
+     * An object of some bytes, in a stream of its own.
+     *
+     * @param  string  $name  Its name.
+     * @param  string  $bytes  What it holds.
+     */
+    protected function object(string $name, string $bytes): StorageObject
+    {
+        $stream = new \SplFileObject('php://temp', 'w+b');
+        $stream->fwrite($bytes);
+        $stream->rewind();
+
+        return new StorageObject($name, $stream, strlen($bytes), hash('sha256', $bytes));
+    }
+
+    /**
+     * Everything a stream holds, from its start.
+     *
+     * @param  \SplFileObject|Refusal  $opened  What opening gave.
+     */
+    private function read(\SplFileObject|Refusal $opened): string
+    {
+        $this->assertInstanceOf(\SplFileObject::class, $opened);
+        $opened->rewind();
+        $bytes = '';
+        while (! $opened->eof()) {
+            $bytes .= (string) $opened->fread(65536);
+        }
+
+        return $bytes;
+    }
+
+    /**
+     * The code of an answer that must be a refusal.
+     *
+     * @param  StorageEntry|\SplFileObject|bool|Refusal  $answer  The answer.
+     */
+    private function codeOf(StorageEntry|\SplFileObject|bool|Refusal $answer): RefusalCode
+    {
+        $this->assertInstanceOf(Refusal::class, $answer);
+
+        return $answer->code;
+    }
+}

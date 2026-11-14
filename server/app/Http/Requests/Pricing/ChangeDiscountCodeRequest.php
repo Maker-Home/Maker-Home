@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Pricing;
+
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Contract\Describes;
+use App\Support\Contract\MinimumFields;
+use App\Support\Pricing\DiscountCodeChange;
+use Illuminate\Validation\Validator;
+
+/**
+ * The input of changing a discount code (docs/design.md PAY-17): its words, its limits and its end, never
+ * what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
+ * is refused.
+ */
+#[MinimumFields(1)]
+#[Describes('Only the properties sent are changed; a limit sent as null is lifted.')]
+#[Describes('What the code is, as a line it takes something off says it.', field: 'words')]
+#[Describes('The id of the one person who may use it; null for anyone.', field: 'forPersonId')]
+#[Describes('How many uses it has in all; null for no limit. Uses already claimed stand.', field: 'usesAllowed')]
+#[Describes('How many uses one person has; null for no limit.', field: 'usesPerPerson')]
+#[Describes('The first day it may be used, in the organization\'s time zone.', field: 'startsOn')]
+#[Describes('The last day it may be used, in the organization\'s time zone, on or after the first; null for no end. Today ends it after today.', field: 'endsOn', checkedBeyondRules: true)]
+final class ChangeDiscountCodeRequest extends ApiRequest
+{
+    /**
+     * The fields, each optional.
+     *
+     * @return array<string, list<string>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'words' => ['sometimes', 'string', 'min:1', 'max:200'],
+            'forPersonId' => ['sometimes', 'nullable', 'string', PlanFields::ID_PATTERN],
+            'usesAllowed' => ['sometimes', 'nullable', 'integer:strict', 'min:1'],
+            'usesPerPerson' => ['sometimes', 'nullable', 'integer:strict', 'min:1'],
+            'startsOn' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
+            'endsOn' => ['sometimes', 'nullable', 'string', PlanFields::DAY_FORMAT],
+        ];
+    }
+
+    /**
+     * The check the rules can state for the days sent together: the last on or after the first. Against
+     * the days kept, the change itself is checked.
+     *
+     * @return list<\Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            [$startsOn, $endsOn] = [$this->input('startsOn'), $this->input('endsOn')];
+            if ($validator->errors()->isEmpty() && is_string($startsOn) && is_string($endsOn) && $endsOn < $startsOn) {
+                $validator->errors()->add('endsOn', 'A code ends on or after the day it starts.');
+            }
+        }];
+    }
+
+    /**
+     * The change asked for.
+     */
+    public function change(): DiscountCodeChange
+    {
+        $sent = array_values(array_filter(DiscountCodeChange::LIMITS, fn (string $limit): bool => array_key_exists($limit, $this->validated())));
+        $words = $this->validated('words');
+        $person = $this->validated('forPersonId');
+        $usesAllowed = $this->validated('usesAllowed');
+        $usesPerPerson = $this->validated('usesPerPerson');
+        $startsOn = $this->validated('startsOn');
+        $endsOn = $this->validated('endsOn');
+
+        return new DiscountCodeChange(
+            sent: $sent,
+            words: is_string($words) ? $words : null,
+            forPersonId: is_string($person) ? $person : null,
+            usesAllowed: is_int($usesAllowed) ? $usesAllowed : null,
+            usesPerPerson: is_int($usesPerPerson) ? $usesPerPerson : null,
+            startsOn: is_string($startsOn) ? $startsOn : null,
+            endsOn: is_string($endsOn) ? $endsOn : null,
+        );
+    }
+}

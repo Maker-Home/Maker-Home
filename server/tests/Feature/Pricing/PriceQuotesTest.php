@@ -1,0 +1,320 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Pricing;
+
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
+use App\Contracts\Pricing\PriceRule;
+use App\Contracts\Pricing\PriceVerdict;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Models\People\Person;
+use App\Models\Pricing\DiscountRedemption;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountCodeRule;
+use App\Services\Pricing\DiscountRedemptions;
+use App\Services\Pricing\PricingQuotes;
+use App\Services\Pricing\TableTaxRule;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+use App\Support\Pricing\PricingRules;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The price quote (docs/design.md INT-10, PAY-65 to PAY-70, D95, D103): the pricing part's fulfilment of
+ * the seam, with the tax table and the discount code rule. Nothing is taxed until told, each tax on a line
+ * is rounded and named, a rate is in force from its day and not before, a discount comes off before tax,
+ * a rule that throws stops the quote, and a code that cannot be used is one answer whatever the reason.
+ */
+final class PriceQuotesTest extends PricingTestCase
+{
+    public function test_the_pricing_part_fulfils_the_seam(): void
+    {
+        $this->assertInstanceOf(PricingQuotes::class, $this->app->make(PriceQuotes::class));
+    }
+
+    public function test_nothing_is_taxed_until_the_treasurer_says_so(): void
+    {
+        $untaxed = $this->pricing->taxClass(['Sales tax' => 75000], taxed: false);
+        $item = $this->item(InvoiceLineKind::Fee, 1000, $untaxed->key);
+
+        $lines = $this->quote([$item, $this->item(InvoiceLineKind::MaterialsFee, 2000)]);
+
+        foreach ($lines as $line) {
+            $this->assertSame([], $line->taxes);
+            $this->assertSame($line->item->amount->amount, $line->total()->amount);
+        }
+    }
+
+    public function test_two_taxes_on_a_line_are_each_rounded_half_up_and_named(): void
+    {
+        $class = $this->pricing->taxClass(['State' => 60000, 'County' => 15000]);
+
+        $lines = $this->quote([$this->item(InvoiceLineKind::Fee, 1010, $class->key), $this->item(InvoiceLineKind::Fee, 1030, $class->key)]);
+
+        // 6% of 10.10 is 0.606 and 1.5% is 0.1515; of 10.30, 0.618 and 0.1545.
+        $this->assertSame([['County', 15000, 15], ['State', 60000, 61]], $this->taxesOf($lines[0]));
+        $this->assertSame([['County', 15000, 15], ['State', 60000, 62]], $this->taxesOf($lines[1]));
+        $this->assertSame(1010 + 76, $lines[0]->total()->amount);
+    }
+
+    public function test_a_kind_put_in_a_taxed_class_is_taxed_and_a_line_set_apart_keeps_its_own_class(): void
+    {
+        $taxed = $this->pricing->taxClass(['Sales tax' => 75000], [InvoiceLineKind::MaterialsFee]);
+        $untaxed = $this->pricing->taxClass(taxed: false);
+
+        [$usual, $apart] = $this->quote([$this->item(InvoiceLineKind::MaterialsFee, 2000), $this->item(InvoiceLineKind::MaterialsFee, 2000, $untaxed->key)]);
+
+        $this->assertSame([['Sales tax', 75000, 150]], $this->taxesOf($usual));
+        $this->assertSame([], $apart->taxes);
+        $this->assertNotSame($taxed->key, $untaxed->key);
+    }
+
+    public function test_a_rate_that_starts_tomorrow_leaves_todays_quote_alone_and_applies_from_its_day(): void
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $class = $this->pricing->taxClass(['Sales tax' => 60000]);
+        $this->pricing->taxClassRate($class, 'Sales tax', 75000, $this->fixture->day(1));
+        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+
+        $this->assertSame([['Sales tax', 60000, 60]], $this->taxesOf($this->quote([$item])[0]));
+
+        $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
+        $this->assertSame([['Sales tax', 75000, 75]], $this->taxesOf($this->quote([$item], $days->today())[0]));
+    }
+
+    public function test_a_rate_of_nothing_ends_a_tax_from_its_day(): void
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $class = $this->pricing->taxClass(['State' => 60000, 'County' => 15000]);
+        $this->pricing->taxClassRate($class, 'County', 0, $this->fixture->day(1));
+        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+
+        $this->assertSame([['County', 15000, 15], ['State', 60000, 60]], $this->taxesOf($this->quote([$item])[0]));
+        $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
+        $this->assertSame([['State', 60000, 60]], $this->taxesOf($this->quote([$item], $days->today())[0]));
+    }
+
+    public function test_a_credit_line_gives_its_tax_back_to_the_minor_unit(): void
+    {
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+
+        [$charge, $credit] = $this->quote([$this->item(InvoiceLineKind::PlanChangeCharge, 1010, $class->key), $this->item(InvoiceLineKind::PlanChangeCredit, -1010, $class->key)]);
+
+        $this->assertSame(76, $charge->tax()->amount);
+        $this->assertSame(-76, $credit->tax()->amount);
+    }
+
+    public function test_a_line_set_apart_in_a_class_there_is_none_of_is_refused_as_unpriced(): void
+    {
+        $this->assertRefusal(RefusalCode::PriceUnavailable, $this->quoteOrRefusal([$this->item(InvoiceLineKind::Fee, 1000, 'noSuchClass')]));
+    }
+
+    public function test_a_discount_comes_off_before_tax(): void
+    {
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+        $code = $this->pricing->shareCode(250000);
+
+        [$line] = $this->quote([$this->item(InvoiceLineKind::Fee, 2000, $class->key)], code: strtolower($code->code));
+
+        $this->assertSame(-500, $line->adjustments[0]->amount->amount);
+        $this->assertSame([DiscountCodeRule::NAME, 'A sample discount'], [$line->adjustments[0]->rule, $line->adjustments[0]->reason]);
+        $this->assertSame(1500, $line->beforeTax()->amount);
+        $this->assertSame([['Sales tax', 75000, 113]], $this->taxesOf($line));
+    }
+
+    public function test_an_amount_off_comes_off_once_in_order_and_never_past_a_lines_price(): void
+    {
+        $code = $this->pricing->amountCode(new Money(1500, 'USD'), InvoiceLineKind::Fee);
+
+        $lines = $this->quote([$this->item(InvoiceLineKind::Fee, 1000), $this->item(InvoiceLineKind::Donation, 5000), $this->item(InvoiceLineKind::Fee, 1000), $this->item(InvoiceLineKind::Fee, 1000)], code: $code->code);
+
+        $this->assertSame([0, 5000, 500, 1000], array_map(static fn (PricedLine $line): int => $line->beforeTax()->amount, $lines));
+    }
+
+    public function test_a_code_is_refused_alike_when_unknown_used_up_ended_for_another_or_for_nothing_asked(): void
+    {
+        [$payer] = $this->signedIn();
+        $usedUp = $this->pricing->shareCode(usesAllowed: 1);
+        $this->claim($usedUp->code, $payer, 'sampleOrderOne');
+        $ended = $this->pricing->endedCode($this->fixture->day(-5), $this->fixture->day(-1));
+        [$other] = $this->signedIn();
+        $forAnother = $this->pricing->shareCode(forPersonId: $other->public_id);
+        $forMemberships = $this->pricing->shareCode(kind: InvoiceLineKind::MembershipTerm);
+        $item = $this->item(InvoiceLineKind::Fee, 1000);
+
+        $answers = [];
+        foreach (['NO-SUCH-CODE', $usedUp->code, $ended->code, $forAnother->code, $forMemberships->code] as $code) {
+            $answer = $this->quoteOrRefusal([$item], code: $code, payer: $payer->public_id);
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::CodeRefused, $answer->code);
+            $answers[] = [$answer->message, $answer->devMessage, $answer->fields];
+        }
+        $this->assertCount(1, array_unique(array_map('serialize', $answers)), 'A stranger learns nothing of which.');
+        $this->assertIsArray($this->quoteOrRefusal([$item], code: $forAnother->code, payer: $other->public_id));
+    }
+
+    public function test_a_code_for_one_use_each_is_refused_to_a_payer_who_used_it_and_priced_for_another(): void
+    {
+        [$first] = $this->signedIn();
+        [$second] = $this->signedIn();
+        $code = $this->pricing->shareCode(usesPerPerson: 1);
+        $this->claim($code->code, $first, 'sampleOrderTwo');
+        $item = $this->item(InvoiceLineKind::Fee, 1000);
+
+        $this->assertRefusal(RefusalCode::CodeRefused, $this->quoteOrRefusal([$item], code: $code->code, payer: $first->public_id));
+        $this->assertIsArray($this->quoteOrRefusal([$item], code: $code->code, payer: $second->public_id));
+    }
+
+    public function test_an_item_in_another_currency_is_refused(): void
+    {
+        $this->assertRefusal(RefusalCode::CurrencyRefused, $this->quoteOrRefusal([new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(1000, 'EUR'))]));
+    }
+
+    public function test_until_the_currency_is_set_nothing_is_priced(): void
+    {
+        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, SystemSettings::DEFAULT_ORGANIZATION_CURRENCY);
+
+        $this->assertRefusal(RefusalCode::CurrencyRefused, $this->quoteOrRefusal([$this->item(InvoiceLineKind::Fee, 1000)]));
+    }
+
+    public function test_a_rule_that_throws_refuses_the_quote_and_nothing_is_written(): void
+    {
+        $throwing = new class implements PriceRule
+        {
+            /**
+             * The rule's name.
+             */
+            #[\Override]
+            public function name(): string
+            {
+                return 'sampleBroken';
+            }
+
+            /**
+             * It always throws.
+             *
+             * @param  DueItem  $item  The line.
+             * @param  PriceRequest  $request  The request.
+             *
+             * @throws \RuntimeException Always.
+             */
+            #[\Override]
+            public function adjust(DueItem $item, PriceRequest $request): PriceVerdict
+            {
+                throw new \RuntimeException('The sample rule cannot read what it needs.');
+            }
+        };
+        $this->app->instance(PricingRules::class, new PricingRules([$throwing], [$this->app->make(TableTaxRule::class)]));
+        $this->app->forgetInstance(PriceQuotes::class);
+        $entries = $this->auditEntries();
+
+        $answer = DB::transaction(fn (): array|Refusal => $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineKind::Fee, 1000)], $this->fixture->day(0))));
+
+        $this->assertRefusal(RefusalCode::PriceUnavailable, $answer);
+        $this->assertSame($entries, $this->auditEntries());
+    }
+
+    public function test_quoting_twice_answers_the_same_and_writes_nothing(): void
+    {
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+        $code = $this->pricing->shareCode(usesAllowed: 1);
+        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+        $entries = $this->auditEntries();
+        $claims = DB::table('discount_redemptions')->count();
+
+        $first = $this->quote([$item], code: $code->code);
+        $second = $this->quote([$item], code: $code->code);
+
+        $this->assertEquals($first, $second);
+        $this->assertSame([$entries, $claims], [$this->auditEntries(), DB::table('discount_redemptions')->count()]);
+    }
+
+    /**
+     * A thing to bill.
+     *
+     * @param  InvoiceLineKind  $kind  Its kind.
+     * @param  int  $amount  Its list price, in cents.
+     * @param  ?string  $taxClassKey  The class its line is set apart in.
+     */
+    private function item(InvoiceLineKind $kind, int $amount, ?string $taxClassKey = null): DueItem
+    {
+        return new DueItem($kind, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey);
+    }
+
+    /**
+     * The priced lines of a quote that must price.
+     *
+     * @param  list<DueItem>  $items  The things.
+     * @param  ?string  $day  The day; today when null.
+     * @param  ?string  $code  The code.
+     * @return list<PricedLine>
+     */
+    private function quote(array $items, ?string $day = null, ?string $code = null): array
+    {
+        $answer = $this->quoteOrRefusal($items, $day, $code);
+        $this->assertIsArray($answer, $answer instanceof Refusal ? $answer->devMessage : '');
+
+        return $answer;
+    }
+
+    /**
+     * What a quote answers.
+     *
+     * @param  list<DueItem>  $items  The things.
+     * @param  ?string  $day  The day; today when null.
+     * @param  ?string  $code  The code.
+     * @param  ?string  $payer  The payer's public id.
+     * @return list<PricedLine>|Refusal
+     */
+    private function quoteOrRefusal(array $items, ?string $day = null, ?string $code = null, ?string $payer = null): array|Refusal
+    {
+        return $this->app->make(PriceQuotes::class)->quote(new PriceRequest($items, $day ?? $this->fixture->day(0), $payer, $code));
+    }
+
+    /**
+     * A line's taxes as name, rate and amount, by name.
+     *
+     * @param  PricedLine  $line  The line.
+     * @return list<array{0: string, 1: int, 2: int}>
+     */
+    private function taxesOf(PricedLine $line): array
+    {
+        $taxes = [];
+        foreach ($line->taxes as $tax) {
+            $taxes[] = [$tax->name, $tax->rateMillionths, $tax->amount->amount];
+        }
+
+        return $taxes;
+    }
+
+    /**
+     * Claim a use of a code for an order, as ordering a charge does.
+     *
+     * @param  string  $code  The code.
+     * @param  Person  $payer  Who pays.
+     * @param  string  $order  The order's reference.
+     */
+    private function claim(string $code, Person $payer, string $order): void
+    {
+        $claimed = DB::transaction(fn (): DiscountRedemption|Refusal => $this->app->make(DiscountRedemptions::class)->claim($code, $payer, $order.$this->ids->next()->value, $this->fixture->day(0)));
+        $this->assertNotInstanceOf(Refusal::class, $claimed);
+    }
+
+    /**
+     * That an answer is a refusal of a code.
+     *
+     * @param  RefusalCode  $code  The code.
+     * @param  list<PricedLine>|Refusal  $answer  The answer.
+     */
+    private function assertRefusal(RefusalCode $code, array|Refusal $answer): void
+    {
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame($code, $answer->code);
+    }
+}

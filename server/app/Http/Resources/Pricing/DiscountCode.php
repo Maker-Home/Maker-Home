@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Pricing;
+
+use App\Enums\Contract\StringFormat;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Http\Resources\Memberships\Money;
+use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
+use App\Support\Contract\Format;
+use App\Support\PublicId;
+
+/**
+ * A discount code, as the API gives it (docs/design.md PAY-17): what it takes off, which never changes, its
+ * limits, and how many times it is used, counted from its claims.
+ */
+final readonly class DiscountCode
+{
+    /**
+     * @param  PublicId  $id  The code's id.
+     * @param  string  $code  The code a payer types, in capitals.
+     * @param  string  $words  What it is, as a line it takes something off says it.
+     * @param  ?InvoiceLineKind  $lineKind  The kind of line it applies to; null for any kind but a donation.
+     * @param  ?Money  $amountOff  The amount it takes off; null where it takes a share.
+     * @param  ?int  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
+     * @param  ?string  $forPersonId  The id of the one person who may use it; null for anyone.
+     * @param  ?int  $usesAllowed  How many uses it has in all; null for no limit.
+     * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
+     * @param  int  $uses  How many times it is used: the uses claimed by charges ordered, less those released.
+     * @param  string  $startsOn  The first day it may be used, in the organization's time zone.
+     * @param  ?string  $endsOn  The last day it may be used; null for no end.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     */
+    public function __construct(
+        public PublicId $id,
+        public string $code,
+        public string $words,
+        public ?InvoiceLineKind $lineKind,
+        public ?Money $amountOff,
+        public ?int $shareOffMillionths,
+        public ?string $forPersonId,
+        public ?int $usesAllowed,
+        public ?int $usesPerPerson,
+        public int $uses,
+        #[Format(StringFormat::Date)] public string $startsOn,
+        #[Format(StringFormat::Date)] public ?string $endsOn,
+        public \DateTimeInterface $createdAt,
+        public \DateTimeInterface $updatedAt,
+    ) {}
+
+    /**
+     * The answer for a code.
+     *
+     * @param  DiscountCodeRecord  $code  The code, saved.
+     * @param  int  $uses  How many times it is used.
+     * @param  ?string  $forPersonId  The public id of the person it is for; null for anyone.
+     */
+    public static function of(DiscountCodeRecord $code, int $uses, ?string $forPersonId): self
+    {
+        $amountOff = $code->amountOff();
+
+        return new self(
+            $code->publicId(),
+            $code->code,
+            $code->words,
+            $code->line_kind,
+            $amountOff === null ? null : Money::of($amountOff),
+            $code->share_off_millionths,
+            $forPersonId,
+            $code->uses_allowed,
+            $code->uses_per_person,
+            $uses,
+            $code->starts_on,
+            $code->ends_on,
+            $code->created_at,
+            $code->updated_at,
+        );
+    }
+}

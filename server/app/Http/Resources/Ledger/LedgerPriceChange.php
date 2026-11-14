@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Ledger;
+
+use App\Http\Resources\Memberships\Money;
+use App\Models\Ledger\InvoiceLinePriceChange;
+
+/**
+ * One change a price rule made to a line's price before tax, as the API gives it (docs/design.md PAY-17,
+ * INT-10): the amount, below nothing for a discount, why, and the rule that made it.
+ */
+final readonly class LedgerPriceChange
+{
+    /**
+     * @param  Money  $amount  What it added to the price: below nothing for a discount.
+     * @param  string  $reason  Why, for the payer.
+     * @param  string  $rule  The name of the rule that made it.
+     */
+    public function __construct(
+        public Money $amount,
+        public string $reason,
+        public string $rule,
+    ) {}
+
+    /**
+     * The answer for a price change.
+     *
+     * @param  InvoiceLinePriceChange  $change  The change.
+     * @param  string  $currency  The invoice's currency.
+     */
+    public static function of(InvoiceLinePriceChange $change, string $currency): self
+    {
+        return new self(new Money($change->amount, $currency), $change->reason, $change->rule);
+    }
+}

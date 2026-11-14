@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Integrations\Capability;
+use App\Enums\SettingType;
+use App\Services\Files\StoredFileKeys;
+use App\Services\Files\StoredFiles;
+use App\Services\Integrations\ProviderDependents;
+use App\Support\Files\FilePurposes;
+use App\Support\Files\FilesQueue;
+use App\Support\Files\FilesSettings;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\ReencryptableStores;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The files part (docs/design.md SEC-17, SEC-62, CNT-3, section 6.2): every file the system keeps, kept
+ * and opened through {@see StoredFiles} alone, each for a purpose a part declares in {@see FilePurposes}
+ * and belonging to one record of that purpose's kind. The part declares no purpose and no operation of
+ * its own: each part that keeps files declares its purposes, and the operations that take or give them.
+ *
+ * It declares its settings, the storage provider new files go to among them, which is not wound down
+ * while it names one ({@see ProviderDependents::namedBySetting()}); a provider that keeps a file is not
+ * switched off. The files' own keys are a re-encryptable store, and the part moves a merged person's
+ * files to the person kept.
+ */
+final class FilesServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's services.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(FilePurposes::class);
+        $this->app->singleton(FilesQueue::class, static fn (): FilesQueue => new FilesQueue);
+        $this->app->singleton(StoredFiles::class);
+        $this->app->singleton(StoredFileKeys::class);
+    }
+
+    /**
+     * Declare the settings, the provider's two dependents, the store of keys and the holder of references
+     * to people.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (FilesSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+            if ($declaration->type === SettingType::Integer) {
+                $checks->add($declaration->name, SettingChecks::atLeast(1));
+            }
+        }
+
+        $dependents = $this->app->make(ProviderDependents::class);
+        // New files go to the provider the setting names, or the one in use (INT-15, R213).
+        $dependents->namedBySetting(
+            FilesSettings::PROVIDER,
+            static fn (InstalledProvider $provider): bool => $provider->manifest->capability === Capability::StorageProvider,
+            'that new files are kept at',
+        );
+        // The files it keeps are opened there, so it is not switched off while it keeps one.
+        $dependents->add(function (InstalledProvider $provider): ?string {
+            $kept = $provider->manifest->capability === Capability::StorageProvider ? $this->app->make(StoredFiles::class)->keptAt($provider) : 0;
+
+            return $kept === 0 ? null : "It keeps {$kept} stored files, which are opened there; wind it down to history only, and switch it off once it keeps none.";
+        });
+
+        // Added once every part has booted, so the settings' own store stays first in the list.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('storedFileKeys', fn (): StoredFileKeys => $this->app->make(StoredFileKeys::class));
+        });
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(StoredFiles::class));
+    }
+}

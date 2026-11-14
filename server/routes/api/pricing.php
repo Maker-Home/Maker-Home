@@ -1,0 +1,91 @@
+<?php
+
+/*
+ * The operations of the pricing tag (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10): the tax table, the
+ * discount codes, and the public price quote. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Pricing\AddTaxRate;
+use App\Http\Controllers\Api\Pricing\ChangeDiscountCode;
+use App\Http\Controllers\Api\Pricing\ChangeTaxClass;
+use App\Http\Controllers\Api\Pricing\CreateDiscountCode;
+use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
+use App\Http\Controllers\Api\Pricing\QuotePrice;
+use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
+use App\Http\Controllers\Api\Pricing\ReadTaxTable;
+use App\Http\Controllers\Api\Pricing\SetLineKindTaxClass;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/lineKinds/{lineKind}/taxClass', [SetLineKindTaxClass::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyTaxTableManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(201),
+]);
+Route::get('/discountCodes', [ListDiscountCodes::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyDiscountCodeView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyDiscountCodeManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference),
+    AnswerStatus::using(201),
+]);
+Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyDiscountCodeView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyDiscountCodeManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::post('/priceQuotes', [QuotePrice::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
+]);

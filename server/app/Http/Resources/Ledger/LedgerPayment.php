@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Ledger;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Http\Resources\Memberships\Money;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Format;
+use App\Support\Ledger\LedgerReferences;
+use App\Support\Ledger\PaymentView;
+use App\Support\PublicId;
+
+/**
+ * A payment, as the API gives it (docs/design.md PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
+ * when it was received, and the receipt's facts, each line it paid with its taxes; then each refund of it,
+ * what is left of it as credit, and whether it waits for the treasurer's decision. Every field is the
+ * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10).
+ */
+final readonly class LedgerPayment implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The payment's id.
+     * @param  string  $reference  The short reference its receipt names it by, cut from its id.
+     * @param  PublicId  $payerId  The person who paid.
+     * @param  LedgerPaymentMethod  $method  How it was made.
+     * @param  Money  $amount  How much.
+     * @param  string  $receivedOn  The day it was received, in the organization's time zone.
+     * @param  ?string  $note  The note an admin wrote; null for none.
+     * @param  list<LedgerPaidLine>  $paidLines  Each line it paid, in the order it paid them: the receipt.
+     * @param  list<LedgerRefund>  $refunds  Each refund of it, the oldest first.
+     * @param  Money  $refunded  What its refunds gave back.
+     * @param  Money  $leftAsCredit  What it paid beyond what was owed, kept as credit to the payer.
+     * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered.
+     * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
+     * @param  ?PublicId  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $payerId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerPaymentMethod $method,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $receivedOn,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $note,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $paidLines,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $refunds,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $refunded,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $leftAsCredit,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $awaitingDecision,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
+        #[Visibility(VisibilityClass::Admin)] public ?PublicId $recordedByPersonId,
+    ) {}
+
+    /**
+     * The answer for a payment as read.
+     *
+     * @param  PaymentView  $view  The payment with what it paid.
+     * @param  ?PublicId  $recordedBy  The public id of the admin who recorded it by hand.
+     */
+    public static function of(PaymentView $view, ?PublicId $recordedBy): self
+    {
+        $payment = $view->payment;
+        $currency = $payment->currency;
+
+        return new self(
+            $payment->publicId(),
+            LedgerReferences::of($payment->public_id),
+            $view->payer->publicId(),
+            $payment->method,
+            new Money($payment->amount, $currency),
+            $payment->received_on,
+            $payment->note,
+            array_map(LedgerPaidLine::of(...), $view->paid),
+            array_map(static fn (array $refund): LedgerRefund => LedgerRefund::of($refund['refund'], $refund['amount'], $currency), $view->refunds),
+            new Money($view->refunded(), $currency),
+            new Money($view->leftOver === null ? 0 : $view->leftOver->amount, $currency),
+            $view->leftOver !== null && $view->leftOver->awaiting_decision,
+            $payment->brought_by_import,
+            $recordedBy,
+        );
+    }
+
+    /**
+     * The person who paid.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->payerId;
+    }
+}

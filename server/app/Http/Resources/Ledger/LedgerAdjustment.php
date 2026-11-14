@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Ledger;
+
+use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Http\Resources\Memberships\Money;
+use App\Models\Ledger\InvoiceAdjustment;
+use App\Support\PublicId;
+
+/**
+ * A void or a waiver of part of what a line charges, as the API gives it (docs/design.md PAY-5, P7): a row
+ * of its own that names the line, which is never changed.
+ */
+final readonly class LedgerAdjustment
+{
+    /**
+     * @param  PublicId  $id  The adjustment's id.
+     * @param  LedgerAdjustmentKind  $kind  A void or a waiver.
+     * @param  Money  $amount  How much of what the line charges it took off.
+     * @param  string  $reason  Why.
+     * @param  \DateTimeInterface  $madeAt  When it was made.
+     */
+    public function __construct(
+        public PublicId $id,
+        public LedgerAdjustmentKind $kind,
+        public Money $amount,
+        public string $reason,
+        public \DateTimeInterface $madeAt,
+    ) {}
+
+    /**
+     * The answer for an adjustment.
+     *
+     * @param  InvoiceAdjustment  $adjustment  The adjustment.
+     * @param  string  $currency  The invoice's currency.
+     */
+    public static function of(InvoiceAdjustment $adjustment, string $currency): self
+    {
+        return new self($adjustment->publicId(), $adjustment->kind, new Money($adjustment->amount, $currency), $adjustment->reason, $adjustment->created_at);
+    }
+}

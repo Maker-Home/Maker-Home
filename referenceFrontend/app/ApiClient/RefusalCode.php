@@ -102,4 +102,5 @@ enum RefusalCode: string
     case LinkNotWorking = 'linkNotWorking';
     case SignInRanOut = 'signInRanOut';
     case SignInNeeded = 'signInNeeded';
+    case NotEnoughCredit = 'notEnoughCredit';
 }

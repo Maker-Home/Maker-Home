@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Contracts\RandomSource;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Models\Pricing\DiscountCode;
+use App\Models\Pricing\Tax;
+use App\Models\Pricing\TaxClass;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountCodes;
+use App\Services\Pricing\TaxTable;
+use App\Support\Memberships\Money;
+use App\Support\Pricing\NewDiscountCode;
+use App\Support\Refusal;
+
+/**
+ * Tax classes, rates and discount codes for tests (docs/codingStandards.md, Tests), built through the
+ * pricing part's services as an operation would build them, never by writing rows.
+ *
+ * Every class key and every code carries a random tail, so what one test makes never meets what another
+ * made. The caller sets who is acting, and the organization's currency where a code takes an amount.
+ */
+final readonly class PricingFixture
+{
+    /**
+     * @param  TaxTable  $table  The tax table.
+     * @param  DiscountCodes  $codes  The codes.
+     * @param  RandomSource  $random  The tail of every key and code.
+     * @param  MembershipDays  $days  Today, in the organization's days.
+     */
+    public function __construct(
+        private TaxTable $table,
+        private DiscountCodes $codes,
+        private RandomSource $random,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * A tax class with its rates, each from today unless a day is given, and kinds of line put in it.
+     *
+     * @param  array<string, int>  $rates  The rate of each tax, in millionths, by the tax's name.
+     * @param  list<InvoiceLineKind>  $kinds  The kinds of line to put in it.
+     * @param  bool  $taxed  Whether it is taxed.
+     * @param  ?string  $startsOn  The first day of every rate, `Y-m-d`; null for today.
+     */
+    public function taxClass(array $rates = [], array $kinds = [], bool $taxed = true, ?string $startsOn = null): TaxClass
+    {
+        $class = $this->accepted($this->table->setClass('sample'.bin2hex($this->random->bytes(4)), 'Sample class', $taxed, $taxed ? 'A sample accountant.' : null));
+        foreach ($rates as $name => $rate) {
+            $this->accepted($this->table->addRate($class, $name, $rate, $startsOn ?? $this->days->today()));
+        }
+        foreach ($kinds as $kind) {
+            $this->table->putKindInClass($kind, $class);
+        }
+
+        return $class;
+    }
+
+    /**
+     * A code that takes a share off, for anyone and with no limit unless given.
+     *
+     * @param  int  $shareOffMillionths  The share, in millionths.
+     * @param  ?InvoiceLineKind  $kind  The kind it applies to; null for any.
+     * @param  ?int  $usesAllowed  Its uses in all.
+     * @param  ?string  $forPersonId  The one person it is for.
+     * @param  ?int  $usesPerPerson  Its uses for one person.
+     */
+    public function shareCode(int $shareOffMillionths = 250000, ?InvoiceLineKind $kind = null, ?int $usesAllowed = null, ?string $forPersonId = null, ?int $usesPerPerson = null): DiscountCode
+    {
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', $kind, null, $shareOffMillionths, $forPersonId, $usesAllowed, $usesPerPerson)));
+    }
+
+    /**
+     * A rate of a tax added to a class.
+     *
+     * @param  TaxClass  $class  The class.
+     * @param  string  $name  The tax's name.
+     * @param  int  $rateMillionths  The rate, in millionths.
+     * @param  string  $startsOn  Its first day, `Y-m-d`: today or later.
+     */
+    public function taxClassRate(TaxClass $class, string $name, int $rateMillionths, string $startsOn): Tax
+    {
+        return $this->accepted($this->table->addRate($class, $name, $rateMillionths, $startsOn));
+    }
+
+    /**
+     * A code for a quarter off whose days are given, such as days that are over.
+     *
+     * @param  string  $startsOn  Its first day, `Y-m-d`.
+     * @param  string  $endsOn  Its last day, `Y-m-d`.
+     */
+    public function endedCode(string $startsOn, string $endsOn): DiscountCode
+    {
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', null, null, 250000, startsOn: $startsOn, endsOn: $endsOn)));
+    }
+
+    /**
+     * A code that takes an amount off, for anyone and with no limit.
+     *
+     * @param  Money  $amountOff  The amount.
+     * @param  ?InvoiceLineKind  $kind  The kind it applies to; null for any.
+     */
+    public function amountCode(Money $amountOff, ?InvoiceLineKind $kind = null): DiscountCode
+    {
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample amount off', $kind, $amountOff, null)));
+    }
+
+    /**
+     * A code's text that no other test uses.
+     *
+     * @param  RandomSource  $random  The source of its tail.
+     */
+    public static function codeText(RandomSource $random): string
+    {
+        return 'SAMPLE-'.strtoupper(bin2hex($random->bytes(5)));
+    }
+
+    /**
+     * The value made, where a service accepted it.
+     *
+     * @template TValue of object
+     *
+     * @param  TValue|Refusal  $made  What the service answered.
+     * @return TValue
+     *
+     * @throws \LogicException When it refused.
+     */
+    private function accepted(object $made): object
+    {
+        if ($made instanceof Refusal) {
+            throw new \LogicException("The pricing fixture was refused: {$made->code->value}.");
+        }
+
+        return $made;
+    }
+}

@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Pricing;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Pricing\SetLineKindTaxClassRequest;
+use App\Http\Resources\Pricing\LineKindTaxClass;
+use App\Services\Pricing\TaxTable;
+use App\Support\Pricing\LineKindInPath;
+use App\Support\Refusal;
+
+/**
+ * Put a kind of invoice line in a tax class, or in none (docs/design.md PAY-65, PAY-66): its lines are
+ * taxed from then on as that class is. A line a thing set apart in a class of its own keeps its own
+ * (PAY-67). A price already worked out keeps the taxes it was worked out with.
+ *
+ * The tax table is kept by the treasurer's role alone: `money.taxTable.manage` is for a person only
+ * (PRM-14), and each change asks for a fresh proof.
+ */
+final readonly class SetLineKindTaxClass
+{
+    /**
+     * @param  TaxTable  $table  The tax table.
+     */
+    public function __construct(private TaxTable $table) {}
+
+    /**
+     * Put it there.
+     *
+     * @param  SetLineKindTaxClassRequest  $request  The class's key, or null.
+     * @param  LineKindInPath  $lineKind  The kind the path names.
+     * @return LineKindTaxClass|Refusal A refusal with code `unknownReference` naming `taxClassKey` for a key
+     *                                  no class has.
+     */
+    public function __invoke(SetLineKindTaxClassRequest $request, LineKindInPath $lineKind): LineKindTaxClass|Refusal
+    {
+        $key = $request->taxClassKey();
+        $class = $key === null ? null : $this->table->findClass($key);
+        if ($key !== null && $class === null) {
+            return new Refusal(RefusalCode::UnknownReference, 'There is no tax class with that key.', 'taxClassKey names no tax class; set the class first.', ['taxClassKey' => 'No class has this key.']);
+        }
+        $this->table->putKindInClass($lineKind->kind, $class);
+
+        return new LineKindTaxClass($lineKind->kind, $class?->key);
+    }
+}

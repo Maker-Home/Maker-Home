@@ -74,6 +74,13 @@ final class WaitingSeamsTest extends TestCase
         $this->assertStringContainsString('Every seam is fulfilled and every registry holds an entry.', $output);
     }
 
+    public function test_a_seam_a_part_of_this_tree_fulfils_waits_no_longer(): void
+    {
+        $waiting = $this->app->make(WaitingSeams::class)->waiting();
+
+        $this->assertNotContains('The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Seams\RefusingPriceQuotes.', $waiting, 'The pricing part fulfils the price quote.');
+    }
+
     public function test_a_tree_that_declares_its_phase_whole_has_nothing_waiting(): void
     {
         $waiting = $this->app->make(WaitingSeams::class)->waiting();

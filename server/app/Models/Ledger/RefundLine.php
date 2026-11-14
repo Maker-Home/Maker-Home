@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Ledger;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\WritesMoments;
+use App\Services\Ledger\Ledger;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * What one refund gave back of one line (docs/design.md PAY-69): of its price, or of one of its taxes.
+ * Written only through {@see Ledger}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $refund_id
+ * @property int $invoice_line_id
+ * @property ?int $invoice_line_tax_id The tax it gives back; null for the line's price.
+ * @property int $amount In minor units, above nothing.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('refund_lines')]
+#[Fillable(['refund_id', 'invoice_line_id', 'invoice_line_tax_id', 'amount'])]
+final class RefundLine extends Model implements AuditedRecord
+{
+    use AppendOnly, Audited {
+        AppendOnly::performUpdate insteadof Audited;
+        AppendOnly::performDeleteOnModel insteadof Audited;
+    }
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class. Nothing of the ledger is secret or kept apart: amounts, days and words
+     * are ordinary, and who a row belongs to is a reference.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'refund_id' => AuditClass::Ordinary,
+            'invoice_line_id' => AuditClass::Ordinary,
+            'invoice_line_tax_id' => AuditClass::Ordinary,
+            'amount' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'refund_id' => AuditReference::toRecord(Refund::class),
+            'invoice_line_id' => AuditReference::toRecord(InvoiceLine::class),
+            'invoice_line_tax_id' => AuditReference::toRecord(InvoiceLineTax::class),
+        ];
+    }
+
+    /**
+     * The columns that name a person, which a merge moves (MEM-14).
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function personColumns(): array
+    {
+        return [];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'refund_id' => 'integer',
+            'invoice_line_id' => 'integer',
+            'invoice_line_tax_id' => 'integer',
+            'amount' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

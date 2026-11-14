@@ -22,6 +22,8 @@ final readonly class DueItem
      * @param  Money  $amount  Its amount at its list price, before any rule and before tax: below nothing for
      *                         what is given back, such as the unused part of a term when a plan changes.
      * @param  ?LineTerm  $term  The days it pays for, where it pays for days.
+     * @param  ?string  $taxClassKey  The tax class its own line is in, where it is set apart from the usual
+     *                                class of its kind (PAY-67); null for its kind's class.
      *
      * @throws \InvalidArgumentException When the words are empty.
      */
@@ -31,6 +33,7 @@ final readonly class DueItem
         public string $words,
         public Money $amount,
         public ?LineTerm $term = null,
+        public ?string $taxClassKey = null,
     ) {
         if (trim($words) === '') {
             throw new \InvalidArgumentException('A thing to bill says what it is.');

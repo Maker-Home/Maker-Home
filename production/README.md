@@ -34,7 +34,7 @@ How MakerHome runs on a real host, and how it is installed there from nothing to
 | `/etc/makerhome/*.env` | The environment, one file for each block: `server.env`, `frontend.env`, `database.env`, `web.env`, `tunnel.env`. The folder is `0750` and each file `0640`, both owned by root with the service account's group, so the service account reads them and nobody else does |
 | `/etc/makerhome/certificates` | `server.crt` and `server.key` for the server's host name, `frontend.crt` and `frontend.key` for the frontend's. One certificate that names both hosts may be both pairs |
 | `/var/lib/makerhome/backups` | The mount point of the backup drive, another disk or a network drive, never the server's own disk (OPS-34) |
-| Docker's volumes | The database's data, the server's storage (shared by its four services), the frontend's storage and the connector's sockets, in the project `makerhome-production` |
+| Docker's volumes | The database's data, the server's storage (shared by its four services), the stored files (`files`, at `/var/lib/makerhome/files` in the server, the scheduler and the worker; not in the database's backup), the frontend's storage and the connector's sockets, in the project `makerhome-production` |
 | `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and the person its backup was made for; a line closed as abandoned is an update that never finished |
 | `production/updateHistory.lock` | The lock an `mh update` holds while it runs |
 
@@ -172,6 +172,7 @@ From the building's own network, where both host names lead to this host, the ne
 - the front's address header, the header the tunnel puts a person's address in (SEC-54);
 - the front's scheme header, the setting `frontSchemeHeader`, where the tunnel states the scheme a browser reached it by in other than `X-Forwarded-Proto`, the header it holds until set; the frontend reads its own, `MH_FRONT_SCHEME_HEADER` in `frontend.env`. A request through the tunnel that the front does not state came over HTTPS is answered with a redirect to the https address, so a header named wrongly shows as a page that never loads, never as one served over plain HTTP (SEC-18);
 - the folder backup destination, switched on, with the folder `/var/lib/makerhome/backups` (OPS-34);
+- the local disk storage provider, switched on, with the folder `/var/lib/makerhome/files`, where the files people send are kept (SEC-17);
 - where alerts go (LOG-5): the settings `alertTransport`, a message transport in use that posts to shared places, and `alertPlace`, a channel there the system admins read. Until both are set no error alerts anybody, and each error says so once a window in the stored log;
 - the security events queue's posting (SEC-28, QUE-4). While it has no places of its own it posts each new item to the alert place; give it places of its own on its queue's page to post elsewhere.
 

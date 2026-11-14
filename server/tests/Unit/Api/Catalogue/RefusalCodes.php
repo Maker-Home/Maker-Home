@@ -104,5 +104,7 @@ final class RefusalCodes
         'linkNotWorking' => 422,
         'signInRanOut' => 409,
         'signInNeeded' => 401,
+        // The ledger part.
+        'notEnoughCredit' => 422,
     ];
 }

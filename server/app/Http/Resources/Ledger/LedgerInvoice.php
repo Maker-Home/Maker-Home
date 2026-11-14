@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Ledger;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerInvoiceState;
+use App\Http\Resources\Memberships\Money;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Format;
+use App\Support\Ledger\InvoiceView;
+use App\Support\Ledger\LedgerReferences;
+use App\Support\Ledger\LineView;
+use App\Support\PublicId;
+
+/**
+ * An invoice, as the API gives it (docs/design.md PAY-5, PAY-13, PAY-19, P6): who pays it, where it came
+ * from, why, its lines, what paid it, and what it comes to now, worked out from the ledger's rows when it
+ * is read: its total, its tax, what was paid, what is still owed, where it stands and whether it is
+ * overdue. Every field is the payer's money (D187): a person under 18 on the account reads none of it,
+ * and the admin who raised it by hand is the admin class (SEC-10).
+ */
+final readonly class LedgerInvoice implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The invoice's id.
+     * @param  string  $reference  The short reference it is named by to people, cut from its id.
+     * @param  PublicId  $payerId  The person who pays it.
+     * @param  LedgerInvoiceKind  $kind  Where it came from.
+     * @param  LedgerInvoiceState  $state  Where it stands now.
+     * @param  ?string  $reason  Why, as an admin wrote it; null for one the system raised.
+     * @param  \DateTimeInterface  $raisedAt  When it was raised.
+     * @param  string  $dueOn  The day it is due, in the organization's time zone.
+     * @param  bool  $overdue  Whether something is owed on it past its due day.
+     * @param  bool  $blocksRegistrations  Whether it blocks new registrations until it is paid.
+     * @param  list<LedgerInvoiceLine>  $lines  Its lines, in their order.
+     * @param  Money  $total  What its lines come to with their taxes, those that give back taken off.
+     * @param  Money  $tax  Its taxes, added up.
+     * @param  Money  $paid  What was paid of it.
+     * @param  Money  $owed  What is still owed on it.
+     * @param  list<LedgerInvoicePayment>  $payments  What each payment paid of it, the oldest first.
+     * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
+     * @param  ?PublicId  $raisedByPersonId  The admin who raised it by hand; null for one the system raised.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $payerId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceKind $kind,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceState $state,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $reason,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $raisedAt,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $overdue,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $blocksRegistrations,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $total,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $tax,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $paid,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $owed,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $payments,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
+        #[Visibility(VisibilityClass::Admin)] public ?PublicId $raisedByPersonId,
+    ) {}
+
+    /**
+     * The answer for an invoice as read.
+     *
+     * @param  InvoiceView  $view  The invoice with its lines and what they come to.
+     */
+    public static function of(InvoiceView $view): self
+    {
+        $invoice = $view->invoice;
+        $currency = $invoice->currency;
+
+        return new self(
+            $invoice->publicId(),
+            LedgerReferences::of($invoice->public_id),
+            $view->payer->publicId(),
+            $invoice->kind,
+            $view->state(),
+            $invoice->reason,
+            $invoice->raised_at,
+            $invoice->due_on,
+            $view->overdue(),
+            $invoice->blocks_registrations,
+            array_map(static fn (LineView $line): LedgerInvoiceLine => LedgerInvoiceLine::of($line, $currency), $view->lines),
+            new Money($view->total(), $currency),
+            new Money($view->tax(), $currency),
+            new Money($view->paid(), $currency),
+            new Money($view->owed(), $currency),
+            array_map(LedgerInvoicePayment::of(...), $view->payments),
+            $invoice->brought_by_import,
+            $view->raisedBy?->publicId(),
+        );
+    }
+
+    /**
+     * The person who pays it.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->payerId;
+    }
+}

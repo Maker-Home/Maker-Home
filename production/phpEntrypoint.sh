@@ -46,6 +46,14 @@ done
 chown -R "$owner" "$storage"
 chmod 0700 "$storage"
 
+# The files volume of the server's services (production/compose.yml): the stored files, which the account
+# that owns the checkout writes; a new volume is owned by root.
+files=/var/lib/makerhome/files
+if [ -d "$files" ]; then
+    chown "$owner" "$files"
+    chmod 0700 "$files"
+fi
+
 chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2" || true
 
 for argument in "$@"; do

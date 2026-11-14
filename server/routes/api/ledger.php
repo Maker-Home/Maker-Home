@@ -1,0 +1,127 @@
+<?php
+
+/*
+ * The operations of the ledger tag (docs/design.md PAY-5, PAY-12, PAY-13, PAY-19, PAY-41, P7): invoices
+ * and what they come to, payments with their receipts, what a person owes and has in credit, an invoice
+ * raised by hand, a void or a waiver, a payment made outside, and a payout of credit ordered and then
+ * confirmed. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Ledger\AdjustInvoice;
+use App\Http\Controllers\Api\Ledger\ConfirmCreditPayout;
+use App\Http\Controllers\Api\Ledger\ListInvoices;
+use App\Http\Controllers\Api\Ledger\ListPayments;
+use App\Http\Controllers\Api\Ledger\ListPersonInvoices;
+use App\Http\Controllers\Api\Ledger\ListPersonPayments;
+use App\Http\Controllers\Api\Ledger\OrderCreditPayout;
+use App\Http\Controllers\Api\Ledger\RaiseInvoice;
+use App\Http\Controllers\Api\Ledger\ReadInvoice;
+use App\Http\Controllers\Api\Ledger\ReadPayment;
+use App\Http\Controllers\Api\Ledger\ReadPersonBalance;
+use App\Http\Controllers\Api\Ledger\RecordOutsidePayment;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/invoices', [ListInvoices::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInvoiceList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInvoiceRaise),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+    // A caller who may raise and not see the payer's money is answered not found, and nothing is kept (R129).
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInvoiceView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+]);
+Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInvoiceAdjust),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPaymentRecordOutside),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::CurrencyRefused),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+Route::get('/people/{personId}/invoices', [ListPersonInvoices::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInvoiceView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::get('/payments', [ListPayments::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPaymentList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPaymentView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyPaymentView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::get('/people/{personId}/balance', [ReadPersonBalance::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInvoiceView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyCreditPayOut),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::CurrencyRefused),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmCreditPayout::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyCreditPayOut),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);

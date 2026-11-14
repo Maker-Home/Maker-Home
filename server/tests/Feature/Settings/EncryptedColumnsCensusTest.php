@@ -7,13 +7,20 @@ namespace Tests\Feature\Settings;
 use App\Contracts\ActorContext;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Files\StoredFileType;
 use App\Enums\SettingType;
+use App\Models\Files\StoredFile;
+use App\Models\People\Person;
 use App\Services\Api\IdempotencyKeyStore;
+use App\Services\Files\StoredFiles;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Services\Integrations\ProviderStores;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\Settings\SettingsStore;
 use App\Support\Api\IdempotencyClaim;
+use App\Support\Files\FilePurpose;
+use App\Support\Files\FilePurposes;
+use App\Support\Files\FilesSettings;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
@@ -22,6 +29,7 @@ use App\Support\Settings\SettingView;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
+use Providers\LocalDisk\LocalDiskStorage;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Integrations\IntegrationsTestCase;
 use Tests\Support\FakeActorContext;
@@ -73,12 +81,20 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $setting = new SettingDeclaration('census'.$this->ids->next()->value, SettingType::Text, '', true);
         $this->app->make(SettingDeclarations::class)->declare($setting);
         $provider = $this->enable($this->placeProvider(), settings: ['signingSecret' => 'census-secret']);
-        $actors->actingAs(FakeActorContext::person(), function () use ($setting, $provider): void {
-            DB::transaction(function () use ($setting, $provider): void {
+        $storage = $this->enable($this->placeStorage(), settings: [LocalDiskStorage::FOLDER_SETTING => $this->newFolder()]);
+        $purpose = new FilePurpose('census'.$this->ids->next()->value, Person::class, [StoredFileType::Text], 1_000, true);
+        $this->app->make(FilePurposes::class)->declare($purpose);
+        $actors->actingAs(FakeActorContext::person(), function () use ($setting, $provider, $storage, $purpose): void {
+            $owner = $this->app->make(PersonFixture::class)->person();
+            DB::transaction(function () use ($setting, $provider, $storage, $purpose, $owner): void {
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($setting, 'census'));
                 $this->app->make(ProviderStores::class)->for((int) $provider->recordId)->putSecret('census', 'census-store-secret');
                 $this->app->make(WebhookSubscriptions::class)->add('https://example.org/census', [HookName::PersonCreated], false);
                 $this->app->make(IdempotencyKeyStore::class)->keep(new IdempotencyClaim($this->ids->next()->value, 'census', 'key-'.bin2hex(random_bytes(6)), 'fingerprint'), new Response('{"census":true}', 201));
+                $files = $this->app->make(SettingDeclarations::class)->find(FilesSettings::PROVIDER);
+                $this->assertInstanceOf(SettingDeclaration::class, $files);
+                $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($files, $storage->id->value));
+                $this->assertInstanceOf(StoredFile::class, $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census')));
             });
             $person = $this->app->make(PersonFixture::class)->personWithEveryDetail();
             $factors = $this->app->make(SecondFactorService::class);
@@ -86,6 +102,45 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Outgoing webhook signing secrets', 'Provider secrets', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Stored file keys', 'Outgoing webhook signing secrets', 'Provider secrets', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+    }
+
+    /**
+     * Place a provider folder of the local disk store's own manifest under a name of the test's own.
+     *
+     * @return string The provider's name.
+     */
+    private function placeStorage(): string
+    {
+        $manifest = json_decode((string) file_get_contents(base_path('providers/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($manifest);
+        unset($manifest['name']);
+
+        return $this->placeProvider([...$manifest, 'webhook' => null]);
+    }
+
+    /**
+     * A new folder of the test's own, outside the application's folders.
+     */
+    private function newFolder(): string
+    {
+        $folder = sys_get_temp_dir().'/census-files-'.bin2hex(random_bytes(6));
+        mkdir($folder, 0o700, true);
+
+        return (string) realpath($folder);
+    }
+
+    /**
+     * A stream that holds some text.
+     *
+     * @param  string  $text  What it holds.
+     */
+    private function text(string $text): \SplFileObject
+    {
+        $stream = new \SplFileObject('php://temp', 'w+b');
+        $stream->fwrite($text);
+        $stream->rewind();
+
+        return $stream;
     }
 }
