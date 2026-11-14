@@ -702,4 +702,13 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     {
         return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
     }
+
+    /**
+     * Amazon signs every notice, so each is proven at the door.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
 }

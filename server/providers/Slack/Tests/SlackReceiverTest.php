@@ -340,4 +340,13 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         return 'Ev'.strtoupper(substr(hash('sha256', $callId), 0, 10));
     }
+
+    /**
+     * Slack signs every event, so each is proven at the door.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
 }

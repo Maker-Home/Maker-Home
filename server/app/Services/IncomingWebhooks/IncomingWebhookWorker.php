@@ -32,6 +32,8 @@ use Psr\Log\LoggerInterface;
  * none waits: a call that is not yet proven is first proven by asking its sender back, and one that is
  * not genuine is refused and holds nothing, and is counted as a refused credential against the address it
  * came from, as a call refused at the door is (SEC-28), and so is one whose provider cannot ask back;
+ * one proven by asking back is named by the sender's id the answer gives, as the door names a call it
+ * proves, so a second arrival of the same call is taken as done and not worked again (R205);
  * each proven call is processed in a transaction of its own,
  * with its row marked processed in the same transaction, so a call is processed whole or not at all. A
  * proven call that fails is marked failed and stops the walk, and it holds every later call about its
@@ -188,7 +190,7 @@ final readonly class IncomingWebhookWorker
 
                     return;
                 }
-                if ($proven === IncomingWebhookState::Refused) {
+                if ($proven === IncomingWebhookState::Refused || $proven === IncomingWebhookState::Processed) {
                     continue;
                 }
             }
@@ -209,9 +211,12 @@ final readonly class IncomingWebhookWorker
      * @param  WebhookReceiver|Refusal  $receiver  The provider's receiver, or why it could not be made.
      * @param  IncomingWebhookRow  $row  The call.
      * @param  bool  $asksBack  Whether the provider declares it asks back.
-     * @return IncomingWebhookState|int Waiting when it is now proven and is to be processed; refused when it
-     *                                  is not genuine, cannot be proven, or its sender could not be asked
-     *                                  in its tries; otherwise the seconds after which to ask again.
+     * @return IncomingWebhookState|int Waiting when it is now proven and is to be processed; processed when
+     *                                  it is proven and its sender's id names a call that arrived before,
+     *                                  which is taken as done and not worked again, as the door takes it
+     *                                  (R205); refused when it is not genuine, cannot be proven, or its
+     *                                  sender could not be asked in its tries; otherwise the seconds after
+     *                                  which to ask again.
      */
     private function prove(WebhookReceiver|Refusal $receiver, IncomingWebhookRow $row, bool $asksBack): IncomingWebhookState|int
     {
@@ -245,7 +250,14 @@ final readonly class IncomingWebhookWorker
 
             return IncomingWebhookState::Refused;
         }
-        $this->rows->markProven($row);
+        if ($proof->senderCallId !== null && $this->rows->arrivedBefore($row->providerRecordId, $proof->senderCallId)) {
+            $this->rows->markProven($row);
+            $this->rows->markProcessed($row);
+            $this->log->info('Incoming call taken before: proven by asking back and taken as done, not worked again', ['incomingWebhookId' => $row->publicId->value]);
+
+            return IncomingWebhookState::Processed;
+        }
+        $this->rows->markProven($row, $proof->senderCallId);
 
         return IncomingWebhookState::Waiting;
     }

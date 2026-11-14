@@ -56,7 +56,12 @@ use PHPUnit\Framework\TestCase;
  * never refunded before it is taken; where it declares ending subscriptions, ending one twice answers the
  * same. A provider refuses each call its abilities leave out, and implements the calls of each ability it
  * declares; no method it saves holds a card number; and, for one that receives calls, a report proven and
- * processed twice is named alike and answers the same report, stamped with the charge's own time.
+ * processed twice is named alike and answers the same report, stamped with the charge's own time. The
+ * report is proven by the path the subclass names ({@see provesByAskingBack()}): at the door, where the
+ * door answers proven; or by asking back, where the door answers ask back for it, naming its record, and
+ * asking back for the call as it was stored answers proven, for the same record. Asking back has no age
+ * rule: a sender that signs nothing sends an event again for days until it is answered, so the report
+ * arriving long after its charge is still proven, and a repeat is stopped by the sender's id instead.
  *
  * The subclass says how its payer's entry and its saved methods choose an outcome, and counts what its
  * outside system took, held, took of a hold and gave back, from the recorded answers it plays or from a
@@ -146,6 +151,13 @@ abstract class PaymentProviderConformance extends TestCase
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     abstract protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall;
+
+    /**
+     * How a provider that receives calls proves a genuine call reporting a charge: false at the door, by
+     * its signature; true by asking its outside system back, which signs nothing, so the door answers ask
+     * back for it. False for a provider that receives no calls.
+     */
+    abstract protected function provesByAskingBack(): bool;
 
     public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
     {
@@ -284,7 +296,7 @@ abstract class PaymentProviderConformance extends TestCase
         if (! in_array(PaymentProviderAbility::ChargesSavedMethod, $this->abilities(), true)) {
             return;
         }
-        foreach (['removed' => $token, 'never-saved' => 'never-saved-'.bin2hex(random_bytes(8))] as $stem => $method) {
+        foreach (['removed' => $token, 'never-saved' => 'never-saved-'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop')] as $stem => $method) {
             $request = new PaymentChargeRequest($this->reference($stem), $this->reference('key-'.$stem), $method, new Money(self::CHARGED, self::CURRENCY), 'Conformance');
 
             $charged = $provider->chargeSavedMethod($request);
@@ -444,7 +456,7 @@ abstract class PaymentProviderConformance extends TestCase
         $this->assertInstanceOf(Refusal::class, $unknown);
         $this->assertSame(RefusalCode::NotFound, $unknown->code);
         $this->assertSame([1, 0], [$this->timesTaken($hold->reference), $this->timesCaptured($hold->reference)]);
-        $neverSaved = $provider->authorize(new PaymentChargeRequest($this->reference('hold-unsaved'), $this->reference('key-hold-unsaved'), 'never-saved-'.bin2hex(random_bytes(8)), new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
+        $neverSaved = $provider->authorize(new PaymentChargeRequest($this->reference('hold-unsaved'), $this->reference('key-hold-unsaved'), 'never-saved-'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop'), new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
         $this->assertInstanceOf(PaymentCharge::class, $neverSaved);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$neverSaved->outcome, $neverSaved->failureReason], 'A hold on a method it does not hold fails for good.');
     }
@@ -520,13 +532,11 @@ abstract class PaymentProviderConformance extends TestCase
         }
         $this->assertInstanceOf(WebhookReceiver::class, $provider);
 
-        $first = $provider->prove($call);
-        $again = $provider->prove($this->chargeCall($charge, 'call-'.$charge->reference, $at->modify('+30 seconds')) ?? $call);
+        $first = $this->proven($provider, $call);
+        $again = $this->proven($provider, $this->chargeCall($charge, 'call-'.$charge->reference, $at->modify('+30 seconds')) ?? $call);
         $stored = new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
         $processed = [$provider->process($stored), $provider->process($stored)];
 
-        $this->assertInstanceOf(CallProof::class, $first);
-        $this->assertInstanceOf(CallProof::class, $again);
         $this->assertSame([CallProofVerdict::Proven, CallProofVerdict::Proven], [$first->verdict, $again->verdict]);
         $this->assertSame([$first->recordKey, $first->senderCallId], [$again->recordKey, $again->senderCallId], 'The same call is named the same each time, so the door takes it once.');
         $this->assertContainsOnlyInstancesOf(ProcessedCall::class, $processed);
@@ -540,6 +550,36 @@ abstract class PaymentProviderConformance extends TestCase
         $this->assertSame($charge->at->getTimestamp(), $report->at->getTimestamp(), 'A report carries the provider\'s own time for the charge, never the call\'s arrival, so reports are ordered as they happened.');
         $this->assertNotSame($at->getTimestamp(), $report->at->getTimestamp());
         $this->assertSame([self::CHARGED, self::CURRENCY], [$report->amount?->amount, $report->amount?->currency]);
+    }
+
+    /**
+     * What the system finds of a call, by the path the subclass names: the door's answer for a provider
+     * that proves at the door, which is then never ask back; for one that proves by asking back, the door
+     * answers ask back naming a record, and the answer is that of asking back for the call as it was
+     * stored, which names the same record when it proves the call.
+     *
+     * @param  WebhookReceiver  $receiver  The provider, receiving.
+     * @param  IncomingCall  $call  The call as it arrives.
+     */
+    private function proven(WebhookReceiver $receiver, IncomingCall $call): CallProof
+    {
+        $atDoor = $receiver->prove($call);
+
+        $this->assertInstanceOf(CallProof::class, $atDoor);
+        if (! $this->provesByAskingBack()) {
+            $this->assertNotSame(CallProofVerdict::AskBack, $atDoor->verdict, 'A provider that proves at the door answers proven or refused there.');
+
+            return $atDoor;
+        }
+        $this->assertSame(CallProofVerdict::AskBack, $atDoor->verdict, 'A call proven by asking back is answered ask back at the door.');
+        $askedBack = $receiver->askBack(new IncomingCall($call->body, $call->contentType, [], $call->receivedAt));
+
+        $this->assertInstanceOf(CallProof::class, $askedBack);
+        if ($askedBack->verdict === CallProofVerdict::Proven) {
+            $this->assertSame($atDoor->recordKey, $askedBack->recordKey, 'A call proven by asking back is about the record the door named.');
+        }
+
+        return $askedBack;
     }
 
     /**

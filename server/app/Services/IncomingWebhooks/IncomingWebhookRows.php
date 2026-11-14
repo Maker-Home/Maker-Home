@@ -210,13 +210,20 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Mark a call proven by asking its sender back.
+     * Mark a call proven by asking its sender back, with the sender's own id for it where the answer gave
+     * one, kept as the door keeps the id of a call it proved. While the column's migration is pending no
+     * id is kept.
      *
      * @param  IncomingWebhookRow  $row  The call.
+     * @param  ?string  $senderCallId  The sender's id for the call, unique for its provider; null for none.
      */
-    public function markProven(IncomingWebhookRow $row): void
+    public function markProven(IncomingWebhookRow $row, ?string $senderCallId = null): void
     {
-        $this->update($row, ['proven' => true]);
+        $columns = ['proven' => true];
+        if ($senderCallId !== null && $this->senderIds->areKept()) {
+            $columns['sender_call_id'] = $senderCallId;
+        }
+        $this->update($row, $columns);
     }
 
     /**

@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
  * secret setting `signingSecret`. The body is JSON naming its record (`record`) and its own id (`id`), and
  * where it carries one the sender's id for it (`senderId`), which a proven call names; one
  * that says `"unsigned": true` and carries no signature is to be asked back, and asking back proves it
- * unless it says `"genuine": false`; one that is signed and says `"askBack": true` is to be asked back,
+ * unless it says `"genuine": false`, naming it by its sender's id where it carries one; one that is signed and says `"askBack": true` is to be asked back,
  * its signature having verified. Processing keeps the call's id in the script and in its own store,
  * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
  * reach a caller who proved nothing.
@@ -135,7 +135,7 @@ final readonly class ScriptedProvider implements MessageTransport, WebhookReceiv
             return CallProof::refused('The sender did not confirm it.');
         }
 
-        return CallProof::proven($data['record']);
+        return CallProof::proven($data['record'], null, is_string($data['senderId'] ?? null) ? $data['senderId'] : null);
     }
 
     /**

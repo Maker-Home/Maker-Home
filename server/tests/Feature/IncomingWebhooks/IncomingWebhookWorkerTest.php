@@ -18,7 +18,9 @@ use Tests\Support\FakeActorContext;
  * The job that works the webhook queue (docs/design.md OPS-13, INT-9, PAY-54, D164): the calls about one
  * record are processed in the order they arrived, and a failed one holds the later ones until it is
  * replayed; calls about two records do not wait for each other; a call proven only by asking back is
- * proven by the job first, and one its sender does not confirm is refused and holds nothing.
+ * proven by the job first, and one its sender does not confirm is refused and holds nothing; and a second
+ * arrival of an event proven by asking back is named by its sender's id, as the door names one, and is
+ * taken without being worked again.
  */
 final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 {
@@ -113,6 +115,24 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $this->assertSame(['refused', false, 'Not proven: The sender did not confirm it.'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->last_error]);
         $this->assertSame(['processed', true], [$rows[1]->state, (bool) $rows[1]->proven]);
         $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'The call refused when its sender was asked back is counted against the address it came from.');
+    }
+
+    public function test_a_second_arrival_of_an_event_proven_by_asking_back_is_taken_and_not_worked_again_and_another_event_is_worked(): void
+    {
+        $provider = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $senderId = 'EvASKED'.bin2hex(random_bytes(4));
+        $otherId = 'EvOTHER'.bin2hex(random_bytes(4));
+        $event = (string) json_encode(['record' => 'r5', 'id' => 'first', 'unsigned' => true, 'senderId' => $senderId]);
+        $this->sendCall($provider->id, $event)->assertStatus(204);
+        $this->sendCall($provider->id, $event)->assertStatus(204);
+        $this->sendCall($provider->id, (string) json_encode(['record' => 'r5', 'id' => 'other', 'unsigned' => true, 'senderId' => $otherId]))->assertStatus(204);
+
+        $this->workCalls($provider->id);
+
+        $this->assertSame(['first', 'other'], $this->script->processed[$provider->name()], 'The event that arrived twice is worked once, and another event is worked.');
+        $rows = $this->rows($provider);
+        $this->assertSame(['processed', 'processed', 'processed'], array_column($rows, 'state'), 'The second arrival is taken as done, as the door takes a repeat, and holds nothing.');
+        $this->assertSame([$senderId, null, $otherId], array_column($rows, 'sender_call_id'), 'The sender\'s id is kept on the arrival that was worked, as the door keeps it.');
     }
 
     public function test_an_unsigned_call_of_a_provider_that_cannot_ask_back_is_a_fault_at_the_door(): void

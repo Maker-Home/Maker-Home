@@ -144,4 +144,13 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
 
         return new IncomingCall($body, 'application/json', FakeWebhookReceiver::signatureHeaders($secret, $body, $at->getTimestamp()), $at);
     }
+
+    /**
+     * A signed call is proven at the door; only a call that carries no signature is asked back.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
 }

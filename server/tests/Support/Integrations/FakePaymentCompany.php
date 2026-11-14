@@ -26,6 +26,10 @@ use App\Enums\Integrations\PaymentProviderAbility;
  * entry gives it as `testOutcome`, and a saved method's token carries the word it was saved with, so a
  * charge to it later ends the same way; `refundOutcome` in the entry chooses how a refund of its charge,
  * or of a later charge to its method, ends.
+ *
+ * It signs the calls it sends unless a test says it signs nothing ({@see $signsCalls}); then it keeps
+ * each call it sends ({@see send()}), so its provider proves a call only by asking it back for the call
+ * by its id.
  */
 final class FakePaymentCompany
 {
@@ -101,6 +105,12 @@ final class FakePaymentCompany
      */
     public array $answersWrong = [];
 
+    /** Whether it signs the calls it sends; one that signs nothing is asked back for each. */
+    public bool $signsCalls = true;
+
+    /** @var array<string, string> The calls it sent, by their id: each body as it sent it. */
+    public array $sentCalls = [];
+
     /**
      * @param  ?list<PaymentProviderAbility>  $declared  The abilities its provider has; null for all.
      */
@@ -144,6 +154,17 @@ final class FakePaymentCompany
     public static function wordFor(PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): string
     {
         return $reason->value ?? $outcome->value;
+    }
+
+    /**
+     * Send a call, keeping it as it was sent, under its id.
+     *
+     * @param  string  $callId  The call's own id.
+     * @param  string  $body  Its body.
+     */
+    public function send(string $callId, string $body): void
+    {
+        $this->sentCalls[$callId] = $body;
     }
 
     /**

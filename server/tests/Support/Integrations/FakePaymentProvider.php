@@ -68,7 +68,11 @@ use Psr\Clock\ClockInterface;
  * under the setting `signingSecret`, made within five minutes of its arrival, in the headers of
  * {@see FakeWebhookReceiver}. Its JSON body names its own id (`id`), what it is about (`record`, the
  * charge's id at the company) and the charge's reference, outcome, amount and time, and processing
- * answers that report in what it answers, the same each time, for the core to take once.
+ * answers that report in what it answers, the same each time, for the core to take once. Over a company
+ * that signs nothing ({@see FakePaymentCompany::$signsCalls}), every call that names its charge is to be
+ * asked back, and asking back proves it, named by its id, when the company sent a call under that id with
+ * that very body, however long ago: such a company sends a call again until it is answered, and a repeat
+ * is stopped by its id, not by its age.
  *
  * Told to by the {@see ProviderScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
@@ -461,13 +465,19 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
     }
 
     /**
-     * Prove a call by its signature.
+     * Prove a call by its signature, or, over a company that signs nothing, ask back for one that names
+     * its charge.
      *
      * @param  IncomingCall  $call  The call.
      */
     #[\Override]
     public function prove(IncomingCall $call): CallProof
     {
+        if (! $this->company->signsCalls) {
+            $record = self::data($call)['record'] ?? null;
+
+            return is_string($record) && $record !== '' ? CallProof::askBack($record) : CallProof::refused('The call names no charge.');
+        }
         $secret = $this->context->settings->text(self::SECRET_SETTING);
         $signature = $call->header(FakeWebhookReceiver::SIGNATURE);
         $timestamp = $call->header(FakeWebhookReceiver::TIMESTAMP);
@@ -484,14 +494,29 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
     }
 
     /**
-     * It never asks back.
+     * Prove a stored call by asking the company for the call by its id: genuine when it sent that very
+     * body under that id, whenever it sent it. A company that signs its calls is never asked back.
      *
      * @param  IncomingCall  $call  The call as stored.
      */
     #[\Override]
     public function askBack(IncomingCall $call): CallProof
     {
-        return CallProof::refused('This company signs its calls and is never asked back.');
+        if ($this->company->signsCalls) {
+            return CallProof::refused('This company signs its calls and is never asked back.');
+        }
+        $data = self::data($call);
+        $id = $data['id'] ?? null;
+        $record = $data['record'] ?? null;
+        $sent = is_string($id) ? ($this->company->sentCalls[$id] ?? null) : null;
+        if (! is_string($id) || $sent === null || ! is_string($record) || $record === '') {
+            return CallProof::refused('The company sent no call under the id it names.');
+        }
+        if (! hash_equals($sent, $call->body)) {
+            return CallProof::refused('It does not say what the company sent under its id.');
+        }
+
+        return CallProof::proven($record, null, $id);
     }
 
     /**

@@ -212,4 +212,13 @@ final class SamplePaymentsTest extends PaymentProviderConformance
     {
         return null;
     }
+
+    /**
+     * It receives no calls.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
 }

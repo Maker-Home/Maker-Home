@@ -168,4 +168,13 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     {
         return FakePaymentProvider::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1799999990')));
     }
+
+    /**
+     * Its company signs its calls, so a call is proven at the door.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
 }

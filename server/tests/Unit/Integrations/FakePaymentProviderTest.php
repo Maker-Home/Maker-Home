@@ -201,4 +201,13 @@ class FakePaymentProviderTest extends PaymentProviderConformance
 
         return new IncomingCall($body, 'application/json', FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $at->getTimestamp()), $at);
     }
+
+    /**
+     * Its company signs its calls, so a call is proven at the door.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return false;
+    }
 }

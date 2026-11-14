@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Integrations;
+
+use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Integrations\PaymentOutcome;
+use App\Support\Memberships\Money;
+use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
+use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentProvider;
+use Tests\Support\Integrations\MemoryProviderStore;
+use Tests\Support\Integrations\ProviderScript;
+use Tests\Support\Integrations\StoppedClock;
+
+/**
+ * The fake payment provider, over a company that signs nothing, passes the webhook receiver's
+ * conformance suite by asking back (docs/design.md INT-5, INT-9, SEC-26, PAY-54): every call is answered
+ * ask back at the door, and asking the company for the call by its id proves the one it sent, however
+ * long before it arrived, and refuses one it never sent and one whose body was changed. So the suite's path for a receiver that proves by asking back is proven on a fake.
+ */
+final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
+{
+    private FakePaymentCompany $company;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->company = new FakePaymentCompany;
+        $this->company->signsCalls = false;
+    }
+
+    /**
+     * The fake, receiving.
+     */
+    #[\Override]
+    protected function receiver(): WebhookReceiver
+    {
+        return new FakePaymentProvider(
+            new ProviderContext('FakePayments', new ProviderSettings([]), new MemoryProviderStore),
+            $this->company,
+            new ProviderScript,
+            new StoppedClock(new \DateTimeImmutable('@1800000000')),
+        );
+    }
+
+    /**
+     * A call reporting a charge, sent by the company as it arrives.
+     *
+     * @param  string  $record  The charge's id at the company.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->sent($record, $callId, $at);
+    }
+
+    /**
+     * A call made by someone else under an id the company never sent: anyone may post to the address.
+     *
+     * @param  string  $record  The charge's id.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return new IncomingCall($this->body($record, $callId.'-forged', new \DateTimeImmutable('@1799999990')), 'application/json', [], $at);
+    }
+
+    /**
+     * A call the company sent about a charge made a day before the call arrives: its own late retry.
+     *
+     * @param  string  $record  The charge's id.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->sent($record, $callId, $at, $at->modify('-1 day'));
+    }
+
+    /**
+     * A call the company sent, with its amount changed afterwards.
+     *
+     * @param  string  $record  The charge's id.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $sent = $this->sent($record, $callId, $at);
+
+        return new IncomingCall(str_replace('"amount":1800', '"amount":1', $sent->body), 'application/json', [], $at);
+    }
+
+    /**
+     * A call under an id the company never sent, so asked back it does not confirm it.
+     *
+     * @param  string  $record  The charge's id.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return new IncomingCall($this->body($record, $callId, new \DateTimeImmutable('@1799999990')), 'application/json', [], $at);
+    }
+
+    /**
+     * Every call of the company is unsigned: a genuine one is proven by asking.
+     *
+     * @param  string  $record  The charge's id.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->genuineCall($record, $callId, $at);
+    }
+
+    /**
+     * A call proven by asking back is named by its id, the same each time the company sends it.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Its company signs nothing, so every call is proven by asking the company back.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return true;
+    }
+
+    /**
+     * What its company holds, which processing a call leaves as it was: the reports are in its answer.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     */
+    #[\Override]
+    protected function effects(WebhookReceiver $receiver): string
+    {
+        return serialize($this->company);
+    }
+
+    /**
+     * A call the company sends, about a charge made at a moment.
+     *
+     * @param  string  $record  The charge's id at the company.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     * @param  ?\DateTimeImmutable  $chargedAt  When the charge was made; just before the suite's calls arrive unless given.
+     */
+    private function sent(string $record, string $callId, \DateTimeImmutable $at, ?\DateTimeImmutable $chargedAt = null): IncomingCall
+    {
+        $body = $this->body($record, $callId, $chargedAt ?? new \DateTimeImmutable('@1799999990'));
+        $this->company->send($callId, $body);
+
+        return new IncomingCall($body, 'application/json', [], $at);
+    }
+
+    /**
+     * The body of a call reporting a charge that succeeded.
+     *
+     * @param  string  $record  The charge's id at the company.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $chargedAt  When the charge was made.
+     */
+    private function body(string $record, string $callId, \DateTimeImmutable $chargedAt): string
+    {
+        return FakePaymentProvider::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), $chargedAt));
+    }
+}

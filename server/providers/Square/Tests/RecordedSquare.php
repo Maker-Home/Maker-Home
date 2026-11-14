@@ -1,0 +1,668 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Providers\Square\Tests;
+
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Providers\Square\SquareTerms;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Square's API as the vendor's reference documents it, faked in Laravel's HTTP client from its recorded
+ * shapes: Payments (create, get, list), Customers (create), Cards (create, disable),
+ * Refunds (refund, get), Locations (get, list), Orders (batch retrieve) and Payouts (list, entries). Each call that acts takes an
+ * `idempotency_key`: the same key with the same body answers what the first did, and with another body
+ * `IDEMPOTENCY_KEY_REUSED`. A single-use token is used once, and again it is `CARD_TOKEN_USED`. A refused
+ * card is answered 400 with an error of category `PAYMENT_METHOD_ERROR` beside the failed payment, and a
+ * card on file it does not have, or has disabled, 404 `NOT_FOUND`. A refund gives back no more than is
+ * left of its payment, and one past that is 400 `REFUND_AMOUNT_INVALID`. A token it did not issue is 401
+ * `UNAUTHORIZED`; over the limit it answers 429; told to fail, it answers 500. Every request is kept, and
+ * nothing leaves the process.
+ *
+ * The single-use tokens of a test are `cnon:<word>-<anything>`, the word choosing the payment's end:
+ * `ok`, `pending`, or a failure reason (`tryAgainLater` is `INSUFFICIENT_FUNDS`, `neverWorks`
+ * `CARD_NOT_SUPPORTED`, `payerMustAct` `CVV_FAILURE`, `providerFault` `PAYMENT_LIMIT_EXCEEDED`); a token
+ * `cnon:later_<word>-<anything>` saves a card whose later payments end as the word chooses; and a token
+ * `cnon:refunds_<word>-<anything>` completes a payment whose refunds end as the word chooses, `pending`
+ * or a failure reason, Square then failing them.
+ */
+final class RecordedSquare
+{
+    /** The access token the seller's account issued. */
+    public const string TOKEN = 'EAAAl1SquareTestAccessTokenForTheRecordedAccount0123456789';
+
+    /** The application the provider's payments are made under. */
+    public const string APPLICATION_ID = 'sq0idp-RecordedApplication01';
+
+    /** The register's application, which takes the store's sales. */
+    public const string REGISTER_APPLICATION_ID = 'sq0idp-RegisterApplication99';
+
+    /** The location online payments are taken at. */
+    public const string LOCATION = 'LMAIN0001ONLINE';
+
+    /** The store's location, with its register. */
+    public const string STORE = 'LSTORE002REGISTER';
+
+    /** The codes each failure word is declined with. */
+    private const array DECLINES = ['tryAgainLater' => 'INSUFFICIENT_FUNDS', 'neverWorks' => 'CARD_NOT_SUPPORTED', 'payerMustAct' => 'CVV_FAILURE', 'providerFault' => 'PAYMENT_LIMIT_EXCEEDED'];
+
+    /** The HTTP client, faked. */
+    public readonly Factory $http;
+
+    /** Whether every request is answered over the limit. */
+    public bool $overLimit = false;
+
+    /** Whether every request is answered with Square's own failure, 500. */
+    public bool $failing = false;
+
+    /** @var array<string, array<string, mixed>> The payments, by id, in the order they were made. */
+    public array $payments = [];
+
+    /** @var array<string, array<string, mixed>> The cards on file, by id. */
+    public array $cards = [];
+
+    /** @var array<string, array<string, mixed>> The orders, by id. */
+    private array $orders = [];
+
+    /** @var array<string, string> How each card's later payments end, by its id. */
+    private array $later = [];
+
+    /** @var array<string, true> The customers, by id. */
+    private array $customers = [];
+
+    /** @var array<string, array{0: string, 1: array{0: array<string, mixed>, 1: int}}> What each call under a key answered, with the body it was asked with. */
+    private array $keys = [];
+
+    /** @var array<string, true> The single-use tokens used. */
+    private array $used = [];
+
+    /** @var array<string, int> How many times money was taken under each reference. */
+    private array $taken = [];
+
+    /** @var array<string, string> How each payment's refunds end, by its id, where they do not complete. */
+    private array $refundsEnd = [];
+
+    /** @var array<string, int> What was given back of each payment, by its id. */
+    private array $refunded = [];
+
+    /** @var array<string, array<string, mixed>> The refunds, by id. */
+    public array $refunds = [];
+
+    /** @var array<string, int> How many times money was given back, or began to be, under each refund's reference. */
+    private array $givenBack = [];
+
+    /** @var list<array<string, mixed>> The payouts. */
+    private array $payouts = [];
+
+    /** @var array<string, list<array<string, mixed>>> Each payout's entries, by its id. */
+    private array $entries = [];
+
+    /** How many ids it has made. */
+    private int $made = 0;
+
+    /**
+     * Fake the client.
+     *
+     * @param  ClockInterface  $clock  The time its answers say.
+     */
+    public function __construct(private readonly ClockInterface $clock)
+    {
+        $this->http = new Factory;
+        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+    }
+
+    /**
+     * Every request made, in order.
+     *
+     * @return list<Request>
+     */
+    public function requests(): array
+    {
+        return array_values(array_map(static fn (array $pair): Request => $pair[0], $this->http->recorded()->all()));
+    }
+
+    /**
+     * The requests to one endpoint, by method and path under /v2/.
+     *
+     * @param  string  $method  The method.
+     * @param  string  $path  The path.
+     * @return list<Request>
+     */
+    public function requestsTo(string $method, string $path): array
+    {
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->method() === $method && self::pathOf($request) === $path));
+    }
+
+    /**
+     * How many times money was taken under a reference.
+     *
+     * @param  string  $reference  The reference.
+     */
+    public function timesTaken(string $reference): int
+    {
+        return $this->taken[$reference] ?? 0;
+    }
+
+    /**
+     * How many times money was given back, or began to be, under a refund's reference, which the
+     * provider writes in the refund's reason.
+     *
+     * @param  string  $reference  The refund's reference.
+     */
+    public function timesGivenBack(string $reference): int
+    {
+        return $this->givenBack[$reference] ?? 0;
+    }
+
+    /**
+     * Settle a refund that was pending, as Square does later.
+     *
+     * @param  string  $id  The refund's id.
+     * @param  string  $status  Its new status, such as COMPLETED.
+     */
+    public function settleRefund(string $id, string $status): void
+    {
+        $this->refunds[$id]['status'] = $status;
+        $this->refunds[$id]['updated_at'] = self::time($this->clock->now());
+    }
+
+    /**
+     * A sale rung up at the store's register, by its own application: it carries no reference of the
+     * system's, and its order collected tax.
+     *
+     * @param  int  $amount  What was taken, tax included, in cents.
+     * @param  int  $tax  The tax its order collected, in cents.
+     * @param  ?string  $customerId  Its customer, where the register knew one.
+     * @param  ?string  $email  The buyer's email address, where given.
+     * @return string The payment's id.
+     */
+    public function registerSale(int $amount, int $tax, ?string $customerId = null, ?string $email = null): string
+    {
+        $order = $this->id('ORD');
+        $this->orders[$order] = ['id' => $order, 'location_id' => self::STORE, 'state' => 'COMPLETED', 'total_money' => self::money($amount), 'total_tax_money' => self::money($tax)];
+        $payment = $this->payment(self::STORE, $amount, 'COMPLETED', null, $customerId, null, $order, self::REGISTER_APPLICATION_ID, 'SQUARE_POS');
+        if ($email !== null) {
+            $payment['buyer_email_address'] = $email;
+            $this->payments[(string) $payment['id']] = $payment;
+        }
+
+        return (string) $payment['id'];
+    }
+
+    /**
+     * A payout Square paid, of entries each a charge's gross and fee, or a refund's negative gross and fee.
+     *
+     * @param  list<array{0: string, 1: int, 2: int, 3: ?string}>  $entries  Each entry: its type, gross, fee and payment.
+     * @param  int  $payoutFee  A fee Square took from the payout itself.
+     * @param  string  $status  The payout's status.
+     * @return string The payout's id.
+     */
+    public function payout(array $entries, int $payoutFee = 0, string $status = 'PAID'): string
+    {
+        $id = 'po_'.$this->id('');
+        $net = 0;
+        $listed = [];
+        foreach ($entries as [$type, $gross, $fee, $payment]) {
+            $net += $gross - $fee;
+            $entry = ['id' => $this->id('poe_'), 'payout_id' => $id, 'effective_at' => self::time($this->clock->now()), 'type' => $type, 'gross_amount_money' => self::payoutMoney($gross), 'fee_amount_money' => self::payoutMoney($fee), 'net_amount_money' => self::payoutMoney($gross - $fee)];
+            if ($payment !== null) {
+                $entry[$type === 'REFUND' ? 'type_refund_details' : 'type_charge_details'] = ['payment_id' => $payment];
+            }
+            $listed[] = $entry;
+        }
+        $this->payouts[] = ['id' => $id, 'status' => $status, 'location_id' => self::LOCATION, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now()), 'amount_money' => self::payoutMoney($net - $payoutFee), 'destination' => ['type' => 'BANK_ACCOUNT', 'id' => 'bact:abc123'], 'version' => 2, 'type' => 'BATCH', 'arrival_date' => $this->clock->now()->format('Y-m-d')];
+        $this->entries[$id] = $listed;
+
+        return $id;
+    }
+
+    /**
+     * The answer to one request, as the reference gives it.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function answer(Request $request): mixed
+    {
+        if ($this->overLimit) {
+            return self::json(['errors' => [['category' => 'RATE_LIMIT_ERROR', 'code' => 'RATE_LIMITED']]], 429);
+        }
+        if ($this->failing) {
+            return self::json(['errors' => [['category' => 'API_ERROR', 'code' => 'INTERNAL_SERVER_ERROR']]], 500);
+        }
+        if (! $request->hasHeader('Authorization', 'Bearer '.RecordedSquare::TOKEN)) {
+            return self::json(['errors' => [['category' => 'AUTHENTICATION_ERROR', 'code' => 'UNAUTHORIZED', 'detail' => 'This request could not be authorized.']]], 401);
+        }
+        $path = self::pathOf($request);
+        $segments = explode('/', $path);
+        $method = $request->method();
+        $query = self::queryOf($request);
+        $body = $method === 'POST' ? $request->data() : [];
+
+        return match (true) {
+            $method === 'POST' && $path === 'payments' => $this->keyed($body, fn (): mixed => $this->createPayment($body)),
+            $method === 'GET' && $path === 'payments' => $this->listPayments($query),
+            $method === 'GET' && $segments[0] === 'payments' && count($segments) === 2 => isset($this->payments[$segments[1]]) ? self::json(['payment' => $this->payments[$segments[1]]]) : self::notFound(),
+            $method === 'POST' && $path === 'customers' => $this->keyed($body, fn (): mixed => $this->createCustomer($body)),
+            $method === 'POST' && $path === 'cards' => $this->keyed($body, fn (): mixed => $this->createCard($body)),
+            $method === 'POST' && $segments[0] === 'cards' && count($segments) === 3 && $segments[2] === 'disable' => $this->disable(rawurldecode($segments[1])),
+            $method === 'POST' && $path === 'refunds' => $this->keyed($body, fn (): mixed => $this->refund($body)),
+            $method === 'GET' && $segments[0] === 'refunds' && count($segments) === 2 => isset($this->refunds[$segments[1]]) ? self::json(['refund' => $this->refunds[$segments[1]]]) : self::notFound(),
+            $method === 'GET' && $path === 'locations' => self::json(['locations' => [self::location(self::LOCATION, 'Online'), self::location(self::STORE, 'Store')]]),
+            $method === 'GET' && $segments[0] === 'locations' && count($segments) === 2 => in_array($segments[1], [self::LOCATION, self::STORE], true) ? self::json(['location' => self::location($segments[1], $segments[1] === self::STORE ? 'Store' : 'Online')]) : self::notFound(),
+            $method === 'POST' && $path === 'orders/batch-retrieve' => self::json(['orders' => array_values(array_filter($this->orders, static fn (array $order): bool => in_array($order['id'], is_array($body['order_ids'] ?? null) ? $body['order_ids'] : [], true)))]),
+            $method === 'GET' && $path === 'payouts' => $this->paged(array_values(array_filter($this->payouts, fn (array $payout): bool => $this->within($payout, $query))), 'payouts', $query),
+            $method === 'GET' && $segments[0] === 'payouts' && ($segments[2] ?? null) === 'payout-entries' => isset($this->entries[$segments[1]]) ? $this->paged($this->entries[$segments[1]], 'payout_entries', $query) : self::notFound(),
+            default => self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'No such endpoint.']]], 404),
+        };
+    }
+
+    /**
+     * A call made under an idempotency key: the first answer is kept, and a repeat with the same body
+     * answers it again.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     * @param  \Closure(): array{0: array<string, mixed>, 1: int}  $make  Makes the first answer: its body and its status.
+     */
+    private function keyed(array $body, \Closure $make): mixed
+    {
+        $key = $body['idempotency_key'] ?? null;
+        if (! is_string($key) || strlen($key) < 1 || strlen($key) > 45) {
+            return self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'INVALID_VALUE', 'field' => 'idempotency_key']]], 400);
+        }
+        $asked = (string) json_encode($body);
+        if (isset($this->keys[$key])) {
+            return $this->keys[$key][0] === $asked ? self::json(...$this->keys[$key][1]) : self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'IDEMPOTENCY_KEY_REUSED']]], 400);
+        }
+        $answer = $make();
+        $this->keys[$key] = [$asked, $answer];
+
+        return self::json(...$answer);
+    }
+
+    /**
+     * CreatePayment.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     * @return array{0: array<string, mixed>, 1: int} Its body and its status.
+     */
+    private function createPayment(array $body): array
+    {
+        $source = is_string($body['source_id'] ?? null) ? $body['source_id'] : '';
+        $amount = is_array($body['amount_money'] ?? null) && is_int($body['amount_money']['amount'] ?? null) ? $body['amount_money']['amount'] : 0;
+        $customer = is_string($body['customer_id'] ?? null) ? $body['customer_id'] : null;
+        $reference = is_string($body['reference_id'] ?? null) ? $body['reference_id'] : null;
+        $location = is_string($body['location_id'] ?? null) ? $body['location_id'] : self::LOCATION;
+        if ($reference !== null && strlen($reference) > 40) {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'VALUE_TOO_LONG', 'field' => 'reference_id']]], 400);
+        }
+        $refundsEnd = null;
+        if (str_starts_with($source, 'cnon:')) {
+            $word = $this->spend($source);
+            if ($word === null) {
+                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'CARD_TOKEN_USED', 'detail' => 'Card nonce already used.']]], 400);
+            }
+            if (str_starts_with($word, 'refunds_')) {
+                $refundsEnd = substr($word, 8);
+                $word = 'ok';
+            }
+            $word = str_starts_with($word, 'later_') ? 'ok' : $word;
+        } else {
+            $card = $this->cards[$source] ?? null;
+            if ($card === null || $card['enabled'] !== true || $card['customer_id'] !== $customer) {
+                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.']]], 404);
+            }
+            $word = $this->later[$source] ?? 'ok';
+        }
+        $status = match ($word) {
+            'ok' => 'COMPLETED',
+            'pending' => 'PENDING',
+            default => 'FAILED',
+        };
+        $order = $this->id('ORD');
+        $this->orders[$order] = ['id' => $order, 'location_id' => $location, 'state' => 'COMPLETED', 'total_money' => self::money($amount), 'total_tax_money' => self::money(0)];
+        $code = self::DECLINES[$word] ?? null;
+        $payment = $this->payment($location, $amount, $status, $reference, $customer, $code, $order, self::APPLICATION_ID, 'ECOMMERCE_API');
+        if ($status === 'FAILED') {
+            return self::kept(['errors' => [['category' => 'PAYMENT_METHOD_ERROR', 'code' => $code, 'detail' => 'Authorization error: \''.$code.'\'']], 'payment' => $payment], 400);
+        }
+        if ($reference !== null) {
+            $this->taken[$reference] = $this->timesTaken($reference) + 1;
+        }
+        if ($refundsEnd !== null) {
+            $this->refundsEnd[(string) $payment['id']] = $refundsEnd;
+        }
+
+        return self::kept(['payment' => $payment]);
+    }
+
+    /**
+     * CreateCustomer, which needs one of a name, a company, an address or a telephone number.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     * @return array{0: array<string, mixed>, 1: int} Its body and its status.
+     */
+    private function createCustomer(array $body): array
+    {
+        if (array_intersect(['given_name', 'family_name', 'company_name', 'email_address', 'phone_number'], array_keys($body)) === []) {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'BAD_REQUEST', 'detail' => 'At least one of the following must be provided.']]], 400);
+        }
+        $id = $this->id('CUST');
+        $this->customers[$id] = true;
+
+        return self::kept(['customer' => ['id' => $id, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now()), 'given_name' => $body['given_name'] ?? null, 'reference_id' => $body['reference_id'] ?? null, 'creation_source' => 'THIRD_PARTY', 'version' => 0]]);
+    }
+
+    /**
+     * CreateCard, from a single-use token or from a payment of the card.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     * @return array{0: array<string, mixed>, 1: int} Its body and its status.
+     */
+    private function createCard(array $body): array
+    {
+        $source = is_string($body['source_id'] ?? null) ? $body['source_id'] : '';
+        $customer = is_array($body['card'] ?? null) && is_string($body['card']['customer_id'] ?? null) ? $body['card']['customer_id'] : '';
+        if (! isset($this->customers[$customer])) {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.']]], 404);
+        }
+        if (str_starts_with($source, 'cnon:')) {
+            $word = $this->spend($source);
+            if ($word === null) {
+                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'CARD_TOKEN_USED']]], 400);
+            }
+            if (isset(self::DECLINES[$word])) {
+                return self::kept(['errors' => [['category' => 'PAYMENT_METHOD_ERROR', 'code' => self::DECLINES[$word]]]], 400);
+            }
+            $later = str_starts_with($word, 'later_') ? substr($word, 6) : $word;
+        } else {
+            $payment = $this->payments[$source] ?? null;
+            if ($payment === null || $payment['status'] !== 'COMPLETED') {
+                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'field' => 'source_id']]], 404);
+            }
+            $later = 'ok';
+        }
+        $id = 'ccof:'.$this->id('');
+        $this->cards[$id] = ['id' => $id, 'card_brand' => 'VISA', 'last_4' => '1111', 'exp_month' => 11, 'exp_year' => (int) $this->clock->now()->format('Y') + 3, 'customer_id' => $customer, 'enabled' => true, 'card_type' => 'CREDIT', 'prepaid_type' => 'NOT_PREPAID', 'bin' => '411111', 'version' => 1];
+        $this->later[$id] = $later === 'succeeded' ? 'ok' : $later;
+
+        return self::kept(['card' => $this->cards[$id]]);
+    }
+
+    /**
+     * DisableCard, which answers the card disabled however often it is asked.
+     *
+     * @param  string  $id  The card's id.
+     */
+    private function disable(string $id): mixed
+    {
+        if (! isset($this->cards[$id])) {
+            return self::notFound();
+        }
+        $this->cards[$id]['enabled'] = false;
+
+        return self::json(['card' => $this->cards[$id]]);
+    }
+
+    /**
+     * RefundPayment, of no more than is left of what the payment took, ending as the payment's token chose.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     * @return array{0: array<string, mixed>, 1: int} Its body and its status.
+     */
+    private function refund(array $body): array
+    {
+        $paymentId = is_string($body['payment_id'] ?? null) ? $body['payment_id'] : '';
+        $payment = $this->payments[$paymentId] ?? null;
+        if ($payment === null) {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.']]], 404);
+        }
+        $amount = is_array($body['amount_money'] ?? null) && is_int($body['amount_money']['amount'] ?? null) ? $body['amount_money']['amount'] : 0;
+        $taken = is_array($payment['amount_money']) && is_int($payment['amount_money']['amount']) ? $payment['amount_money']['amount'] : 0;
+        if ($payment['status'] !== 'COMPLETED' || $amount < 1 || $amount > $taken - ($this->refunded[$paymentId] ?? 0)) {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'REFUND_AMOUNT_INVALID', 'detail' => 'The requested refund amount exceeds the amount available to refund.']]], 400);
+        }
+        $status = match ($this->refundsEnd[$paymentId] ?? 'ok') {
+            'ok', 'succeeded' => 'COMPLETED',
+            'pending' => 'PENDING',
+            default => 'FAILED',
+        };
+        $id = $paymentId.'_'.$this->id('R');
+        $this->refunds[$id] = ['id' => $id, 'status' => $status, 'amount_money' => self::money($amount), 'payment_id' => $paymentId, 'order_id' => $payment['order_id'], 'location_id' => $payment['location_id'], 'reason' => $body['reason'] ?? null, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now())];
+        if ($status !== 'FAILED') {
+            $this->refunded[$paymentId] = ($this->refunded[$paymentId] ?? 0) + $amount;
+            $reason = is_string($body['reason'] ?? null) ? $body['reason'] : '';
+            $reference = preg_match('/^Refund (\S+)$/', $reason, $match) === 1 ? $match[1] : $reason;
+            $this->givenBack[$reference] = $this->timesGivenBack($reference) + 1;
+        }
+
+        return self::kept(['refund' => $this->refunds[$id]]);
+    }
+
+    /**
+     * ListPayments: by location, created between two moments, in either order, a page at a time.
+     *
+     * @param  array<string, string>  $query  The query.
+     */
+    private function listPayments(array $query): mixed
+    {
+        $location = $query['location_id'] ?? self::LOCATION;
+        $payments = array_values(array_filter($this->payments, fn (array $payment): bool => $payment['location_id'] === $location && $this->within($payment, $query)));
+        if (($query['sort_order'] ?? 'DESC') === 'DESC') {
+            $payments = array_reverse($payments);
+        }
+
+        return $this->paged($payments, 'payments', $query);
+    }
+
+    /**
+     * Whether an object was made within the query's moments.
+     *
+     * @param  array<string, mixed>  $object  The object.
+     * @param  array<string, string>  $query  The query.
+     */
+    private function within(array $object, array $query): bool
+    {
+        $at = SquareTerms::time($object['created_at'] ?? null);
+        $from = SquareTerms::time($query['begin_time'] ?? null);
+        $until = SquareTerms::time($query['end_time'] ?? null) ?? $this->clock->now();
+
+        return $at !== null && ($from === null || $at >= $from) && $at <= $until;
+    }
+
+    /**
+     * A page of a list, with the cursor of the next where there is one.
+     *
+     * @param  list<array<string, mixed>>  $items  The items.
+     * @param  string  $field  The list's field.
+     * @param  array<string, string>  $query  The query.
+     */
+    private function paged(array $items, string $field, array $query): mixed
+    {
+        $limit = min(100, max(1, (int) ($query['limit'] ?? 100)));
+        $cursor = $query['cursor'] ?? null;
+        if ($cursor !== null && preg_match('/^page-(\d+)$/', $cursor, $match) !== 1) {
+            return self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'INVALID_CURSOR']]], 400);
+        }
+        $start = $cursor === null ? 0 : (int) $match[1];
+        $page = array_slice($items, $start, $limit);
+
+        return self::json(array_filter([$field => $page, 'cursor' => $start + $limit < count($items) ? 'page-'.($start + $limit) : null], static fn (mixed $value): bool => $value !== null));
+    }
+
+    /**
+     * Use a single-use token once.
+     *
+     * @param  string  $token  The token.
+     * @return ?string The word it chooses; null for one used already.
+     */
+    private function spend(string $token): ?string
+    {
+        if (isset($this->used[$token])) {
+            return null;
+        }
+        $this->used[$token] = true;
+
+        return preg_match('/^cnon:([A-Za-z_]+)-/', $token, $match) === 1 ? $match[1] : 'ok';
+    }
+
+    /**
+     * Make and keep a payment.
+     *
+     * @param  string  $location  Its location.
+     * @param  int  $amount  Its amount, in cents.
+     * @param  string  $status  Its status.
+     * @param  ?string  $reference  Its reference_id.
+     * @param  ?string  $customer  Its customer.
+     * @param  ?string  $code  Why it failed.
+     * @param  string  $order  Its order.
+     * @param  string  $application  The application that made it.
+     * @param  string  $product  The product of Square's it was made through.
+     * @return array<string, mixed>
+     */
+    private function payment(string $location, int $amount, string $status, ?string $reference, ?string $customer, ?string $code, string $order, string $application, string $product): array
+    {
+        $now = self::time($this->clock->now());
+        $id = $this->id('PAY');
+        $payment = array_filter([
+            'id' => $id,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'amount_money' => self::money($amount),
+            'total_money' => self::money($amount),
+            'approved_money' => self::money($status === 'FAILED' ? 0 : $amount),
+            'status' => $status,
+            'source_type' => 'CARD',
+            'card_details' => array_filter(['status' => $status === 'FAILED' ? 'FAILED' : 'CAPTURED', 'card' => ['card_brand' => 'VISA', 'last_4' => '1111', 'exp_month' => 11, 'exp_year' => (int) $this->clock->now()->format('Y') + 3, 'card_type' => 'CREDIT'], 'entry_method' => 'KEYED', 'cvv_status' => 'CVV_ACCEPTED', 'errors' => $code === null ? null : [['category' => 'PAYMENT_METHOD_ERROR', 'code' => $code]]], static fn (mixed $value): bool => $value !== null),
+            'location_id' => $location,
+            'order_id' => $order,
+            'reference_id' => $reference,
+            'customer_id' => $customer,
+            'application_details' => ['square_product' => $product, 'application_id' => $application],
+            'receipt_number' => substr($id, 0, 4),
+            'version_token' => 'v'.$this->made,
+        ], static fn (mixed $value): bool => $value !== null);
+        $this->payments[$id] = $payment;
+
+        return $payment;
+    }
+
+    /**
+     * A new id of Square's form: letters and digits.
+     *
+     * @param  string  $prefix  What it begins with, for a reader of the test.
+     */
+    private function id(string $prefix): string
+    {
+        $this->made++;
+
+        return $prefix.strtoupper(substr(hash('sha256', 'recorded-'.$this->made), 0, 20));
+    }
+
+    /**
+     * The path of a request under /v2/.
+     *
+     * @param  Request  $request  The request.
+     */
+    private static function pathOf(Request $request): string
+    {
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        return trim((string) preg_replace('#^/v2/#', '', $path), '/');
+    }
+
+    /**
+     * The query of a request.
+     *
+     * @param  Request  $request  The request.
+     * @return array<string, string>
+     */
+    private static function queryOf(Request $request): array
+    {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        $strings = [];
+        foreach ($query as $key => $value) {
+            if (is_string($key) && is_string($value)) {
+                $strings[$key] = $value;
+            }
+        }
+
+        return $strings;
+    }
+
+    /**
+     * A location of the seller's.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function location(string $id, string $name): array
+    {
+        return ['id' => $id, 'name' => $name, 'status' => 'ACTIVE', 'country' => 'US', 'currency' => 'USD', 'capabilities' => ['CREDIT_CARD_PROCESSING', 'AUTOMATIC_TRANSFERS'], 'merchant_id' => 'MRECORDED01', 'type' => 'PHYSICAL'];
+    }
+
+    /**
+     * An amount as the Payments API writes it.
+     *
+     * @param  int  $amount  In cents.
+     * @return array{amount: int, currency: string}
+     */
+    private static function money(int $amount): array
+    {
+        return ['amount' => $amount, 'currency' => 'USD'];
+    }
+
+    /**
+     * An amount as the Payouts API writes it.
+     *
+     * @param  int  $amount  In cents.
+     * @return array{amount: int, currency_code: string}
+     */
+    private static function payoutMoney(int $amount): array
+    {
+        return ['amount' => $amount, 'currency_code' => 'USD'];
+    }
+
+    /**
+     * A moment as Square writes it.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private static function time(\DateTimeImmutable $at): string
+    {
+        return SquareTerms::timeText($at);
+    }
+
+    /**
+     * An answer kept under its key: its body and its status.
+     *
+     * @param  array<string, mixed>  $body  The body.
+     * @param  int  $status  The status.
+     * @return array{0: array<string, mixed>, 1: int}
+     */
+    private static function kept(array $body, int $status = 200): array
+    {
+        return [$body, $status];
+    }
+
+    /**
+     * Not found, as Square answers it.
+     */
+    private static function notFound(): mixed
+    {
+        return self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.']]], 404);
+    }
+
+    /**
+     * An answer of Square's, of JSON.
+     *
+     * @param  array<string, mixed>  $body  The body.
+     * @param  int  $status  The status.
+     */
+    private static function json(array $body, int $status = 200): mixed
+    {
+        return Factory::response((string) json_encode($body), $status, ['Content-Type' => 'application/json']);
+    }
+}
