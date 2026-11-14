@@ -95,4 +95,9 @@ enum RefusalCode: string
     case LimitNotAllowed = 'limitNotAllowed';
     case HandOverEnded = 'handOverEnded';
     case BillingDayConflict = 'billingDayConflict';
+    case SignInRefused = 'signInRefused';
+    case PasswordTooShort = 'passwordTooShort';
+    case LinkNotWorking = 'linkNotWorking';
+    case SignInRanOut = 'signInRanOut';
+    case SignInNeeded = 'signInNeeded';
 }

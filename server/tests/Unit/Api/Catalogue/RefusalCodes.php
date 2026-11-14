@@ -96,5 +96,11 @@ final class RefusalCodes
         'limitNotAllowed' => 422,
         'handOverEnded' => 409,
         'billingDayConflict' => 409,
+        // Signing in on a frontend.
+        'signInRefused' => 422,
+        'passwordTooShort' => 422,
+        'linkNotWorking' => 422,
+        'signInRanOut' => 409,
+        'signInNeeded' => 401,
     ];
 }

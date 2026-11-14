@@ -314,6 +314,36 @@ enum RefusalCode: string
     /** Both records pay for a membership that has not ended, each on its own billing day. End the one made by mistake, then merge (PAY-33, MEM-14). */
     case BillingDayConflict = 'billingDayConflict';
 
+    // Signing in on a frontend.
+
+    /**
+     * The address and the password do not go together. It never says which, and it is the same for an
+     * address on file and one that is not, for a person who may not sign in, and for a password that was
+     * switched off (SEC-16, API-13).
+     */
+    case SignInRefused = 'signInRefused';
+
+    /**
+     * The password is right and shorter than the least length that applies to the person now, so it no
+     * longer signs them in (R99).
+     */
+    case PasswordTooShort = 'passwordTooShort';
+
+    /** The link was used already, has run out, or was sent for another browser (SEC-20, R91). */
+    case LinkNotWorking = 'linkNotWorking';
+
+    /**
+     * The sign-in in progress waited too long for its next step, or its person may no longer sign in. The
+     * person starts again (SEC-2).
+     */
+    case SignInRanOut = 'signInRanOut';
+
+    /**
+     * The browser the call is made for is not signed in to the sign-in session the call is for (SEC-21,
+     * R91). The frontend signs the person in again.
+     */
+    case SignInNeeded = 'signInNeeded';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -418,6 +448,12 @@ enum RefusalCode: string
             self::HandOverEnded => RefusalKind::Conflict,
             // The billing part.
             self::BillingDayConflict => RefusalKind::Conflict,
+            // Signing in on a frontend.
+            self::SignInRefused,
+            self::PasswordTooShort,
+            self::LinkNotWorking => RefusalKind::Rule,
+            self::SignInRanOut => RefusalKind::Conflict,
+            self::SignInNeeded => RefusalKind::NoCredential,
         };
     }
 }

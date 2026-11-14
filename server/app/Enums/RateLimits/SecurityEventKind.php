@@ -36,4 +36,26 @@ enum SecurityEventKind: string
 
     /** An integration key whose calls on a day were far above its own recent days (SEC-28, PRM-12). */
     case KeyUnusualVolume = 'keyUnusualVolume';
+
+    // Signing in on a frontend.
+
+    /**
+     * A frontend's key past its number of password checks a minute made for browsers not yet known to the
+     * address typed (SEC-28, SEC-63): the checks it passes on are refused until the minute is over, and a
+     * known browser goes on.
+     */
+    case KeyPasswordChecksOverLimit = 'keyPasswordChecksOverLimit';
+
+    /**
+     * A frontend's key past its number of sign-in and reset links an hour asked for browsers not yet known
+     * to the address typed (SEC-28, SEC-63): such requests are refused until the hour is over, and a known
+     * browser goes on.
+     */
+    case KeyLinkRequestsOverLimit = 'keyLinkRequestsOverLimit';
+
+    /**
+     * A frontend's key past its number of browsers' sessions opened a minute (SEC-28, SEC-63): a call
+     * through it that names no browser is refused until the minute is over.
+     */
+    case KeyBrowsersOverLimit = 'keyBrowsersOverLimit';
 }

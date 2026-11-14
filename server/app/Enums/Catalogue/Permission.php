@@ -509,6 +509,17 @@ enum Permission: string
     /** Pause or restart checkout, and set when a challenge is asked (SEC-12, SEC-15). */
     case SystemCheckoutManage = 'system.checkout.manage';
 
+    // Signing in on a frontend.
+
+    /**
+     * Pass on what a person typed to sign in, to give a proof or to change how they sign in, to the
+     * operations only a first-party frontend may call (API-13, API-17, SEC-54). It is the mark of a
+     * frontend's key, which holds it beside stating the caller's address and names the one client it
+     * serves. No operation requires it of a caller: the API layer reads it on the key alone, never on the
+     * person a call is made for, and a person holds it only so as to give it to a key.
+     */
+    case SystemSignInPass = 'system.signIn.pass';
+
     /**
      * The area the permission belongs to.
      */
@@ -678,6 +689,8 @@ enum Permission: string
             // The checkout guard part.
             self::SystemCheckoutView,
             self::SystemCheckoutManage => Area::System,
+            // Signing in on a frontend.
+            self::SystemSignInPass => Area::System,
         };
     }
 
@@ -850,6 +863,8 @@ enum Permission: string
             // The checkout guard part.
             self::SystemCheckoutView => Level::View,
             self::SystemCheckoutManage => Level::Manage,
+            // Signing in on a frontend.
+            self::SystemSignInPass => null,
         };
     }
 
@@ -1184,6 +1199,8 @@ enum Permission: string
             // The checkout guard part.
             self::SystemCheckoutView,
             self::SystemCheckoutManage => false,
+            // Signing in on a frontend.
+            self::SystemSignInPass => false,
         };
     }
 }

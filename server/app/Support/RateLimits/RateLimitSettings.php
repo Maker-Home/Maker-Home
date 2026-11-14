@@ -72,7 +72,8 @@ final class RateLimitSettings
     /**
      * The count at which a kind reaches the queue until its setting is changed: a key calling from a new
      * address or far above its own recent days at once, since each alerts and the second is counted once a
-     * key a day; the rest when a window holds more than a mistake would make.
+     * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
+     * honest use; the rest when a window holds more than a mistake would make.
      *
      * @param  SecurityEventKind  $kind  The kind.
      */
@@ -83,6 +84,7 @@ final class RateLimitSettings
             SecurityEventKind::PermissionRefused => 10,
             SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword, SecurityEventKind::WrongPasswordForAddress => 20,
             SecurityEventKind::AddressBlocked => 100,
+            SecurityEventKind::KeyPasswordChecksOverLimit, SecurityEventKind::KeyLinkRequestsOverLimit, SecurityEventKind::KeyBrowsersOverLimit => 1,
         };
     }
 

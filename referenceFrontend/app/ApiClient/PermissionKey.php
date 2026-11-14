@@ -150,4 +150,5 @@ enum PermissionKey: string
     case ReportsScheduleManage = 'reports.schedule.manage';
     case SystemCheckoutView = 'system.checkout.view';
     case SystemCheckoutManage = 'system.checkout.manage';
+    case SystemSignInPass = 'system.signIn.pass';
 }
