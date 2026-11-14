@@ -27,6 +27,7 @@ use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -67,7 +68,9 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
+    // A caller who may assign and not see the holder's name is answered not found, and nothing is kept (R129).
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NotFound),
+    KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([

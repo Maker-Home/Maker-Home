@@ -92,6 +92,73 @@ final readonly class FieldSource
     }
 
     /**
+     * Whether a contact carries every place this reads, whatever their values: a property, a dotted path
+     * into one, or a field value by name or system code. A field the contact does not carry is not given,
+     * which is not the same as given empty.
+     *
+     * @param  array<array-key, mixed>  $contact  The contact as the API gives it.
+     */
+    public function carriedBy(array $contact): bool
+    {
+        foreach ($this->paths as $path) {
+            if (! self::carries($contact, $path)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether a contact carries one path.
+     *
+     * @param  array<array-key, mixed>  $contact  The contact.
+     * @param  string  $path  The path.
+     */
+    private static function carries(array $contact, string $path): bool
+    {
+        if (array_key_exists($path, $contact)) {
+            return true;
+        }
+        if (str_contains($path, '.')) {
+            $value = $contact;
+            foreach (explode('.', $path) as $step) {
+                if (! is_array($value) || ! array_key_exists($step, $value)) {
+                    return false;
+                }
+                $value = $value[$step];
+            }
+
+            return true;
+        }
+
+        return in_array($path, self::fieldNamesOf($contact), true);
+    }
+
+    /**
+     * The names and system codes of the field values a contact carries.
+     *
+     * @param  array<array-key, mixed>  $contact  The contact.
+     * @return list<string>
+     */
+    public static function fieldNamesOf(array $contact): array
+    {
+        $names = [];
+        $fieldValues = $contact['FieldValues'] ?? [];
+        if (is_array($fieldValues)) {
+            foreach ($fieldValues as $field) {
+                foreach (['FieldName', 'SystemCode'] as $key) {
+                    if (is_array($field) && is_string($field[$key] ?? null)) {
+                        $names[] = $field[$key];
+                    }
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * What is at a path in a contact: a property, a dotted path into one, or else the value of the field
      * whose name or system code it is.
      *

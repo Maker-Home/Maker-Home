@@ -12,6 +12,7 @@ use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\AuditEntryKind;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialKind;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
@@ -42,7 +43,12 @@ use Illuminate\Database\Query\Expression;
  *
  * What is about a person is their own record, what they did, what was done for them, and every record
  * of theirs: one whose `personId` named them at any entry (a contact point, a membership, a role given,
- * a suspension, a second factor).
+ * a suspension, a second factor), and one that refers to a record of theirs, followed a few steps down
+ * (a membership's paid period and pause, a period's correction). An entry keeps a reference as the
+ * referred record's public id and keeps no other value that is one, so a record refers to another when
+ * one of its entries holds that id as a field's before or after. The person's records are found first,
+ * through the index on what entries changed, and the page is then read from each kind of their records,
+ * from what they did and from what was done for them, each through its own index, newest first.
  */
 final readonly class AuditReader
 {
@@ -54,6 +60,12 @@ final readonly class AuditReader
 
     /** The field, as the trail names it, by which a record names the person it belongs to. */
     private const string PERSON_FIELD = 'personId';
+
+    /** How many steps down from a person's own records the records that refer to them are followed. */
+    private const int REFERENCE_STEPS = 3;
+
+    /** How many values one search of the entries' changes looks for. */
+    private const int SEARCH_CHUNK = 500;
 
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
@@ -123,13 +135,7 @@ final readonly class AuditReader
             );
         }
 
-        $query = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES);
-        $this->applyFilter($query, $filter);
-        if ($before !== null) {
-            $query->where('sequence', '<', $before);
-        }
-        /** @var list<object> $rows */
-        $rows = $query->orderByDesc('sequence')->limit($limit + 1)->get()->all();
+        $rows = $filter->aboutPersonId === null ? $this->entries($filter, $before, $limit) : $this->aboutPerson($filter, $filter->aboutPersonId, $before, $limit);
         $more = count($rows) > $limit;
         $rows = array_slice($rows, 0, $limit);
 
@@ -141,14 +147,148 @@ final readonly class AuditReader
     }
 
     /**
-     * Narrow a query to a filter's conditions.
+     * The entries a filter that names no person asks for, newest first, one more than the page.
+     *
+     * @param  AuditFilter  $filter  Which entries.
+     * @param  ?int  $before  Only entries before this position.
+     * @param  int  $limit  The page size.
+     * @return list<object>
+     */
+    private function entries(AuditFilter $filter, ?int $before, int $limit): array
+    {
+        $query = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES);
+        $this->applyFilter($query, $filter, $before);
+
+        return array_values($query->orderByDesc('sequence')->limit($limit + 1)->get()->all());
+    }
+
+    /**
+     * The entries about a person, newest first, one more than the page: each kind of the person's
+     * records, what they did and what was done for them are each read newest first through their own
+     * index, a page each, and the page is the newest of them together.
+     *
+     * @param  AuditFilter  $filter  Which entries, with the person.
+     * @param  string  $personId  The person.
+     * @param  ?int  $before  Only entries before this position.
+     * @param  int  $limit  The page size.
+     * @return list<object>
+     *
+     * @throws \JsonException When a value cannot be written as JSON.
+     */
+    private function aboutPerson(AuditFilter $filter, string $personId, ?int $before, int $limit): array
+    {
+        $ids = array_values(array_unique([$personId, ...$filter->mergedPersonIds]));
+        $connection = $this->connections->connection();
+        $union = $this->branch($filter, $before, $limit)->whereRaw('actor_person_id = ANY(?::text[])', [self::textArray($ids)]);
+        $union->union($this->branch($filter, $before, $limit)->whereRaw('for_person_id = ANY(?::text[])', [self::textArray($ids)]));
+        foreach ($this->recordsOf($ids, $filter->personRecordKind) as $kind => $recordIds) {
+            $union->union($this->branch($filter, $before, $limit)->where('record_kind', $kind)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
+        }
+        $found = $union->orderByDesc('sequence')->limit($limit + 1)->pluck('id')->all();
+        if ($found === []) {
+            return [];
+        }
+
+        return array_values($connection->table(WriteGuard::AUDIT_ENTRIES)->whereIn('id', $found)->orderByDesc('sequence')->get()->all());
+    }
+
+    /**
+     * One branch of a person's entries: the filter's other conditions, newest first, one more than the
+     * page, the entry's row key and position only. The caller narrows it to the branch's own index.
+     *
+     * @param  AuditFilter  $filter  The conditions.
+     * @param  ?int  $before  Only entries before this position.
+     * @param  int  $limit  The page size.
+     */
+    private function branch(AuditFilter $filter, ?int $before, int $limit): Builder
+    {
+        $branch = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)->select(['id', 'sequence']);
+        $this->applyFilter($branch, $filter, $before);
+
+        return $branch->orderByDesc('sequence')->limit($limit + 1);
+    }
+
+    /**
+     * The person's records, by kind: their own record, every record whose `personId` named them at any
+     * entry, and every record that refers to one of those, followed {@see REFERENCE_STEPS} steps down.
+     *
+     * @param  list<string>  $ids  The person's ids: theirs and those of the records merged into theirs.
+     * @param  string  $personRecordKind  The kind of a person's own record.
+     * @return array<string, list<string>> Record ids by kind.
+     *
+     * @throws \JsonException When a value cannot be written as JSON.
+     */
+    private function recordsOf(array $ids, string $personRecordKind): array
+    {
+        $found = [$personRecordKind => array_fill_keys($ids, true)];
+        $named = [];
+        foreach ($ids as $id) {
+            foreach (['after', 'before'] as $side) {
+                $named[] = [['field' => self::PERSON_FIELD, $side => $id]];
+            }
+        }
+        $step = $this->recordsMatching($named);
+        for ($steps = 0; $step !== []; $steps++) {
+            $new = [];
+            foreach ($step as $kind => $recordIds) {
+                foreach (array_keys($recordIds) as $recordId) {
+                    if (! isset($found[$kind][$recordId])) {
+                        $found[$kind][$recordId] = true;
+                        $new[] = (string) $recordId;
+                    }
+                }
+            }
+            if ($new === [] || $steps === self::REFERENCE_STEPS) {
+                break;
+            }
+            $referring = [];
+            foreach ($new as $recordId) {
+                foreach (['after', 'before'] as $side) {
+                    $referring[] = [[$side => $recordId]];
+                }
+            }
+            $step = $this->recordsMatching($referring);
+        }
+
+        return array_map(static fn (array $recordIds): array => array_map('strval', array_keys($recordIds)), $found);
+    }
+
+    /**
+     * The records with an entry whose changes hold any of the patterns, read through the index on what
+     * entries changed, a chunk of patterns at a time.
+     *
+     * @param  list<list<array<string, string>>>  $patterns  Each a list of changes an entry's changes contain.
+     * @return array<string, array<string, true>> Record ids by kind.
+     *
+     * @throws \JsonException When a pattern cannot be written as JSON.
+     */
+    private function recordsMatching(array $patterns): array
+    {
+        $found = [];
+        foreach (array_chunk($patterns, self::SEARCH_CHUNK) as $chunk) {
+            $bindings = array_map(static fn (array $pattern): string => json_encode($pattern, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $chunk);
+            $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+                ->whereRaw(implode(' OR ', array_fill(0, count($chunk), 'changes @> ?::jsonb')), $bindings)
+                ->distinct()->get(['record_kind', 'record_public_id']);
+            foreach ($rows as $row) {
+                /** @var object{record_kind: string, record_public_id: string} $row */
+                $found[$row->record_kind][$row->record_public_id] = true;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Narrow a query to a filter's conditions, but for the person it is about.
      *
      * @param  Builder  $query  The query over the entries.
      * @param  AuditFilter  $filter  The conditions.
+     * @param  ?int  $before  Only entries before this position.
      *
-     * @throws \JsonException When a person's id cannot be written as JSON.
+     * @throws \JsonException When a named record's value cannot be written as JSON.
      */
-    private function applyFilter(Builder $query, AuditFilter $filter): void
+    private function applyFilter(Builder $query, AuditFilter $filter, ?int $before): void
     {
         $among = [
             'actor_person_id' => $filter->actorPersonId === null ? null : [$filter->actorPersonId, ...$filter->mergedActorIds],
@@ -177,23 +317,26 @@ final readonly class AuditReader
         if ($filter->to !== null) {
             $query->where('created_at', '<', $this->moment($filter->to));
         }
-        if ($filter->aboutPersonId !== null) {
-            $ids = array_values(array_unique([$filter->aboutPersonId, ...$filter->mergedPersonIds]));
-            $named = [];
-            $bindings = [];
-            foreach ($ids as $id) {
-                foreach (['after', 'before'] as $side) {
-                    $named[] = 'named.changes @> ?::jsonb';
-                    $bindings[] = json_encode([['field' => self::PERSON_FIELD, $side => $id]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-                }
-            }
-            $query->where(function (Builder $about) use ($ids, $filter, $named, $bindings): void {
-                $about->where(fn (Builder $own): Builder => $own->where('record_kind', $filter->personRecordKind)->whereIn('record_public_id', $ids))
-                    ->orWhereIn('actor_person_id', $ids)
-                    ->orWhereIn('for_person_id', $ids)
-                    ->orWhereRaw('(record_kind, record_public_id) IN (SELECT named.record_kind, named.record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' named WHERE '.implode(' OR ', $named).')', $bindings);
-            });
+        if ($filter->recordNamed !== null) {
+            ['kind' => $kind, 'field' => $field, 'value' => $value] = $filter->recordNamed;
+            $query->where('record_kind', $kind)->whereRaw(
+                'record_public_id IN (SELECT named.record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' named WHERE named.record_kind = ? AND (named.changes @> ?::jsonb OR named.changes @> ?::jsonb))',
+                [$kind, json_encode([['field' => $field, 'after' => $value]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), json_encode([['field' => $field, 'before' => $value]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)],
+            );
         }
+        if ($before !== null) {
+            $query->where('sequence', '<', $before);
+        }
+    }
+
+    /**
+     * A list of texts as one PostgreSQL array value, so a list of any length is one bound value.
+     *
+     * @param  list<string>  $texts  The texts.
+     */
+    private static function textArray(array $texts): string
+    {
+        return '{'.implode(',', array_map(static fn (string $text): string => '"'.addcslashes($text, '"\\').'"', $texts)).'}';
     }
 
     /**
@@ -204,7 +347,7 @@ final readonly class AuditReader
      *
      * @param  list<object>  $rows  The page's entries.
      * @param  AuditReadAllowance  $allowance  What the caller may see.
-     * @return array{0: array<string, array<string, string|int|bool|null>>, 1: list<string>} Value id to its `before` and `after`, and the people whose values those are.
+     * @return array{0: array<string, array<string, string|int|bool|null>>, 1: array<string, list<VisibilityClass>>} Value id to its `before` and `after`, and the people whose values those are with the classes shown of each.
      *
      * @throws \RuntimeException When a value does not decrypt.
      * @throws \JsonException When a decrypted value or an entry's changes are not JSON.
@@ -245,11 +388,13 @@ final readonly class AuditReader
             $decoded = json_decode($plain, true, 4, JSON_THROW_ON_ERROR);
             $values[$value->public_id] = $decoded;
             foreach ($owners as $owner) {
-                $shownFor[$owner] = true;
+                foreach ($classes as $class) {
+                    $shownFor[$owner][$class->value] = $class;
+                }
             }
         }
 
-        return [$values, array_map('strval', array_keys($shownFor))];
+        return [$values, array_map(static fn (array $classes): array => array_values($classes), $shownFor)];
     }
 
     /**

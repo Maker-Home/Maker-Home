@@ -1,12 +1,12 @@
 {{--
     One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): how it stands, what it was
     given and what it holds now, whether it has outlived its maker or reads personal data, who made it
-    ($maker, null where the API does not let the caller read them), the form that changes it, and revoking
+    ($maker, the key's madeBy, null where the API does not let the caller see their name), the form that changes it, and revoking
     and replacing it behind dialogs that say what happens.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
-    $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
 @endphp
 <x-layouts.admin :title="$key->name">

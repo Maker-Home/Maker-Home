@@ -36,8 +36,8 @@ final class AgeBandsTest extends TestCase
 
     public function test_only_permissions_a_relationship_under_18_gives_are_listed_with_those_relationships(): void
     {
-        $viewed = new Permission('members.person.view', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian, 'aRelationshipFromANewerServer'], false, true, 'Read a record.');
-        $own = new Permission('members.signIn.own', Area::Members, CatalogueLevel::View, [Relationship::Own], true, false, 'One\'s own sign-in.');
+        $viewed = new Permission('members.person.view', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian, 'aRelationshipFromANewerServer'], [Relationship::Guardian], false, true, 'Read a record.');
+        $own = new Permission('members.signIn.own', Area::Members, CatalogueLevel::View, [Relationship::Own], [], true, false, 'One\'s own sign-in.');
 
         $byAge = AgeBands::of([0, 18], [$viewed, $own])->byAge;
 

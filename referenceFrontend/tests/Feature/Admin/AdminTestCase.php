@@ -208,6 +208,7 @@ abstract class AdminTestCase extends TestCase
             'standing' => 'good',
             'assignment' => null,
             'inChargeElsewhere' => false,
+            'lastBroughtAt' => null,
             'createdAt' => self::at('-10 days'),
             'updatedAt' => self::at('-9 days'),
             ...$fields,

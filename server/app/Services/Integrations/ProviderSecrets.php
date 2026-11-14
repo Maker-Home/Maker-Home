@@ -55,6 +55,17 @@ final readonly class ProviderSecrets implements ReencryptableStore
     }
 
     /**
+     * The providers' settings and their stores' encrypted columns.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return ['provider_settings.encrypted_value', 'provider_store_entries.encrypted_value'];
+    }
+
+    /**
      * It can.
      */
     #[\Override]

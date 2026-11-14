@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Health;
+use App\ApiClient\Refusal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Cache\CacheManager;
@@ -106,6 +107,48 @@ final class SignInRoundTripTest extends TestCase
         $this->assertInstanceOf(Health::class, $this->app->make(ApiClient::class)->readHealth());
 
         $this->assertSame('oldRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'A refusal of the frontend\'s own credentials signs nobody out.');
+    }
+
+    public function test_the_frontends_own_key_refused_beside_a_good_token_keeps_the_person_signed_in_and_is_unavailable(): void
+    {
+        Http::fake([
+            self::TOKEN_ADDRESS => Http::response(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401),
+            'https://api.mh.test/api/v1/health' => Http::response(['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'No credential this API takes.', 'fields' => []]], 401),
+        ]);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('goodToken', 'goodRenewal', time() + 600))->toArray()]);
+        $this->app->make('session.store')->start();
+
+        $answer = $this->app->make(ApiClient::class)->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unavailable', $answer->error->code);
+        $this->assertSame('goodRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'The person is still signed in.');
+        Http::assertSentCount(2);
+    }
+
+    public function test_a_renewal_held_back_is_asked_once_a_request_and_after_the_tokens_end_nothing_is_sent_as_nobody(): void
+    {
+        Http::fake([
+            self::TOKEN_ADDRESS => Http::response(['error' => 'slow_down', 'error_description' => 'Too many calls.'], 429, ['Retry-After' => '30']),
+            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+        ]);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
+        $this->app->make('session.store')->start();
+        $api = $this->app->make(ApiClient::class);
+
+        $first = $api->readHealth();
+        $second = $api->readHealth();
+        $this->assertInstanceOf(Health::class, $first);
+        $this->assertInstanceOf(Health::class, $second);
+        $this->assertCount(1, Http::recorded(static fn (SentRequest $request): bool => $request->url() === self::TOKEN_ADDRESS), 'One request asks the token address once.');
+
+        $this->travel(10)->seconds();
+        $late = $api->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $late);
+        $this->assertSame('unavailable', $late->error->code);
+        $this->assertCount(2, Http::recorded(static fn (SentRequest $request): bool => str_ends_with($request->url(), '/api/v1/health')), 'No call goes as nobody once the token has ended.');
+        $this->assertSame('oldRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken);
     }
 
     public function test_a_return_with_another_state_is_refused_and_calls_nothing(): void

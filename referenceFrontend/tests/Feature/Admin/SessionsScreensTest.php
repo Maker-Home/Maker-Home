@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -46,7 +46,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
         $answer = $this->delete('/admin/sessions/'.A::id('phone'));
 
-        $answer->assertRedirect('/admin/sessions')->assertSessionHas(AdminAnswers::DONE);
+        $answer->assertRedirect('/admin/sessions')->assertSessionHas(AdminFeedback::DONE);
         $answer->assertSessionHas(SessionSignInStore::GRANT);
     }
 
@@ -110,7 +110,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $path = '/api/v1/people/'.$this->personId.'/personalTokens/'.A::id('script');
         $this->api->answer('DELETE', $path, 204);
 
-        $this->delete('/admin/sessions/personalTokens/'.A::id('script'))->assertRedirect('/admin/sessions')->assertSessionHas(AdminAnswers::DONE, 'The token was revoked. It no longer works.');
+        $this->delete('/admin/sessions/personalTokens/'.A::id('script'))->assertRedirect('/admin/sessions')->assertSessionHas(AdminFeedback::DONE, 'The token was revoked. It no longer works.');
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
     }
 
@@ -126,7 +126,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($found, 'Second factor resets');
         $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.$personId.'"', false);
         $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, '/admin/sessions/secondFactorResets', 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
-        $answer->assertRedirect('/admin/sessions/secondFactorResets')->assertSessionHas(AdminAnswers::DONE);
+        $answer->assertRedirect('/admin/sessions/secondFactorResets')->assertSessionHas(AdminFeedback::DONE);
     }
 
     public function test_resetting_ones_own_second_factor_shows_the_apis_refusal(): void
@@ -174,7 +174,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 409, A::refusal('noSecondFactor', 'This person has no second factor to reset.'), '/admin/sessions/secondFactorResets?search=Sample', 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
-        $answer->assertRedirect('/admin/sessions/secondFactorResets?search=Sample')->assertSessionMissing(AdminAnswers::DONE);
+        $answer->assertRedirect('/admin/sessions/secondFactorResets?search=Sample')->assertSessionMissing(AdminFeedback::DONE);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([]));
         $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertSee('data-code="noSecondFactor"', false)->assertSee('This person has no second factor to reset.');
     }

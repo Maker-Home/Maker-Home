@@ -9,8 +9,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SchedulableJob;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
@@ -33,14 +33,14 @@ final readonly class ShowScheduleForm
     /**
      * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  The organization's time zone, in which a time to run is typed.
-     * @param  SystemScreenAnswers  $answers  What the page before left.
+     * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private OrganizationTime $time,
-        private SystemScreenAnswers $answers,
+        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -59,7 +59,7 @@ final readonly class ShowScheduleForm
             'job' => $found instanceof SchedulableJob ? $found : null,
             'findRefusal' => $found instanceof ShownRefusal ? $found : null,
             'zone' => $this->time->zone(),
-            'refusal' => $this->answers->refusal(),
+            'refusal' => $this->feedback->refusal(),
         ])->render(), $found instanceof ShownRefusal ? AdminAnswers::statusOf($found) : 200);
     }
 

@@ -7,6 +7,7 @@ namespace App\Support\Settings;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\UnreadableSecret;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
@@ -17,6 +18,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class EncryptedColumnCensus implements ReencryptableStore
 {
+    /** How many rows are read at a time. */
+    private const int CHUNK = 500;
+
     /**
      * @param  string  $name  What the column holds, for the operator.
      * @param  string  $table  The table.
@@ -46,25 +50,35 @@ final readonly class EncryptedColumnCensus implements ReencryptableStore
     }
 
     /**
-     * The values under keys other than the current ones, in the order of their rows.
+     * The values under keys other than the current ones, in the order of their rows, read a chunk of rows
+     * at a time.
      *
-     * @return list<StoredSecret>
+     * @return \Generator<int, StoredSecret>
      *
-     * @throws \RuntimeException When a value is not in the encrypted form.
+     * @throws UnreadableSecret When a value is not in the encrypted form.
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function underOldKeys(): \Generator
     {
-        $found = [];
-        $rows = $this->connections->connection()->table($this->table)->whereNotNull($this->column)->orderBy($this->idColumn)->get([$this->idColumn, $this->column]);
+        $rows = $this->connections->connection()->table($this->table)->whereNotNull($this->column)->select([$this->idColumn, $this->column])->lazyById(self::CHUNK, $this->idColumn);
         foreach ($rows as $row) {
+            /** @var object $row */
             $stored = (string) $row->{$this->column};
             if ($this->keyring->needsReencryption($this->purpose, $stored)) {
-                $found[] = new StoredSecret((string) $row->{$this->idColumn}, StoredSecret::keysOf($stored));
+                yield new StoredSecret((string) $row->{$this->idColumn}, StoredSecret::keysOf($stored));
             }
         }
+    }
 
-        return $found;
+    /**
+     * The column it counts.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return [$this->table.'.'.$this->column];
     }
 
     /**

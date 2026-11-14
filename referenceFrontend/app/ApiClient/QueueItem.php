@@ -47,9 +47,9 @@ final readonly class QueueItem
             id: Decode::asString(Decode::field($data, 'id')),
             queueKey: Decode::caseOrValue(QueueKey::class, Decode::asString(Decode::field($data, 'queueKey'))),
             record: QueueItemRecord::fromArray(Decode::asObject(Decode::field($data, 'record'))),
-            person: ($data['person'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['person'] ?? null)),
+            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             since: Decode::asMoment(Decode::field($data, 'since')),
-            takenBy: ($data['takenBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['takenBy'] ?? null)),
+            takenBy: (Decode::field($data, 'takenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'takenBy'))),
             takenAt: (Decode::field($data, 'takenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'takenAt')),
             notes: array_map(static fn (mixed $item): QueueItemNote => QueueItemNote::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'notes'))),
         );

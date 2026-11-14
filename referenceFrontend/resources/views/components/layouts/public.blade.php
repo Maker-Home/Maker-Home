@@ -4,11 +4,11 @@
     the way out, with the way to the server's own security page (SEC-2). It never needs a session and
     reads nothing from the API, so an error page can use it and a public page may be kept.
 --}}
-@props(['title'])
+@props(['title', 'scripts' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
 @endphp
-<x-layouts.page :title="$title">
+<x-layouts.page :title="$title" :scripts="$scripts">
     <x-slot:navigation>
         <header class="navbar navbar-expand-md d-print-none" data-testid="publicNavigation">
             <div class="container-xl">

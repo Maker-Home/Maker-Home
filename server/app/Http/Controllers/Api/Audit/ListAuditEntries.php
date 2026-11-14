@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Api\Audit;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
@@ -38,10 +40,12 @@ use Illuminate\Pagination\Cursor;
  * entry made by or for a person whose record was merged since names the person kept, as the people part
  * answers; the entry itself is not changed (R73).
  *
- * A page that shows a person's kept-apart values to a caller who reaches them by a role or a key's grant,
- * and not as the person or through a relationship to them, is another person's record opened, as
- * readPerson is (AUD-2): one sensitive read is recorded on each such person, in the request's
- * transaction. Such an entry is of the kind `sensitiveRead`, with the operation `listAuditEntries`, and
+ * A page that shows a person's kept-apart values to a caller who reaches any of them by a role or a key's
+ * grant, and not as the person or through a relationship to them that shows that value's class
+ * ({@see VisibilityClass::seenThrough()}), is another person's record opened, as readPerson is (AUD-2):
+ * one sensitive read is recorded on each such person, in the request's transaction. A payer who also
+ * holds a staff role and reads the person's addresses in the trail is recorded, though the payer sees
+ * their name by the relationship. Such an entry is of the kind `sensitiveRead`, with the operation `listAuditEntries`, and
  * names the person's record and no field; a change is of the kind `change`.
  */
 final readonly class ListAuditEntries
@@ -116,27 +120,42 @@ final readonly class ListAuditEntries
 
     /**
      * Record a sensitive read on each person whose kept-apart values the page shows to a caller who
-     * reaches them by no relationship: by a role or a key's grant (AUD-2), once a person, under the person
-     * kept where the trail names a record merged since.
+     * reaches any of them by a role or a key's grant (AUD-2): unless every class the page showed of that
+     * person is one a relationship of the caller's to them shows, and never on the caller themselves.
+     * Once a person, under the person kept where the trail names a record merged since.
      *
      * @param  Caller  $caller  Who read the page.
-     * @param  list<string>  $shownFor  The people whose values the page shows, as the trail names them.
+     * @param  array<string, list<VisibilityClass>>  $shownFor  The people whose values the page shows, as the trail names them, with the classes shown.
      */
     private function recordReadings(Caller $caller, array $shownFor): void
     {
         if ($shownFor === []) {
             return;
         }
-        $keptFor = $this->people->keptFor($shownFor);
-        $recorded = [];
-        foreach ($shownFor as $personId) {
-            $person = $this->people->find($keptFor[$personId] ?? $personId);
-            if ($person === null || isset($recorded[$person->public_id])) {
+        $keptFor = $this->people->keptFor(array_map('strval', array_keys($shownFor)));
+        $people = [];
+        $classes = [];
+        foreach ($shownFor as $personId => $shown) {
+            $person = $this->people->find($keptFor[(string) $personId] ?? (string) $personId);
+            if ($person === null) {
                 continue;
             }
-            $recorded[$person->public_id] = true;
-            if ($caller->personId === null || $this->relationships->between($caller->personId, $person) === []) {
-                $this->audit->recordSensitiveRead($person);
+            $people[$person->public_id] = $person;
+            foreach ($shown as $class) {
+                $classes[$person->public_id][$class->value] = $class;
+            }
+        }
+        foreach ($people as $publicId => $person) {
+            $relationships = $caller->personId === null ? [] : $this->relationships->between($caller->personId, $person);
+            if (in_array(Relationship::Own, $relationships, true)) {
+                continue;
+            }
+            foreach ($classes[$publicId] ?? [] as $class) {
+                if (array_intersect(array_map(static fn (Relationship $through): string => $through->value, $class->seenThrough()), array_map(static fn (Relationship $held): string => $held->value, $relationships)) === []) {
+                    $this->audit->recordSensitiveRead($person);
+
+                    break;
+                }
             }
         }
     }

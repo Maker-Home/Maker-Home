@@ -82,7 +82,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertOk()->assertSee('value="theSigningSecretShownOnce"', false)->assertSee('This is the only time the secret is shown.');
         self::assertAnAdminPage($response);
         $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => true], $this->onlyCallTo('POST', '/api/v1/webhookSubscriptions')['body']);
-        $response->assertSessionMissing('admin.notice');
+        $response->assertSessionMissing('admin.done');
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertOk()->assertDontSee('theSigningSecretShownOnce');
     }
@@ -166,7 +166,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])
             ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID)
-            ->assertSessionHas('admin.notice', 'The subscription was changed.');
+            ->assertSessionHas('admin.done', 'The subscription was changed.');
         $this->assertSame(['hooks' => ['person.created']], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body']);
 
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
@@ -183,7 +183,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
 
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['membership.lapsed', 'person.created']])
-            ->assertSessionHas('admin.notice', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
     }
 
@@ -199,7 +199,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $state = $this->askedState();
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
-        $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.notice', 'The subscription was changed.');
+        $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.done', 'The subscription was changed.');
         $this->assertSame(['hooks' => ['person.created'], 'carriesPersonalData' => true], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [FreshProofs::STATE_FIELD => $state])->assertStatus(409);
         $this->assertCount(2, $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
@@ -212,7 +212,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
             ->assertRedirect('http://localhost/admin/webhooks')
-            ->assertSessionHas('admin.notice', 'The subscription was removed. Nothing more is delivered to its address.');
+            ->assertSessionHas('admin.done', 'The subscription was removed. Nothing more is delivered to its address.');
 
         $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
         $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
@@ -271,7 +271,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays')
             ->assertRedirect('http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID)
-            ->assertSessionHas('admin.notice', 'The delivery was put on the queue again, with the same hook and the same id.');
+            ->assertSessionHas('admin.done', 'The delivery was put on the queue again, with the same hook and the same id.');
     }
 
     public function test_a_delivery_is_not_offered_a_replay_without_the_permission(): void
@@ -325,7 +325,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replays', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
-            ->assertSessionHas('admin.notice', 'The call was put on the queue to be processed again.');
+            ->assertSessionHas('admin.done', 'The call was put on the queue to be processed again.');
     }
 
     public function test_reading_an_incoming_webhook_asks_for_a_recent_proof_for_that_call(): void

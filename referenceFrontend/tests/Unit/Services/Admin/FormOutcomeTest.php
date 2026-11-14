@@ -6,12 +6,12 @@ namespace Tests\Unit\Services\Admin;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\FreshProofs;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SignedInSession;
-use App\Support\Admin\FormFaults;
 use App\Support\FrontendWiring;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -55,7 +55,7 @@ final class FormOutcomeTest extends TestCase
         $answer = $this->outcome($transport)->refused($this->form(resumed: true), self::proofNeeded(), 'sampleOperation', 'sampleForm', '/form', ['recordId' => 'R']);
 
         $this->assertSame('/form', $answer->getTargetUrl());
-        $shown = $this->session->get(FormFaults::REFUSAL_KEY);
+        $shown = $this->session->get(AdminFeedback::REFUSAL);
         // A flash is read by the next request; this one reads it where it was put.
         $this->assertIsArray($shown);
         $this->assertSame(['sampleForm', 'freshProofNeeded'], [$shown['form'] ?? null, $shown['code'] ?? null]);
@@ -80,7 +80,7 @@ final class FormOutcomeTest extends TestCase
         $wiring = new FrontendWiring('https://api.mh.test', 'https://server.mh.test', 'mhk_front', 'frontendClient', 'secret', 'https://source.mh.test', '');
         $proofs = new FreshProofs($api, $this->session, new FixedRandomSource, $urls, $clock, $person, $wiring, new RefusalsForPeople(new MemoryLogger));
 
-        return new FormOutcome(new RefusalsForPeople(new MemoryLogger), $proofs);
+        return new FormOutcome(new RefusalsForPeople(new MemoryLogger), $proofs, new AdminFeedback($this->session));
     }
 
     /**

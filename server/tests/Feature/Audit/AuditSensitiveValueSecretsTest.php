@@ -6,7 +6,9 @@ namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
+use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
+use App\Contracts\Settings\ReencryptableStore;
 use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
@@ -18,23 +20,33 @@ use App\Support\Audit\PersonFieldRecords;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
+use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\StoredSecret;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
-use PgSql\Connection;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\ConcurrentReencryption;
 use Tests\Support\Audit\FixedAuditReadAllowance;
 use Tests\Support\Audit\GateOpenedOnFirstLock;
+use Tests\Support\Audit\NotedNamedLock;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FixedOperatorFacts;
+use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
 /**
  * The audit trail's kept-apart values are encrypted again under a new master key (docs/design.md SEC-64,
  * AUD-6, AUD-9): each keeps its id, its entry, its record and its field, the entry and its fingerprint
- * are not touched, and the value reads the same under the new key alone; a removal of the record's values
- * at the same moment removes the value as it is put back.
+ * are not touched, and the value reads the same under the new key alone; the store takes the lock on the
+ * record's kept-apart values before it reads the value for update, so a removal of the record's values at
+ * the same moment removes the value as it is put back. The case of more values than the database's table
+ * of locks holds is in the group longRun: mh test phpunit integration --group longRun --filter AuditSensitiveValueSecretsTest.
  */
 final class AuditSensitiveValueSecretsTest extends TestCase
 {
@@ -69,7 +81,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $this->assertNotNull($entry);
         $store = $this->store();
 
-        $listed = array_values(array_filter($store->underOldKeys(), static fn (StoredSecret $secret): bool => $secret->id === $before->public_id));
+        $listed = array_values(array_filter(iterator_to_array($store->underOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === $before->public_id));
         $again = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
         $twice = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
 
@@ -83,7 +95,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $alone = new Keyring($this->current, [], $this->app->make(RandomSource::class));
         $this->assertSame(['after' => 'kept-apart@example.org'], json_decode($alone->decrypt(AuditChainWriter::sensitiveValuePurpose(), (string) $after->encrypted_values), true));
         $this->assertEquals($entry, DB::table('audit_entries')->where('id', $before->audit_entry_id)->first());
-        $this->assertNotContains($before->public_id, array_map(static fn (StoredSecret $secret): string => $secret->id, $store->underOldKeys()));
+        $this->assertNotContains($before->public_id, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($store->underOldKeys(), false)));
 
         $records = new PersonFieldRecords;
         $records->add(AuditedThing::class);
@@ -109,40 +121,153 @@ final class AuditSensitiveValueSecretsTest extends TestCase
     public function test_a_removal_while_the_value_is_encrypted_again_removes_the_value_put_back(): void
     {
         $thing = $this->thing(['name' => 'removed meanwhile', 'contact_email' => 'removed-meanwhile@example.org']);
-        $value = DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->first();
-        $this->assertNotNull($value);
+        $valueId = (string) DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->value('public_id');
         $locks = $this->app->make(PostgresNamedLock::class);
         $gate = 'test.gate.'.bin2hex(random_bytes(8));
         $this->assertTrue($locks->takeForSession($gate, 0));
-        $other = $this->otherConnection();
-        $quoted = static fn (string|int $text): string => (string) pg_escape_literal($other, (string) $text);
-        // As the store encrypts a value again: under the record's lock, its row taken out and put back; committed once the gate opens.
-        $this->assertTrue(pg_send_query($other, implode('; ', [
-            'BEGIN',
-            'SELECT pg_advisory_xact_lock(hashtextextended('.$quoted(AuditPath::keptApartValuesLock('auditedThing', $thing->public_id)).', 0))',
-            'SELECT 1 FROM audit_sensitive_values WHERE public_id = '.$quoted($value->public_id).' FOR UPDATE',
-            'DELETE FROM audit_sensitive_values WHERE public_id = '.$quoted($value->public_id),
-            'INSERT INTO audit_sensitive_values (public_id, audit_entry_id, record_kind, record_public_id, field, encrypted_values) VALUES ('
-                .implode(', ', [$quoted($value->public_id), $quoted($value->audit_entry_id), $quoted($value->record_kind), $quoted($value->record_public_id), $quoted($value->field), $quoted($value->encrypted_values)]).')',
-            'SELECT pg_advisory_xact_lock(hashtextextended('.$quoted($gate).', 0))',
-            'COMMIT',
-        ])));
-        $this->waitUntilWaiting(pg_get_pid($other));
+        // The store itself, in a process of its own, holds the value taken out and put back, and commits once the gate opens.
+        $process = proc_open(
+            [PHP_BINARY, '-r', ConcurrentReencryption::command($this->current->version.':'.bin2hex(random_bytes(MasterKey::BYTES)), $valueId, $gate)],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            dirname(__DIR__, 3),
+        );
+        $this->assertIsResource($process);
+        $said = fgets($pipes[1]);
         $this->app->instance(NamedLock::class, new GateOpenedOnFirstLock($locks, $gate));
         $this->app->forgetInstance(AuditPath::class);
 
-        $removed = DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id));
+        $removed = $said === "done\n" ? DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id)) : 0;
 
-        $failures = [];
-        while (($result = pg_get_result($other)) !== false) {
-            if (pg_result_status($result) === PGSQL_FATAL_ERROR) {
-                $failures[] = pg_result_error($result);
-            }
-        }
-        pg_close($other);
-        $this->assertSame([], $failures, 'The other transaction committed.');
+        $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $this->assertSame("done\n", $said, (string) $output);
+        $this->assertSame(0, proc_close($process), "The other process failed: {$output}");
+        $this->assertSame('', $output);
         $this->assertSame(1, $removed);
         $this->assertSame(0, DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->count(), 'The value put back is removed too.');
+    }
+
+    public function test_the_value_is_read_for_update_only_under_the_lock_on_its_records_kept_apart_values(): void
+    {
+        $thing = $this->thing(['name' => 'locked first', 'contact_email' => 'locked-first@example.org']);
+        $valueId = (string) DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->value('public_id');
+        $seen = [];
+        $note = static function (string $what) use (&$seen): void {
+            $seen[] = $what;
+        };
+        DB::listen(static function (QueryExecuted $query) use ($note): void {
+            $note('query '.$query->sql);
+        });
+        $store = new AuditSensitiveValueSecrets($this->app->make(ConnectionResolverInterface::class), $this->replaced, new NotedNamedLock($this->app->make(NamedLock::class), $note));
+
+        $again = DB::transaction(static fn (): bool => $store->reencrypt(new StoredSecret($valueId, '')));
+
+        $this->assertTrue($again);
+        $lock = array_search('lock '.AuditPath::keptApartValuesLock('auditedThing', $thing->public_id), $seen, true);
+        $forUpdate = array_keys(array_filter($seen, static fn (string $what): bool => str_starts_with($what, 'query ') && str_contains($what, 'audit_sensitive_values') && str_contains($what, 'for update')));
+        $this->assertIsInt($lock, 'The lock on the record\'s kept-apart values is taken.');
+        $this->assertNotSame([], $forUpdate, 'The value is read for update.');
+        $this->assertLessThan($forUpdate[0], $lock, 'The lock is taken before the value is read for update.');
+    }
+
+    #[Group('longRun')]
+    public function test_more_values_than_the_databases_table_of_locks_holds_are_encrypted_again_by_the_one_off(): void
+    {
+        $held = DB::selectOne("SELECT current_setting('max_locks_per_transaction')::int * (current_setting('max_connections')::int + current_setting('max_prepared_transactions')::int) AS locks");
+        $this->assertNotNull($held);
+        $count = 2 * (int) $held->locks;
+        $ids = [];
+        for ($made = 0; $made < $count; $made += 100) {
+            DB::transaction(function () use ($made, $count): void {
+                for ($index = $made; $index < min($made + 100, $count); $index++) {
+                    $thing = Things::create(['name' => 'many '.$index, 'contact_email' => "many-{$index}@example.org"]);
+                    $this->made[] = $thing->public_id;
+                }
+            });
+        }
+        foreach (DB::table('audit_sensitive_values')->whereIn('record_public_id', $this->made)->pluck('public_id') as $id) {
+            $ids[(string) $id] = true;
+        }
+        $this->app->instance(Keyring::class, $this->replaced);
+        $store = new AuditSensitiveValueSecrets($this->app->make(ConnectionResolverInterface::class), $this->replaced, $this->app->make(NamedLock::class));
+        $stores = new ReencryptableStores;
+        $stores->add('auditSensitiveValues', static fn (): ReencryptableStore => new readonly class($store, $ids) implements ReencryptableStore
+        {
+            /**
+             * @param  AuditSensitiveValueSecrets  $store  The store.
+             * @param  array<string, true>  $ids  The values this test made.
+             */
+            public function __construct(private AuditSensitiveValueSecrets $store, private array $ids) {}
+
+            /**
+             * The store's name.
+             */
+            #[\Override]
+            public function name(): string
+            {
+                return $this->store->name();
+            }
+
+            /**
+             * The values this test made, those under an old key.
+             *
+             * @return \Generator<int, StoredSecret>
+             */
+            #[\Override]
+            public function underOldKeys(): \Generator
+            {
+                foreach ($this->store->underOldKeys() as $secret) {
+                    if (isset($this->ids[$secret->id])) {
+                        yield $secret;
+                    }
+                }
+            }
+
+            /**
+             * As the store.
+             *
+             * @return list<string>
+             */
+            #[\Override]
+            public function reaches(): array
+            {
+                return $this->store->reaches();
+            }
+
+            /**
+             * As the store.
+             */
+            #[\Override]
+            public function canReencrypt(): bool
+            {
+                return true;
+            }
+
+            /**
+             * As the store.
+             *
+             * @param  StoredSecret  $secret  The value.
+             */
+            #[\Override]
+            public function reencrypt(StoredSecret $secret): bool
+            {
+                return $this->store->reencrypt($secret);
+            }
+        });
+        $this->app->instance(ReencryptableStores::class, $stores);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
+        $console = $this->app->make(Kernel::class);
+        $console->setArtisan(null);
+        $admin = SystemAdminFor::make($this->app);
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => (string) $this->current->version, '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Encrypted again: '.count($ids).'.', $output);
+        $this->assertSame(0, DB::table('audit_sensitive_values')->whereIn('record_public_id', $this->made)->where('encrypted_values', 'not like', '{enc:'.$this->current->version.'.%')->count());
     }
 
     public function test_it_is_refused_outside_a_transaction(): void
@@ -184,39 +309,5 @@ final class AuditSensitiveValueSecretsTest extends TestCase
     private function store(): AuditSensitiveValueSecrets
     {
         return new AuditSensitiveValueSecrets($this->app->make(ConnectionResolverInterface::class), $this->replaced, $this->app->make(NamedLock::class));
-    }
-
-    /**
-     * A second connection to the run's database, as another process would have, which can wait while
-     * this one goes on.
-     */
-    private function otherConnection(): Connection
-    {
-        $other = pg_connect(sprintf(
-            'host=%s port=%s dbname=%s user=%s password=%s',
-            getenv('MH_DB_HOSTNAME'),
-            getenv('MH_DB_PORT'),
-            DB::connection()->getDatabaseName(),
-            getenv('MH_DB_USERNAME'),
-            getenv('MH_DB_PASSWORD'),
-        ), PGSQL_CONNECT_FORCE_NEW);
-        $this->assertInstanceOf(Connection::class, $other);
-
-        return $other;
-    }
-
-    /**
-     * Wait until a connection waits on a lock, by asking the database, a bounded number of times.
-     *
-     * @param  int  $processId  The connection's server process.
-     */
-    private function waitUntilWaiting(int $processId): void
-    {
-        for ($asked = 0; $asked < 20000; $asked++) {
-            if ((int) DB::selectOne('SELECT count(*) AS waiting FROM pg_locks WHERE pid = ? AND NOT granted', [$processId])->waiting > 0) {
-                return;
-            }
-        }
-        $this->fail('The other connection never came to wait at the gate.');
     }
 }

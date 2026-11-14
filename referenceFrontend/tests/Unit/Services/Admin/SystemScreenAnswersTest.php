@@ -6,6 +6,7 @@ namespace Tests\Unit\Services\Admin;
 
 use App\ApiClient\ApiClient;
 use App\Contracts\ProvenAction;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FreshProofs;
 use App\Services\Admin\SystemScreenAnswers;
@@ -53,8 +54,8 @@ final class SystemScreenAnswersTest extends TestCase
 
         $this->assertSame('/done', $answer->getTargetUrl());
         $this->assertSame([['a' => 1]], $this->performed);
-        $this->assertSame('It is done.', $this->answers()->done());
-        $this->assertNull($this->answers()->refusal());
+        $this->assertSame('It is done.', (new AdminFeedback($this->session))->notice());
+        $this->assertNull((new AdminFeedback($this->session))->refusal());
     }
 
     public function test_a_refused_action_goes_back_to_its_form_with_the_refusal_and_what_was_typed(): void
@@ -64,7 +65,7 @@ final class SystemScreenAnswersTest extends TestCase
         $answer = $this->answers()->carryOut($this->action(), self::form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
 
         $this->assertSame('/form', $answer->getTargetUrl());
-        $this->assertEquals(new ShownRefusal('malformed', 'Check it.', ['a' => 'Not this.']), $this->answers()->refusal());
+        $this->assertEquals(new ShownRefusal('malformed', 'Check it.', ['a' => 'Not this.']), (new AdminFeedback($this->session))->refusal());
         $this->assertSame(['a' => '1'], $this->session->get('_flash.new') === null ? null : $this->session->get('_old_input'));
     }
 
@@ -91,7 +92,7 @@ final class SystemScreenAnswersTest extends TestCase
         $answer = $this->answers($transport)->carryOut($this->action(), self::form(resumed: true), 'sampleOperation', [], ['a' => 1], [], '/form', '/done');
 
         $this->assertSame('/form', $answer->getTargetUrl());
-        $this->assertSame('freshProofNeeded', $this->answers()->refusal()?->code);
+        $this->assertSame('freshProofNeeded', (new AdminFeedback($this->session))->refusal()?->code);
         $this->assertSame([], $transport->calls);
     }
 
@@ -129,7 +130,7 @@ final class SystemScreenAnswersTest extends TestCase
         $wiring = new FrontendWiring('https://api.mh.test', 'https://server.mh.test', 'mhk_front', 'frontendClient', 'secret', 'https://source.mh.test', '');
         $proofs = new FreshProofs($api, $this->session, new FixedRandomSource, $urls, $clock, $person, $wiring, new RefusalsForPeople(new MemoryLogger));
 
-        return new SystemScreenAnswers($proofs, $this->session);
+        return new SystemScreenAnswers($proofs, $this->session, new AdminFeedback($this->session));
     }
 
     /**

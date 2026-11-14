@@ -13,6 +13,18 @@
  * - MH_SOURCE_URL: the address of the source the footer of every page links to (POR-17).
  * - MH_FRONT_ADDRESS_HEADER: the header the front puts a person's address in, believed only on the
  *   connector's own listener; empty, no header is believed (SEC-54).
+ *
+ * Three numbers of time, in seconds, which are wiring and not the environment's. The web server's limit
+ * is how long it waits for the frontend's answer (`fastcgi_read_timeout` in dev/site.conf and
+ * production/site.conf.template, which the server's tests of those files hold to this number); the lock
+ * on a browser's session is reckoned from it (config/session.php). The request's deadline ends every
+ * call a request makes to the server before the web server gives up, since PHP runs on after it has:
+ * each call's wait is cut to the time left, and past it a call is answered as unavailable without being
+ * made (App\Services\Api\RequestDeadline). The token address's wait is longer than the server lets a
+ * request run (its `requestTimeLimitSeconds` setting, 30 by default; the server's tests hold this number
+ * above that default), so a renewal is always answered with its tokens or with its rollback, never cut
+ * off after the server has committed it: a renewal value kept after that would be presented again and
+ * read as copied (API-15). A renewal is tried only while the request has that long left.
  */
 
 declare(strict_types=1);
@@ -31,4 +43,7 @@ return [
     'client_secret' => $read('MH_CLIENT_SECRET'),
     'source_url' => $read('MH_SOURCE_URL'),
     'front_address_header' => $read('MH_FRONT_ADDRESS_HEADER'),
+    'web_server_limit_seconds' => 60,
+    'request_deadline_seconds' => 50,
+    'token_address_wait_seconds' => 35,
 ];

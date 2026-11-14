@@ -40,17 +40,29 @@ final class FieldMapTest extends TestCase
             ImportFields::NAME => 'Umber',
             ImportFields::EMAIL => 'uma@example.org',
             ImportFields::DATE_OF_BIRTH => $born->format('Y-m-d'),
-            ImportFields::HOUSEHOLD_REFERENCE => null,
             ImportFields::HOUSEHOLD_PAYER => false,
-            ImportFields::CHAT_ACCOUNT => null,
-        ], $map->person($contact), 'A field is found by its system code too, and a day is its date alone.');
+        ], $map->person($contact), 'A field is found by its system code too, a day is its date alone, and a field the contact does not carry is not given.');
         $this->assertSame([
             ImportFields::PLAN_REFERENCE => '12',
-            ImportFields::STARTS_ON => null,
-            ImportFields::PAID_THROUGH => null,
             ImportFields::STANDING => 'lapsed',
-        ], $map->membership($contact));
+        ], $map->membership($contact), 'A last paid day the contact does not carry is left out, never read as no end.');
+        $contact['FieldValues'][] = ['FieldName' => 'Renewal due', 'SystemCode' => 'custom-2', 'Value' => null];
+        $this->assertArrayHasKey(ImportFields::PAID_THROUGH, $map->membership($contact) ?? [], 'One it carries empty is given, as empty.');
+        $this->assertNull(($map->membership($contact) ?? [])[ImportFields::PAID_THROUGH]);
         $this->assertNull($map->membership(['Id' => 4, 'FirstName' => 'Vale']), 'A contact with no plan holds no membership.');
+    }
+
+    /**
+     * A name that is neither a documented property of a contact nor one of the account's fields is found,
+     * however it is spelled, and a dotted path is judged by its first step.
+     */
+    public function test_a_name_the_account_has_no_field_for_is_named(): void
+    {
+        $map = FieldMap::read('{"people": {"name": ["FirstName", "LastName"], "email": "Emial"}, "memberships": {"planRef": "MembershipLevel.Id", "paidThrough": "Renewal dew", "startsOn": "Member since"}}');
+        $this->assertInstanceOf(FieldMap::class, $map);
+
+        $this->assertSame(['Emial', 'Renewal dew'], $map->unknownNames(['Member since', 'Renewal due']));
+        $this->assertSame([], FieldMap::read(WildApricotImportSourceTest::FIELD_MAP) instanceof FieldMap ? (FieldMap::read(WildApricotImportSourceTest::FIELD_MAP))->unknownNames(RecordedAccount::FIELDS) : ['unread']);
     }
 
     /**

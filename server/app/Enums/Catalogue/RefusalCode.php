@@ -148,7 +148,7 @@ enum RefusalCode: string
     /** Another person has taken the item (QUE-2). */
     case TakenByAnother = 'takenByAnother';
 
-    /** Only a failed item is tried again. */
+    /** Only a failed item is tried again or given up. */
     case NotFailed = 'notFailed';
 
     /** An import run from that source is still going. */

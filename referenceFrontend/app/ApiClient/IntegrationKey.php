@@ -19,7 +19,7 @@ final readonly class IntegrationKey
      * @param  string  $name  What it is called.
      * @param  list<string>  $permissions  What it was given.
      * @param  \DateTimeImmutable|null  $endsAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
-     * @param  string  $madeByPersonId  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71).
+     * @param  PersonSummary|null  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller may not see their name.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $lastCalledAt  When the key last called (INT-14).
      * @param  int|null  $expectedEverySeconds  Set where the key is expected to call at least this often.
@@ -27,8 +27,9 @@ final readonly class IntegrationKey
      * @param  \DateTimeImmutable|null  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState|string  $state  Whether the key is accepted now. Derived.
      * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended (R71). Empty where the key is not working. Derived.
-     * @param  bool  $outlivesMaker  True where the key's maker is suspended or no longer holds every permission the key was given (PRM-8). Derived.
+     * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
+     * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      */
     public function __construct(
         public string $id,
@@ -36,7 +37,7 @@ final readonly class IntegrationKey
         public string $name,
         public array $permissions,
         public ?\DateTimeImmutable $endsAt,
-        public string $madeByPersonId,
+        public ?PersonSummary $madeBy,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $lastCalledAt,
         public ?int $expectedEverySeconds,
@@ -46,6 +47,7 @@ final readonly class IntegrationKey
         public array $permissionsHeld,
         public bool $outlivesMaker,
         public bool $readsPersonalData,
+        public array $unusualUses,
     ) {}
 
     /**
@@ -63,7 +65,7 @@ final readonly class IntegrationKey
             name: Decode::asString(Decode::field($data, 'name')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
-            madeByPersonId: Decode::asString(Decode::field($data, 'madeByPersonId')),
+            madeBy: (Decode::field($data, 'madeBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'madeBy'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             lastCalledAt: (Decode::field($data, 'lastCalledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastCalledAt')),
             expectedEverySeconds: (Decode::field($data, 'expectedEverySeconds')) === null ? null : Decode::asInt(Decode::field($data, 'expectedEverySeconds')),
@@ -73,6 +75,7 @@ final readonly class IntegrationKey
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
             outlivesMaker: Decode::asBool(Decode::field($data, 'outlivesMaker')),
             readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
+            unusualUses: array_map(static fn (mixed $item): KeyUnusualUse => KeyUnusualUse::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unusualUses'))),
         );
     }
 
@@ -89,7 +92,7 @@ final readonly class IntegrationKey
         $fields['name'] = $this->name;
         $fields['permissions'] = $this->permissions;
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
-        $fields['madeByPersonId'] = $this->madeByPersonId;
+        $fields['madeBy'] = $this->madeBy === null ? null : $this->madeBy->toArray();
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['lastCalledAt'] = $this->lastCalledAt === null ? null : Decode::moment($this->lastCalledAt);
         $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
@@ -99,6 +102,7 @@ final readonly class IntegrationKey
         $fields['permissionsHeld'] = $this->permissionsHeld;
         $fields['outlivesMaker'] = $this->outlivesMaker;
         $fields['readsPersonalData'] = $this->readsPersonalData;
+        $fields['unusualUses'] = array_map(static fn (KeyUnusualUse $item): array => $item->toArray(), $this->unusualUses);
 
         return $fields;
     }

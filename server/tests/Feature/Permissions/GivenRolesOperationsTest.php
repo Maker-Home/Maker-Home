@@ -58,7 +58,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsAt']]]);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id, 'reason' => 'x'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/givenRoles', ['roleId' => $role->public_id], $as)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id], $this->signedIn($this->person()))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id], $this->signedIn($this->person()))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(Permission::SystemGlobalAdmin->value, $refused->json('error.permission'), 'A refused person is told which permission was missing.');
+        $this->assertSame(['code', 'message', 'devMessage', 'fields', 'permission'], array_keys((array) $refused->json('error')));
+        $own = $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/givenRoles', ['roleId' => $role->public_id], $as)->assertStatus(422);
+        $this->assertSame(['code', 'message', 'devMessage', 'fields'], array_keys((array) $own->json('error')), 'No other refusal names a permission.');
 
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $person->id)->count());
     }
@@ -246,9 +250,61 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             $this->assertSame(['id', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
         }
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/givenRoles', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $own->public_id);
-        $notShown = $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/givenRoles', headers: $as)->assertStatus(404);
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.'/givenRoles', headers: $as)->assertStatus(404);
-        $this->assertSame($missing->getContent(), $notShown->getContent());
+        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items.0.permission', Permission::SystemGlobalAdmin->value);
+        foreach (['givenRoles', 'permissions'] as $list) {
+            $notShown = $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/'.$list, headers: $as)->assertStatus(404);
+            $missing = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.'/'.$list, headers: $as)->assertStatus(404);
+            $this->assertSame($missing->getContent(), $notShown->getContent(), $list);
+        }
+    }
+
+    public function test_a_caller_who_may_read_holdings_and_not_names_has_lists_that_end_on_their_first_page(): void
+    {
+        $role = $this->role(['system' => 'view']);
+        $viewer = $this->person();
+        $own = $this->give($viewer, $role);
+        for ($others = 0; $others < 3; $others++) {
+            $this->give($this->person(), $role);
+        }
+        $as = $this->signedIn($viewer);
+
+        $given = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $as)->assertStatus(200);
+        $holders = $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=1', headers: $as)->assertStatus(200);
+        $everyone = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $this->signedIn($this->admin()))->assertStatus(200);
+
+        $this->assertSame([$own->public_id], array_column((array) $given->json('items'), 'id'));
+        $this->assertNull($given->json('nextCursor'), 'No page is left for holdings the caller may not be told of.');
+        $this->assertSame([$viewer->public_id], array_column(array_column((array) $holders->json('items'), 'person'), 'id'));
+        $this->assertNull($holders->json('nextCursor'));
+        $this->assertIsString($everyone->json('nextCursor'), 'A caller who sees every name pages through every holding.');
+    }
+
+    public function test_a_person_the_caller_may_not_name_is_answered_as_one_that_does_not_exist_before_input_and_fresh_proof(): void
+    {
+        $role = $this->role(['system' => 'view'], [Permission::SystemGlobalAdmin]);
+        $giver = $this->person();
+        $this->give($giver, $role);
+        $other = $this->person();
+        $held = $this->give($other, $this->role());
+        $as = $this->signedIn($giver);
+        $unknown = $this->ids->next()->value;
+        $calls = [
+            ['POST', '/givenRoles', ['roleId' => 'not an id', 'more' => 1]],
+            ['PATCH', '/givenRoles/'.$held->public_id, ['endsAt' => 'never']],
+            ['DELETE', '/givenRoles/'.$held->public_id, null],
+        ];
+
+        foreach ([true, false] as $proven) {
+            $this->proofs->given = $proven;
+            foreach ($calls as [$method, $rest, $body]) {
+                $notShown = $this->callOperation($method, '/api/v1/people/'.$other->public_id.$rest, $body, $as)->assertStatus(404);
+                $missing = $this->callOperation($method, '/api/v1/people/'.$unknown.$rest, $body, $as)->assertStatus(404);
+                $this->assertSame($missing->getContent(), $notShown->getContent(), "{$method} {$rest}");
+            }
+        }
+        $this->proofs->given = true;
+        $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/givenRoles', ['roleId' => 'not an id'], $this->signedIn($this->admin()))->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/givenRoles', ['roleId' => 'not an id'], $this->signedIn($this->admin()))->assertStatus(400);
     }
 
     public function test_a_caller_who_may_give_roles_and_not_see_names_changes_nothing_for_a_person_they_may_not_name(): void

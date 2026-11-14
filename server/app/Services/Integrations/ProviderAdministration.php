@@ -105,28 +105,29 @@ final readonly class ProviderAdministration
     }
 
     /**
-     * Give a provider a state.
+     * Give a provider a state (R213). Whether it fits is asked only of in use, the one state that takes on
+     * new work: a provider that does not fit is handed to nothing in any state, so it may always be wound
+     * down and switched off. What would be left without it is asked as {@see ProviderDependents} says.
      *
      * @param  InstalledProvider  $provider  The provider.
      * @param  ProviderState  $state  The state.
      * @return InstalledProvider|Refusal The provider as it now is; a refusal with code
-     *                                   `interfaceVersionMismatch` for one that does not fit and is not
-     *                                   being switched off, `stillDependedOn` for one switched off while
-     *                                   something depends on it, `unavailable` when another first change
-     *                                   of it is being made.
+     *                                   `interfaceVersionMismatch` or `realSystemInDevelopment` for one
+     *                                   that does not fit and is given in use, `stillDependedOn` for one
+     *                                   given a state that takes on no new work while something depends on
+     *                                   it, `unavailable` when another first change of it is being made.
      */
     public function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
     {
-        if ($state !== ProviderState::Off) {
+        if ($state->takesOnNew()) {
             $fits = $provider->fits();
             if ($fits instanceof Refusal && ! $provider->updateWaiting) {
                 return $fits;
             }
-        } elseif ($provider->state !== ProviderState::Off) {
-            $free = $this->dependents->nothingDependsOn($provider);
-            if ($free instanceof Refusal) {
-                return $free;
-            }
+        }
+        $free = $this->dependents->nothingDependsOn($provider, $state);
+        if ($free instanceof Refusal) {
+            return $free;
         }
         $record = $this->records->ensure($provider);
         if ($record instanceof Refusal) {

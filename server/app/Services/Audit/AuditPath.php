@@ -239,6 +239,16 @@ final readonly class AuditPath
         if ($changes === []) {
             return null;
         }
+        if ($action === AuditAction::Updated) {
+            // An update names the record by its naming columns too, unchanged as they are (AUD-7).
+            $written = array_map(static fn (PendingChange $change): string => $change->field, $changes);
+            foreach ($record::auditNamingFields() as $field) {
+                if (! in_array(Str::camel($field), $written, true)) {
+                    $value = AuditValue::of($attributes[$field] ?? null);
+                    $changes[] = new PendingChange(Str::camel($field), $classes[$field] ?? AuditClass::Secret, true, $value, true, $value);
+                }
+            }
+        }
 
         return new PendingEntry(
             AuditEntryKind::Change,

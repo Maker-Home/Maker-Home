@@ -13,7 +13,7 @@
     menu entry greyed out, since each needs the network, no banner and no sign-out form, so the page the
     worker keeps holds no forgery secret.
 --}}
-@props(['title', 'offline' => false])
+@props(['title', 'offline' => false, 'scripts' => null])
 @inject('shell', 'App\Support\Portal\PortalShell')
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -24,6 +24,7 @@
     </x-slot:head>
     <x-slot:scripts>
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
+        {{ $scripts }}
     </x-slot:scripts>
     <x-slot:navigation>
         <header class="navbar navbar-expand-lg d-print-none" data-testid="portalNavigation">

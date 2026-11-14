@@ -12,10 +12,14 @@ use App\Enums\People\SignInAddressOutcome;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
+use App\Services\Contract\ContractFiles;
+use App\Services\Contract\ContractGenerator;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\SignInPages\SignInAddressRequests;
+use App\Support\Contract\ContractFrame;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesQueue;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
@@ -158,6 +162,16 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $payloads = DB::table('jobs')->where('queue', $queue)->pluck('payload')->all();
         $sent = array_filter($payloads, static fn (mixed $payload): bool => is_string($payload) && str_contains($payload, $check->public_id) && str_contains($payload, $address));
         $this->assertCount(1, $sent, 'The link to the new address waits on the queue, naming the check.');
+    }
+
+    public function test_the_contract_lists_the_conflicts_its_key_can_answer_and_the_unavailable_its_own_code_can(): void
+    {
+        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame)));
+        $responses = $contract['paths']['/api/v1/people/{personId}/signInAddressChanges']['post']['responses'];
+
+        $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight'], $responses['409']['x-refusalCodes'] ?? null);
+        $this->assertSame(['$ref' => '#/components/responses/unavailable'], $responses['503'] ?? null, 'Its 503 is the shared answer whose one code is unavailable.');
+        $this->assertSame(['unavailable'], $contract['components']['responses']['unavailable']['x-refusalCodes']);
     }
 
     public function test_until_the_sign_in_pages_can_confirm_an_address_the_change_is_refused_as_unavailable_and_keeps_no_check(): void

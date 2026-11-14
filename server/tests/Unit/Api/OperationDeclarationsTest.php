@@ -120,6 +120,18 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame(['names the controller '.ReadSample::class.', which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>'], $problems);
     }
 
+    public function test_an_operation_about_the_person_its_path_names_says_so_and_only_where_the_path_names_one(): void
+    {
+        $rest = [RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $about = new Route(['GET'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::SystemRoleView), ...$rest]]);
+
+        $declared = (new OperationDeclarations)->read($about);
+
+        $this->assertSame([Permission::SystemRoleView, true, false], [$declared->permission, $declared->namesPathPerson, $declared->ownRecordsOnly]);
+        $this->assertFalse((new OperationDeclarations)->read($this->route([CheckPermission::using(Permission::SystemRoleView), ...$rest]))->namesPathPerson);
+        $this->assertContains('declares that it names the person its path names, and its path names no personId', $this->problems([CheckPermission::namingPerson(Permission::SystemRoleView), ...$rest]));
+    }
+
     /**
      * The problems of a route with these declarations.
      *

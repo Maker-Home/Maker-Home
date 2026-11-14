@@ -46,6 +46,17 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
     }
 
     /**
+     * The authenticators' encrypted column.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return ['authenticators.encrypted_secret'];
+    }
+
+    /**
      * It can.
      */
     #[\Override]

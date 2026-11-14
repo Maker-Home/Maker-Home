@@ -96,6 +96,15 @@ final class Hooks
             'idempotencyKey' => false,
             'refusals' => ['noCredential'],
         ],
+        'refuseIncomingWebhook' => [
+            'permission' => 'system.incomingWebhook.replay',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['notFailed'],
+        ],
         'removeWebhookSubscription' => [
             'permission' => 'system.webhookSubscription.manage',
             'rateLimitClass' => 'admin',

@@ -18,7 +18,9 @@ final readonly class UnplacedRecord
      * @param  string  $sourceReference  The source's own reference for the record.
      * @param  string  $reason  Why it could not be placed, or what differs.
      * @param  ?PublicId  $personId  The person here the line is about, such as a person the source no longer gives or one made who looks like someone on record. Null for none.
-     * @param  bool  $settled  Whether it is a person's record not placed that an admin has since linked to a person by hand.
+     * @param  bool  $settled  Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record the source no longer gives settled with settleGoneImportRecord.
+     * @param  bool  $linkable  Whether linkImportedRecord takes it now: a person's record the run read and could match to nobody, not linked since. Only a line of the newest finished run of the whole source is linked.
+     * @param  bool  $gone  Whether it is a record linked here that the source no longer gives, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled.
      */
     public function __construct(
         public string $kind,
@@ -26,6 +28,8 @@ final readonly class UnplacedRecord
         public string $reason,
         public ?PublicId $personId,
         public bool $settled,
+        public bool $linkable,
+        public bool $gone,
     ) {}
 
     /**
@@ -35,6 +39,6 @@ final readonly class UnplacedRecord
      */
     public static function of(UnplacedEntry $record): self
     {
-        return new self($record->kind, $record->sourceReference, $record->reason, $record->personId, $record->settled);
+        return new self($record->kind, $record->sourceReference, $record->reason, $record->personId, $record->settled, $record->linkable, $record->gone);
     }
 }

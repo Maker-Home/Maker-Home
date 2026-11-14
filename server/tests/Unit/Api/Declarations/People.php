@@ -49,7 +49,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['notFound'],
         ],
         'listPeople' => [
             'permission' => 'members.person.list',

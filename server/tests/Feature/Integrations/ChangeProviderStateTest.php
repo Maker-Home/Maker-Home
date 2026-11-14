@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderState;
+use App\Services\Integrations\ProviderAdministration;
 use App\Services\Integrations\ProviderDependents;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\Notifications\NotificationSettings;
+use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakeSettingDependency;
 use Tests\Support\Integrations\ScriptedProvider;
 use Tests\Support\StaticSettings;
 
 /**
- * The operation changeProviderState (docs/design.md INT-12, INT-15, SEC-25): a provider is enabled, wound
- * down and switched off; one built for another version is refused anything but off; one that something
- * still depends on is not switched off, a provider a part's setting names for its work among them;
- * enabling one is in the audit trail.
+ * The operation changeProviderState (docs/design.md INT-12, INT-15, SEC-25, R213): a provider is enabled,
+ * wound down and switched off; one that does not fit is refused in use and nothing else, whatever waits on
+ * it, since it is handed to nothing; one a part's setting names for its work is neither wound down nor
+ * switched off; one that still serves what it has is wound down and not switched off; enabling one is in
+ * the audit trail.
  */
 final class ChangeProviderStateTest extends IntegrationsTestCase
 {
@@ -27,6 +35,8 @@ final class ChangeProviderStateTest extends IntegrationsTestCase
     public function test_a_provider_is_enabled_and_wound_down_and_each_change_is_audited(): void
     {
         $provider = $this->provider($this->placeProvider());
+        // Another transport in use carries email, so email does not depend on this one (INT-13).
+        $this->enable($this->placeProvider());
         [$adminId, $as] = $this->person([Permission::SystemProviderManage]);
         $this->permissions->reach($adminId, $provider->id);
 
@@ -42,7 +52,7 @@ final class ChangeProviderStateTest extends IntegrationsTestCase
             ->where('record_public_id', $provider->id->value)->orderBy('sequence')->pluck('action')->all());
     }
 
-    public function test_a_provider_built_for_another_version_is_refused_anything_but_off(): void
+    public function test_a_provider_built_for_another_version_is_refused_in_use_and_nothing_else(): void
     {
         $provider = $this->provider($this->placeProvider(['contractVersion' => '9']));
         [$adminId, $as] = $this->person([Permission::SystemProviderManage]);
@@ -50,7 +60,74 @@ final class ChangeProviderStateTest extends IntegrationsTestCase
 
         $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('state', 'closing');
         $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+    }
+
+    public function test_a_provider_in_use_that_stops_fitting_is_wound_down_and_switched_off_whatever_waits_on_it(): void
+    {
+        $provider = $this->enable($this->placeProvider(), settings: ['signingSecret' => 'state-secret']);
+        $body = (string) json_encode(['record' => 'r1', 'id' => 'stranded']);
+        $this->sendCall($provider->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, 'state-secret')])->assertStatus(204);
+        $manifest = $this->folders->root.'/'.$provider->name().'/manifest.json';
+        $fields = (array) json_decode((string) file_get_contents($manifest), true);
+        file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '9']));
+        $this->placeProvider();
+        $this->assertNotNull($this->provider($provider->name())->unfit);
+
+        // It is the only transport that carries email, and a call waits for it: neither is asked of a
+        // provider handed to nothing. Given through the service, since this process's path resolver read
+        // the folders before the provider stopped fitting.
+        $historyOnly = $this->changeState($provider->name(), ProviderState::HistoryOnly);
+        $off = $this->changeState($provider->name(), ProviderState::Off);
+        $inUse = $this->changeState($provider->name(), ProviderState::InUse);
+
+        $this->assertInstanceOf(InstalledProvider::class, $historyOnly);
+        $this->assertSame(ProviderState::HistoryOnly, $historyOnly->state);
+        $this->assertInstanceOf(InstalledProvider::class, $off);
+        $this->assertSame(ProviderState::Off, $off->state);
+        $this->assertInstanceOf(Refusal::class, $inUse);
+        $this->assertSame(RefusalCode::InterfaceVersionMismatch, $inUse->code);
+        $this->assertSame(['waiting'], DB::table('incoming_webhooks')->where('provider_id', $provider->recordId)->pluck('state')->all(), 'The call is kept, for when a fitting folder is accepted.');
+    }
+
+    public function test_the_only_transport_email_goes_by_is_neither_wound_down_nor_made_history_only_while_it_is_the_only_one(): void
+    {
+        $only = $this->enable($this->placeProvider());
+        [$adminId, $as] = $this->person([Permission::SystemProviderManage]);
+        $this->permissions->reach($adminId, $only->id);
+
+        foreach (['closing', 'historyOnly', 'off'] as $state) {
+            $refused = $this->callOperation('PUT', '/api/v1/providers/'.$only->id->value.'/state', ['state' => $state], $as);
+            $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
+            $this->assertStringContainsString('the setting '.NotificationSettings::EMAIL_TRANSPORT.' is empty', (string) $refused->json('error.message'));
+        }
+        $this->assertSame(ProviderState::InUse, $this->provider($only->name())->state, 'Sign-in links and notices still go by it.');
+
+        $this->enable($this->placeProvider());
+        $this->callOperation('PUT', '/api/v1/providers/'.$only->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('state', 'closing');
+    }
+
+    public function test_a_provider_a_setting_names_for_its_work_is_not_wound_down_and_one_that_still_serves_is_wound_down_but_not_switched_off(): void
+    {
+        $dependency = $this->settingDependency();
+        $named = $this->enable($this->placeProvider(['abilities' => ['carriesText', 'carriesEmail']]));
+        $serving = $this->enable($this->placeProvider(['abilities' => ['carriesEmail']]), settings: ['signingSecret' => 'state-secret']);
+        $this->settings->set($dependency->setting, $named->id->value);
+        $body = (string) json_encode(['record' => 'r2', 'id' => 'waits']);
+        $this->sendCall($serving->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, 'state-secret')])->assertStatus(204);
+        [$adminId, $as] = $this->person([Permission::SystemProviderManage]);
+        $this->permissions->reach($adminId, $named->id);
+        $this->permissions->reach($adminId, $serving->id);
+
+        foreach (['closing', 'historyOnly'] as $state) {
+            $refused = $this->callOperation('PUT', '/api/v1/providers/'.$named->id->value.'/state', ['state' => $state], $as);
+            $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
+            $this->assertStringContainsString("The setting {$dependency->setting} names it", (string) $refused->json('error.message'));
+        }
+        $this->callOperation('PUT', '/api/v1/providers/'.$serving->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/providers/'.$serving->id->value.'/state', ['state' => 'off'], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
     }
 
     public function test_a_provider_with_calls_still_waiting_is_not_switched_off(): void
@@ -120,6 +197,19 @@ final class ChangeProviderStateTest extends IntegrationsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['why']]]);
         $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/state', ['state' => 'inUse'], $other)->assertStatus(404);
         $this->assertSame(ProviderState::Off, $this->provider($provider->name())->state);
+    }
+
+    /**
+     * Give a provider a state as an admin would, through the service the operation uses.
+     *
+     * @param  string  $name  The provider's name.
+     * @param  ProviderState  $state  The state.
+     */
+    private function changeState(string $name, ProviderState $state): InstalledProvider|Refusal
+    {
+        $administration = $this->app->make(ProviderAdministration::class);
+
+        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledProvider|Refusal => DB::transaction(fn (): InstalledProvider|Refusal => $administration->changeState($this->provider($name), $state)));
     }
 
     /**

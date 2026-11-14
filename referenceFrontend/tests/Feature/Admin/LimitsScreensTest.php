@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -58,7 +58,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '198.51.100.0/24', 'Guessing passwords'));
 
         $this->post('/admin/limits/blocked', ['range' => '198.51.100.0/24', 'reason' => 'Guessing passwords', 'endsAt' => '2030-02-01T08:00'])
-            ->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminAnswers::DONE);
+            ->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE);
         $this->assertSame(['range' => '198.51.100.0/24', 'reason' => 'Guessing passwords', 'endsAt' => '2030-02-01T08:00:00Z'], $this->api->callsTo('POST', '/api/v1/blockedAddresses')[0]['body']);
     }
 
@@ -83,7 +83,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/blockedAddresses/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such block.'));
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
 
-        $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminAnswers::DONE, 'The block was lifted.');
+        $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE, 'The block was lifted.');
         $this->assertBackWithRefusal($this->from('/admin/limits/blocked')->delete('/admin/limits/blocked/'.A::id('gone')), '/admin/limits/blocked', 'There is no such block.');
     }
 

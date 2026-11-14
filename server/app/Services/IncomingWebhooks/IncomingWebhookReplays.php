@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace App\Services\IncomingWebhooks;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\ProviderRecords;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
+use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * Replaying a stored call (docs/design.md OPS-13, INT-9): it waits again, and the same job as at its
- * arrival is pushed for its record, so a failed call that now succeeds lets the calls it held go on.
- * Processing a call twice has no further effect, so a processed call may be replayed too. A call that
- * was refused is proven again first, by asking its sender back where its provider can, and is refused
- * again where it cannot.
+ * Replaying a stored call, and giving up a failed one (docs/design.md OPS-13, INT-9, R213). A replayed
+ * call waits again, and the same job as at its arrival is pushed for its record, so a failed call that
+ * now succeeds lets the calls it held go on. Processing a call twice has no further effect, so a
+ * processed call may be replayed too. A call that was refused is proven again first, by asking its
+ * sender back where its provider can, and is refused again where it cannot.
+ *
+ * A failed call that will never succeed is given up: it is marked refused, so it holds nothing, the
+ * count of a provider's unfinished calls can reach zero and the provider can be switched off, and the
+ * job for its record is pushed so the calls it held go on. A proven call given up can still be replayed.
  */
 final readonly class IncomingWebhookReplays
 {
@@ -48,5 +54,33 @@ final readonly class IncomingWebhookReplays
         $this->log->info('Incoming call replayed', ['incomingWebhookId' => $row->publicId->value, 'was' => $row->state->value]);
 
         return $waiting;
+    }
+
+    /**
+     * Give up a failed call. The caller is inside the operation's transaction.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     * @return IncomingWebhookRow|Refusal The call as it now is: refused; a refusal with code `notFailed`
+     *                                    for a call that has not failed, which is still to be worked or is
+     *                                    done with.
+     *
+     * @throws \LogicException When the call is gone once given up, which inside one transaction it never is.
+     */
+    public function giveUp(IncomingWebhookRow $row): IncomingWebhookRow|Refusal
+    {
+        if (! $this->rows->giveUp($row)) {
+            return new Refusal(RefusalCode::NotFailed, 'Only a call that failed can be given up.', 'The call is waiting, processed or refused already.');
+        }
+        $providerId = $this->records->publicIds()[$row->providerRecordId] ?? null;
+        if ($providerId !== null && $row->recordKey !== null) {
+            $this->jobs->dispatch(new WorkIncomingWebhooks($providerId->value, $row->recordKey));
+        }
+        $this->log->info('Incoming call given up', ['incomingWebhookId' => $row->publicId->value]);
+        $given = $this->rows->find($row->publicId->value);
+        if ($given === null) {
+            throw new \LogicException('A call given up inside the transaction is still stored.');
+        }
+
+        return $given;
     }
 }

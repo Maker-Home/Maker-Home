@@ -73,7 +73,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $first = $this->people->person();
         $second = $this->people->person();
         $this->permissions->reach($adminId, $first->public_id, $second->public_id);
-        $this->held->hold($source->name(), self::personRecord('k1', 'Kept Sample'), self::personRecord('k2', ''));
+        $this->held->hold($source->name(), self::personRecord('k1', 'Kept Sample'), self::personRecord('k2', 'Typed Sample', [ImportFields::EMAIL => $this->typedAddress()]), self::personRecord('k4', ''));
         $this->importFrom($source);
         $links = $this->rows('import_links');
         $path = '/api/v1/people/'.$first->public_id.'/importLinks';
@@ -84,8 +84,10 @@ final class ImportSettlingTest extends ImportsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['providerId']]]);
         $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k1'], $as)
             ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['sourceReference']]]);
+        $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k4'], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sourceReference']]]);
         $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k2'], $as)->assertStatus(201);
-        $this->held->hold($source->name(), self::personRecord('k3', ''));
+        $this->held->hold($source->name(), self::personRecord('k3', 'Typed Sample', [ImportFields::EMAIL => $this->typedAddress()]));
         $this->importFrom($source);
         $this->callOperation('POST', $path, ['providerId' => $source->id->value, 'sourceReference' => 'k3'], $as)
             ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
@@ -165,7 +167,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $holder = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 's1:one')->sole()->localId())->sole()->person_id;
-        $this->assertSame([['memberships', 's1:one', 'It stands lapsed here, and the source gives it as good.', $holder]], $this->differencesOf($run));
+        $this->assertSame([['memberships', 's1:one', 'Its standing here is not the one the source gives it.', $holder]], $this->differencesOf($run));
     }
 
     public function test_the_source_plan_is_named_where_no_plan_here_is_mapped_and_a_map_entry_that_names_no_plan_is_refused(): void
@@ -182,5 +184,17 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->assertSame("The plan map's entry for {$source->name()}'s plan level-2 names no plan here.", $checks->problem(ImportSettings::PLAN_MAP, [$source->name() => ['level-1' => $plan->public_id, 'level-2' => $this->ids->next()->value]]));
         $this->assertSame("The plan map's entry for {$source->name()}'s plan level-3 names no plan here.", $checks->problem(ImportSettings::PLAN_MAP, [$source->name() => ['level-3' => 7]]));
         $this->assertSame('The plan map is an object of import sources by name.', $checks->problem(ImportSettings::PLAN_MAP, ['a list']));
+    }
+
+    /**
+     * An address a person here typed and never confirmed, so a record that gives it matches nobody and
+     * waits to be linked by hand.
+     */
+    private function typedAddress(): string
+    {
+        $email = 'typed-'.$this->tail().'@example.org';
+        $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Other Sample', email: $email));
+
+        return $email;
     }
 }

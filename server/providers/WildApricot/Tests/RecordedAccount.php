@@ -30,6 +30,9 @@ final class RecordedAccount
     /** The HTTP client, faked. */
     public readonly Factory $http;
 
+    /** The account's contact fields, which every contact carries, empty or not, as the vendor gives them. */
+    public const array FIELDS = ['Birthday', 'Bundle', 'Bundle role', 'Chat account id', 'Member since', 'Renewal due'];
+
     /** @var list<array<string, mixed>> The contacts, in the account's order. */
     private array $contacts = [];
 
@@ -65,8 +68,8 @@ final class RecordedAccount
     public static function contact(int $id, string $firstName, \DateTimeImmutable $changedAt, ?int $levelId = null, array $fields = []): array
     {
         $values = [];
-        foreach ($fields as $name => $value) {
-            $values[] = ['FieldName' => $name, 'Value' => $value, 'SystemCode' => 'custom-'.crc32($name)];
+        foreach ([...array_fill_keys(self::FIELDS, null), ...$fields] as $name => $value) {
+            $values[] = ['FieldName' => (string) $name, 'Value' => $value, 'SystemCode' => 'custom-'.crc32((string) $name)];
         }
         $contact = [
             'Id' => $id,
@@ -144,6 +147,9 @@ final class RecordedAccount
             ]);
         }
         $path = (string) parse_url($request->url(), PHP_URL_PATH);
+        if ($path === '/v2.3/accounts/'.self::ACCOUNT_ID.'/contactfields' && $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
+            return Factory::response(array_map(static fn (string $name): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => 'custom-'.crc32($name), 'Type' => 'String'], self::FIELDS));
+        }
         if ($path !== '/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts' || $request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
             return Factory::response(['message' => 'Not found.'], 404);
         }

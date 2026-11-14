@@ -187,6 +187,17 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertTrue($this->app->make(AuditChainVerifier::class)->verify()->isWhole(), 'The read is chained like any other entry.');
     }
 
+    public function test_a_payer_who_sees_more_of_a_household_adult_by_a_role_than_the_household_shows_is_recorded(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
+        $this->give($payer, $this->role(['members' => Level::Work->value]));
+
+        $answer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
+
+        $this->assertSame($adult->date_of_birth, $answer->json('dateOfBirth'), 'The role shows the age class, which a payer\'s relationship does not.');
+        $this->assertSame(1, DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $adult->public_id)->where('operation_id', 'readPerson')->count());
+    }
+
     public function test_an_undeclared_field_and_no_credential_are_refused(): void
     {
         $person = $this->person();

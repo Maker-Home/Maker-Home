@@ -149,7 +149,7 @@ final class PeopleTest extends AdminTestCase
         $this->post('/admin/people/'.self::OTHER.'/details', [
             'postalAddress' => ['lines' => ['1 Sample Street', '', ''], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''],
-        ])->assertSessionHas('adminDone', 'The details were saved.');
+        ])->assertSessionHas('admin.done', 'The details were saved.');
 
         $page->assertSee('data-testid="inChargeElsewhere"', false)->assertSee('read-only here');
         $page->assertSee('data-testid="importedDetails"', false)->assertSee('kept@example.org');
@@ -174,7 +174,7 @@ final class PeopleTest extends AdminTestCase
             'email' => '',
             'phone' => '+15555550123',
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => 'Sister'],
-        ])->assertSessionHas('adminDone', 'The details were saved.');
+        ])->assertSessionHas('admin.done', 'The details were saved.');
         $this->post('/admin/people/'.self::OTHER.'/details', ['phone' => '+15555550123'])->assertStatus(303);
 
         $this->assertSame([
@@ -197,8 +197,8 @@ final class PeopleTest extends AdminTestCase
         $drawn = ['email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'drawn' => $drawn])->assertSessionHas('adminDone', 'Nothing was changed.');
-        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'phone' => '+15555550123', 'drawn' => $drawn])->assertSessionHas('adminDone', 'The details were saved.');
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'drawn' => $drawn])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->post('/admin/people/'.self::OTHER.'/details', [...$drawn, 'phone' => '+15555550123', 'drawn' => $drawn])->assertSessionHas('admin.done', 'The details were saved.');
 
         $page->assertSee('name="drawn[email]" value="sample@example.org"', false)->assertSee('name="drawn[emergencyContact][relationship]" value="Sister"', false);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
@@ -227,8 +227,8 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('PUT', $path.'/name', 422, self::refusal('inChargeElsewhere', 'The import source is in charge of the name.'));
         $this->api->answer('GET', $path, 200, self::person(self::OTHER));
 
-        $this->post('/admin/people/'.self::OTHER.'/name', ['name' => 'Right Name'])->assertSessionHas('adminDone', 'The name was changed.');
-        $this->post('/admin/people/'.self::OTHER.'/dateOfBirth', ['dateOfBirth' => ''])->assertSessionHas('adminDone', 'The date of birth was changed.');
+        $this->post('/admin/people/'.self::OTHER.'/name', ['name' => 'Right Name'])->assertSessionHas('admin.done', 'The name was changed.');
+        $this->post('/admin/people/'.self::OTHER.'/dateOfBirth', ['dateOfBirth' => ''])->assertSessionHas('admin.done', 'The date of birth was changed.');
         $this->post('/admin/people/'.self::OTHER.'/name', ['name' => 'Another'])->assertStatus(303);
 
         $this->assertSame(['name' => 'Right Name'], $this->api->callsTo('PUT', $path.'/name')[0]['body']);
@@ -250,9 +250,9 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('DELETE', $path.'/guardians/'.self::THIRD, 204);
 
         $page = $this->get('/admin/people/'.self::OTHER.'?find=found')->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME])->assertSessionHas('adminDone', 'The guardian was added.');
-        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME])->assertSessionHas('adminRefusal');
-        $this->post('/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal')->assertSessionHas('adminDone', 'The guardian was removed.');
+        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME])->assertSessionHas('admin.done', 'The guardian was added.');
+        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME])->assertSessionHas('admin.refusal');
+        $this->post('/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal')->assertSessionHas('admin.done', 'The guardian was removed.');
 
         $next = $this->get('/admin/people/'.self::OTHER.'?find=found&findCursor=moreFound')->assertOk();
 
@@ -289,7 +289,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/merges', 422, self::refusal('signInOnRecord', 'One of the records has a sign-in: choose whose is kept.'));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD])
-            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('adminDone', 'The records were merged.');
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/merges/'.self::THIRD);
 
@@ -302,7 +302,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/signInMerges', 200, self::person(self::OTHER));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD])
-            ->assertSessionHas('adminDone', 'The records were merged.');
+            ->assertSessionHas('admin.done', 'The records were merged.');
 
         $this->assertSame(['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/signInMerges')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/merges'));
@@ -325,7 +325,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertIsString($asked['state']);
         $this->get('/freshProof/return?state='.$asked['state'])->assertOk();
         $this->post('/admin/people/'.self::OTHER.'/merges', [FreshProofs::STATE_FIELD => $asked['state']])
-            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('adminDone', 'The records were merged.');
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
 
         $sent = $this->api->callsTo('POST', $merges);
         $this->assertCount(2, $sent);

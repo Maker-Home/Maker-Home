@@ -332,6 +332,6 @@ final class SettingsScreensTest extends SystemScreenTestCase
      */
     private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text'): array
     {
-        return ['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null];
+        return ['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value];
     }
 }

@@ -149,8 +149,8 @@ final class SystemServiceProvider extends ServiceProvider
                 ? fn (string|int|bool|array $value): ?string => $check($value) ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel) : null)
                 : $check);
         }
-        // The transport alerts are posted at still serves them while the setting names it (INT-15).
-        $this->app->make(ProviderDependents::class)->add(fn (InstalledProvider $provider): ?string => $this->app->make(SettingsReader::class)->text(SystemSettings::ALERT_TRANSPORT) === $provider->id->value
+        // Alerts go by the transport the setting names, so it takes on new work while it does (INT-15, R213).
+        $this->app->make(ProviderDependents::class)->addChosenWork(fn (InstalledProvider $provider): ?string => $this->app->make(SettingsReader::class)->text(SystemSettings::ALERT_TRANSPORT) === $provider->id->value
             ? 'Alerts are posted at it; change the setting '.SystemSettings::ALERT_TRANSPORT.' first.' : null);
 
         // Outside the api group, so each is given the steps a public operation has before its work: who

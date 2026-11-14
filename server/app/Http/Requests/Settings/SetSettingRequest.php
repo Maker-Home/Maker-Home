@@ -7,6 +7,7 @@ namespace App\Http\Requests\Settings;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Settings\AnyValue;
+use App\Support\Settings\SettingValues;
 
 /**
  * The input of setting a system setting (docs/design.md OPS-16, SEC-4): the new value, whose shape
@@ -44,15 +45,22 @@ final class SetSettingRequest extends ApiRequest
     }
 
     /**
-     * The new value, as sent.
+     * The new value, as the body sent it, with objects kept apart from lists ({@see SettingValues::tree()}),
+     * so an empty object or one keyed by numbers is the object it is (OPS-16). Read after validation,
+     * which has refused a body that is not a JSON object with this field.
      *
-     * @return string|int|float|bool|array<array-key, mixed>|null
+     * @return string|int|float|bool|array<array-key, mixed>|\stdClass|null
      */
-    public function newValue(): string|int|float|bool|array|null
+    public function newValue(): string|int|float|bool|array|\stdClass|null
     {
-        $value = $this->validated(self::VALUE);
+        try {
+            $body = SettingValues::tree($this->getContent());
+        } catch (\JsonException) {
+            return null;
+        }
+        $value = $body instanceof \stdClass && property_exists($body, self::VALUE) ? $body->{self::VALUE} : null;
 
-        return is_string($value) || is_int($value) || is_float($value) || is_bool($value) || is_array($value) ? $value : null;
+        return is_string($value) || is_int($value) || is_float($value) || is_bool($value) || is_array($value) || $value instanceof \stdClass ? $value : null;
     }
 
     /**

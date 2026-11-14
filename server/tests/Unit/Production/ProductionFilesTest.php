@@ -6,12 +6,16 @@ namespace Tests\Unit\Production;
 
 use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
+use App\Http\Middleware\LimitRequestTime;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What can be known of production's files without a host (production/): no secret is committed, each
  * block of the environment carries every variable development's does, every service is set up as the
- * production file says, and the site file fills in only the host names.
+ * production file says, and the site file fills in only the host names. The frontend's numbers of time
+ * are held here to the site files and to the server's own limit, since this test reads every file of the
+ * checkout, on a host and in the server's container alike, and the frontend's container mounts only the
+ * frontend.
  */
 final class ProductionFilesTest extends TestCase
 {
@@ -141,6 +145,24 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('listen 80 ssl', $site);
         $this->assertStringContainsString('"$request_method $makerHomeLoggedPath"', $format[1], 'The path is logged as the map below gives it.');
         $this->assertSame(1, preg_match('/map \$uri \$makerHomeLoggedPath \{\s*~\^\/signIn\/links\/ \/signIn\/links\/-;\s*default \$uri;\s*\}/', $site), 'A link\'s path is logged as a fixed word.');
+    }
+
+    public function test_the_frontends_numbers_of_time_agree_with_the_web_server_and_the_servers_limit(): void
+    {
+        $frontend = (string) file_get_contents(self::root().'/referenceFrontend/config/frontend.php');
+        $number = static function (string $key) use ($frontend): int {
+            if (preg_match("/^    '{$key}' => (\\d+),$/m", $frontend, $found) !== 1) {
+                self::fail("referenceFrontend/config/frontend.php sets no {$key}.");
+            }
+
+            return (int) $found[1];
+        };
+        foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
+            $text = (string) file_get_contents(self::root().'/'.$site);
+            $this->assertSame(1, preg_match_all('/^\s*fastcgi_read_timeout (\d+)s;$/m', $text, $limits), $site.' names the web server\'s limit once.');
+            $this->assertSame($number('web_server_limit_seconds'), (int) $limits[1][0], $site.' gives up on the frontend when the frontend\'s lock and deadline are reckoned to.');
+        }
+        $this->assertGreaterThan(LimitRequestTime::DEFAULT_SECONDS, $number('token_address_wait_seconds'), 'The frontend waits for the token address longer than the server lets a request run, so a renewal is answered with its tokens or its rollback.');
     }
 
     public function test_the_entrypoint_runs_and_the_update_record_is_kept_out_of_git(): void

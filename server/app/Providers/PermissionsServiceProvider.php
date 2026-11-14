@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
@@ -76,6 +77,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(SystemAdmins::class, RoleGrantService::class);
         $this->app->singleton(PermissionFunction::class);
         $this->app->singleton(PermissionAnswer::class, PermissionFunction::class);
+        $this->app->singleton(FieldsShownByRole::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
         // The gate answers from the caller the API layer identified, never from Laravel's signed-in user.
         $this->app->extend(GateContract::class, static fn (GateContract $gate): GateContract => $gate->forUser(null));

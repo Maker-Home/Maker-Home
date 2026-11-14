@@ -90,7 +90,7 @@ final class ImportedRecordsTest extends TestCase
         $tally->read(ImportKind::People, 'a');
 
         $this->assertSame([2, 0, 0, 1, 1], array_map($tally->counted(...), [ImportOutcome::Made, ImportOutcome::Changed, ImportOutcome::Unchanged, ImportOutcome::Unplaced, ImportOutcome::Refused]));
-        $this->assertSame([['kind' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true]], $tally->unplacedRecords());
+        $this->assertSame([['kind' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true, 'linkable' => false, 'gone' => false]], $tally->unplacedRecords());
         $this->assertSame(['h' => [['outsideId' => 'a', 'personId' => 1, 'payer' => true], ['outsideId' => 'b', 'personId' => 2, 'payer' => false]]], $tally->households());
         $this->assertSame(['a'], $tally->readOf(ImportKind::People));
         $this->assertSame([], $tally->readOf(ImportKind::Memberships));
@@ -108,13 +108,28 @@ final class ImportedRecordsTest extends TestCase
 
         $this->assertSame([0, 1], [$tally->counted(ImportOutcome::Unplaced), $tally->counted(ImportOutcome::Refused)], 'A refusal listed is counted once, as refused.');
         $this->assertSame([
-            ['kind' => 'people', 'reference' => 'y', 'reason' => 'What differs.', 'personId' => 4, 'notPlaced' => false],
-            ['kind' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false],
+            ['kind' => 'people', 'reference' => 'y', 'reason' => 'What differs.', 'personId' => 4, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
+            ['kind' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
         ], $tally->unplacedRecords());
         $this->assertSame([], $tally->households(), 'A person in no household names none.');
         $this->assertSame([['outsideId' => 'c', 'personId' => 3, 'householdRef' => null, 'payer' => false, 'given' => false, 'since' => $since]], $tally->placedPeople());
         $this->assertNull($tally->householdOf(3));
         $this->assertSame(['read' => 2, 'tied' => 1], $tally->chatAccounts());
+    }
+
+    public function test_a_person_noted_from_two_records_follows_the_one_that_names_a_household_and_two_that_disagree_move_nobody(): void
+    {
+        $tally = new ImportTally;
+
+        $this->assertTrue($tally->household(null, 'a', 5, false));
+        $this->assertTrue($tally->household('h', 'b', 5, true));
+        $this->assertTrue($tally->household(null, 'a', 5, false), 'A record that names none changes nothing of the other\'s.');
+        $this->assertSame([['outsideId' => 'b', 'personId' => 5, 'householdRef' => 'h', 'payer' => true, 'given' => true, 'since' => null]], $tally->placedPeople());
+        $this->assertFalse($tally->household('k', 'c', 5, false));
+        $this->assertSame([['outsideId' => 'b', 'personId' => 5, 'householdRef' => 'h', 'payer' => true, 'given' => false, 'since' => null]], $tally->placedPeople(), 'Two that disagree say nothing of a household.');
+        $tally->unplaced('people', 'x', 'Matched nobody.', true);
+        $tally->gone('memberships', 'y', 'Gone.', 5);
+        $this->assertSame([[true, false], [false, true]], array_map(static fn (array $line): array => [$line['linkable'], $line['gone']], $tally->unplacedRecords()));
     }
 
     public function test_a_persons_chat_account_is_read_as_text(): void

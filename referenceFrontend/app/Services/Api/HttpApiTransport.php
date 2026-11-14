@@ -7,6 +7,7 @@ namespace App\Services\Api;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\RefusalCode;
 use App\Contracts\AccessTokens;
+use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
 use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
@@ -32,12 +33,26 @@ use Psr\Log\LoggerInterface;
  * answered as `unavailable`, and a failure that is not the API's envelope (a web server's error page)
  * as `unexpected`, each with the reason in the log. A redirect is never followed, so the key and the
  * token reach only the API's own address (SEC-65): it is answered as `unexpected`, with its status in
- * the log. An answer of `noCredential` to a call made with a
- * token means the sign-in session ended on the server's side, so it ends here too (SEC-21).
+ * the log.
+ *
+ * Every call keeps to the request's one deadline ({@see RequestDeadline}): its wait is cut to the time
+ * left, and once too little is left it is answered as `unavailable` without being made, so a slow API
+ * cannot keep a request running past the web server's limit and past the lock on the browser's session.
+ * A person signed in whose token cannot be sent now (it has ended and cannot be renewed yet) is answered
+ * `unavailable` the same way, never sent as nobody.
+ *
+ * An answer of `noCredential` to a call made with a token ends nothing by itself: the API gives it for a
+ * token the server has ended and also for the frontend's own key refused. A renewal is asked for
+ * ({@see AccessTokens::notTaken()}). Given a new token, the call is made once more with it, which is safe
+ * because the API identifies its caller before anything else, so the refused call did nothing. Refused
+ * at the token address, the sign-in has ended there and here, and the answer goes to the page as it is.
+ * Anything else (the token address refused the frontend's own credentials, could not be reached, or was
+ * asked already in this request) keeps the sign-in, and the call is answered as `unavailable` (SEC-21,
+ * API-17).
  */
 final readonly class HttpApiTransport implements ApiTransport
 {
-    /** How long a call may take, in seconds. */
+    /** How long a call may take at most, in seconds, before the request's deadline cuts it shorter. */
     public const int TIMEOUT = 15;
 
     /** The header the frontend's key travels in. */
@@ -54,6 +69,7 @@ final readonly class HttpApiTransport implements ApiTransport
      * @param  Request  $request  The request to the frontend that the call serves.
      * @param  Repository  $context  Laravel's context, which holds the request's id.
      * @param  LoggerInterface  $log  Where a failed call is told.
+     * @param  RequestDeadline  $deadline  The deadline of the request's calls.
      */
     public function __construct(
         private Factory $http,
@@ -63,6 +79,7 @@ final readonly class HttpApiTransport implements ApiTransport
         private Request $request,
         private Repository $context,
         private LoggerInterface $log,
+        private RequestDeadline $deadline,
     ) {}
 
     /**
@@ -79,9 +96,54 @@ final readonly class HttpApiTransport implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
-        $url = $this->wiring->apiUrl().$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
         $token = $this->tokens->current();
-        $pending = $this->http->timeout(self::TIMEOUT)
+        if ($token instanceof SignInRefusal) {
+            $this->log->warning('No token can be sent for the person signed in until it is renewed, so the call is not made', ['method' => $method, 'path' => $path]);
+
+            return self::unavailable();
+        }
+        $answer = $this->attempt($method, $path, $query, $body, $headers, $token);
+        if ($token === null || self::envelopeCode($answer) !== RefusalCode::NoCredential->value) {
+            return $answer;
+        }
+        $renewed = $this->tokens->notTaken();
+        if ($renewed === SignInRefusal::Refused) {
+            return $answer;
+        }
+        if (is_string($renewed)) {
+            $again = $this->attempt($method, $path, $query, $body, $headers, $renewed);
+            if (self::envelopeCode($again) !== RefusalCode::NoCredential->value) {
+                return $again;
+            }
+        }
+        $this->log->warning('The API did not take the token and no new one settles it now, so the sign-in is kept and the call is answered as unavailable', ['method' => $method, 'path' => $path, 'renewal' => is_string($renewed) ? 'renewed' : $renewed->value]);
+
+        return self::unavailable();
+    }
+
+    /**
+     * Make one call within the request's deadline, and read what came back into an answer the client
+     * can read.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields.
+     * @param  array<string, mixed>|string|null  $body  A JSON body, an opaque body, or null for none.
+     * @param  array<string, string>  $headers  The operation's own headers.
+     * @param  ?string  $token  The person's token, or null when nobody is signed in.
+     *
+     * @throws \RuntimeException When the frontend's address or key is not set.
+     */
+    private function attempt(string $method, string $path, array $query, array|string|null $body, array $headers, ?string $token): Response
+    {
+        $wait = $this->deadline->waitFor(self::TIMEOUT);
+        if ($wait === null) {
+            $this->log->warning('The request has no time left for a call to the API, so it is not made', ['method' => $method, 'path' => $path]);
+
+            return self::unavailable();
+        }
+        $url = $this->wiring->apiUrl().$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
+        $pending = $this->http->timeout($wait)
             ->withoutRedirecting()
             ->acceptJson()
             ->withHeaders([...$this->ownHeaders($token), ...$headers]);
@@ -96,7 +158,7 @@ final readonly class HttpApiTransport implements ApiTransport
         } catch (ConnectionException $failure) {
             $this->log->warning('The API could not be reached', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
 
-            return self::envelope(503, RefusalCode::Unavailable, 'The member system could not be reached just now. Try again in a minute.');
+            return self::unavailable();
         }
         if ($response->successful()) {
             return $response;
@@ -106,17 +168,21 @@ final readonly class HttpApiTransport implements ApiTransport
 
             return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
         }
-        $code = self::envelopeCode($response);
-        if ($code === null) {
+        if (self::envelopeCode($response) === null) {
             $this->log->warning('The API answered a failure that is not its envelope', ['method' => $method, 'path' => $path, 'status' => $response->status()]);
 
             return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
         }
-        if ($token !== null && $code === RefusalCode::NoCredential->value) {
-            $this->tokens->refused();
-        }
 
         return $response;
+    }
+
+    /**
+     * The answer for a call that is not made now, or cannot be.
+     */
+    private static function unavailable(): Response
+    {
+        return self::envelope(503, RefusalCode::Unavailable, 'The member system could not be reached just now. Try again in a minute.');
     }
 
     /**
@@ -147,11 +213,14 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * The refusal code of an answer that is the API's envelope.
      *
-     * @param  Response  $response  A failed answer.
-     * @return ?string Null when the answer is not the envelope.
+     * @param  Response  $response  An answer.
+     * @return ?string Null when the answer is a success or is not the envelope.
      */
     private static function envelopeCode(Response $response): ?string
     {
+        if ($response->successful()) {
+            return null;
+        }
         $answer = json_decode($response->body(), true);
         if (! is_array($answer) || ! is_array($answer['error'] ?? null)) {
             return null;

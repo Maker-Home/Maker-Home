@@ -11,6 +11,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportKind;
@@ -39,9 +40,9 @@ use Illuminate\Database\ConnectionInterface;
  *
  * With no link they are matched, and nothing is guessed (D189, R90). An email address is the key: a
  * person is matched by it alone, whatever their name and day of birth, but only by an address known to
- * be theirs, which is their sign-in address, an address they confirmed, or the address on a person whose
- * details an import source is in charge of, which an import wrote. An address that two people here hold,
- * or that one holds unconfirmed, matches nobody: the record is listed as not placed with why, for an
+ * be theirs, which is their sign-in address or the address on a person whose details an import source is
+ * in charge of, which an import wrote. An address that two people here hold, or one a person typed for
+ * their own messages, confirmed or not (R242), matches nobody: the record is listed as not placed with why, for an
  * admin to settle, and nobody is made. An address nobody here holds, and the person is made. With no
  * email address they are matched by name, compared as the duplicate finder compares it (case and outer
  * spaces aside), and day of birth together; one candidate is linked, two or more are listed as not
@@ -96,27 +97,34 @@ final readonly class PeopleImport
         $tally->read(ImportKind::People, $record->outsideId);
         $imported = ImportedPerson::from($record);
         if (is_string($imported)) {
-            $tally->unplaced(ImportKind::People->value, $record->outsideId, $imported);
+            // A record that cannot be read is corrected at the source, never linked by hand.
+            $tally->unplaced(ImportKind::People->value, $record->outsideId, $imported.' Correct it at the source; the next run reads it again.');
 
             return;
         }
         $link = $this->links->find($providerId, ImportLinkKind::Person, $imported->outsideId);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
+            if ($link === null && $this->links->ended($providerId, ImportLinkKind::Person, $imported->outsideId)?->end_kind === ImportLinkEnd::Undone) {
+                $tally->unplaced(ImportKind::People->value, $imported->outsideId, 'Its link to a person here was undone by hand, so it matches nobody and waits to be linked by hand again.', true);
+
+                return;
+            }
             $candidates = $this->candidates($providerId, $imported);
             if (is_string($candidates)) {
-                $tally->unplaced(ImportKind::People->value, $imported->outsideId, $candidates);
+                $tally->unplaced(ImportKind::People->value, $imported->outsideId, $candidates, true);
 
                 return;
             }
             if (count($candidates) > 1) {
-                $tally->unplaced(ImportKind::People->value, $imported->outsideId, count($candidates).' people on record match it, and none is chosen for it.');
+                $tally->unplaced(ImportKind::People->value, $imported->outsideId, count($candidates).' people on record match it, and none is chosen for it.', true);
 
                 return;
             }
             $person = $candidates[0] ?? null;
         } elseif ($this->links->to($providerId, ImportLinkKind::Person, $person->id)?->id !== $link->id) {
-            // Two records of the source lead to this person since a merge: the older link alone brings their details.
+            // Two records of the source lead to this person since a merge: the older link alone brings their details, and the household of either counts.
+            $this->noteHousehold($imported, $person, $tally);
             $tally->count(ImportOutcome::Refused);
 
             return;
@@ -192,21 +200,30 @@ final readonly class PeopleImport
      * The households are settled twice over where they must be: a person moving from one to another
      * leaves the first only when it is settled, and the payer of one only once its new payer is in it, so
      * what had to wait on another household is done in a second round, and is refused only if it still
-     * cannot be. A refresh of one person changes no payer.
+     * cannot be; what the first round did is kept and counted, and the step refused is listed beside it.
+     * A person whose record puts them in a household that cannot be placed stays where they are, and is
+     * listed with it. A person who leaves a household has the links of their membership records that led
+     * to its membership ended in the same change (R251), so the household's membership is not theirs to
+     * lose and a record of theirs read later is placed afresh. A refresh of one person changes no payer.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  bool  $unattended  Whether the run is one on a schedule, which nobody started.
      * @param  array<string, string>  $firstDays  The earliest first day of each person's membership records, `Y-m-d`, by the source's id for the person.
+     * @param  array<string, list<string>>  $membershipRecords  The source's ids of the membership records read of each person, by the source's id for the person.
      */
-    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
+    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = [], array $membershipRecords = []): void
     {
         $placed = array_values(array_filter($tally->placedPeople(), static fn (array $entry): bool => $entry['given']));
         if ($wholeRun && $unattended && $placed !== [] && array_filter($placed, static fn (array $entry): bool => $entry['householdRef'] !== null) === [] && $this->links->countNotAmong($providerId, ImportLinkKind::Household, []) > 0) {
             $tally->difference(ImportTally::HOUSEHOLD_KIND, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.');
 
             return;
+        }
+        $membershipRefs = [];
+        foreach ($placed as $entry) {
+            $membershipRefs[$entry['personId']] = [...($membershipRefs[$entry['personId']] ?? []), ...($membershipRecords[$entry['outsideId']] ?? [])];
         }
         $named = [];
         foreach ($placed as $entry) {
@@ -226,25 +243,22 @@ final readonly class PeopleImport
         }
 
         $plans = [];
+        $unsettled = [];
         foreach ($named as $reference => $members) {
             $reference = (string) $reference;
             $payers = array_values(array_filter($members, static fn (array $member): bool => $member['payer']));
             $known = $this->links->find($providerId, ImportLinkKind::Household, $reference) !== null;
             if ($members !== [] && (! $known || $wholeRun) && count($payers) !== 1) {
                 $tally->unplaced(ImportTally::HOUSEHOLD_KIND, $reference, $payers === [] ? 'Nobody in it is named as its payer.' : count($payers).' of its people are named as its payer.');
+                $unsettled[$reference] = $members;
 
                 continue;
             }
             if ($known && $this->billedHere($providerId, $reference)) {
                 $tally->refused(ImportTally::HOUSEHOLD_KIND, $reference, 'This system bills the membership that covers it, so the import changes nothing of it.');
+                $unsettled[$reference] = [];
 
                 continue;
-            }
-            $leavers = [];
-            foreach ($placed as $entry) {
-                if (($hereIn[$entry['personId']] ?? null) === $reference && $entry['householdRef'] !== $reference) {
-                    $leavers[] = $entry['personId'];
-                }
             }
             $payer = $payers[0] ?? null;
             $since = [];
@@ -254,10 +268,22 @@ final readonly class PeopleImport
             $plans[$reference] = [
                 'members' => array_map(static fn (array $member): int => $member['personId'], $members),
                 'payer' => $wholeRun || ! $known ? ($payer['personId'] ?? null) : null,
-                'leavers' => $leavers,
+                'leavers' => [],
                 'since' => $since,
                 'firstDay' => $payer === null ? null : ($firstDays[$payer['outsideId']] ?? null),
             ];
+        }
+        // A person leaves a household here only for none, or for one settled in this run: one moving to a household that cannot be placed stays where they are.
+        foreach ($placed as $entry) {
+            $from = $hereIn[$entry['personId']] ?? null;
+            if ($from === null || ! isset($plans[$from]) || $entry['householdRef'] === $from) {
+                continue;
+            }
+            if ($entry['householdRef'] === null || isset($plans[$entry['householdRef']])) {
+                $plans[$from]['leavers'][] = $entry['personId'];
+            } elseif (isset($unsettled[$entry['householdRef']]) && $unsettled[$entry['householdRef']] !== []) {
+                $tally->difference(ImportTally::HOUSEHOLD_KIND, $entry['householdRef'], 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $entry['personId']);
+            }
         }
 
         $outcomes = [];
@@ -268,9 +294,10 @@ final readonly class PeopleImport
                     continue;
                 }
                 try {
-                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound));
+                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound, $membershipRefs));
                 } catch (RecordRefused $refused) {
-                    $outcomes[$reference] = ['outcome' => ImportOutcome::Refused, 'waits' => false, 'why' => $refused->refusal->message];
+                    // What the first round kept stays kept and counted; the step refused now is listed beside it.
+                    $outcomes[$reference] = ['outcome' => $outcomes[$reference]['outcome'] ?? ImportOutcome::Unchanged, 'waits' => false, 'why' => $refused->refusal->message];
 
                     continue;
                 }
@@ -279,10 +306,11 @@ final readonly class PeopleImport
         }
         foreach ($outcomes as $reference => $settled) {
             $reference = (string) $reference;
-            if ($settled['outcome'] === ImportOutcome::Refused) {
-                $tally->refused(ImportTally::HOUSEHOLD_KIND, $reference, $settled['why'] ?? 'The people part refused a change of it.');
-
-                continue;
+            if ($settled['why'] !== null) {
+                $tally->refused(ImportTally::HOUSEHOLD_KIND, $reference, $settled['why']);
+                if ($settled['outcome'] === ImportOutcome::Unchanged) {
+                    continue;
+                }
             }
             $tally->count($settled['outcome']);
             if ($settled['outcome'] === ImportOutcome::Made || $settled['outcome'] === ImportOutcome::Changed) {
@@ -334,11 +362,12 @@ final readonly class PeopleImport
      * @param  string  $reference  The source's id for the household.
      * @param  array{members: list<int>, payer: ?int, leavers: list<int>, since: array<int, ?string>, firstDay: ?string}  $plan  The people the source puts in it, by row key, the one who pays where it is changed, the people who leave it, the first day the source gives for each person, and the first day of its membership.
      * @param  bool  $lastRound  Whether nothing can wait any more.
+     * @param  array<int, list<string>>  $membershipRefs  The source's ids of the membership records read of each person, by the person's row key here.
      * @return array{0: ImportOutcome, 1: bool} What came of it, and whether a step waits.
      *
      * @throws RecordRefused When the people part refuses a step, or a step that waited still cannot be made.
      */
-    private function settleHousehold(int $providerId, string $reference, array $plan, bool $lastRound): array
+    private function settleHousehold(int $providerId, string $reference, array $plan, bool $lastRound, array $membershipRefs): array
     {
         $outcome = ImportOutcome::Unchanged;
         $waits = false;
@@ -404,6 +433,7 @@ final readonly class PeopleImport
             if ($removed instanceof Refusal) {
                 throw new RecordRefused($removed);
             }
+            $this->endMembershipLinks($providerId, $household, $membershipRefs[$personId] ?? []);
             $outcome = self::stronger($outcome, ImportOutcome::Changed);
         }
         if ($payerLeaves) {
@@ -415,6 +445,24 @@ final readonly class PeopleImport
         }
 
         return [$outcome, $waits];
+    }
+
+    /**
+     * End the links of a leaver's membership records that lead to a household's membership, inside the
+     * transaction that takes them out of it.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  Household  $household  The household they leave.
+     * @param  list<string>  $references  The source's ids of their membership records.
+     */
+    private function endMembershipLinks(int $providerId, Household $household, array $references): void
+    {
+        foreach ($references as $reference) {
+            $link = $this->links->find($providerId, ImportLinkKind::Membership, $reference);
+            if ($link !== null && Membership::query()->whereKey($link->localId())->value('household_id') === $household->id) {
+                $this->links->end($link, ImportLinkEnd::LeftHousehold);
+            }
+        }
     }
 
     /**
@@ -518,9 +566,9 @@ final readonly class PeopleImport
     }
 
     /**
-     * The person an email address is known to belong to (R90): the one person here who holds it, by
-     * their sign-in address, an address they confirmed, or the address of a person an import source is
-     * in charge of. Held by nobody, the record matches nobody and is made; held by one person who is
+     * The person an email address is known to belong to (R90, R242): the one person here who holds it, by
+     * their sign-in address or as the address of a person an import source is in charge of, which an
+     * import brought. An address a person typed for their own messages matches nobody, confirmed or not. Held by nobody, the record matches nobody and is made; held by one person who is
      * already linked from this source, it is made beside them, as another person of the source who
      * shares the address.
      *
@@ -544,10 +592,10 @@ final readonly class PeopleImport
         if ($this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
             return [];
         }
-        $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in || $point->confirmed_at !== null)
-            || $this->charge->isInChargeElsewhere($person);
+        // A typed address confirmed by its link shows only that its owner reads mail there, so it matches nobody (R242).
+        $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in) || $this->charge->isInChargeElsewhere($person);
 
-        return $known ? [$person] : 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address and was never confirmed.';
+        return $known ? [$person] : 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and no import brought it.';
     }
 
     /**
@@ -586,7 +634,7 @@ final readonly class PeopleImport
 
     /**
      * Note the household the source puts a person in, or that it puts them in none, to be placed once
-     * every person is.
+     * every person is; two records of one person that disagree are listed, and move them nowhere.
      *
      * @param  ImportedPerson  $imported  What the source gives.
      * @param  Person  $person  The person here.
@@ -594,7 +642,9 @@ final readonly class PeopleImport
      */
     private function noteHousehold(ImportedPerson $imported, Person $person, ImportTally $tally): void
     {
-        $tally->household($imported->householdReference, $imported->outsideId, $person->id, $imported->paysForHousehold, $imported->householdGiven, $imported->householdSince);
+        if (! $tally->household($imported->householdReference, $imported->outsideId, $person->id, $imported->paysForHousehold, $imported->householdGiven, $imported->householdSince)) {
+            $tally->difference(ImportKind::People->value, $imported->outsideId, 'This person came from two of the source\'s records, which put them in different households, so neither moves them: correct one at the source.', $person->id);
+        }
     }
 
     /**

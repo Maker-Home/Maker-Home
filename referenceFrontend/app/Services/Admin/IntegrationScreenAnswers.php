@@ -9,7 +9,6 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\ProofFor;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
-use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -31,7 +30,7 @@ final readonly class IntegrationScreenAnswers
      * @param  AdminFeedback  $feedback  What the next page says.
      * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
      * @param  Session  $session  Where what was typed is kept for the next page.
-     * @param  Factory  $views  Blade.
+     * @param  AdminAnswers  $answers  The one refused page.
      * @param  Request  $request  The browser's request, kept for the second factor where no proof names it.
      */
     public function __construct(
@@ -39,7 +38,7 @@ final readonly class IntegrationScreenAnswers
         private AdminFeedback $feedback,
         private FreshProofs $proofs,
         private Session $session,
-        private Factory $views,
+        private AdminAnswers $answers,
         private Request $request,
     ) {}
 
@@ -110,6 +109,6 @@ final readonly class IntegrationScreenAnswers
             return $shown;
         }
 
-        return new Response($this->views->make('admin.refused', ['title' => $title, 'refusal' => $shown])->render(), AdminAnswers::statusOf($shown));
+        return $this->answers->shownRefusedPage($shown, $title);
     }
 }

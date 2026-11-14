@@ -235,14 +235,17 @@ final readonly class RoleGrantService implements SystemAdmins
     }
 
     /**
-     * One page of the holdings that count now, oldest first: of one role, of one person, or every one.
+     * One page of the holdings that count now, oldest first: of one role, of one person, or every one,
+     * and of the people a caller may be told of, before the page is cut (R129), so the pages and their
+     * cursors count nobody else.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?Role  $role  Only holdings of this role.
      * @param  ?Person  $person  Only this person's holdings.
+     * @param  ?\Closure(Person): bool  $shown  Whether a holder is one the caller may be told of; null for every one.
      * @return Page<GivenRoleView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null): Page|Refusal
+    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null): Page|Refusal
     {
         $query = $this->holdings->current()->orderBy('id');
         if ($role !== null) {
@@ -250,6 +253,10 @@ final readonly class RoleGrantService implements SystemAdmins
         }
         if ($person !== null) {
             $query->where('person_id', $person->id);
+        }
+        if ($shown !== null) {
+            $holders = Person::query()->whereIn('id', (clone $query)->reorder()->distinct()->pluck('person_id')->all())->get()->all();
+            $query->whereIn('person_id', array_map(static fn (Person $holder): int => $holder->id, array_values(array_filter($holders, $shown))));
         }
         /** @var Builder<Model> $query The pager takes any model's query. */
         $found = $this->pager->page($query, $page);

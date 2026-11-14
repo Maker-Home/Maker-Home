@@ -25,6 +25,7 @@ final class PortalRefusals
             'The member system gave an answer this page cannot read. Try again in a minute.',
             'The frontend could not read the token in use or the person\'s record, so it does not know whose page to show.',
             [],
+            null,
         ));
     }
 
@@ -38,6 +39,7 @@ final class PortalRefusals
             'There is no such person among your children.',
             'The person named is not among those the signed-in person is a guardian of.',
             [],
+            null,
         ));
     }
 }

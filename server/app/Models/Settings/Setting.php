@@ -41,6 +41,9 @@ final class Setting extends Model implements AuditedRecord
      */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
+    /** The column that names a setting in every entry of the trail, as the trail names it. */
+    public const string NAMING_FIELD = 'name';
+
     /**
      * The format the model writes its moments in.
      */
@@ -67,6 +70,19 @@ final class Setting extends Model implements AuditedRecord
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * The setting's name names it in every entry: a setting put back to its default loses its row, and
+     * its next value is a row with an id of its own, so the name is what one setting's history is read by
+     * (AUD-7).
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return [self::NAMING_FIELD];
     }
 
     /**

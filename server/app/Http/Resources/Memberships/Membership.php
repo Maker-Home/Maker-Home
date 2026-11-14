@@ -19,14 +19,15 @@ use App\Support\PublicId;
  * A membership, as the API gives it (docs/design.md MEM-6, MEM-11, MIG-25): one person's holding of a
  * plan over time. Its dates are records; its start and paid-through day are derived from its spans and
  * its standing from them, its pauses, its plan's grace period and its holder's suspensions, when it is
- * asked. Every field is the holder's account; of its assignment, the reason and who assigned it are the
+ * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every
+ * field is that person's account; of its assignment, the reason and who assigned it are the
  * admin class (SEC-10).
  */
 final readonly class Membership implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The membership's id.
-     * @param  PersonSummary  $person  Its holder.
+     * @param  PersonSummary  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
      * @param  PlanSummary  $plan  Its plan.
      * @param  ?PublicId  $householdId  The household it covers, where it covers one.
      * @param  ?string  $startedOn  The day the membership started. Null while it is pending.
@@ -36,6 +37,7 @@ final readonly class Membership implements PersonRecordAnswer
      * @param  Standing  $standing  Where it stands now.
      * @param  ?MembershipAssignment  $assignment  Why it was assigned without charge, where it was.
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
+     * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      */
@@ -51,6 +53,7 @@ final readonly class Membership implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public Standing $standing,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipAssignment $assignment,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $inChargeElsewhere,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $lastBroughtAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
     ) {}
@@ -80,13 +83,14 @@ final readonly class Membership implements PersonRecordAnswer
             $view->standing,
             $assignment,
             $membership->isInChargeElsewhere(),
+            $view->lastBroughtAt,
             $membership->created_at,
             $membership->updated_at,
         );
     }
 
     /**
-     * The holder.
+     * Who it belongs to now: its holder, or its household's payer.
      */
     #[\Override]
     public function belongsTo(): PublicId

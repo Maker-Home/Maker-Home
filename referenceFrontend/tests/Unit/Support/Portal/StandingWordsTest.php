@@ -58,6 +58,6 @@ final class StandingWordsTest extends TestCase
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(str_pad($word, 22, 'x'), new PersonSummary(str_pad('person', 22, 'x'), 'Sample Member'), new PlanSummary(str_pad('plan', 22, 'x'), 'Sample plan'), null, null, null, null, null, $standing, null, false, $moment, $moment);
+        return new Membership(str_pad($word, 22, 'x'), new PersonSummary(str_pad('person', 22, 'x'), 'Sample Member'), new PlanSummary(str_pad('plan', 22, 'x'), 'Sample plan'), null, null, null, null, null, $standing, null, false, null, $moment, $moment);
     }
 }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Integrations\ImportKind;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
@@ -13,6 +15,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\UnplacedEntry;
 use App\Support\System\SystemSettings;
 
 /**
@@ -172,5 +175,23 @@ final class ImportMembershipsTest extends ImportsTestCase
         $link = $this->stored(ImportLink::class)->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Membership::class)->whereKey($link->localId())->sole();
+    }
+
+    public function test_a_record_that_does_not_carry_its_last_paid_day_writes_nothing_and_is_listed(): void
+    {
+        $source = $this->source();
+        $plan = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $plan]);
+        $this->held->hold($source->name(), self::personRecord('n1', 'Unpaid Sample'), new ImportedRecord(ImportKind::Memberships, 'n1:one', [
+            ImportFields::PERSON_REFERENCE => 'n1',
+            ImportFields::PLAN_REFERENCE => 'one',
+            ImportFields::STARTS_ON => $this->day(-10),
+        ]));
+        $spans = $this->rows('membership_periods');
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($spans, $this->rows('membership_periods'), 'No span with no end is written for a field the record does not carry.');
+        $this->assertEquals([new UnplacedEntry(ImportKind::Memberships->value, 'n1:one', 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.')], $this->notPlacedOf($run));
     }
 }

@@ -5,7 +5,7 @@
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
-    $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
     $title = $name === null ? 'A person\'s roles' : $name.'\'s roles';
     // The holding whose end was sent, when the form that came back is a holding's: its fault and what was
@@ -36,6 +36,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="holding" value="{{ $holding->id }}">
+                                        <input type="hidden" name="endsAtShown" value="{{ $holding->endsAt?->format(DATE_ATOM) }}">
                                         @php($thisSent = $sentHolding === $holding->id)
                                         <div class="col">
                                             <label class="form-label" for="ends-{{ $holding->id }}">Ends</label>

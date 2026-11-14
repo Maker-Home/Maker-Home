@@ -2,8 +2,8 @@
 
 /*
  * The incoming-webhook operations of the hooks tag (docs/design.md INT-9, OPS-13, D164): the one address a
- * provider's outside system calls, and the log of what it called with, with replay. Loaded under /api/v1
- * in the api group.
+ * provider's outside system calls, and the log of what it called with, with replay and giving up a
+ * failed call. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -16,6 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Hooks\ListIncomingWebhooks;
 use App\Http\Controllers\Api\Hooks\ReadIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
+use App\Http\Controllers\Api\Hooks\RefuseIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\ReplayIncomingWebhook;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -50,4 +51,11 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebh
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(202),
+]);
+Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', [RefuseIncomingWebhook::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemIncomingWebhookReplay),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotFailed),
 ]);

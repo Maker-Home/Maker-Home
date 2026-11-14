@@ -83,6 +83,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'standing' => $standing,
             'assignment' => null,
             'inChargeElsewhere' => false,
+            'lastBroughtAt' => null,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
         ];

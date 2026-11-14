@@ -20,11 +20,13 @@ use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\RecordRefused;
+use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -58,10 +60,11 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A source keys a person's membership by its own id for it, or by the person and the plan together, so a
  * person who moves to another plan at the source brings a new record (R208). Once the run has placed it,
- * the membership the person's old record was linked to, which they write and which no record read in the
- * run leads to, ends on the day before the new record's first day: each of its spans that reads later is
- * corrected to that day, never below the span's own first day. It is listed as a difference. A person
- * whose record is simply gone from the source ends nothing (rule 8 of the gap rulings).
+ * the membership the person's old record was linked to, which no record read in the run leads to, ends,
+ * as {@see endMoved()} says, whether the new record is their own or a household's they joined. It is
+ * listed as a difference. A person whose record is simply gone from the source ends nothing (rule 8 of
+ * the gap rulings). A record linked to a membership whose person's record leads to nobody here, as after
+ * its link was undone, writes nothing and is listed.
  */
 final readonly class MembershipImport
 {
@@ -72,6 +75,7 @@ final readonly class MembershipImport
      * @param  PlanService  $plans  The plans the map names.
      * @param  SettingsReader  $settings  The plan map.
      * @param  ImportLinks  $links  The links.
+     * @param  MembershipDays  $days  Today, in the organization's days.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -80,6 +84,7 @@ final readonly class MembershipImport
         private PlanService $plans,
         private SettingsReader $settings,
         private ImportLinks $links,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -118,16 +123,17 @@ final readonly class MembershipImport
     public function placeAll(int $providerId, array $records, array $planMap, ImportTally $tally): void
     {
         $written = [];
+        $placed = [];
         $members = [];
         foreach ($records as $record) {
-            if (! $this->place($providerId, $record, $planMap, $tally, false, $written)) {
+            if (! $this->place($providerId, $record, $planMap, $tally, false, $written, $placed)) {
                 $members[] = $record;
             }
         }
         foreach ($members as $record) {
-            $this->place($providerId, $record, $planMap, $tally, true, $written);
+            $this->place($providerId, $record, $planMap, $tally, true, $written, $placed);
         }
-        $this->endMoved($providerId, $written, $tally);
+        $this->endMoved($providerId, $written, $placed, $tally);
     }
 
     /**
@@ -140,10 +146,12 @@ final readonly class MembershipImport
      * @param  bool  $payersPlaced  Whether every payer's record has been placed already.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $written  The memberships each
      *                                                                                  person's records were placed on and write, by the person's row key; added to.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $placed  The memberships each
+     *                                                                                 person's records were placed on, writers or not; added to.
      * @return bool Whether it was placed or listed; false for a household member's record that waits
      *              until the payers' records are placed, of which nothing is written or counted yet.
      */
-    private function place(int $providerId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written): bool
+    private function place(int $providerId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed): bool
     {
         $imported = ImportedMembership::from($record);
         if (is_string($imported)) {
@@ -153,6 +161,14 @@ final readonly class MembershipImport
             return true;
         }
         $plan = $planMap[$imported->planReference] ?? null;
+        if ($imported->startsOn !== null && ! $imported->paidThroughGiven) {
+            // A record that does not carry its last paid day says nothing of it, which is never read as paid with no end.
+            $tally->read(ImportKind::Memberships, $record->outsideId);
+            $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.');
+            $tally->membership($imported->outsideId, $plan?->id, $this->links->find($providerId, ImportLinkKind::Membership, $imported->outsideId)?->membership_id, $imported->standing, $imported->personReference);
+
+            return true;
+        }
         $link = $this->links->find($providerId, ImportLinkKind::Membership, $imported->outsideId);
         $membership = $link === null ? null : Membership::query()->whereKey($link->localId())->first();
         $personLink = $this->links->find($providerId, ImportLinkKind::Person, $imported->personReference);
@@ -168,33 +184,41 @@ final readonly class MembershipImport
             return false;
         }
         $tally->read(ImportKind::Memberships, $record->outsideId);
+        if ($membership !== null && $holder === null) {
+            // Its person's record leads to nobody here, as when its link was undone: nothing is written from it.
+            $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, 'The person who holds it is not placed.');
+            $tally->membership($imported->outsideId, $plan?->id, $membership->id, $imported->standing, $imported->personReference);
+
+            return true;
+        }
         if ($membership !== null) {
             if ($plan === null || $membership->plan_id !== $plan->id) {
                 $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $plan === null ? self::noPlan($imported) : 'Its plan at the source is not the plan of the membership it is linked to.');
-                $tally->membership($imported->outsideId, $plan?->id, $membership->id, $imported->standing);
+                $tally->membership($imported->outsideId, $plan?->id, $membership->id, $imported->standing, $imported->personReference);
 
                 return true;
             }
-            if ($holder !== null && $this->writerOf($membership)?->id !== $holder->id) {
+            if ($this->writerOf($membership)?->id !== $holder->id) {
                 // The record of someone the membership covers who does not pay for it: never written from.
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->membership($imported->outsideId, $plan->id, $membership->id, $imported->standing);
+                $tally->membership($imported->outsideId, $plan->id, $membership->id, $imported->standing, $imported->personReference);
+                $placed[$holder->id][] = ['membershipId' => $membership->id, 'startsOn' => $imported->startsOn];
 
                 return true;
             }
-            $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $membership, true), $holder, $written);
+            $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $membership, true), $holder, $written, $holder, $placed);
 
             return true;
         }
         if ($holder === null || $plan === null) {
             $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $holder === null ? 'The person who holds it is not placed.' : self::noPlan($imported));
-            $tally->membership($imported->outsideId, $plan?->id, null, $imported->standing);
+            $tally->membership($imported->outsideId, $plan?->id, null, $imported->standing, $imported->personReference);
 
             return true;
         }
         if ($household !== null) {
             if ($shared !== null) {
-                $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $shared, $pays), $pays ? $holder : null, $written);
+                $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $shared, $pays), $pays ? $holder : null, $written, $holder, $placed);
 
                 return true;
             }
@@ -203,18 +227,18 @@ final readonly class MembershipImport
                 $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $payerPlaced
                     ? 'Its household has no membership on this plan from the record of the person who pays for it.'
                     : 'The person who pays for its household is not placed.');
-                $tally->membership($imported->outsideId, $plan->id, null, $imported->standing);
+                $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
 
                 return true;
             }
-            $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan, $household), $holder, $written);
+            $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan, $household), $holder, $written, $holder, $placed);
 
             return true;
         }
         $named = $plan->isFamilyPlan() ? $tally->householdOf($holder->id) : null;
         if ($named !== null) {
             $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, "Its household at the source, {$named}, is not placed here, so no membership is opened for it until it is.");
-            $tally->membership($imported->outsideId, $plan->id, null, $imported->standing);
+            $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
 
             return true;
         }
@@ -223,17 +247,17 @@ final readonly class MembershipImport
             ->filter(fn (Membership $candidate): bool => ! $this->links->isLinked($providerId, ImportLinkKind::Membership, $candidate->id))->values();
         if ($candidates->count() > 1) {
             $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $candidates->count().' memberships on record match it, and none is chosen for it.');
-            $tally->membership($imported->outsideId, $plan->id, null, $imported->standing);
+            $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
 
             return true;
         }
         $matched = $candidates->first();
         if ($matched instanceof Membership) {
-            $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $matched, true), $holder, $written);
+            $this->settle($tally, $plan, $imported, fn (): array => $this->update($providerId, $imported, $matched, true), $holder, $written, $holder, $placed);
 
             return true;
         }
-        $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan, null), $holder, $written);
+        $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan, null), $holder, $written, $holder, $placed);
 
         return true;
     }
@@ -290,22 +314,27 @@ final readonly class MembershipImport
      * @param  \Closure(): array{0: ImportOutcome, 1: int}  $writes  The writes, which answer what came of them and the membership.
      * @param  ?Person  $writer  The person whose record writes the membership; null for a record never written from.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $written  What each person's records write; added to.
+     * @param  ?Person  $placedFor  The person the record is about, placed here, whether or not it writes the membership.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $placed  What each person's records were placed on, writers or not; added to.
      */
-    private function settle(ImportTally $tally, Plan $plan, ImportedMembership $imported, \Closure $writes, ?Person $writer, array &$written): void
+    private function settle(ImportTally $tally, Plan $plan, ImportedMembership $imported, \Closure $writes, ?Person $writer, array &$written, ?Person $placedFor, array &$placed): void
     {
         $membershipId = null;
         try {
             [$outcome, $membershipId] = $this->database->transaction($writes);
         } catch (RecordRefused $refused) {
             $tally->refused(ImportKind::Memberships->value, $imported->outsideId, $refused->refusal->message);
-            $tally->membership($imported->outsideId, $plan->id, null, $imported->standing);
+            $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
 
             return;
         }
         $tally->count($outcome);
-        $tally->membership($imported->outsideId, $plan->id, $membershipId, $imported->standing);
+        $tally->membership($imported->outsideId, $plan->id, $membershipId, $imported->standing, $imported->personReference);
         if ($writer !== null && $outcome !== ImportOutcome::Refused) {
             $written[$writer->id][] = ['membershipId' => $membershipId, 'startsOn' => $imported->startsOn];
+        }
+        if ($placedFor !== null) {
+            $placed[$placedFor->id][] = ['membershipId' => $membershipId, 'startsOn' => $imported->startsOn];
         }
     }
 
@@ -433,27 +462,35 @@ final readonly class MembershipImport
     }
 
     /**
-     * End the memberships the people of this run moved away from at the source (R208): for each person
-     * whose records were placed on memberships they write, each other membership they write that the
-     * source bills, that a link of this source leads to, and that no record read in this run leads to,
-     * ends on the day before the earliest first day of their records placed now, as a correction of each
-     * span that reads later. One this system bills is left and listed.
+     * End the memberships the people of this run moved away from at the source (R208, R87): for each
+     * person whose records were placed, payer or not, each membership of one person they hold, and for
+     * one whose records write a household's membership each other membership of a household they pay
+     * for, that the source bills, that a live link of this source leads to, and that no record read in
+     * this run leads to. Each such membership ends as a correction of each span that reads later, never
+     * below the span's own first day: on the day before the earliest first day of their records placed
+     * now where that day comes after the old membership began, as with a source that gives each level its
+     * own first day; else on the day before the run, since a source that keeps one member-since day across
+     * a change of level says nothing of when the level changed. The difference names the day its spans
+     * now end on. One this system bills is left and listed.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $written  What each person's records write now, by the person's row key.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $placed  What each person's records were placed on now, writers or not, by the person's row key.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function endMoved(int $providerId, array $written, ImportTally $tally): void
+    private function endMoved(int $providerId, array $written, array $placed, ImportTally $tally): void
     {
         $read = array_fill_keys($tally->readOf(ImportKind::Memberships), true);
-        foreach ($written as $personId => $placed) {
-            $now = array_map(static fn (array $one): int => $one['membershipId'], $placed);
-            $days = array_values(array_filter(array_map(static fn (array $one): ?string => $one['startsOn'], $placed), static fn (?string $day): bool => $day !== null));
+        $yesterday = MembershipFacts::addDays($this->days->today(), -1);
+        foreach (array_keys($placed + $written) as $personId) {
+            $records = [...($placed[$personId] ?? []), ...($written[$personId] ?? [])];
+            $now = array_map(static fn (array $one): int => $one['membershipId'], $records);
+            $days = array_values(array_filter(array_map(static fn (array $one): ?string => $one['startsOn'], $records), static fn (?string $day): bool => $day !== null));
             if ($days === []) {
                 continue;
             }
-            $endsOn = (new \DateTimeImmutable(min($days), new \DateTimeZone('UTC')))->modify('-1 day')->format('Y-m-d');
-            $paid = Household::query()->where('payer_person_id', $personId)->pluck('id')->all();
+            $newStart = min($days);
+            $paid = isset($written[$personId]) ? Household::query()->where('payer_person_id', $personId)->pluck('id')->all() : [];
             $theirs = Membership::query()->whereNotIn('id', $now)->where(static function (Builder $query) use ($personId, $paid): void {
                 $query->where(static fn (Builder $own): Builder => $own->where('person_id', $personId)->whereNull('household_id'));
                 if ($paid !== []) {
@@ -461,20 +498,23 @@ final readonly class MembershipImport
                 }
             })->orderBy('id')->get();
             foreach ($theirs as $old) {
-                $links = ImportLink::query()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->where('membership_id', $old->id)->get();
-                if ($links->isEmpty() || $links->contains(static fn (ImportLink $link): bool => isset($read[$link->source_reference]))) {
+                $links = $this->links->toMemberships($providerId, [$old->id]);
+                if ($links === [] || array_filter($links, static fn (ImportLink $link): bool => isset($read[$link->source_reference])) !== []) {
                     continue;
                 }
-                $reference = $links->firstOrFail()->source_reference;
+                $reference = $links[0]->source_reference;
                 if (! $old->isInChargeElsewhere()) {
                     $tally->difference(ImportKind::Memberships->value, $reference, 'Its holder moved to another plan at the source, but this system bills it, so the import leaves it.', $personId);
 
                     continue;
                 }
+                $periods = MembershipPeriod::query()->where('membership_id', $old->id)->orderBy('id')->get();
+                $began = $periods->min('starts_on');
+                $endsOn = is_string($began) && $newStart > $began ? MembershipFacts::addDays($newStart, -1) : $yesterday;
                 try {
-                    $ended = $this->database->transaction(function () use ($old, $endsOn): bool {
+                    $ended = $this->database->transaction(function () use ($periods, $endsOn): bool {
                         $any = false;
-                        foreach (MembershipPeriod::query()->where('membership_id', $old->id)->orderBy('id')->get() as $period) {
+                        foreach ($periods as $period) {
                             $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;
                         }
 
@@ -487,7 +527,8 @@ final readonly class MembershipImport
                 }
                 $tally->ended($old->id);
                 if ($ended) {
-                    $tally->difference(ImportKind::Memberships->value, $reference, "Its holder moved to another plan at the source, so it ends on {$endsOn}.", $personId);
+                    $reads = self::latestOf(array_values(array_map(fn (MembershipPeriod $period): ?string => $this->memberships->paidThrough($period), $periods->all())));
+                    $tally->difference(ImportKind::Memberships->value, $reference, 'Its holder moved to another plan at the source, so its spans now end on '.($reads ?? $endsOn).'.', $personId);
                 }
             }
         }

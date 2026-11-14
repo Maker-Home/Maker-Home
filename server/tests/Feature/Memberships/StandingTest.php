@@ -171,6 +171,23 @@ final class StandingTest extends MembershipsTestCase
         $this->assertSame(Standing::Good, $this->standings->personNow($joiner)->standing);
     }
 
+    public function test_a_holder_who_left_the_household_their_membership_covers_stands_the_same_alone_and_in_a_list(): void
+    {
+        ['household' => $household, 'payer' => $holder, 'adult' => $stays] = $this->fixture->family();
+        $households = $this->app->make(Households::class);
+        $this->travelTo(CarbonImmutable::now()->addDays(3));
+        $this->assertTrue($households->changePayer($household, $stays));
+        $this->assertTrue($households->remove($household, $holder));
+        $this->travelTo(CarbonImmutable::now()->addDay());
+
+        $alone = [$holder->id => $this->standings->personNow($holder)->standing, $stays->id => $this->standings->personNow($stays)->standing];
+        $listed = $this->standings->peopleNow([$holder, $stays]);
+
+        $this->assertNull($alone[$holder->id], 'A membership that covers a household reaches its holder only through their place in it.');
+        $this->assertSame(Standing::Good, $alone[$stays->id]);
+        $this->assertSame($alone, $listed, "A list derives each person's standing by the one rule a person's own read uses.");
+    }
+
     public function test_a_past_day_reads_the_grace_period_that_held_on_it(): void
     {
         $person = $this->people->person();

@@ -57,7 +57,13 @@ interface MembershipStandings
     /**
      * Where each of some people stands now, as {@see personNow()} answers for one, in a few reads for
      * them all (a page of a list): the people's places, the memberships that cover them, those
-     * memberships' facts and the suspensions are each read once.
+     * memberships' facts and the suspensions are each read once. The memberships that cover a person
+     * are those of one person they hold, and those that cover a household they have a place in today,
+     * in the organization's time zone; a membership that covers a household never counts for its holder
+     * or its payer through being either, only through a place in it (R207), so one who has left a
+     * household stands through its membership on their last day and not after. Of those, the best
+     * standing as a membership counts, leaving holders' suspensions out, and a person suspended now
+     * stands suspended whatever covers them.
      *
      * @param  list<Person>  $people  The people.
      * @return array<int, ?Standing> By the people's row keys; null for one no membership covers and

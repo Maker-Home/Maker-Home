@@ -17,10 +17,10 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Contracts\RandomSource;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -164,7 +164,7 @@ final readonly class ShowPerson
      */
     private function signInKey(Request $request): string
     {
-        $refused = $request->session()->get(FormFaults::REFUSAL_KEY);
+        $refused = $request->session()->get(AdminFeedback::REFUSAL);
         $sent = $request->old('idempotencyKey');
         if (is_array($refused) && ($refused['form'] ?? null) === 'signInAddress' && is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1
             && in_array(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''), self::UNSURE, true)) {

@@ -33,7 +33,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
-        $admin = $this->admin();
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
 
         $response = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Door program',
@@ -49,10 +49,10 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertMatchesRegularExpression('/^mhk_[0-9A-Za-z]{12}_[0-9A-Za-z]{32}$/', $key);
         $this->assertStringStartsWith(KeyText::PREFIX.$shortId.'_', $key);
         $this->assertSame([
-            'Door program', ['system.integrationKey.view', 'system.job.view'], null, $admin['personId'], null, 3600, false, null,
+            'Door program', ['system.integrationKey.view', 'system.job.view'], null, ['id' => $admin['personId'], 'name' => $admin['person']->name], null, 3600, false, null,
         ], [
             $response->json('integrationKey.name'), $response->json('integrationKey.permissions'), $response->json('integrationKey.endsAt'),
-            $response->json('integrationKey.madeByPersonId'), $response->json('integrationKey.lastCalledAt'),
+            $response->json('integrationKey.madeBy'), $response->json('integrationKey.lastCalledAt'),
             $response->json('integrationKey.expectedEverySeconds'), $response->json('integrationKey.quiet'), $response->json('integrationKey.revokedAt'),
         ]);
         $secret = substr($key, strlen(KeyText::PREFIX) + KeyText::SHORT_ID_LENGTH + 1);

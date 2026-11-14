@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
+use App\Support\Integrations\InstalledProvider;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -67,6 +69,72 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame('Sorrel Sample', $person->name);
         $this->assertSame("sorrel-{$tail}@example.org", $records->email($person)?->value);
         $this->assertSame('+1 555 0100 0007', $records->phone($person)?->value);
+    }
+
+    public function test_a_refresh_of_a_person_merged_from_two_records_keeps_both_records_memberships(): void
+    {
+        $source = $this->source();
+        $one = $this->memberships->plan();
+        $two = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $one, 'two' => $two]);
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('m7', 'Merged Sample'),
+            self::personRecord('m8', 'Merged Other'),
+            self::membershipRecord('m7:one', 'm7', 'one', $this->day(-60), $this->day(30)),
+            self::membershipRecord('m8:two', 'm8', 'two', $this->day(-10), $this->day(40)),
+        );
+        $this->importFrom($source);
+        $kept = $this->linkedPerson($source, 'm7');
+        $merged = $this->linkedPerson($source, 'm8');
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $other = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'm8:two')->sole();
+        $periods = DB::table('membership_period_corrections')->count();
+
+        $refresh = $this->importFrom($source, false, $kept);
+
+        $this->assertSame($periods, DB::table('membership_period_corrections')->count(), 'Neither record\'s membership is ended by a refresh.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($refresh), static fn (array $line): bool => str_starts_with($line[2], 'Its holder moved'))));
+        $this->assertSame($other->membership_id, $this->stored(ImportLink::class)->whereKey($other->id)->sole()->membership_id);
+    }
+
+    public function test_a_person_merged_from_two_records_follows_the_household_whichever_of_them_names_one(): void
+    {
+        $source = $this->source();
+        $tail = $this->tail();
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('h7', 'Bundled Sample', [ImportFields::EMAIL => "h7-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => null, ImportFields::HOUSEHOLD_PAYER => false]),
+            self::personRecord('h8', 'Bundled Other', [ImportFields::EMAIL => "h8-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => null, ImportFields::HOUSEHOLD_PAYER => false]),
+        );
+        $this->importFrom($source);
+        $kept = $this->linkedPerson($source, 'h7');
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'h8')));
+        $this->held->clear($source->name());
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('h7', 'Bundled Sample', [ImportFields::EMAIL => "h7-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => null, ImportFields::HOUSEHOLD_PAYER => false]),
+            self::personRecord('h8', 'Bundled Other', [ImportFields::EMAIL => "h8-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => 'hb', ImportFields::HOUSEHOLD_PAYER => true]),
+        );
+
+        $this->importFrom($source);
+
+        $household = $this->app->make(Households::class)->of($kept);
+        $this->assertNotNull($household, 'The newer record names a household, so the person joins it.');
+        $this->assertSame($household->id, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'hb')->sole()->household_id);
+    }
+
+    /**
+     * The person a source's record of people is linked to.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function linkedPerson(InstalledProvider $source, string $outsideId): Person
+    {
+        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', 'person')->where('source_reference', $outsideId)->sole();
+
+        return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }
 
     /**

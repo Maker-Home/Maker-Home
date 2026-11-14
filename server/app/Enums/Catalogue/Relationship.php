@@ -52,4 +52,16 @@ enum Relationship: string
      * record is that one or is under it (API-24, SEC-32, SEC-33).
      */
     case ScopeSubject = 'scopeSubject';
+
+    /**
+     * Whether the relationship holds only while a person is under 18, and ends by itself on their
+     * eighteenth birthday (PRM-15, AGE-8): the catalogue's `onlyUnder18`, so no screen works it out.
+     */
+    public function onlyUnder18(): bool
+    {
+        return match ($this) {
+            self::HouseholdUnder18, self::Guardian, self::Child => true,
+            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject => false,
+        };
+    }
 }

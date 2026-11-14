@@ -30,9 +30,10 @@ final class RolesOperationsTest extends PermissionsTestCase
 
         $response->assertStatus(200)->assertJsonPath('nextCursor', null);
         $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), $response->json('items.*.key'));
-        $this->assertSame(['key' => 'system.globalAdmin', 'area' => 'system', 'level' => 'apart', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => false],
+        $this->assertSame(['key' => 'system.globalAdmin', 'area' => 'system', 'level' => 'apart', 'relationships' => [], 'relationshipsUnder18' => [], 'personOnly' => true, 'readsPersonalData' => false],
             array_diff_key((array) $response->json('items.'.array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)), ['meaning' => true]));
         $this->assertSame(['own', 'payer', 'householdAdult', 'guardian'], $response->json('items.1.relationships'));
+        $this->assertSame(['guardian'], $response->json('items.1.relationshipsUnder18'), 'The catalogue says which relationships hold only under 18.');
         $first = $this->callOperation('GET', '/api/v1/permissions?limit=20', headers: $as)->assertStatus(200);
         $this->assertCount(20, (array) $first->json('items'));
         $second = $this->callOperation('GET', '/api/v1/permissions?limit=20&cursor='.$first->json('nextCursor'), headers: $as)->assertStatus(200);

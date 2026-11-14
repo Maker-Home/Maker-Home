@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\IntegrationKeys;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyGrantRules;
-use App\Services\IntegrationKeys\KeyHealth;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -27,12 +27,12 @@ final readonly class MakeIntegrationKey
     /**
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  KeyGrantRules  $rules  What the maker may give it.
-     * @param  KeyHealth  $health  Its health, for the answer.
+     * @param  KeyAnswers  $answers  The key's answer.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyGrantRules $rules,
-        private KeyHealth $health,
+        private KeyAnswers $answers,
     ) {}
 
     /**
@@ -59,6 +59,6 @@ final readonly class MakeIntegrationKey
         }
         $made = $this->keys->make($request->name(), $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId);
 
-        return MadeIntegrationKey::of($made, $this->health->ofOne($made->key), $this->keys->standingOf($made->key));
+        return MadeIntegrationKey::of($made, $this->answers->one($made->key, $maker));
     }
 }

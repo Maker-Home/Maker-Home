@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Enums\ActorOrigin;
@@ -84,6 +85,7 @@ final readonly class MembershipService implements Memberships
      * @param  MembershipAnnouncements  $announcements  Announces a change once.
      * @param  CursorPager  $pager  Pages and seals cursors.
      * @param  PeriodCorrections  $corrections  The day each span now ends, while its table is there.
+     * @param  MembershipImportFreshness  $freshness  When the import source last brought a membership.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -95,6 +97,7 @@ final readonly class MembershipService implements Memberships
         private MembershipAnnouncements $announcements,
         private CursorPager $pager,
         private PeriodCorrections $corrections,
+        private MembershipImportFreshness $freshness,
     ) {}
 
     /**
@@ -437,26 +440,32 @@ final readonly class MembershipService implements Memberships
         $now = $this->days->now();
         $facts = $this->standings->factsOf($memberships);
         $standings = $this->standings->standingsAt($memberships, $now);
+        $brought = $this->freshness->lastBroughtAt($memberships);
+        $householdIds = array_values(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $id): bool => $id !== null));
+        $households = Household::query()->whereIn('id', $householdIds)->get()->keyBy('id');
         $personIds = [];
         foreach ($memberships as $membership) {
             $personIds[] = $membership->person_id;
+            $household = $membership->household_id === null ? null : ($households[$membership->household_id] ?? null);
+            if ($household instanceof Household) {
+                $personIds[] = $household->payer_person_id;
+            }
             if ($membership->assigned_by_person_id !== null) {
                 $personIds[] = $membership->assigned_by_person_id;
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personIds)))->get()->keyBy('id');
         $plans = Plan::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships))))->get()->keyBy('id');
-        $householdIds = array_values(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $id): bool => $id !== null));
-        $households = Household::query()->whereIn('id', $householdIds)->get()->keyBy('id');
 
         $views = [];
         foreach ($memberships as $membership) {
-            /** @var Person $holder */
-            $holder = $people[$membership->person_id];
-            /** @var Plan $plan */
-            $plan = $plans[$membership->plan_id];
             /** @var ?Household $household */
             $household = $membership->household_id === null ? null : $households[$membership->household_id];
+            // A household's membership belongs to the household, and is answered as its payer's now (R207).
+            /** @var Person $holder */
+            $holder = $people[$household === null ? $membership->person_id : $household->payer_person_id];
+            /** @var Plan $plan */
+            $plan = $plans[$membership->plan_id];
             /** @var ?Person $assigner */
             $assigner = $membership->assigned_by_person_id === null ? null : $people[$membership->assigned_by_person_id];
             $views[] = new MembershipView(
@@ -467,6 +476,7 @@ final readonly class MembershipService implements Memberships
                 $assigner?->publicId(),
                 $facts[$membership->id],
                 $standings[$membership->id],
+                $brought[$membership->id] ?? null,
             );
         }
 
@@ -474,15 +484,30 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * One page of every membership, filtered, with standing derived as it is read.
+     * One page of every membership, filtered, with standing derived as it is read, and kept to the
+     * holders a caller may be told of before the page is cut, so its pages and cursors count nobody else
+     * (R129).
      *
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?\Closure(Person): bool  $holderShown  Whether the person a row is answered as, its holder or a household's payer, is one the caller may name; null for every one.
      * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(MembershipFilter $filter, PageRequest $page): Page|Refusal
+    public function page(MembershipFilter $filter, PageRequest $page, ?\Closure $holderShown = null): Page|Refusal
     {
         $inner = $this->ordered();
+        if ($holderShown !== null) {
+            // The person a row is answered as: its holder, or for a household's membership the household's
+            // payer now (R207), so the row is kept to the person it names.
+            $answeredAs = Person::query()->whereIn('id', Membership::query()->select('person_id')->whereNull('household_id'))
+                ->orWhereIn('id', Household::query()->select('payer_person_id')->whereIn('id', Membership::query()->select('household_id')->whereNotNull('household_id')))
+                ->get()->all();
+            $shown = array_map(static fn (Person $person): int => $person->id, array_values(array_filter($answeredAs, $holderShown)));
+            $inner->where(static function (Builder $named) use ($shown): void {
+                $named->where(static fn (Builder $own): Builder => $own->whereNull('memberships.household_id')->whereIn('memberships.person_id', $shown))
+                    ->orWhereIn('memberships.household_id', Household::query()->select('id')->whereIn('payer_person_id', $shown));
+            });
+        }
         if ($filter->planId !== null) {
             $inner->whereIn('memberships.plan_id', Plan::query()->select('id')->where('public_id', $filter->planId));
         }
@@ -501,9 +526,11 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * One page of the memberships a person holds or has held, the newest first. A family membership is
-     * listed for its holder: each row is its holder's record (PRM-15), so the others it covers read it
-     * through their relationship to the holder, as any record of the holder's.
+     * One page of the memberships a person holds or has held, the newest first: each membership of one
+     * person they hold, and each that covers a household they have a place in now. A household's
+     * membership belongs to the household (R207): it is listed for each person in it now, and for nobody
+     * who has left it, its first holder included, and each row is its payer's record (PRM-15), so the
+     * others in it read it through their relationship to the payer, as any record of the payer's.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -511,7 +538,13 @@ final readonly class MembershipService implements Memberships
      */
     public function pageForPerson(Person $person, PageRequest $page): Page|Refusal
     {
-        $query = Membership::query()->where('person_id', $person->id)->orderByDesc('id');
+        $households = $this->households->householdKeysOn([$person->id], $this->days->today())[$person->id] ?? [];
+        $query = Membership::query()->where(static function (Builder $query) use ($person, $households): void {
+            $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
+            if ($households !== []) {
+                $query->orWhereIn('household_id', $households);
+            }
+        })->orderByDesc('id');
 
         return $this->pageOf($query, $page, null);
     }

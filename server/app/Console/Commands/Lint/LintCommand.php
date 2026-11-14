@@ -11,9 +11,10 @@ use Illuminate\Console\Command;
 /**
  * `mh lint`: Pint, Larastan, the standards test and the check of the dependencies for known
  * vulnerabilities (docs/design.md SEC-27), each run whatever the one before found, so one run shows
- * everything; it fails when any of them does.
+ * everything; it fails when any of them does. A report of npm's that `mh` made where npm is goes to the
+ * check of the dependencies ({@see DependenciesCommand}).
  */
-#[Signature('mh:lint {--fix : Let Pint rewrite the files}')]
+#[Signature('mh:lint {--fix : Let Pint rewrite the files} {--npm-report= : The browser tests\' npm audit report, made where npm is, for the check of the dependencies}')]
 #[Description('Check the code: Pint, Larastan, the standards test and the dependencies')]
 final class LintCommand extends Command
 {
@@ -27,7 +28,7 @@ final class LintCommand extends Command
             'pint' => ['mh:lint:pint', $this->option('fix') === true ? ['--fix' => true] : []],
             'larastan' => ['mh:lint:larastan', []],
             'standards' => ['mh:lint:standards', []],
-            'dependencies' => ['mh:lint:dependencies', []],
+            'dependencies' => ['mh:lint:dependencies', is_string($this->option('npm-report')) ? ['--npm-report' => $this->option('npm-report')] : []],
         ];
         foreach ($parts as $part => [$command, $parameters]) {
             $this->info("mh lint {$part}");

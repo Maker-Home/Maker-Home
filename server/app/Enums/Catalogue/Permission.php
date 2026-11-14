@@ -161,7 +161,7 @@ enum Permission: string
     /** Read the log of incoming webhooks, stored messages included (INT-9). */
     case SystemIncomingWebhookView = 'system.incomingWebhook.view';
 
-    /** Process a stored incoming webhook again (OPS-13). */
+    /** Process a stored incoming webhook again, or give up one that failed (OPS-13, R213). */
     case SystemIncomingWebhookReplay = 'system.incomingWebhook.replay';
 
     /** Read the scheduled jobs, their runs and the job queue (OPS-4, OPS-12). */

@@ -7,6 +7,7 @@ namespace App\Services\Audit;
 use App\Contracts\NamedLock;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -24,9 +25,17 @@ use Illuminate\Database\ConnectionResolverInterface;
  * kept-apart values ({@see AuditPath::keptApartValuesLock()}) is taken first, and a removal of that
  * record's values takes it before it reads them: so a removal at the same moment either ran first, and
  * there is nothing to encrypt, or waits until the value is back, and removes it.
+ *
+ * The lock is held until the caller's transaction ends, one for each record whose value it encrypts
+ * again, so the caller commits a bounded number at a time: the database's table of locks is shared by
+ * every connection and holds a few thousand. It is first asked for without waiting, which costs no
+ * savepoint, and waited for only when another holds it.
  */
 final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
 {
+    /** How many rows are read at a time. */
+    private const int CHUNK = 500;
+
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  Keyring  $keyring  Says which keys made a value, and encrypts it again.
@@ -48,25 +57,34 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     }
 
     /**
-     * The kept-apart values under keys other than the current ones, by public id.
+     * The kept-apart values under keys other than the current ones, by public id, read a chunk of rows at
+     * a time.
      *
-     * @return list<StoredSecret>
+     * @return \Generator<int, StoredSecret>
      *
-     * @throws \RuntimeException When a value is not in the encrypted form.
+     * @throws UnreadableSecret When a value is not in the encrypted form.
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function underOldKeys(): \Generator
     {
-        $found = [];
-        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->orderBy('public_id')->get(['public_id', 'encrypted_values']);
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->select(['public_id', 'encrypted_values'])->lazyById(self::CHUNK, 'public_id');
         foreach ($rows as $row) {
             /** @var object{public_id: string, encrypted_values: string} $row */
             if ($this->keyring->needsReencryption(AuditChainWriter::sensitiveValuePurpose(), $row->encrypted_values)) {
-                $found[] = new StoredSecret($row->public_id, StoredSecret::keysOf($row->encrypted_values));
+                yield new StoredSecret($row->public_id, StoredSecret::keysOf($row->encrypted_values));
             }
         }
+    }
 
-        return $found;
+    /**
+     * The kept-apart values' encrypted column.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return [WriteGuard::AUDIT_SENSITIVE_VALUES.'.encrypted_values'];
     }
 
     /**
@@ -84,7 +102,7 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
      * @param  StoredSecret  $secret  A value {@see underOldKeys()} named.
      * @return bool False when it was removed meanwhile or is already under the current keys.
      *
-     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     * @throws UnreadableSecret When it does not decrypt with the keys this process holds.
      * @throws \LogicException Outside a transaction, or off the guarded connection.
      * @throws \RuntimeException When the lock is not taken in the time it is waited for.
      */
@@ -104,7 +122,8 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
         if ($named === null) {
             return false;
         }
-        if (! $this->locks->takeForTransaction(AuditPath::keptApartValuesLock($named->record_kind, $named->record_public_id), AuditPath::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+        $lock = AuditPath::keptApartValuesLock($named->record_kind, $named->record_public_id);
+        if (! $this->locks->takeForTransaction($lock, 0, $connection) && ! $this->locks->takeForTransaction($lock, AuditPath::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The kept-apart values of a record are being removed for longer than the wait.');
         }
         /** @var ?object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string} $row */

@@ -25,7 +25,7 @@ final class ImportTally
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
-    /** @var list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool}> What could not be placed, and the differences. */
+    /** @var list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}> What could not be placed, and the differences. */
     private array $unplaced = [];
 
     /** How many people made look like someone already on record. */
@@ -42,7 +42,7 @@ final class ImportTally
 
     private int $chatAccountsTied = 0;
 
-    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing}> Each membership read. */
+    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string}> Each membership read. */
     private array $memberships = [];
 
     /** @var array<int, true> The memberships this run ended because their holder's record moved to another plan, by row key. */
@@ -77,10 +77,13 @@ final class ImportTally
      * @param  string  $kind  Its kind at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  Why, for an admin.
+     * @param  bool  $linkable  Whether it is a person's record that was read and matched nobody, so an
+     *                          admin may link it to a person by hand.
+     * @param  ?int  $personId  The row key of the person here it is about; null for none.
      */
-    public function unplaced(string $kind, string $reference, string $reason): void
+    public function unplaced(string $kind, string $reference, string $reason, bool $linkable = false, ?int $personId = null): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => true];
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => true, 'linkable' => $linkable, 'gone' => false];
         $this->count(ImportOutcome::Unplaced);
     }
 
@@ -93,14 +96,14 @@ final class ImportTally
      */
     public function refused(string $kind, string $reference, string $reason): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false];
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
         $this->count(ImportOutcome::Refused);
     }
 
     /**
      * What could not be placed, with the differences and the refusals listed, in the order it was met.
      *
-     * @return list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool}>
+     * @return list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}>
      */
     public function unplacedRecords(): array
     {
@@ -140,11 +143,26 @@ final class ImportTally
      */
     public function difference(string $kind, string $reference, string $reason, ?int $personId = null): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false];
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
     }
 
     /**
-     * Note a person placed, with the household the source puts them in.
+     * List a record linked here that the source no longer gave, for an admin to settle; it counts no
+     * outcome.
+     *
+     * @param  string  $kind  Its kind at the source.
+     * @param  string  $reference  The source's reference for it.
+     * @param  string  $reason  What an admin does with it; it names nobody.
+     * @param  ?int  $personId  The row key of the person here it is about; null for none.
+     */
+    public function gone(string $kind, string $reference, string $reason, ?int $personId): void
+    {
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => true];
+    }
+
+    /**
+     * Note a person placed, with the household the source puts them in. A person merged here from two of
+     * the source's records is noted once: by the record that names a household where only one does.
      *
      * @param  ?string  $householdReference  The source's id for the household; null when it puts them in none.
      * @param  string  $outsideId  The source's id for the person.
@@ -152,10 +170,34 @@ final class ImportTally
      * @param  bool  $payer  Whether the source names them as its payer.
      * @param  bool  $given  Whether the record carried the field at all: one that did not says nothing of a household.
      * @param  ?string  $since  The first day of their place that the source gives, `Y-m-d`; null for none.
+     * @return bool False where the person was noted already, from another record of theirs, in another
+     *              household: the two disagree, so neither moves them.
      */
-    public function household(?string $householdReference, string $outsideId, int $personId, bool $payer, bool $given = true, ?string $since = null): void
+    public function household(?string $householdReference, string $outsideId, int $personId, bool $payer, bool $given = true, ?string $since = null): bool
     {
+        foreach ($this->placed as $index => $entry) {
+            if ($entry['personId'] !== $personId) {
+                continue;
+            }
+            // A person merged from two records: the record that names a household is followed, and two that name different ones change nothing.
+            if (! $given || $householdReference === null) {
+                return true;
+            }
+            if (! $entry['given'] || $entry['householdRef'] === null) {
+                $this->placed[$index] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+
+                return true;
+            }
+            if ($entry['householdRef'] === $householdReference) {
+                return true;
+            }
+            $this->placed[$index]['given'] = false;
+
+            return false;
+        }
         $this->placed[] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+
+        return true;
     }
 
     /**
@@ -229,16 +271,17 @@ final class ImportTally
      * @param  ?int  $planId  The plan here its plan maps to; null when none does.
      * @param  ?int  $membershipId  The membership here it is linked to after the run; null when none.
      * @param  ?Standing  $standing  The standing the source gives it.
+     * @param  ?string  $personReference  The source's id for the person the record is about; null where it names none.
      */
-    public function membership(string $reference, ?int $planId, ?int $membershipId, ?Standing $standing): void
+    public function membership(string $reference, ?int $planId, ?int $membershipId, ?Standing $standing, ?string $personReference = null): void
     {
-        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing];
+        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing, 'personReference' => $personReference];
     }
 
     /**
      * Every membership read.
      *
-     * @return list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing}>
+     * @return list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string}>
      */
     public function memberships(): array
     {

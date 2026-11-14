@@ -107,6 +107,28 @@ final readonly class QueueSettings
     }
 
     /**
+     * The names of the queues that post to a shared place at a transport: what would stop being posted if
+     * it took on no new work (INT-15, R213). A queue that posts nothing does not count.
+     *
+     * @param  int  $providerRecordId  The transport's record.
+     * @return list<string> In the catalogue's order.
+     */
+    public function postingAt(int $providerRecordId): array
+    {
+        $keys = Queue::query()->where('posting_mode', '!=', PostingMode::None->value)
+            ->whereIn('id', QueueSharedPlace::query()->where('provider_id', $providerRecordId)->select('queue_id'))
+            ->toBase()->pluck('queue_key')->all();
+        $names = [];
+        foreach ($this->declarations->all() as $declaration) {
+            if (in_array($declaration->key->value, $keys, true)) {
+                $names[] = $declaration->name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * Change what is sent and leave the rest: the roles, whole, and where it posts, whole. Inside a
      * transaction, joined to the caller's, with somebody known to be acting.
      *

@@ -25,6 +25,8 @@ use Psr\Clock\ClockInterface;
  * first counted day is later. A key with fewer than {@see IntegrationKeySettings::LEAST_HISTORY_DAYS} days
  * of history is not judged. Its norm is its calls on the days of that history that had a call, a day
  * each, so a key that runs once a fortnight is held to its own runs and not to the empty days between.
+ * Where no day of that history had a call, as for a key that runs once a month, its norm is its calls on
+ * its newest earlier day that had one, among the rows the purge keeps, so it is held to its last run.
  * Its day is far from its norm when its calls pass the factor the setting gives times the norm, and times
  * one call a day when the norm is less, so a key that is nearly never used does not alert on a handful of
  * calls. Only a volume above the norm alerts: a key that falls silent is the quiet of INT-14.
@@ -97,7 +99,7 @@ final readonly class KeyVolumes
             }
             foreach ($days as $keyDay) {
                 $history = self::historyOf($day, CarbonImmutable::parse($keyDay['firstDay'], 'UTC'), $historyDays);
-                if (! self::isFarAbove($keyDay['calls'], $keyDay['earlierCalls'], $keyDay['earlierDays'], $history, $factor)) {
+                if (! self::isFarAbove($keyDay['calls'], $keyDay['earlierCalls'], $keyDay['earlierDays'], $history, $factor, $keyDay['lastEarlierCalls'])) {
                     continue;
                 }
                 $counted = $this->alert($keyDay['keyRowId'], $day);
@@ -123,20 +125,22 @@ final readonly class KeyVolumes
 
     /**
      * Whether a day's calls are far above the norm of the days before it: the calls of its days of
-     * history that had a call, a day each.
+     * history that had a call, a day each, or where none had one, the calls of its newest earlier day
+     * that had one.
      *
      * @param  int  $calls  The day's calls.
      * @param  int  $earlierCalls  The calls of the days of history.
      * @param  int  $earlierDays  How many of the days of history had a call.
      * @param  int  $historyDays  How many days of history the key has.
      * @param  int  $factor  The factor.
+     * @param  int  $lastEarlierCalls  The calls of its newest earlier day that had one; 0 for none.
      */
-    public static function isFarAbove(int $calls, int $earlierCalls, int $earlierDays, int $historyDays, int $factor): bool
+    public static function isFarAbove(int $calls, int $earlierCalls, int $earlierDays, int $historyDays, int $factor, int $lastEarlierCalls): bool
     {
         if ($historyDays < IntegrationKeySettings::LEAST_HISTORY_DAYS) {
             return false;
         }
-        $norm = $earlierDays > 0 ? $earlierCalls / $earlierDays : 0.0;
+        $norm = $earlierDays > 0 ? $earlierCalls / $earlierDays : (float) $lastEarlierCalls;
 
         return $calls > $factor * max($norm, 1.0);
     }

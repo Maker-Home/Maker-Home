@@ -41,12 +41,15 @@
         stage:     the browser stage's holder brought up for real, slow and heavy (mh test stage).
         races:     things sent together, each in a process of its own released from one gate
                    (mh test phpunit integration, naming the group races).
+        longRun:   work at the size real data reaches, minutes long (mh test phpunit integration,
+                   naming the group longRun).
     -->
     <groups>
         <exclude>
             <group>sandbox</group>
             <group>stage</group>
             <group>races</group>
+            <group>longRun</group>
         </exclude>
     </groups>
 

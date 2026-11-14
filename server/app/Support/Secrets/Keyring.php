@@ -102,20 +102,20 @@ final class Keyring
      * @param  string  $stored  The stored form.
      * @return string The secret.
      *
-     * @throws \RuntimeException When the value is not in the stored form, its master version is not held,
-     *                           or it does not decrypt (a wrong purpose, a wrong key, or damage).
+     * @throws UnreadableSecret When the value is not in the stored form, its master version is not held,
+     *                          or it does not decrypt (a wrong purpose, a wrong key, or damage).
      */
     public function decrypt(KeyPurpose $purpose, string $stored): string
     {
         [$masterVersion, $purposeVersion, $payload] = $this->parse($stored);
         $masterKey = $this->masterKeys[$masterVersion] ?? null;
         if ($masterKey === null) {
-            throw new \RuntimeException("The value was encrypted under master key version {$masterVersion}, which this process does not hold.");
+            throw new UnreadableSecret("The value was encrypted under master key version {$masterVersion}, which this process does not hold.");
         }
 
         $raw = base64_decode($payload, true);
         if ($raw === false || strlen($raw) < self::NONCE_BYTES + self::TAG_BYTES) {
-            throw new \RuntimeException('The encrypted value is damaged.');
+            throw new UnreadableSecret('The encrypted value is damaged.');
         }
         $nonce = substr($raw, 0, self::NONCE_BYTES);
         $tag = substr($raw, self::NONCE_BYTES, self::TAG_BYTES);
@@ -124,7 +124,7 @@ final class Keyring
 
         $plaintext = openssl_decrypt($ciphertext, self::CIPHER, $key, OPENSSL_RAW_DATA, $nonce, $tag);
         if ($plaintext === false) {
-            throw new \RuntimeException('The value does not decrypt: the wrong purpose, the wrong key, or damage.');
+            throw new UnreadableSecret('The value does not decrypt: the wrong purpose, the wrong key, or damage.');
         }
 
         return $plaintext;
@@ -147,7 +147,7 @@ final class Keyring
      * @param  KeyPurpose  $purpose  What the value is for.
      * @param  string  $stored  The stored form.
      *
-     * @throws \RuntimeException When the value is not in the stored form.
+     * @throws UnreadableSecret When the value is not in the stored form.
      */
     public function needsReencryption(KeyPurpose $purpose, string $stored): bool
     {
@@ -208,12 +208,12 @@ final class Keyring
      * @param  string  $stored  The stored form.
      * @return array{0: int, 1: int, 2: string}
      *
-     * @throws \RuntimeException When the value is not in the stored form.
+     * @throws UnreadableSecret When the value is not in the stored form.
      */
     private function parse(string $stored): array
     {
         if (preg_match('/^\{enc:([1-9][0-9]*)\.([1-9][0-9]*)\}(.*)$/s', $stored, $parts) !== 1) {
-            throw new \RuntimeException('The value is not in the encrypted form {enc:<master>.<purpose>}.');
+            throw new UnreadableSecret('The value is not in the encrypted form {enc:<master>.<purpose>}.');
         }
 
         return [(int) $parts[1], (int) $parts[2], $parts[3]];

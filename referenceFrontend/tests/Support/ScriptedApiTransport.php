@@ -26,6 +26,22 @@ final class ScriptedApiTransport implements ApiTransport
     /** @var array<string, array{0: int, 1: string}> The answers given every time, by method and path. */
     private array $standing = [];
 
+    /** @var list<\Closure(string, string): void> What looks at each call before it is answered, given its method and path. */
+    private array $observers = [];
+
+    /**
+     * Look at each call before it is answered, as the server would be in the middle of answering it: to
+     * read what the frontend has written by then.
+     *
+     * @param  \Closure(string, string): void  $observer  Given each call's method and path.
+     */
+    public function observe(\Closure $observer): self
+    {
+        $this->observers[] = $observer;
+
+        return $this;
+    }
+
     /**
      * Script one answer to one call.
      *
@@ -127,6 +143,9 @@ final class ScriptedApiTransport implements ApiTransport
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
         $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => $headers];
+        foreach ($this->observers as $observer) {
+            $observer($method, $path);
+        }
         $key = $method.' '.$path;
         $answer = isset($this->once[$key]) && $this->once[$key] !== [] ? array_shift($this->once[$key]) : ($this->standing[$key] ?? null);
         if ($answer === null) {

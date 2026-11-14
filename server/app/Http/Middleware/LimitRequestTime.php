@@ -19,7 +19,11 @@ final readonly class LimitRequestTime
     /** The setting. */
     public const string SETTING = 'requestTimeLimitSeconds';
 
-    /** Its default. */
+    /**
+     * Its default. The reference frontend waits longer than this for the token address
+     * (`token_address_wait_seconds` in its config/frontend.php, held above this by the tests of the
+     * production files), so a renewal committed here is never lost to a frontend that gave up first.
+     */
     public const int DEFAULT_SECONDS = 30;
 
     /**

@@ -13,7 +13,9 @@ namespace App\Console\Front;
  * no arguments on a terminal it shows a menu built from artisan's own list ({@see CommandCatalogue});
  * off a terminal, or with `help`, it prints the help. A group named without its command asks for one on
  * a terminal and lists the group's commands otherwise. A person who chooses "back" returns to the menu.
- * On a production host it does nothing as any account but the checkout's owner ({@see Workplace}).
+ * On a production host it does nothing as any account but the checkout's owner ({@see Workplace}). A
+ * command that checks the dependencies is first handed the browser tests' npm audit where artisan runs
+ * where npm is not ({@see BrowserTestsAudit}).
  */
 final readonly class Front
 {
@@ -25,6 +27,7 @@ final readonly class Front
      * @param  TestCommand  $test  `mh test`.
      * @param  HostFacts  $host  Whether a person is at the terminal.
      * @param  Terminal  $terminal  Where the front writes.
+     * @param  BrowserTestsAudit  $browserTestsAudit  The npm half of the check of the dependencies.
      */
     public function __construct(
         private CommandCatalogue $catalogue,
@@ -34,6 +37,7 @@ final readonly class Front
         private TestCommand $test,
         private HostFacts $host,
         private Terminal $terminal,
+        private BrowserTestsAudit $browserTestsAudit,
     ) {}
 
     /**
@@ -90,7 +94,15 @@ final readonly class Front
 
         $resolved = $this->catalogue->resolve($arguments);
         if ($resolved !== null) {
-            return $this->workplace->artisan([$resolved[0], ...$resolved[1]]);
+            $report = $this->browserTestsAudit->reportFor($resolved[0]);
+            if ($report === null) {
+                return $this->workplace->artisan([$resolved[0], ...$resolved[1]]);
+            }
+            try {
+                return $this->workplace->artisan([$resolved[0], ...$resolved[1], BrowserTestsAudit::OPTION.'='.$report]);
+            } finally {
+                $this->browserTestsAudit->remove($report);
+            }
         }
 
         $group = $this->catalogue->group($first);

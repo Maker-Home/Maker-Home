@@ -9,7 +9,9 @@ namespace App\Support\Admin;
  * SEC-21): for a fresh proof, or for the second factor again. It is kept in the frontend's session store
  * so it can be sent or opened again once they come back. It holds what the person typed and nothing the
  * API answered, and it is never written into a page: a typed secret stays on the frontend's own server.
- * It names the person who sent it, and is offered to nobody else (SEC-19).
+ * It names the person who sent it, and is offered to nobody else (SEC-19). It carries the trips the same
+ * form or page already made before this one, so a call refused again for one of them is shown refused and
+ * never sent round again, while the other kind is still sent round once (R127).
  */
 final readonly class PendingProof
 {
@@ -30,6 +32,7 @@ final readonly class PendingProof
      * @param  ?string  $personId  Who sent it, as the API named the token's person; null when that was
      *                             not read, and then it is offered to nobody.
      * @param  ProofKind  $kind  What it waits for.
+     * @param  list<ProofKind>  $madeBefore  The trips the same form or page already made before this one.
      */
     public function __construct(
         public string $operationId,
@@ -42,12 +45,23 @@ final readonly class PendingProof
         public array $pathParameters = [],
         public ?string $personId = null,
         public ProofKind $kind = ProofKind::FreshProof,
+        public array $madeBefore = [],
     ) {}
+
+    /**
+     * The trips it will have made once the person comes back: those before it, and its own.
+     *
+     * @return list<ProofKind>
+     */
+    public function tripsMade(): array
+    {
+        return in_array($this->kind, $this->madeBefore, true) ? $this->madeBefore : [...$this->madeBefore, $this->kind];
+    }
 
     /**
      * The pending proof as the session store keeps it.
      *
-     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofAddress: string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string}
+     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofAddress: string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string, madeBefore: list<string>}
      */
     public function toArray(): array
     {
@@ -62,6 +76,7 @@ final readonly class PendingProof
             'pathParameters' => $this->pathParameters,
             'personId' => $this->personId,
             'kind' => $this->kind->value,
+            'madeBefore' => array_map(static fn (ProofKind $made): string => $made->value, $this->madeBefore),
         ];
     }
 
@@ -123,7 +138,15 @@ final readonly class PendingProof
             }
         }
 
-        return new self($operationId, $method, $path, $input, $proofAddress, $expiresAt, $from, $pathParameters, $personId, $kind);
+        $madeBefore = [];
+        foreach (is_array($stored['madeBefore'] ?? null) ? $stored['madeBefore'] : [] as $made) {
+            $madeKind = is_string($made) ? ProofKind::tryFrom($made) : null;
+            if ($madeKind !== null) {
+                $madeBefore[] = $madeKind;
+            }
+        }
+
+        return new self($operationId, $method, $path, $input, $proofAddress, $expiresAt, $from, $pathParameters, $personId, $kind, $madeBefore);
     }
 
     /**

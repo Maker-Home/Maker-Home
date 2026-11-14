@@ -79,6 +79,9 @@
                 <form method="post" action="{{ route('admin.roles.shellAccess') }}">
                     @csrf
                     @method('PUT')
+                    @foreach ($shell->listed() as $personId)
+                        <input type="hidden" name="{{ \App\Support\Admin\Roles\ShellAccess::LISTED_FIELD }}[]" value="{{ $personId }}">
+                    @endforeach
                     <div class="card-body">
                         <p class="text-secondary">Every system admin now. Tick each one who can open a shell on the server. The list is a record kept by hand: ticking gives nobody a shell.</p>
                         @forelse ($shell->admins as $admin)
@@ -102,7 +105,7 @@
                     </div>
                     @if ($mayChangeShell)
                         <div class="card-footer">
-                            <p class="form-hint">Saving sends the whole list and asks you to prove it is you again.</p>
+                            <p class="form-hint">Saving sends the ticks you changed and asks you to prove it is you again.</p>
                             <button type="submit" class="btn btn-primary">Save who has a shell</button>
                         </div>
                     @endif

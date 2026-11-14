@@ -160,6 +160,6 @@ final class HomeTest extends AdminTestCase
      */
     private static function setting(string $key, bool $isSet, string $value): array
     {
-        return ['key' => $key, 'secret' => false, 'isSet' => $isSet, 'structured' => false, 'type' => 'text', 'value' => $value, 'updatedAt' => $isSet ? self::at('-1 day') : null];
+        return ['key' => $key, 'secret' => false, 'isSet' => $isSet, 'structured' => false, 'type' => 'text', 'value' => $value, 'updatedAt' => $isSet ? self::at('-1 day') : null, 'default' => ''];
     }
 }

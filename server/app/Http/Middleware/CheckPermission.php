@@ -31,6 +31,11 @@ use Symfony\Component\HttpFoundation\Response;
  * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInOwn)`.
  * Only a permission that the relationship `own` gives may be declared so, or one that `queueRole` gives,
  * for a list of the records given to the caller's roles, which asks the permission function of each.
+ *
+ * An operation whose answer is about the person its path names, and so names that person whole, such as
+ * the roles a person holds, says so: `CheckPermission::namingPerson(Permission::SystemRoleView)`. The step
+ * for records then answers a person whose name the caller may not see exactly as one that does not exist,
+ * before the input or a fresh proof is looked at (R129, SEC-10).
  */
 final readonly class CheckPermission
 {
@@ -39,6 +44,9 @@ final readonly class CheckPermission
 
     /** The declaration's second value for an operation that acts only on the caller's own records. */
     public const string OWN_RECORDS = 'ownRecords';
+
+    /** The declaration's second value for an operation about the person its path names. */
+    public const string NAMES_PERSON = 'namesPerson';
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -71,6 +79,17 @@ final readonly class CheckPermission
     }
 
     /**
+     * The declaration of the permission a route requires, for an operation whose answer is about the
+     * person its path names, given only to a caller who may see that person's name (R129).
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    public static function namingPerson(Permission $permission): string
+    {
+        return self::class.':'.$permission->value.','.self::NAMES_PERSON;
+    }
+
+    /**
      * The declaration of a public operation.
      */
     public static function public(): string
@@ -84,8 +103,9 @@ final readonly class CheckPermission
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $permission  The permission's key, or `public`.
-     * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone; read by
-     *                         the step for records, not here.
+     * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone, or
+     *                         `namesPerson` for one about the person its path names; read by the step
+     *                         for records, not here.
      */
     public function handle(Request $request, Closure $next, string $permission, string $reach = ''): Response
     {

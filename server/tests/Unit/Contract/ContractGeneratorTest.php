@@ -159,7 +159,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
+            'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
             'description' => 'A sketch as an answer: a field of every kind an answer can carry.',
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
@@ -180,7 +180,7 @@ final class ContractGeneratorTest extends TestCase
                 'setting' => ['type' => ['string', 'number', 'boolean', 'null'], 'description' => 'The value its drawer chose.'],
                 'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
             ],
-        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a person\'s record that may not be given and so is not required, and the class\'s first sentence.');
+        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a nullable person\'s record that is required and written null where it is not given, and the class\'s first sentence.');
         $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => "How far a sketch is, for the contract's tests.\n\n- `draft`: Still being drawn.\n- `final`: Done."], $schemas['sketchKind'], 'An enum says what each of its values means.');
         $this->assertSame([
             'type' => 'object',

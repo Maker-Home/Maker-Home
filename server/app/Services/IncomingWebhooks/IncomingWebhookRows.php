@@ -249,6 +249,25 @@ final readonly class IncomingWebhookRows
     }
 
     /**
+     * Mark a failed call refused because an admin gave it up, so it holds its record's later calls no
+     * more and is purged by age like any refused call (R213). Its body is kept only as a refused call
+     * keeps it, and what it last failed with stays after the words that say it was given up.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     * @return bool Whether it was failed, and so is given up now.
+     */
+    public function giveUp(IncomingWebhookRow $row): bool
+    {
+        $columns = ['state' => IncomingWebhookState::Refused->value, 'last_error' => mb_substr('Given up by an admin. '.($row->lastError ?? ''), 0, self::ERROR_MAX_LENGTH)];
+        if ($row->bodyBytes > $this->refusedBodyBytes()) {
+            $columns['body_base64'] = null;
+        }
+
+        return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
+            ->where('id', $row->id)->where('state', IncomingWebhookState::Failed->value)->update($columns)) === 1;
+    }
+
+    /**
      * Count one try that could not reach the sender of an unproven call, which goes on waiting: one more
      * attempt, and what it failed with.
      *

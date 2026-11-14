@@ -129,6 +129,41 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
+     * The rows about some integration keys: those of the kinds given whose subject is a key's public id,
+     * a space and what was counted, the newest first.
+     *
+     * @param  list<SecurityEventKind>  $kinds  The kinds, each counted about a key.
+     * @param  list<string>  $keyIds  The keys' public ids.
+     * @return list<\stdClass> Each row with `kind`, `subject` and `first_at`.
+     */
+    public function aboutKeys(array $kinds, array $keyIds): array
+    {
+        if ($kinds === [] || $keyIds === []) {
+            return [];
+        }
+        try {
+            $rows = $this->store->table(WorkingTable::SecurityEvents)
+                ->select(['kind', 'subject', 'first_at'])
+                ->whereIn('kind', array_map(static fn (SecurityEventKind $kind): string => $kind->value, $kinds))
+                ->where(static function (Builder $query) use ($keyIds): void {
+                    foreach ($keyIds as $keyId) {
+                        $query->orWhere('subject', 'like', $keyId.' %');
+                    }
+                })
+                ->orderByDesc('id')->get();
+        } catch (QueryException $exception) {
+            if (! in_array($exception->getCode(), self::PENDING, true)) {
+                throw $exception;
+            }
+
+            return [];
+        }
+
+        /** @var list<\stdClass> */
+        return array_values($rows->all());
+    }
+
+    /**
      * The sources and targets over a limit now, the most recently limited first.
      *
      * @param  ?string  $rateLimitClass  Only this class's, when given; a name that is no class matches none.

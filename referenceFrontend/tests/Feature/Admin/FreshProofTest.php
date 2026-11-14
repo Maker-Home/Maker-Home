@@ -51,7 +51,7 @@ final class FreshProofTest extends AdminTestCase
 
         $this->get('/freshProof/return?state='.$state)->assertStatus(404)->assertSee('Nothing to finish');
         $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $state])
-            ->assertSessionHas('adminDone');
+            ->assertSessionHas('admin.done');
         $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $state])->assertStatus(409)
             ->assertSee('data-testid="alreadySent"', false)->assertSee('cannot be shown again');
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
@@ -93,9 +93,9 @@ final class FreshProofTest extends AdminTestCase
         $again = $this->from('/freshProof/return?state='.$state)->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $state]);
 
         $again->assertRedirect('http://localhost/admin/people/'.self::OTHER)
-            ->assertSessionHas('adminRefusal.code', 'alreadySuspended')
-            ->assertSessionHas('adminRefusal.message', 'This person is already suspended.')
-            ->assertSessionHas('adminRefusal.form', 'suspend')
+            ->assertSessionHas('admin.refusal.code', 'alreadySuspended')
+            ->assertSessionHas('admin.refusal.message', 'This person is already suspended.')
+            ->assertSessionHas('admin.refusal.form', 'suspend')
             ->assertSessionHasInput('reason', 'Left the door propped open.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/freshProofRequests'), 'A refusal after the proof is shown, never sent round again.');
     }
@@ -112,26 +112,69 @@ final class FreshProofTest extends AdminTestCase
 
         $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $state])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)
-            ->assertSessionHas('adminRefusal.code', 'freshProofNeeded');
+            ->assertSessionHas('admin.refusal.code', 'freshProofNeeded');
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
     }
 
-    public function test_a_suspension_refused_for_the_second_factor_goes_round_the_sign_in_pages_and_finishes(): void
+    public function test_a_suspension_refused_for_the_second_factor_and_then_for_a_fresh_proof_goes_round_for_each_once_and_finishes(): void
     {
         $this->holding(PermissionKey::MembersPersonSuspend);
         $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => self::PROOF_PAGE, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
 
-        $sent = $this->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Left the door propped open.'])->assertStatus(303);
+        $sent = $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Left the door propped open.'])->assertStatus(303);
 
         preg_match('#/freshProof/prove\?state=([A-Za-z0-9_-]+)$#', (string) $sent->headers->get('Location'), $found);
-        $state = $found[1] ?? self::fail('The address carries a state.');
-        $this->get('/freshProof/prove?state='.$state)->assertOk()->assertSee('/signIn/secondFactor/again?client=', false);
-        $this->get('/freshProof/return?state='.$state)->assertOk()->assertSee('Your second factor was given');
-        $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $state])->assertSessionHas('adminDone');
-        $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+        $factorState = $found[1] ?? self::fail('The address carries a state.');
+        $this->get('/freshProof/prove?state='.$factorState)->assertOk()->assertSee('/signIn/secondFactor/again?client=', false);
+        $this->get('/freshProof/return?state='.$factorState)->assertOk()->assertSee('Your second factor was given');
+        $proofTrip = $this->from('/freshProof/return?state='.$factorState)->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $factorState]);
+
+        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests');
+        $this->assertCount(1, $asked, 'Once the second factor is given, the fresh proof the operation declares is asked for.');
+        $this->assertIsArray($asked[0]['body']);
+        $proofState = $asked[0]['body']['state'];
+        $this->assertIsString($proofState);
+        $this->assertSame(['operationId' => 'suspendPerson', 'pathParameters' => ['personId' => self::OTHER], 'returnAddress' => 'http://localhost/freshProof/return', 'state' => $proofState], $asked[0]['body']);
+        $proofTrip->assertRedirect('http://localhost/freshProof/prove?state='.$proofState);
+        $this->get('/freshProof/prove?state='.$proofState)->assertOk()->assertSee('href="'.self::PROOF_PAGE.'"', false);
+        $this->get('/freshProof/return?state='.$proofState)->assertOk()->assertSee('data-testid="finishAction"', false);
+        $this->assertSame('/admin/people/'.self::OTHER, session(FreshProofs::OFFERED_KEY.'.'.$proofState.'.from'), 'A refusal of the last sending still goes back to the form\'s own page.');
+
+        $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $proofState])->assertSessionHas('admin.done');
+
+        $sendings = $this->api->callsTo('PUT', self::SUSPENSION);
+        $this->assertCount(3, $sendings);
+        $this->assertSame(['reason' => 'Left the door propped open.'], $sendings[2]['body']);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+    }
+
+    public function test_a_suspension_refused_for_the_second_factor_again_after_both_trips_is_shown_refused_and_sent_round_no_more(): void
+    {
+        $this->holding(PermissionKey::MembersPersonSuspend);
+        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => self::PROOF_PAGE, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+
+        $sent = $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Left the door propped open.']);
+        preg_match('#/freshProof/prove\?state=([A-Za-z0-9_-]+)$#', (string) $sent->headers->get('Location'), $found);
+        $factorState = $found[1] ?? self::fail('The address carries a state.');
+        $this->get('/freshProof/return?state='.$factorState)->assertOk();
+        $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $factorState])->assertStatus(303);
+        $proofState = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body']['state'] ?? null;
+        $this->assertIsString($proofState);
+        $this->get('/freshProof/return?state='.$proofState)->assertOk();
+
+        $this->post('/admin/people/'.self::OTHER.'/suspension', [FreshProofs::STATE_FIELD => $proofState])
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)
+            ->assertSessionHas('admin.refusal.code', 'secondFactorNeeded');
+
+        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'Nothing is kept to go round a third time.');
+        $this->assertCount(3, $this->api->callsTo('PUT', self::SUSPENSION));
     }
 
     public function test_a_form_whose_proof_has_run_out_is_gone_from_the_session_store_and_not_only_unanswered(): void
@@ -157,8 +200,8 @@ final class FreshProofTest extends AdminTestCase
 
         $this->post('/admin/people/'.self::OTHER.'/reinstatement')
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)
-            ->assertSessionHas('adminRefusal.code', 'returnAddressRefused')
-            ->assertSessionHas('adminRefusal.form', 'reinstate');
+            ->assertSessionHas('admin.refusal.code', 'returnAddressRefused')
+            ->assertSessionHas('admin.refusal.form', 'reinstate');
     }
 
     public function test_an_action_that_needs_no_proof_never_asks_for_one(): void
@@ -166,7 +209,7 @@ final class FreshProofTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonCorrect);
         $this->api->answer('PUT', '/api/v1/people/'.self::OTHER.'/name', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/name', ['name' => 'A Name'])->assertSessionHas('adminRefusal.code', 'freshProofNeeded');
+        $this->post('/admin/people/'.self::OTHER.'/name', ['name' => 'A Name'])->assertSessionHas('admin.refusal.code', 'freshProofNeeded');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
     }

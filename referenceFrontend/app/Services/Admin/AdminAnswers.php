@@ -26,23 +26,19 @@ use Illuminate\Routing\Redirector;
  */
 final readonly class AdminAnswers
 {
-    /** The session key of the refusal an action brings back to its form. */
-    public const string REFUSAL = 'admin.refusal';
-
-    /** The session key of the sentence that says an action was done. */
-    public const string DONE = 'admin.done';
-
     /**
      * @param  Factory  $views  Blade.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
      * @param  Redirector  $redirect  Sends the browser on.
+     * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the next page.
      */
     public function __construct(
         private Factory $views,
         private RefusalsForPeople $refusals,
         private FreshProofs $proofs,
         private Redirector $redirect,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -54,9 +50,18 @@ final readonly class AdminAnswers
      */
     public function refusedPage(Refusal $refusal, string $operationId, string $title): Response
     {
-        $shown = $this->refusals->forPerson($refusal, $operationId);
+        return $this->shownRefusedPage($this->refusals->forPerson($refusal, $operationId), $title);
+    }
 
-        return new Response($this->views->make('admin.refused', ['title' => $title, 'refusal' => $shown])->render(), self::statusOf($shown));
+    /**
+     * A page drawn with a refusal already fit to show: the one refused page of the admin screens.
+     *
+     * @param  ShownRefusal  $refusal  The refusal, as a person may see it.
+     * @param  string  $title  The page's title.
+     */
+    public function shownRefusedPage(ShownRefusal $refusal, string $title): Response
+    {
+        return new Response($this->views->make('admin.refused', ['title' => $title, 'refusal' => $refusal])->render(), self::statusOf($refusal));
     }
 
     /**
@@ -88,7 +93,9 @@ final readonly class AdminAnswers
         unset($input['_token'], $input['_method']);
         $from = FreshProofs::resumedFrom($request);
 
-        return ($from === null ? $this->redirect->back() : $this->redirect->to($from))->withInput($input)->with(self::REFUSAL, $refusal);
+        $this->feedback->refused($refusal);
+
+        return ($from === null ? $this->redirect->back() : $this->redirect->to($from))->withInput($input);
     }
 
     /**
@@ -99,7 +106,9 @@ final readonly class AdminAnswers
      */
     public function done(string $address, string $sentence): RedirectResponse
     {
-        return $this->redirect->to($address)->with(self::DONE, $sentence);
+        $this->feedback->done($sentence);
+
+        return $this->redirect->to($address);
     }
 
     /**

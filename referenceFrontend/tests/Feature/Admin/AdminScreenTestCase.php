@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\ApiTransport;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FreshProofs;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -113,7 +113,7 @@ abstract class AdminScreenTestCase extends TestCase
     protected function assertBackWithRefusal(TestResponse $response, string $form, string $message, ?string $field = null): void
     {
         $response->assertRedirect($form);
-        $response->assertSessionHas(AdminAnswers::REFUSAL);
+        $response->assertSessionHas(AdminFeedback::REFUSAL);
         $page = $this->get($form);
         $page->assertSee('data-testid="refusal"', false)->assertSee($message);
         $page->assertDontSee('A developer\'s message the page never shows.');

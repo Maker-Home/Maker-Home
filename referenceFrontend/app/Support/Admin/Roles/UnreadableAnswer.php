@@ -29,6 +29,7 @@ final class UnreadableAnswer
             'The member system gave an answer this page cannot read. Try again in a minute.',
             'The frontend could not read the answer: '.$failure->getMessage(),
             [],
+            null,
         ));
     }
 }

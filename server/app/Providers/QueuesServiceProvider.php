@@ -11,6 +11,7 @@ use App\Jobs\Queues\PostQueueItems;
 use App\Jobs\Queues\PostQueueSummaries;
 use App\Listeners\Queues\MakeStartingQueues;
 use App\Listeners\Queues\MarkFailedJobTries;
+use App\Services\Integrations\ProviderDependents;
 use App\Services\Queues\QueueItemPathResolver;
 use App\Services\Queues\QueueItems;
 use App\Services\Queues\QueuePathResolver;
@@ -19,6 +20,7 @@ use App\Services\Queues\QueuesReferenceHolder;
 use App\Services\Queues\QueueSummaries;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclarations;
@@ -45,7 +47,8 @@ use Illuminate\Support\ServiceProvider;
  * on a queue (its roles and where it posts) and what they leave on an item (notes and takes); resolves
  * `queueKey` and `queueItemId`; declares its settings and the summary it posts; marks the report of a
  * queued job's failed try so that the job shows once ({@see ReportedFaults}); moves its takes and notes
- * in a merge; and schedules the summaries, tried each hour and posted once a day, and the posts of new
+ * in a merge; says which transports its posts go by, so none is wound down under them (INT-15); and
+ * schedules the summaries, tried each hour and posted once a day, and the posts of new
  * items.
  */
 final class QueuesServiceProvider extends ServiceProvider
@@ -88,6 +91,13 @@ final class QueuesServiceProvider extends ServiceProvider
             if ($handler instanceof Handler) {
                 $handler->buildContextUsing(fn (\Throwable $failure): array => $this->app->make(ReportedFaults::class)->contextOf($failure));
             }
+        });
+
+        // Each post goes to the places people set on a queue, new work their transport takes on (INT-15, R213).
+        $this->app->make(ProviderDependents::class)->addChosenWork(function (InstalledProvider $provider): ?string {
+            $queues = $provider->recordId === null ? [] : $this->app->make(QueueSettings::class)->postingAt($provider->recordId);
+
+            return $queues === [] ? null : 'The queues '.implode(', ', $queues).' post to places at it; change where they post first.';
         });
 
         $catalogue = $this->app->make(NotificationCatalogue::class);

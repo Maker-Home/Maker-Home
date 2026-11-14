@@ -9,13 +9,16 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
+use App\Services\Api\RequestDeadline;
 use App\Support\SignIn\TokenGrant;
+use Carbon\CarbonImmutable;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Tests\Support\FixedClock;
 use Tests\Support\FixedRandomSource;
 use Tests\Support\MemorySignInStore;
 
@@ -39,7 +42,7 @@ final class MiddlewareTest extends TestCase
     public function test_each_request_gets_an_id_of_its_own_in_the_context_and_on_the_answer(): void
     {
         $context = new Repository(new Dispatcher);
-        $trace = new TraceRequest(new FixedRandomSource, $context);
+        $trace = new TraceRequest(new FixedRandomSource, $context, new RequestDeadline(new FixedClock(CarbonImmutable::now('UTC')), $context, 50));
         $request = Request::create('/', 'GET', [], [], [], ['HTTP_MH_REQUEST_ID' => 'chosenByTheBrowser']);
 
         $first = $trace->handle($request, static fn (): Response => new Response('page'));
@@ -49,6 +52,26 @@ final class MiddlewareTest extends TestCase
         $this->assertSame($firstId, $first->headers->get('MH-Request-Id'));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $firstId);
         $this->assertNotSame($first->headers->get('MH-Request-Id'), $second->headers->get('MH-Request-Id'));
+    }
+
+    public function test_each_request_starts_its_deadline_before_anything_inside_it_runs(): void
+    {
+        $context = new Repository(new Dispatcher);
+        $clock = new FixedClock(CarbonImmutable::now('UTC'));
+        $deadline = new RequestDeadline($clock, $context, 50);
+        $clock->advance(-30);
+        $deadline->start();
+        $clock->advance(30);
+        $left = null;
+
+        (new TraceRequest(new FixedRandomSource, $context, $deadline))->handle(Request::create('/'), static function () use ($deadline, $clock, &$left): Response {
+            $clock->advance(20);
+            $left = $deadline->secondsLeft();
+
+            return new Response('page');
+        });
+
+        $this->assertEqualsWithDelta(30.0, $left, 0.001);
     }
 
     public function test_an_answer_to_a_signed_in_person_is_not_stored(): void

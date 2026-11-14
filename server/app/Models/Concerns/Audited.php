@@ -49,6 +49,17 @@ trait Audited
     }
 
     /**
+     * No column names the record but its public id, unless the model declares them.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return [];
+    }
+
+    /**
      * The kind of record, as the trail names it: the class's short name, lower camel case.
      */
     #[\Override]

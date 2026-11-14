@@ -55,14 +55,15 @@ final class SignedInSessionTest extends TestCase
         $this->assertFalse($session->isSignedIn());
     }
 
-    public function test_a_server_that_cannot_renew_leaves_the_token_while_it_lasts_and_ends_nothing(): void
+    public function test_a_server_that_cannot_renew_leaves_the_token_while_it_lasts_and_then_no_token_can_be_sent_and_nothing_ends(): void
     {
         $store = new MemorySignInStore($this->grant('old', 10));
         $session = new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::Unavailable, SignInRefusal::Unavailable]), $this->clock);
 
         $this->assertSame('old', $session->current());
         $this->clock->advance(20);
-        $this->assertNull($session->current());
+        $store->nextRequest();
+        $this->assertSame(SignInRefusal::Unavailable, $session->current());
         $this->assertSame(0, $store->signOuts);
         $this->assertTrue($session->isSignedIn());
     }
@@ -74,12 +75,78 @@ final class SignedInSessionTest extends TestCase
 
         $this->assertSame('old', $session->current());
         $this->clock->advance(20);
-        $this->assertNull($session->current());
+        $store->nextRequest();
+        $this->assertSame(SignInRefusal::Unavailable, $session->current());
         $this->assertSame(0, $store->signOuts);
         $this->assertTrue($session->isSignedIn());
     }
 
-    public function test_a_token_the_api_no_longer_takes_ends_the_sign_in(): void
+    public function test_a_request_asks_for_a_renewal_once_whatever_it_calls_and_the_next_request_asks_again(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 600));
+        $server = new FakeAuthorizationServer([SignInRefusal::OverLimit, $this->grant('new', 900)]);
+        $session = new SignedInSession($store, $server, $this->clock);
+        $this->clock->advance(590);
+
+        $first = $session->current();
+        $second = $session->current();
+        $this->assertSame('old', $first);
+        $this->assertSame('old', $second);
+        $this->clock->advance(20);
+        $this->assertSame(SignInRefusal::Unavailable, $session->current());
+        $this->assertSame(SignInRefusal::Unavailable, $session->notTaken());
+        $this->assertCount(1, $server->calls);
+
+        $store->nextRequest();
+        $this->assertSame('new', $session->current());
+        $this->assertCount(2, $server->calls);
+    }
+
+    public function test_a_token_from_the_token_address_is_renewed_from_half_its_life(): void
+    {
+        $grant = TokenGrant::fromAnswer(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'old', 'refresh_token' => 'oldRefresh'], $this->clock->now()->getTimestamp());
+        $this->assertNotNull($grant);
+        $store = new MemorySignInStore($grant);
+        $server = new FakeAuthorizationServer([$this->grant('new', 600)]);
+        $session = new SignedInSession($store, $server, $this->clock);
+
+        $this->clock->advance(299);
+        $this->assertSame('old', $session->current());
+        $this->clock->advance(1);
+        $this->assertSame('new', $session->current());
+        $this->assertSame([['renew', ['oldRefresh']]], $server->calls);
+    }
+
+    public function test_a_token_the_api_did_not_take_is_renewed_at_once_and_the_new_one_kept(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 600, 'oldRefresh'));
+        $server = new FakeAuthorizationServer([$this->grant('new', 600, 'newRefresh')]);
+
+        $this->assertSame('new', (new SignedInSession($store, $server, $this->clock))->notTaken());
+        $this->assertSame('newRefresh', $store->grant()?->refreshToken);
+        $this->assertSame(0, $store->signOuts);
+    }
+
+    public function test_a_token_the_api_did_not_take_whose_renewal_value_is_refused_ends_the_sign_in(): void
+    {
+        $store = new MemorySignInStore($this->grant('access', 600));
+
+        $this->assertSame(SignInRefusal::Refused, (new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::Refused]), $this->clock))->notTaken());
+        $this->assertSame(1, $store->signOuts);
+        $this->assertNull($store->grant());
+    }
+
+    public function test_a_token_the_api_did_not_take_while_the_frontends_own_key_is_refused_keeps_the_sign_in(): void
+    {
+        $store = new MemorySignInStore($this->grant('access', 600));
+        $session = new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::Unavailable]), $this->clock);
+
+        $this->assertSame(SignInRefusal::Unavailable, $session->notTaken());
+        $this->assertSame(0, $store->signOuts);
+        $this->assertSame('access', $session->current());
+    }
+
+    public function test_ending_the_sign_in_here_signs_the_browser_out(): void
     {
         $store = new MemorySignInStore($this->grant('access', 600));
 

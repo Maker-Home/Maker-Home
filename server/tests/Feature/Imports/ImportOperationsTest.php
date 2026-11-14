@@ -120,10 +120,10 @@ final class ImportOperationsTest extends ImportsTestCase
         $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?limit=1', headers: $as);
 
         $read->assertStatus(200)->assertJsonPath('id', $run->publicId->value)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
-        $first->assertStatus(200)->assertJsonPath('items.0', ['kind' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.', 'personId' => null, 'settled' => false]);
+        $first->assertStatus(200)->assertJsonPath('items.0', ['kind' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name. Correct it at the source; the next run reads it again.', 'personId' => null, 'settled' => false, 'linkable' => false, 'gone' => false]);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
-        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day.')->assertJsonPath('nextCursor', null);
+        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day. Correct it at the source; the next run reads it again.')->assertJsonPath('nextCursor', null);
 
         $unknown = $this->ids->next()->value;
         $this->callOperation('GET', '/api/v1/importRuns/'.$unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

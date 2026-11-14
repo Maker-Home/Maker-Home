@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\PathRecordResolver;
@@ -15,6 +16,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPathResolver;
 use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\MembershipService;
+use App\Services\Memberships\NoMembershipImportFreshness;
 use App\Services\Memberships\PlanPathResolver;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
@@ -48,6 +50,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singleton(StandingService::class);
         $this->app->singleton(MembershipStandings::class, StandingService::class);
         $this->app->singleton(MembershipAnnouncements::class);
+        $this->app->singletonIf(MembershipImportFreshness::class, NoMembershipImportFreshness::class);
         $this->app->singleton(MembershipService::class);
         $this->app->singleton(Memberships::class, MembershipService::class);
     }

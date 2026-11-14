@@ -15,9 +15,12 @@ use Illuminate\Log\Context\Repository;
  * (docs/design.md SEC-19). Signing in and signing out each give the browser a new session id and a new
  * forgery secret, so a cookie or a secret seen before either is worth nothing after it.
  *
- * That a request has served a signed-in person is noted in Laravel's context, hidden from the log, which
- * lasts as long as the request and is never stored: the sign-in can end during the request, and the
- * session forgets it then.
+ * That a request has served a signed-in person, and that it has asked for a renewal, are noted in
+ * Laravel's context, hidden from the log, which lasts as long as the request and is never stored: the
+ * sign-in can end during the request, and the session forgets it then.
+ *
+ * The session is written when the request ends, but for a renewal: its new value is written at once
+ * ({@see writeNow()}), since the old one is spent at the server the moment it answers.
  */
 final readonly class SessionSignInStore implements SignInStore
 {
@@ -38,6 +41,9 @@ final readonly class SessionSignInStore implements SignInStore
 
     /** The hidden context key that notes a request has served a signed-in person. */
     public const string SERVED = 'signIn.served';
+
+    /** The hidden context key that notes a request has asked for a renewal. */
+    public const string RENEWAL_TRIED = 'signIn.renewalTried';
 
     /**
      * @param  Session  $session  The browser's session.
@@ -107,6 +113,42 @@ final readonly class SessionSignInStore implements SignInStore
     {
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
+        self::writeNow($this->session);
+    }
+
+    /**
+     * Whether this request has asked for a renewal.
+     */
+    #[\Override]
+    public function renewalTriedThisRequest(): bool
+    {
+        return $this->context->hasHidden(self::RENEWAL_TRIED);
+    }
+
+    /**
+     * Note that this request has asked for a renewal.
+     */
+    #[\Override]
+    public function noteRenewalTried(): void
+    {
+        $this->context->addHidden(self::RENEWAL_TRIED, true);
+    }
+
+    /**
+     * Write a session to its store now, before its request ends, as the end of the request would write
+     * it at this moment, and leave the request's own view of it unchanged: what was flashed for the page
+     * this request draws is still there for it, and the end of the request ages it once, as always. So a
+     * request that dies after a step it cannot undo (a renewal, a kept form sent again) leaves the session
+     * as though it had ended there.
+     *
+     * @param  Session  $session  The browser's session.
+     */
+    public static function writeNow(Session $session): void
+    {
+        $attributes = $session->all();
+        $session->save();
+        $session->flush();
+        $session->put($attributes);
     }
 
     /**

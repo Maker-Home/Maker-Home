@@ -6,11 +6,17 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\AssignmentKind;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipService;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Memberships\MembershipFilter;
+use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 final class MembershipOperationsTest extends MembershipsTestCase
 {
     /** The fields of a membership, in their order. */
-    private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'createdAt', 'updatedAt'];
+    private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_membership_without_charge_and_it_is_good_from_today(): void
     {
@@ -66,6 +72,41 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->proofs->given = false;
         $this->callOperation('POST', '/api/v1/memberships', $body, $as)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->assertSame($before, DB::table('memberships')->count());
+    }
+
+    public function test_a_repeat_with_the_same_idempotency_key_assigns_once_and_is_answered_with_the_first_answer(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
+        $holder = $this->people->person();
+        $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
+        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'kind' => 'volunteer', 'reason' => 'Helps every week.'];
+
+        $first = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
+        $again = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/memberships', [...$body, 'reason' => 'Another reason.'], $headers)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
+
+        $this->assertSame($first->json('id'), $again->json('id'));
+        $this->assertSame([(string) $first->json('id')], $this->stored(Membership::class)->where('person_id', $holder->id)->pluck('public_id')->all(), 'The person holds one membership, announced once.');
+        $this->assertCount(1, $this->announced(HookName::MembershipStarted, (string) $first->json('id')));
+    }
+
+    public function test_a_page_kept_to_the_people_a_caller_may_name_judges_a_household_membership_by_its_payer_now(): void
+    {
+        ['membership' => $membership, 'household' => $household, 'payer' => $holder, 'adult' => $payer] = $this->fixture->family();
+        $this->assertTrue($this->app->make(Households::class)->changePayer($household, $payer));
+        $alone = $this->fixture->inGoodStanding(holder: $this->people->person());
+        $service = $this->app->make(MembershipService::class);
+        $listed = static fn (Page $page): array => array_map(static fn (MembershipView $view): string => (string) $view->membership->public_id, $page->items);
+
+        $byPayer = $service->page(new MembershipFilter, new PageRequest(null, 10), static fn (Person $person): bool => $person->id === $payer->id);
+        $byHolder = $service->page(new MembershipFilter, new PageRequest(null, 10), static fn (Person $person): bool => $person->id !== $payer->id);
+
+        $this->assertInstanceOf(Page::class, $byPayer);
+        $this->assertInstanceOf(Page::class, $byHolder);
+        $this->assertSame([$membership->public_id], $listed($byPayer), 'The household\'s membership is answered as its payer\'s, so it is shown where the payer may be named.');
+        $this->assertContains($alone->public_id, $listed($byHolder));
+        $this->assertNotContains($membership->public_id, $listed($byHolder), 'Where the payer may not be named it is left out, though its first holder may be.');
+        $this->assertNotSame($holder->id, $payer->id);
     }
 
     public function test_an_unknown_person_or_plan_is_an_unknown_reference_and_bad_input_is_malformed(): void

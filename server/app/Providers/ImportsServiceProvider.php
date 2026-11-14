@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Services\Imports\ImportedDetailsCharge;
+use App\Services\Imports\ImportedMembershipFreshness;
 use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportRuns;
 use App\Services\Imports\ImportsReferenceHolder;
@@ -45,6 +47,7 @@ final class ImportsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ContactDetailsCharge::class, ImportedDetailsCharge::class);
+        $this->app->singleton(MembershipImportFreshness::class, ImportedMembershipFreshness::class);
     }
 
     /**

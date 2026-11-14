@@ -15,7 +15,7 @@ final readonly class Membership
      * The fields, as the contract names them.
      *
      * @param  string  $id  The membership's id.
-     * @param  PersonSummary  $person  Its holder.
+     * @param  PersonSummary  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
      * @param  PlanSummary  $plan  Its plan.
      * @param  string|null  $householdId  The household it covers, where it covers one.
      * @param  string|null  $startedOn  The day the membership started. Null while it is pending.
@@ -25,6 +25,7 @@ final readonly class Membership
      * @param  Standing|string  $standing  Where it stands now.
      * @param  MembershipAssignment|null  $assignment  Why it was assigned without charge, where it was.
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
+     * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      */
@@ -40,6 +41,7 @@ final readonly class Membership
         public Standing|string $standing,
         public ?MembershipAssignment $assignment,
         public bool $inChargeElsewhere,
+        public ?\DateTimeImmutable $lastBroughtAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
     ) {}
@@ -65,6 +67,7 @@ final readonly class Membership
             standing: Decode::caseOrValue(Standing::class, Decode::asString(Decode::field($data, 'standing'))),
             assignment: (Decode::field($data, 'assignment')) === null ? null : MembershipAssignment::fromArray(Decode::asObject(Decode::field($data, 'assignment'))),
             inChargeElsewhere: Decode::asBool(Decode::field($data, 'inChargeElsewhere')),
+            lastBroughtAt: (Decode::field($data, 'lastBroughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastBroughtAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
         );
@@ -89,6 +92,7 @@ final readonly class Membership
         $fields['standing'] = ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
         $fields['assignment'] = $this->assignment === null ? null : $this->assignment->toArray();
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
+        $fields['lastBroughtAt'] = $this->lastBroughtAt === null ? null : Decode::moment($this->lastBroughtAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
 

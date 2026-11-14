@@ -8,7 +8,8 @@ use App\Http\Requests\IntegrationKeys\ChangeIntegrationKeyRequest;
 use App\Http\Resources\IntegrationKeys\IntegrationKey;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyHealth;
+use App\Services\IntegrationKeys\KeyAnswers;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -20,11 +21,11 @@ final readonly class ChangeIntegrationKey
 {
     /**
      * @param  IntegrationKeyService  $keys  Changes the key.
-     * @param  KeyHealth  $health  Its health, for the answer.
+     * @param  KeyAnswers  $answers  The key's answer.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyHealth $health,
+        private KeyAnswers $answers,
     ) {}
 
     /**
@@ -41,6 +42,6 @@ final readonly class ChangeIntegrationKey
             return $key;
         }
 
-        return IntegrationKey::of($key, $this->health->ofOne($key), $this->keys->standingOf($key), $this->keys->keptMakers([$key]));
+        return $this->answers->one($key, Caller::of($request));
     }
 }

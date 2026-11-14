@@ -31,7 +31,7 @@ final class SignIn
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => true,
-            'refusals' => ['roleHolder'],
+            'refusals' => ['roleHolder', 'unavailable'],
         ],
         'endAllSignInSessions' => [
             'permission' => 'members.signIn.own',

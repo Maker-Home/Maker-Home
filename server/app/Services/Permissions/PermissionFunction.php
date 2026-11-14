@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RolePowers;
@@ -66,9 +67,12 @@ use App\Support\Refusal;
  * Nothing is allowed by default (PRM-1): a permission no role, relationship or key gives is refused.
  *
  * Each yes that a role gives stamps when that holding was last used ({@see RoleUses}, PRM-8), at most
- * once an hour for a holding; the stamp is written beside the answer and never read by it.
+ * once an hour for a holding; the stamp is written beside the answer and never read by it. Asking which
+ * classes of a person's fields a caller may see is not a use and stamps nothing: a role is stamped for
+ * showing fields only once the answer writer says a field of another person's record left in an answer
+ * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements PermissionAnswer
+final readonly class PermissionFunction implements FieldsShownByRole, PermissionAnswer
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -191,7 +195,7 @@ final readonly class PermissionFunction implements PermissionAnswer
         $visible = [];
         $toPerson = null;
         foreach (VisibilityClass::cases() as $class) {
-            if ($this->holdsForEveryRecord($caller, $class->seenWith()) === true) {
+            if ($this->holdsUnstamped($caller, $class->seenWith()) === true) {
                 $visible[] = $class;
 
                 continue;
@@ -222,6 +226,53 @@ final readonly class PermissionFunction implements PermissionAnswer
     #[\Override]
     public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
     {
+        $answer = $this->holdsUnstamped($caller, $permission);
+        if ($answer === true && $caller->personId !== null) {
+            $this->uses->stamp($caller->personId, $this->held($caller)->rolesGiving($permission));
+        }
+
+        return $answer;
+    }
+
+    /**
+     * Stamp the roles that gave the classes of another person's fields an answer carried: each class
+     * the caller holds for everyone by a live role. A field shown through a relationship or a key's grant
+     * stamps nothing, nor does one of the caller's own.
+     *
+     * @param  Caller  $caller  Who was answered.
+     * @param  PublicId  $personId  Whose fields they were.
+     * @param  list<VisibilityClass>  $classes  The classes of the fields written.
+     */
+    #[\Override]
+    public function shown(Caller $caller, PublicId $personId, array $classes): void
+    {
+        $own = $caller->personId;
+        if ($own === null || $own->equals($personId) || $classes === [] || ! $this->powers->areLive($caller)) {
+            return;
+        }
+        $held = $this->held($caller);
+        $roles = [];
+        foreach ($classes as $class) {
+            if ($held->gives($class->seenWith())) {
+                foreach ($held->rolesGiving($class->seenWith()) as $role) {
+                    $roles[$role->id] = $role;
+                }
+            }
+        }
+        if ($roles !== []) {
+            $this->uses->stamp($own, array_values($roles));
+        }
+    }
+
+    /**
+     * Whether the caller holds the permission for every record, as {@see holdsForEveryRecord()}
+     * answers, without stamping a role as used.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    private function holdsUnstamped(Caller $caller, Permission $permission): true|Refusal
+    {
         if ($caller->personId === null) {
             return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
         }
@@ -232,7 +283,6 @@ final readonly class PermissionFunction implements PermissionAnswer
         if (! $this->powers->areLive($caller)) {
             return self::secondFactorNeeded($permission);
         }
-        $this->uses->stamp($caller->personId, $held->rolesGiving($permission));
 
         return true;
     }

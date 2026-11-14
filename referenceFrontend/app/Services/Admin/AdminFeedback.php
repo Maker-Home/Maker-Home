@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * What an admin form says on the page it sends the browser back to: the API's refusal, in its own
- * words and with each field at fault, or a sentence that the change was made. Each is flashed in the
- * session for the next request and gone after it. A secret is never put here: a form's secret fields
- * are not kept as old input either (each controller leaves them out).
+ * What a form says on the page it sends the browser back to: the API's refusal, in its own words and
+ * with each field at fault, or a sentence that the change was made. Each is flashed in the session for
+ * the next request and gone after it. A secret is never put here: a form's secret fields are not kept as
+ * old input either (each controller leaves them out).
+ *
+ * It is the one place these are kept and read, for every screen of every face: the two session keys
+ * below are the only ones, every answer helper writes through {@see refused()} and {@see done()}, and
+ * every page reads through {@see refusal()} and {@see notice()}, or {@see FormFaults}
+ * for a page of several forms, which reads the same keys. A refusal may name the form it answered, so a
+ * page of several forms shows it beside that one.
  */
 final readonly class AdminFeedback
 {
@@ -19,7 +26,7 @@ final readonly class AdminFeedback
     public const string REFUSAL = 'admin.refusal';
 
     /** The session key of a sentence that the change was made. */
-    public const string NOTICE = 'admin.notice';
+    public const string DONE = 'admin.done';
 
     /** The session key under which an answer is kept for the next page, by its name. */
     public const string KEPT = 'admin.kept';
@@ -33,10 +40,11 @@ final readonly class AdminFeedback
      * Show a refusal on the next page.
      *
      * @param  ShownRefusal  $refusal  The refusal as a person may see it.
+     * @param  ?string  $form  The form it answered, on a page of several; null for the page's one.
      */
-    public function refused(ShownRefusal $refusal): void
+    public function refused(ShownRefusal $refusal, ?string $form = null): void
     {
-        $this->session->flash(self::REFUSAL, ['code' => $refusal->code, 'message' => $refusal->message, 'fields' => $refusal->fields]);
+        $this->session->flash(self::REFUSAL, [...($form === null ? [] : ['form' => $form]), 'code' => $refusal->code, 'message' => $refusal->message, 'fields' => $refusal->fields]);
     }
 
     /**
@@ -46,7 +54,7 @@ final readonly class AdminFeedback
      */
     public function done(string $sentence): void
     {
-        $this->session->flash(self::NOTICE, $sentence);
+        $this->session->flash(self::DONE, $sentence);
     }
 
     /**
@@ -57,17 +65,41 @@ final readonly class AdminFeedback
     public function refusal(): ?ShownRefusal
     {
         $kept = $this->session->get(self::REFUSAL);
-        if (! is_array($kept) || ! is_string($kept['code'] ?? null) || ! is_string($kept['message'] ?? null) || ! is_array($kept['fields'] ?? null)) {
+
+        return self::refusalFrom(is_array($kept) ? $kept : null);
+    }
+
+    /**
+     * A refusal as {@see refused()} flashes it, read back.
+     *
+     * @param  ?array<array-key, mixed>  $kept  What the session holds under {@see REFUSAL}, when it holds an
+     *                                          array: `code`, `message`, `fields` and `form`.
+     * @return ?ShownRefusal Null when it is not one.
+     */
+    public static function refusalFrom(?array $kept): ?ShownRefusal
+    {
+        if ($kept === null || ! is_string($kept['code'] ?? null) || ! is_string($kept['message'] ?? null) || ! is_array($kept['fields'] ?? null)) {
             return null;
         }
         $fields = [];
         foreach ($kept['fields'] as $fieldName => $fieldMessage) {
-            if (is_string($fieldMessage)) {
-                $fields[(string) $fieldName] = $fieldMessage;
+            if (is_string($fieldName) && is_string($fieldMessage)) {
+                $fields[$fieldName] = $fieldMessage;
             }
         }
 
         return new ShownRefusal($kept['code'], $kept['message'], $fields);
+    }
+
+    /**
+     * The form a refusal flashed for this page answered.
+     *
+     * @param  ?array<array-key, mixed>  $kept  What the session holds under {@see REFUSAL}, when it holds an array.
+     * @return ?string Null when it named none.
+     */
+    public static function formOf(?array $kept): ?string
+    {
+        return is_string($kept['form'] ?? null) ? $kept['form'] : null;
     }
 
     /**
@@ -77,7 +109,7 @@ final readonly class AdminFeedback
      */
     public function notice(): ?string
     {
-        $kept = $this->session->get(self::NOTICE);
+        $kept = $this->session->get(self::DONE);
 
         return is_string($kept) ? $kept : null;
     }

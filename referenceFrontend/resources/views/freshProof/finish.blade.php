@@ -3,9 +3,10 @@
     factor is given (App\Http\Controllers\FreshProof\FinishFreshProof). It carries only the state: what
     the person typed is put back on the frontend's own server (App\Http\Middleware\ResumeAfterFreshProof).
     Its button is switched off once pressed, by the committed script assets/sendOnce.js.
+    It is drawn in the layout of the face the waiting form or page belongs to (App\Support\Admin\Face).
 --}}
 @php($secondFactor = $pending->kind === \App\Support\Admin\ProofKind::SecondFactor)
-<x-layouts.admin title="Finish">
+<x-layouts.face :face="\App\Support\Admin\Face::of($pending->path)" title="Finish">
     <x-slot:scripts>
         <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
     </x-slot:scripts>
@@ -25,4 +26,4 @@
             </form>
         </div>
     </div>
-</x-layouts.admin>
+</x-layouts.face>

@@ -111,7 +111,7 @@ final class QueueSettingsTest extends AdminTestCase
                 ['providerId' => '', 'place' => ''],
                 ['providerId' => self::PROVIDER, 'place' => 'second place'],
             ],
-        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('adminDone', 'The queue\'s settings were saved.');
+        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
 
         $this->assertSame([
             'roleIds' => [self::BOARD, self::HELPERS],

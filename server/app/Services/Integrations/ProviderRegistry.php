@@ -46,8 +46,8 @@ use Psr\Log\LoggerInterface;
  *
  * On a developer's machine the guard fails closed: a provider fits there only when it is a development
  * provider or its manifest declares it local and names no way out ({@see ProviderFolders::runsOnDevelopment()}).
- * Any other does not fit, whatever an admin gave it: it is listed with the reason, cannot be given a state
- * it is handed in, and is handed to nothing, so no worker there sends through it (OPS-6). The machine
+ * Any other does not fit, whatever an admin gave it: it is listed with the reason, cannot be given in
+ * use, and is handed to nothing, so no worker there sends through it (OPS-6). The machine
  * runs on the development providers instead.
  */
 final readonly class ProviderRegistry
@@ -61,10 +61,11 @@ final readonly class ProviderRegistry
      * @param  ProviderGuard  $guard  The boundary of every call.
      * @param  Container  $container  Makes a provider of the class its manifest names.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine.
-     * @param  ProviderLog  $log  The log a provider is given where it names the log, which is the core's
-     *                            own: the registry says there that a provider in use is handed to nothing.
+     * @param  ProviderLog  $log  The log a provider is given where it names the log.
      * @param  Repository  $cache  Where each provider's memory is kept.
      * @param  AfterTransactions  $after  Writes a provider's memory outside any transaction.
+     * @param  UnfitProviderReports  $unfit  Reports, once while it holds, a provider in use that is
+     *                                       handed to nothing.
      */
     public function __construct(
         private ProviderFolders $folders,
@@ -78,6 +79,7 @@ final readonly class ProviderRegistry
         private ProviderLog $log,
         private Repository $cache,
         private AfterTransactions $after,
+        private UnfitProviderReports $unfit,
     ) {}
 
     /**
@@ -133,7 +135,8 @@ final readonly class ProviderRegistry
 
     /**
      * The providers of a capability the core may be handed now for some work: those that fit and whose
-     * state takes it. One whose state takes it and that does not fit is left out and said at error.
+     * state takes it. One whose state takes it and that does not fit is left out and reported, once while
+     * it holds ({@see UnfitProviderReports}).
      *
      * @param  Capability  $capability  The capability.
      * @param  ProviderWork  $work  What they are wanted for; new work unless the caller says otherwise.
@@ -329,14 +332,15 @@ final readonly class ProviderRegistry
     }
 
     /**
-     * Say at error that a provider whose state takes work is handed to nothing because it does not fit:
-     * what an admin enabled has stopped, and an admin should look (INT-12, SEC-25, OPS-6).
+     * Report that a provider whose state takes work is handed to nothing because it does not fit: what an
+     * admin enabled has stopped, and an admin should look (INT-12, SEC-25, OPS-6). It is one fault while
+     * it holds, however often the provider is looked for.
      *
      * @param  InstalledProvider  $provider  The provider, which does not fit.
      */
     private function unhanded(InstalledProvider $provider): void
     {
-        $this->log->error('A provider in use is handed to nothing: it does not fit', ['provider' => $provider->name(), 'state' => $provider->state->value, 'reason' => $provider->unfit]);
+        $this->unfit->report($provider);
     }
 
     /**

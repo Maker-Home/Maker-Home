@@ -18,6 +18,7 @@ final readonly class Permission
      * @param  Area|string  $area  Its area.
      * @param  CatalogueLevel|string  $level  Its level, or that it stands apart, or none.
      * @param  list<Relationship|string>  $relationships  The relationships to a record through which a person holds it for that record.
+     * @param  list<Relationship|string>  $relationshipsUnder18  Those of the relationships that hold only while a person is under 18, and end by themselves on the eighteenth birthday.
      * @param  bool  $personOnly  Whether only a person signed in may hold it, never a key alone.
      * @param  bool  $readsPersonalData  Whether holding it lets the holder read personal data.
      * @param  string  $meaning  What it allows.
@@ -27,6 +28,7 @@ final readonly class Permission
         public Area|string $area,
         public CatalogueLevel|string $level,
         public array $relationships,
+        public array $relationshipsUnder18,
         public bool $personOnly,
         public bool $readsPersonalData,
         public string $meaning,
@@ -46,6 +48,7 @@ final readonly class Permission
             area: Decode::caseOrValue(Area::class, Decode::asString(Decode::field($data, 'area'))),
             level: Decode::caseOrValue(CatalogueLevel::class, Decode::asString(Decode::field($data, 'level'))),
             relationships: array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'relationships'))),
+            relationshipsUnder18: array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'relationshipsUnder18'))),
             personOnly: Decode::asBool(Decode::field($data, 'personOnly')),
             readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
             meaning: Decode::asString(Decode::field($data, 'meaning')),
@@ -64,6 +67,7 @@ final readonly class Permission
         $fields['area'] = ($this->area instanceof Area ? $this->area->value : $this->area);
         $fields['level'] = ($this->level instanceof CatalogueLevel ? $this->level->value : $this->level);
         $fields['relationships'] = array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationships);
+        $fields['relationshipsUnder18'] = array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationshipsUnder18);
         $fields['personOnly'] = $this->personOnly;
         $fields['readsPersonalData'] = $this->readsPersonalData;
         $fields['meaning'] = $this->meaning;

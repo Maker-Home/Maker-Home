@@ -19,7 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  * form was already sent, a second press of Finish, is answered that it was sent, which says that a
  * secret it made and the person did not see must be replaced (API-22); one that names a state no form
  * was offered under is answered that nothing waits; a sending that names none passes as it came. It
- * stands in the web group after the forgery check.
+ * stands in the web group after the forgery check. On every request through the browser's session it
+ * first drops what has run out of the forms kept ({@see FreshProofs::prune()}).
  */
 final readonly class ResumeAfterFreshProof
 {
@@ -40,6 +41,9 @@ final readonly class ResumeAfterFreshProof
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->hasSession()) {
+            $this->proofs->prune();
+        }
         if ($request->isMethod('GET') || ! $request->request->has(FreshProofs::STATE_FIELD)) {
             return $next($request);
         }

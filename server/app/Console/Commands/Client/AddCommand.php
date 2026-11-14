@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Console\Commands\Client;
 
 use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\CommandLineActors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyGrantRules;
@@ -43,10 +45,15 @@ use Illuminate\Database\ConnectionInterface;
  * made for the same person and is named as the client is. Whether that person may have it made is
  * {@see KeyGrantRules}' answer for a person named on the command line, the rules every key is made by.
  * Its text is printed once beside the client's id and secret. Whoever holds that key states callers'
- * addresses that the API believes, so where a registered client or a live frontend's key already has
- * the name, the command names them and asks on a terminal whether to make another, and off one refuses.
- * The client and the key are made in one transaction, so neither is left without the other, and each is
- * written on the audit path as the command line's, for that person (OPS-31). The client is a frontend
+ * addresses that the API believes, so before it asks or refuses anything the command names every live
+ * frontend's key, whatever it is called. Where a registered client or a live frontend's key already has
+ * the name, it asks on a terminal whether to make another, and off one refuses; and where a live
+ * frontend's key has the name, it offers to revoke those keys in the same step (R250), as the recovery of
+ * a lost server does with the lost host's key. The client, the key and any revoking are one transaction,
+ * so none is left without the others, each written on the audit path as the command line's, for that
+ * person (OPS-31). The transaction holds a named lock from the check of the name to the commit, and
+ * makes nothing where what has the name changed since it was shown, so two runs at once never both pass
+ * the check. The client is a frontend
  * then, so beside each return address given it is registered with the address its fresh proof comes back
  * to on the same host ({@see FrontendReturnAddresses}), as the sample data's frontend is, since a fresh
  * proof is refused for an address the client did not register. Without the option nothing but the
@@ -73,6 +80,12 @@ final class AddCommand extends Command
     /** The longest return address, as registerClient allows. */
     private const int RETURN_ADDRESS_MAX = 2000;
 
+    /** The lock held from the check of a frontend's name to the commit. */
+    private const string LOCK = 'client.add.frontendKey';
+
+    /** How long a run waits for another run to let go of the lock, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * Register the client and print its id and secret, and make and print the frontend's key when asked.
      *
@@ -85,8 +98,9 @@ final class AddCommand extends Command
      * @param  KeyGrantRules  $rules  Whether that person may have the frontend's key made.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
+     * @param  NamedLock  $locks  Holds the name from its check to the commit.
      */
-    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, RoleHoldings $holdings, Suspensions $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, RoleHoldings $holdings, Suspensions $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, NamedLock $locks): int
     {
         $forText = $this->given('for', 'Who is this client registered for? The id of a system admin');
         $forId = $forText === null ? null : PublicId::fromText($forText);
@@ -127,16 +141,42 @@ final class AddCommand extends Command
             }
         }
 
-        if ($withKey && ! $this->noneNamedAlready($name, $clients, $keys)) {
-            return $this->refuse('A client or a frontend\'s key of that name is there already.');
+        $seen = [];
+        $revoking = false;
+        if ($withKey) {
+            $seen = $this->namedAs($name, $clients, $keys);
+            $revoking = $this->mayMakeUnder($name, $seen, $keys);
+            if ($revoking === null) {
+                return $this->refuse('A client or a frontend\'s key of that name is there already.');
+            }
         }
 
-        /** @var array{0: RegisteredClientSecret, 1: ?MadeKey} $made */
-        $made = $actors->actingAs($commandLine->forPerson($forId), static fn (): array => $database->transaction(static fn (): array => [
-            $clients->register($name, $addresses),
-            $withKey ? $keys->make($name, [Permission::SystemCallerAddressState], null, null, $forId) : null,
-        ]));
-        [$registered, $frontendKey] = $made;
+        /** @var ?array{0: RegisteredClientSecret, 1: ?MadeKey, 2: list<IntegrationKey>} $made */
+        $made = $actors->actingAs($commandLine->forPerson($forId), fn (): ?array => $database->transaction(function () use ($withKey, $locks, $name, $clients, $keys, $seen, $revoking, $addresses, $forId): ?array {
+            $revoked = [];
+            if ($withKey) {
+                if (! $locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS) || $this->namedAs($name, $clients, $keys) !== $seen) {
+                    return null;
+                }
+                foreach ($revoking ? $keys->liveFrontendKeysNamed($name) : [] as $key) {
+                    $keys->revoke($key);
+                    $revoked[] = $key;
+                }
+            }
+
+            return [
+                $clients->register($name, $addresses),
+                $withKey ? $keys->make($name, [Permission::SystemCallerAddressState], null, null, $forId) : null,
+                $revoked,
+            ];
+        }));
+        if ($made === null) {
+            return $this->refuse('What has the name '.$name.' changed while this ran, or another run held it: run it again.');
+        }
+        [$registered, $frontendKey, $revoked] = $made;
+        foreach ($revoked as $key) {
+            $this->info("Revoked the frontend's key {$key->short_code}.");
+        }
         $this->info("Registered the client {$name}.");
         $this->line('Client id: '.$registered->client->public_id);
         $this->line('Client secret: '.$registered->secret);
@@ -152,14 +192,15 @@ final class AddCommand extends Command
     }
 
     /**
-     * Whether a frontend's key may be made under a name: yes where no registered client and no live
-     * frontend's key has it, and otherwise only when a person at a terminal, shown what has it, says so.
+     * What has a name: the registered clients and the live frontend's keys that carry it, each by its id
+     * as the command names it, in the order they were made.
      *
      * @param  string  $name  The name of the client and its key.
      * @param  ClientService  $clients  The registered clients.
      * @param  IntegrationKeyService  $keys  The keys.
+     * @return list<string>
      */
-    private function noneNamedAlready(string $name, ClientService $clients, IntegrationKeyService $keys): bool
+    private function namedAs(string $name, ClientService $clients, IntegrationKeyService $keys): array
     {
         $named = [];
         foreach ($clients->namedAs($name) as $client) {
@@ -168,12 +209,45 @@ final class AddCommand extends Command
         foreach ($keys->liveFrontendKeysNamed($name) as $key) {
             $named[] = 'the frontend\'s key '.$key->short_code;
         }
+
+        return $named;
+    }
+
+    /**
+     * Whether a frontend's key may be made under a name, having named every live frontend's key: yes where
+     * nothing has the name, and otherwise only when a person at a terminal, shown what has it, says so.
+     * Where a live frontend's key has the name, that person is also asked whether to revoke those keys in
+     * the same step.
+     *
+     * @param  string  $name  The name of the client and its key.
+     * @param  list<string>  $named  What has the name ({@see namedAs()}).
+     * @param  IntegrationKeyService  $keys  The keys.
+     * @return ?bool Whether to revoke the live frontend's keys of the name; null when nothing may be made.
+     */
+    private function mayMakeUnder(string $name, array $named, IntegrationKeyService $keys): ?bool
+    {
+        $others = [];
+        foreach ($keys->liveFrontendKeys() as $key) {
+            if ($key->name !== $name) {
+                $others[] = "{$key->short_code} ({$key->name})";
+            }
+        }
+        if ($others !== []) {
+            $this->line('The working frontend\'s keys under other names: '.implode(', ', $others).'. Revoke on the admin screens any no frontend uses now.');
+        }
         if ($named === []) {
-            return true;
+            return false;
         }
         $this->warn("{$name} is the name of ".implode(', ', $named).'. Whoever holds a frontend\'s key states the addresses of callers, and the API believes them.');
+        if (! $this->input->isInteractive() || ! $this->confirm('Make another client and frontend\'s key of this name?', false)) {
+            return null;
+        }
+        $sameName = $keys->liveFrontendKeysNamed($name);
+        if ($sameName === []) {
+            return false;
+        }
 
-        return $this->input->isInteractive() && $this->confirm('Make another client and frontend\'s key of this name?', false);
+        return $this->confirm('Revoke the frontend\'s keys of this name ('.implode(', ', array_map(static fn (IntegrationKey $key): string => $key->short_code, $sameName)).') in the same step? Their holders then state no address.', false);
     }
 
     /**

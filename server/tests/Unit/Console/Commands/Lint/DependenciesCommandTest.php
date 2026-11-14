@@ -82,9 +82,43 @@ final class DependenciesCommandTest extends TestCase
         [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
 
         $this->assertSame(1, $exitCode, $printed);
-        $this->assertStringContainsString('npm is not on this machine, so their packages were not checked', $printed);
+        $this->assertStringContainsString('The browser tests: the dependencies could not be checked: npm is not on this machine and no report of npm audit was given', $printed);
+        $this->assertSame(1, substr_count($printed, 'npm is not on this machine'), 'It is said in one line.');
         $this->assertStringNotContainsString('The browser tests: no known vulnerability', $printed);
         Process::assertDidntRun(fn (PendingProcess $process): bool => $process->command === ['npm', 'audit', '--json', '--package-lock-only']);
+    }
+
+    public function test_a_report_npm_made_elsewhere_is_judged_and_npm_is_not_run_here(): void
+    {
+        Process::fake(['*npm*' => Process::result(exitCode: 127), ...self::clean()]);
+        $report = $this->frontend.'/npmAudit.json';
+        file_put_contents($report, '{"vulnerabilities":{"sample-module":{"via":[{"title":"A reported flaw","url":"https://github.com/advisories/GHSA-2222-3333-4444"}]}}}');
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $report]);
+        file_put_contents($report, '{"auditReportVersion":2,"vulnerabilities":{}}');
+        [$cleanExit, $clean] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $report]);
+        [$missingExit, $missing] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $this->frontend.'/none.json']);
+        unlink($report);
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('The browser tests: a known vulnerability: sample-module: A reported flaw', $printed);
+        $this->assertSame(0, $cleanExit, $clean);
+        $this->assertStringContainsString('The browser tests: no known vulnerability that is not accepted.', $clean);
+        $this->assertSame(1, $missingExit);
+        $this->assertStringContainsString('could not be read', $missing);
+        Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'npm');
+    }
+
+    public function test_a_frontend_with_no_composer_json_fails_and_is_never_skipped_in_silence(): void
+    {
+        Process::fake(self::clean());
+        unlink($this->frontend.'/composer.json');
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+        file_put_contents($this->frontend.'/composer.json', '{}');
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('The frontend: the dependencies could not be checked: there is no composer.json', $printed);
     }
 
     public function test_an_advisory_composer_set_aside_itself_or_a_source_it_could_not_reach_fails(): void

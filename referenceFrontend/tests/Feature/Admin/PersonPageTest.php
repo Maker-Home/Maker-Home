@@ -41,7 +41,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertIsString($asked['state']);
         $this->get('/freshProof/return?state='.$asked['state'])->assertOk()->assertDontSee('given@example.org');
         $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $asked['state']])
-            ->assertSessionHas('adminDone', 'A message went to the new address if it can be used. The sign-in address changes once the person confirms it from there.');
+            ->assertSessionHas('admin.done', 'A message went to the new address if it can be used. The sign-in address changes once the person confirms it from there.');
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/signInAddressChanges');
         $this->assertCount(2, $calls);
@@ -120,10 +120,10 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 409, self::refusal('chatAccountTaken', 'Another person already holds that chat account.'));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'])->assertSessionHas('adminDone', 'The chat account was tied to the person.');
+        $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'])->assertSessionHas('admin.done', 'The chat account was tied to the person.');
         $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE02'])->assertRedirect('http://localhost'.self::PAGE);
         $this->get(self::PAGE)->assertSee('Another person already holds that chat account.')->assertSee('value="U0SAMPLE02"', false);
-        $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03'])->assertSessionHas('adminRefusal.fields.providerId', 'Choose the chat transport.');
+        $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03'])->assertSessionHas('admin.refusal.fields.providerId', 'Choose the chat transport.');
 
         $this->assertSame(['capability' => 'messageTransport', 'state' => 'inUse'], $this->api->callsTo('GET', '/api/v1/providers')[0]['query']);
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*>Sample chat</option>#', (string) $page->getContent());
@@ -141,8 +141,8 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 404, self::refusal('notFound', 'That was not found.'));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertSessionHas('adminDone', 'The chat account was untied from the person.');
-        $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertSessionHas('adminRefusal.code', 'notFound');
+        $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertSessionHas('admin.done', 'The chat account was untied from the person.');
+        $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertSessionHas('admin.refusal.code', 'notFound');
 
         $page->assertSee('data-testid="chatAccount"', false)->assertSee('Tied by hand')->assertSee('data-bs-target="#untieChat-'.self::TRANSPORT.'"', false);
         $page->assertSee('action="http://localhost'.self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal"', false);
@@ -160,7 +160,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 409, self::refusal('runInProgress', 'A run of this source is already under way.'));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/importRefresh')->assertSessionHas('adminDone', 'The person is being brought up to date from the import source. Open their page again in a moment to see it.');
+        $this->post(self::PAGE.'/importRefresh')->assertSessionHas('admin.done', 'The person is being brought up to date from the import source. Open their page again in a moment to see it.');
         $this->post(self::PAGE.'/importRefresh')->assertRedirect('http://localhost'.self::PAGE);
 
         $page->assertSee('data-testid="importRefresh"', false)->assertSee('Bring up to date now');

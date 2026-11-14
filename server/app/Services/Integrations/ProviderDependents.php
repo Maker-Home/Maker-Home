@@ -6,25 +6,37 @@ namespace App\Services\Integrations;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
 /**
- * What still depends on a provider (docs/design.md INT-15, INT-13): a provider is switched off only when
- * nothing does. Each part that keeps something a provider serves (calls waiting on the webhook queue,
- * stored payment methods, messages still being delivered) adds a check in its own service provider, and a
- * check names what still depends, or answers null.
+ * What still depends on a provider (docs/design.md INT-15, INT-13, R213): a provider is wound down or
+ * switched off only when nothing would be left without it. There are two kinds of dependent, and each
+ * change of state asks only the kind it would strand.
  *
- * A part whose setting chooses the provider some work goes by declares it with {@see namedBySetting()},
- * and the check is this class's, the same for every such setting: the provider is not switched off while
- * the setting names it, nor, while the setting is empty and so leaves the choice to the registry, while
- * it is the one provider in use that does that work. The refusal names the setting to change.
+ * - Work a setting sends to the provider (the transport email goes by, the transport alerts are posted
+ *   at, the places a queue posts to, the destination backups go to) is new work, which only a provider
+ *   in use takes on. So it is asked of every change to a state that takes on no new work: closing,
+ *   history only and off alike. A part declares one with {@see addChosenWork()}, or, for a text setting
+ *   that holds a provider's id, with {@see namedBySetting()}, whose check is this class's.
+ * - What the provider still serves (calls waiting on the webhook queue, people's chat accounts tied to
+ *   it, an import run under way) goes on while it winds down, and is asked only when it is switched
+ *   off. A part declares one with {@see add()}.
+ *
+ * A change to in use strands nothing and asks neither. A provider that does not fit is handed to nothing
+ * in any state, so nothing depends on it: neither kind is asked, and an admin always has a way out of a
+ * broken provider, its waiting calls included, which nothing would work. Each check names what still
+ * depends, in words for an admin, or answers null.
  */
 final class ProviderDependents
 {
-    /** @var list<\Closure(InstalledProvider): ?string> The checks. */
-    private array $checks = [];
+    /** @var list<\Closure(InstalledProvider): ?string> What it still serves, asked when it is switched off. */
+    private array $served = [];
+
+    /** @var list<\Closure(InstalledProvider): ?string> The work a setting sends to it, asked whenever it is to take on no new work. */
+    private array $chosen = [];
 
     /**
      * Both are found when a check runs, not when the parts boot and add their checks, so a check reads
@@ -39,20 +51,33 @@ final class ProviderDependents
     ) {}
 
     /**
-     * Add a check.
+     * Add a check of what a provider still serves, asked when it is switched off.
      *
-     * @param  \Closure(InstalledProvider): ?string  $check  What still depends on the provider, in words for
-     *                                                       an admin; null when nothing of its part does.
+     * @param  \Closure(InstalledProvider): ?string  $check  What it still serves, in words for an admin;
+     *                                                       null when nothing of its part is.
      */
     public function add(\Closure $check): void
     {
-        $this->checks[] = $check;
+        $this->served[] = $check;
+    }
+
+    /**
+     * Add a check of the work a setting, or what a person set on a record, sends to a provider, asked of
+     * every change to a state that takes on no new work.
+     *
+     * @param  \Closure(InstalledProvider): ?string  $check  The work that would stop and what to change
+     *                                                       first, in words for an admin; null when none
+     *                                                       of its part's work goes by it.
+     */
+    public function addChosenWork(\Closure $check): void
+    {
+        $this->chosen[] = $check;
     }
 
     /**
      * Declare a text setting that holds the id of the provider some work goes by, empty for the one the
      * registry finds: while it names a provider, or is empty and the provider is the only one in use that
-     * does the work, that provider is not switched off.
+     * does the work, that provider is neither wound down nor switched off.
      *
      * @param  string  $setting  The setting's name.
      * @param  \Closure(InstalledProvider): bool  $serves  Whether a provider can do the work.
@@ -61,12 +86,12 @@ final class ProviderDependents
      */
     public function namedBySetting(string $setting, \Closure $serves, string $work): void
     {
-        $this->checks[] = function (InstalledProvider $provider) use ($setting, $serves, $work): ?string {
+        $this->chosen[] = function (InstalledProvider $provider) use ($setting, $serves, $work): ?string {
             $named = ($this->settings)()->text($setting);
             if ($named === $provider->id->value) {
                 return "The setting {$setting} names it as the provider {$work}; name another there first.";
             }
-            if ($named !== '' || ! $serves($provider) || ! ProviderWork::New->allowedIn($provider->state) || $provider->unfit !== null) {
+            if ($named !== '' || ! $serves($provider) || ! ProviderWork::New->allowedIn($provider->state)) {
                 return null;
             }
             foreach (($this->registry)()->ofCapability($provider->manifest->capability) as $other) {
@@ -80,15 +105,20 @@ final class ProviderDependents
     }
 
     /**
-     * Whether nothing still depends on a provider.
+     * Whether nothing still depends on a provider that is to be given a state.
      *
-     * @param  InstalledProvider  $provider  The provider.
+     * @param  InstalledProvider  $provider  The provider, as it is now.
+     * @param  ProviderState  $state  The state it is to be given.
      * @return true|Refusal A refusal with code `stillDependedOn` that names what does.
      */
-    public function nothingDependsOn(InstalledProvider $provider): true|Refusal
+    public function nothingDependsOn(InstalledProvider $provider, ProviderState $state): true|Refusal
     {
+        if ($state->takesOnNew() || $state === $provider->state || $provider->unfit !== null) {
+            return true;
+        }
+        $checks = $state === ProviderState::Off ? [...$this->chosen, ...$this->served] : $this->chosen;
         $reasons = [];
-        foreach ($this->checks as $check) {
+        foreach ($checks as $check) {
             $reason = $check($provider);
             if ($reason !== null) {
                 $reasons[] = $reason;
@@ -98,10 +128,16 @@ final class ProviderDependents
             return true;
         }
 
-        return new Refusal(
-            RefusalCode::StillDependedOn,
-            "The {$provider->name()} provider cannot be switched off yet: ".implode(' ', $reasons),
-            'Something still depends on the provider; wind it down through closing or history only first.',
-        );
+        return $state === ProviderState::Off
+            ? new Refusal(
+                RefusalCode::StillDependedOn,
+                "The {$provider->name()} provider cannot be switched off yet: ".implode(' ', $reasons),
+                'Something still depends on the provider; the message names what, and what to change first.',
+            )
+            : new Refusal(
+                RefusalCode::StillDependedOn,
+                "The {$provider->name()} provider cannot be wound down yet, because it would take on no new work: ".implode(' ', $reasons),
+                'Work a setting sends to the provider would stop; the message names the setting to change first.',
+            );
     }
 }

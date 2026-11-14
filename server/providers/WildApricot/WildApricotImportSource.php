@@ -35,7 +35,9 @@ use App\Support\Refusal;
  * It only reads, and keeps nothing: what a record becomes is the import's decision.
  *
  * Nothing is read while the field map is not set or cannot be read, whatever the run, since without it
- * nothing can be said of what a field holds: the refusal says so. Nor is anything read without a key.
+ * nothing can be said of what a field holds: the refusal says so. Nor is anything read without a key,
+ * nor once a contact shows that the map names a field the account does not have, which would otherwise
+ * read as empty on every contact. A refresh names its people, and only those contacts are read, by id.
  */
 final readonly class WildApricotImportSource implements ImportSource
 {
@@ -55,7 +57,9 @@ final readonly class WildApricotImportSource implements ImportSource
     ) {}
 
     /**
-     * Ask for a token with the key, which proves the key and names the account, and changes nothing.
+     * Ask for a token with the key, which proves the key and names the account, and compare the field
+     * map's names with the account's contact fields, so a name mistyped in the map fails here; it changes
+     * nothing.
      */
     #[\Override]
     public function selfTest(): SelfTestOutcome
@@ -69,8 +73,19 @@ final readonly class WildApricotImportSource implements ImportSource
             return new SelfTestOutcome(false, $account->message);
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        if (is_string($map)) {
+            return new SelfTestOutcome(true, "The key was taken for account {$account}. {$map}");
+        }
+        $fields = $this->api->contactFieldNames($key, $this->context->settings->integer('accountId'));
+        if ($fields instanceof Refusal) {
+            return new SelfTestOutcome(false, $fields->message);
+        }
+        $unknown = $map->unknownNames($fields);
+        if ($unknown !== []) {
+            return new SelfTestOutcome(false, "The key was taken for account {$account}, but the field map names what the account has no field for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
+        }
 
-        return new SelfTestOutcome(true, "The key was taken for account {$account}.".(is_string($map) ? ' '.$map : ' The field map reads.'));
+        return new SelfTestOutcome(true, "The key was taken for account {$account}. The field map reads, and the account has every field it names.");
     }
 
     /**
@@ -103,6 +118,12 @@ final readonly class WildApricotImportSource implements ImportSource
             return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The provider reads nothing until its apiKey setting is set.');
         }
         $accountId = $this->context->settings->integer('accountId');
+        if ($remaining === null && $request->onlyPeople !== null) {
+            // A refresh names its people: they alone are read, by id, as the later pages read the rest.
+            $wanted = array_values(array_unique(array_map(intval(...), array_filter($request->onlyPeople, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
+            sort($wanted);
+            $remaining = $wanted;
+        }
         if ($remaining === null) {
             // The ids are a read of their own, so no one read makes more than one paced call to the list of contacts.
             $ids = $this->api->contactIds($key, $accountId);
@@ -125,6 +146,11 @@ final readonly class WildApricotImportSource implements ImportSource
 
         $records = [];
         foreach ($contacts as $contact) {
+            $unknown = $map->unknownNames(FieldSource::fieldNamesOf($contact));
+            if ($unknown !== []) {
+                // A name the contact neither has as a property nor as a field is a mistake in the map, never an empty value.
+                return new Refusal(RefusalCode::Unavailable, 'The field map names what the account\'s contacts have no field for: '.implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a documented property of a contact or one of the account\'s contact fields.');
+            }
             $id = $contact['Id'] ?? null;
             if (! is_int($id) && ! (is_string($id) && $id !== '')) {
                 continue;

@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 final class LintCommandTest extends TestCase
 {
+    private string $frontend;
+
     public function test_when_every_check_is_clean_lint_passes(): void
     {
         Process::fake(self::cleanAudits());
@@ -45,6 +47,20 @@ final class LintCommandTest extends TestCase
         $this->assertStringContainsString('mh lint: dependencies found problems.', $printed);
     }
 
+    public function test_a_report_of_npms_is_handed_to_the_check_of_the_dependencies_and_npm_is_not_run(): void
+    {
+        Process::fake(['*npm*' => Process::result(exitCode: 127), ...self::cleanAudits()]);
+        $report = $this->frontend.'/npmAudit.json';
+        file_put_contents($report, '{"auditReportVersion":2,"vulnerabilities":{}}');
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint', ['--npm-report' => $report]);
+        unlink($report);
+
+        $this->assertSame(0, $exitCode, $printed);
+        $this->assertStringContainsString('The browser tests: no known vulnerability that is not accepted.', $printed);
+        Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'npm');
+    }
+
     public function test_fix_is_passed_to_pint_alone(): void
     {
         Process::fake();
@@ -71,13 +87,30 @@ final class LintCommandTest extends TestCase
     }
 
     /**
-     * The checks of the server alone: the frontend is a folder that does not exist (FrontendLintTest
-     * has the frontend's).
+     * A frontend folder of the test's own, with a manifest and the two tools, whose runs are faked
+     * (FrontendLintTest has the frontend's own checks).
      */
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, sys_get_temp_dir().'/noFrontend'.bin2hex(random_bytes(4))));
+        $this->frontend = sys_get_temp_dir().'/lintFrontend'.bin2hex(random_bytes(4));
+        mkdir($this->frontend.'/vendor/bin', 0700, true);
+        foreach (['composer.json', 'vendor/bin/pint', 'vendor/bin/phpstan'] as $file) {
+            file_put_contents($this->frontend.'/'.$file, '{}');
+        }
+        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        foreach (['composer.json', 'vendor/bin/pint', 'vendor/bin/phpstan'] as $file) {
+            unlink($this->frontend.'/'.$file);
+        }
+        rmdir($this->frontend.'/vendor/bin');
+        rmdir($this->frontend.'/vendor');
+        rmdir($this->frontend);
+        parent::tearDown();
     }
 }

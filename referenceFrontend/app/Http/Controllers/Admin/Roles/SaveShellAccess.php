@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PatchSettingRequest;
 use App\ApiClient\Refusal;
-use App\ApiClient\SetSettingRequest;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\ShellAccess;
@@ -15,9 +15,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/roles/shellAccess`: save who has a shell on the server, the ticks of the report sent whole
- * as the setting `shellAccessPersonIds` (`setSetting`, docs/design.md PRM-8, R132), which asks for a fresh
- * proof each time and is audited as every setting is. A person left unticked is taken off the list.
+ * `PUT /admin/roles/shellAccess`: save who has a shell on the server, the ticks the report changed sent
+ * as a patch of the setting `shellAccessPersonIds` (`patchSetting`, docs/design.md PRM-8, R244), which
+ * asks for a fresh proof each time and is audited as every setting is. A person ticked is added, a person
+ * unticked is taken off, and a person whose tick did not change is not named.
  */
 final readonly class SaveShellAccess
 {
@@ -33,15 +34,16 @@ final readonly class SaveShellAccess
     ) {}
 
     /**
-     * Save the list.
+     * Save the changed ticks.
      *
-     * @param  Request  $request  The form, with the ids ticked.
+     * @param  Request  $request  The form, with the ids ticked and those listed when it was drawn.
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $saved = $this->api->setSetting(ShellAccess::SETTING, new SetSettingRequest(array_values(array_unique(FormInput::values($request, ShellAccess::FIELD)))));
+        $patch = ShellAccess::patch(FormInput::values($request, ShellAccess::FIELD), FormInput::values($request, ShellAccess::LISTED_FIELD));
+        $saved = $this->api->patchSetting(ShellAccess::SETTING, new PatchSettingRequest($patch));
         if ($saved instanceof Refusal) {
-            return $this->answers->actionRefused($saved, 'setSetting', ['settingKey' => ShellAccess::SETTING], $request);
+            return $this->answers->actionRefused($saved, 'patchSetting', ['settingKey' => ShellAccess::SETTING], $request);
         }
 
         return $this->answers->done($this->urls->route('admin.roles.holdings'), 'The list of who has a shell was saved.');

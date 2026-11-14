@@ -52,7 +52,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertCount(1, array_filter($this->announced(HookName::PersonCreated), static fn (array $about): bool => $about['personId'] === $response->json('person.id')));
     }
 
-    public function test_a_key_that_may_create_and_not_view_makes_the_record_and_is_answered_without_it(): void
+    public function test_a_key_that_may_create_and_not_view_is_answered_not_found_and_makes_no_record(): void
     {
         $keyId = $this->ids->next();
         $token = $this->ids->next()->value;
@@ -63,10 +63,9 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->app->forgetInstance(PermissionAnswer::class);
         $name = 'Sample Keyed '.$this->ids->next()->value;
 
-        $response = $this->callOperation('POST', '/api/v1/people', ['name' => $name], ['Authorization' => 'Bearer '.$token])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people', ['name' => $name], ['Authorization' => 'Bearer '.$token])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        $this->assertSame(['possibleDuplicates'], array_keys((array) $response->json()), 'The record the key may not see is left out, which its contract allows.');
-        $this->assertTrue($this->stored(Person::class)->where('name', $name)->exists());
+        $this->assertFalse($this->stored(Person::class)->where('name', $name)->exists(), 'The answer holds a record the key may not be given, so the write behind it is rolled back.');
     }
 
     public function test_create_person_refuses_an_undeclared_field_a_bad_shape_and_a_member(): void

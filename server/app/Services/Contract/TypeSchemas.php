@@ -16,6 +16,7 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\DocType;
 use App\Support\Contract\Example;
+use App\Support\Contract\FieldPresence;
 use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\SchemaRegistry;
@@ -253,12 +254,11 @@ final readonly class TypeSchemas
     /**
      * The schema of a resource class's fields.
      *
-     * Every field of a resource that is not a person's is always there, and so required, but for one
-     * that says {@see MayBeLeftOut} and one that holds a record which may not be given (as
-     * {@see self::mayBeWithheld()} says), which the answer writer leaves out where it is not given. A
-     * field of a person's record is there when the caller may see its visibility class. Either is
-     * required only where it says {@see AlwaysPresent}, and then the record that holds it is not given
-     * where it is not.
+     * A field is required where it is always there, by the one rule the answer writer keeps
+     * ({@see FieldPresence::alwaysThere()}): a field of a resource that is not a person's but for one
+     * that says {@see MayBeLeftOut}, and a field of a person's record only where it says
+     * {@see AlwaysPresent}. A record whose required field cannot be written is not given, so a field
+     * that holds it is never written without it.
      *
      * @param  \ReflectionClass<covariant object>  $class  The class.
      * @param  SchemaRegistry  $registry  Where named schemas go.
@@ -286,9 +286,8 @@ final readonly class TypeSchemas
 
                 continue;
             }
-            $holdsWithheld = ! $isPerson && $this->mayBeWithheld($property->getType(), []);
-            if ($alwaysPresent && ! $isPerson && ! $holdsWithheld) {
-                $problems[] = "{$where}: AlwaysPresent is said of a field of a person's record, or of a field holding a record that may not be given; every other field is there unless it may be left out";
+            if ($alwaysPresent && ! $isPerson) {
+                $problems[] = "{$where}: AlwaysPresent is said of a field of a person's record; every other field is there unless it may be left out";
 
                 continue;
             }
@@ -307,7 +306,7 @@ final readonly class TypeSchemas
             if ($visibility !== []) {
                 $schema['x-visibility'] = $visibility[0]->newInstance()->class->value;
             }
-            if ($isPerson || $holdsWithheld ? $alwaysPresent : ! $mayBeLeftOut) {
+            if (FieldPresence::alwaysThere($property, $isPerson)) {
                 $required[] = $property->getName();
             }
             $properties[$property->getName()] = $schema;
@@ -336,9 +335,9 @@ final readonly class TypeSchemas
 
     /**
      * Whether a field of this type may hold a record that is not given to the caller, as the answer
-     * writer judges it: a person's record that has a field said to be {@see AlwaysPresent}, which is not
-     * given where the caller may not see that field, or a record that has an {@see AlwaysPresent} field
-     * of such a type.
+     * writer judges it by {@see FieldPresence::withholdsItsRecord()}: a person's record that has a field
+     * said to be {@see AlwaysPresent}, which is not given where the caller may not see that field, or
+     * any other record with a field that withholds it and is of such a type.
      *
      * @param  ?\ReflectionType  $type  The field's type.
      * @param  list<string>  $seen  The classes already being asked about, so a record that holds itself ends.
@@ -361,11 +360,12 @@ final readonly class TypeSchemas
             return false;
         }
         $reflection = new \ReflectionClass($class);
+        $isPerson = $reflection->implementsInterface(PersonRecordAnswer::class);
         foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            if ($property->isStatic() || $property->getAttributes(AlwaysPresent::class) === []) {
+            if ($property->isStatic() || ! FieldPresence::withholdsItsRecord($property, $isPerson)) {
                 continue;
             }
-            if ($reflection->implementsInterface(PersonRecordAnswer::class) || $this->mayBeWithheld($property->getType(), [...$seen, $class])) {
+            if ($isPerson || $this->mayBeWithheld($property->getType(), [...$seen, $class])) {
                 return true;
             }
         }
@@ -477,8 +477,8 @@ final readonly class TypeSchemas
     }
 
     /**
-     * Whether a union is any JSON value: `array` beside one or more of `string`, `int`, `float`, `bool`
-     * and `null`, such as `string|int|bool|array|null`.
+     * Whether a union is any JSON value: `array` beside one or more of `string`, `int`, `float`, `bool`,
+     * `\stdClass` (a JSON object kept as one) and `null`, such as `string|int|bool|array|\stdClass|null`.
      *
      * @param  \ReflectionUnionType  $type  The union.
      */
@@ -486,7 +486,7 @@ final readonly class TypeSchemas
     {
         $names = array_map(static fn (\ReflectionType $part): string => $part instanceof \ReflectionNamedType ? $part->getName() : '', $type->getTypes());
 
-        return in_array('array', $names, true) && count($names) > 1 && array_diff($names, ['string', 'int', 'float', 'bool', 'array', 'null']) === [];
+        return in_array('array', $names, true) && count($names) > 1 && array_diff($names, ['string', 'int', 'float', 'bool', 'array', \stdClass::class, 'null']) === [];
     }
 
     /**

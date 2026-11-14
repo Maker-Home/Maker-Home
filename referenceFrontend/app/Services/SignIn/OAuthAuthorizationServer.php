@@ -9,6 +9,7 @@ use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
+use App\Services\Api\RequestDeadline;
 use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\PendingSignIn;
@@ -33,11 +34,16 @@ use Psr\Log\LoggerInterface;
  * code or the renewal value is no longer good) is answered as Refused, which ends the sign-in. The
  * server's limit (status 429) is OverLimit, which signs nobody out. `invalid_client`, the refusal of the
  * frontend's own credentials, says nothing about the person's sign-in: it is logged as an error that
- * names those credentials and is Unavailable, so a renewal it refuses ends nobody's sign-in, as while a
- * key is being replaced. Every other error, a call that fails, and an answer that is not a token are
+ * names the client and the key by their ids, never their secrets, and is Unavailable, so a renewal it
+ * refuses ends nobody's sign-in, as while a key is being replaced. Every other error, a call that fails, and an answer that is not a token are
  * Unavailable, which keeps the token while it lasts.
  * A redirect is never followed, so the client secret, the code and the renewal value go only to the
  * token address (SEC-65): it is Unavailable, with its status in the log. No token, code or renewal value is ever logged.
+ *
+ * A call to the token address waits longer than the server lets a request run (config/frontend.php), so
+ * it is answered with the tokens or with the server's rollback, and never cut off after the server has
+ * spent the renewal value. It is made only while the request's deadline leaves that whole wait
+ * ({@see RequestDeadline}); with less left it is not made and is Unavailable, which ends nothing.
  */
 final readonly class OAuthAuthorizationServer implements AuthorizationServer
 {
@@ -53,9 +59,6 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     /** OAuth's errors that mean the grant is no longer good, which end the sign-in. */
     private const array ENDING_ERRORS = ['invalid_grant'];
 
-    /** How long a call to the token address may take, in seconds. */
-    private const int TIMEOUT = 15;
-
     /** OAuth's refusal of the client's own credentials (RFC 6749 section 5.2). */
     private const string INVALID_CLIENT = 'invalid_client';
 
@@ -67,6 +70,8 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
      * @param  LoggerInterface  $log  Where a refusal or a failure is told.
      * @param  CallerAddress  $addresses  The function for the browser's address.
      * @param  Request  $request  The browser's request to the frontend that the call serves.
+     * @param  RequestDeadline  $deadline  The deadline of the request's calls.
+     * @param  int  $waitSeconds  How long a call to the token address may wait, in seconds.
      */
     public function __construct(
         private Factory $http,
@@ -76,6 +81,8 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
         private LoggerInterface $log,
         private CallerAddress $addresses,
         private Request $request,
+        private RequestDeadline $deadline,
+        private int $waitSeconds,
     ) {}
 
     /**
@@ -150,8 +157,13 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
         if (is_string($requestId)) {
             $headers[TraceRequest::HEADER] = $requestId;
         }
+        if (! $this->deadline->hasRoomFor($this->waitSeconds)) {
+            $this->log->warning('The request has too little time left to wait for the token address, so it is not asked', ['grantType' => $grantType]);
+
+            return SignInRefusal::Unavailable;
+        }
         try {
-            $response = $this->http->timeout(self::TIMEOUT)->withoutRedirecting()->acceptJson()->asForm()->withHeaders($headers)
+            $response = $this->http->timeout($this->waitSeconds)->withoutRedirecting()->acceptJson()->asForm()->withHeaders($headers)
                 ->post($this->wiring->apiUrl().self::TOKEN_PATH, [
                     'grant_type' => $grantType,
                     ...$fields,
@@ -199,7 +211,11 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
             return SignInRefusal::OverLimit;
         }
         if ($response->clientError() && ($answer['error'] ?? null) === self::INVALID_CLIENT) {
-            $this->log->error('The token address refused the frontend\'s own credentials: its client id and secret, or its integration key, are not the server\'s live ones', ['grantType' => $grantType]);
+            $this->log->error('The token address refused the frontend\'s own credentials: its client id and secret, or its integration key, are not the server\'s live ones', [
+                'grantType' => $grantType,
+                'clientId' => $this->wiring->clientId(),
+                'keyId' => $this->wiring->frontendKeyId(),
+            ]);
 
             return SignInRefusal::Unavailable;
         }

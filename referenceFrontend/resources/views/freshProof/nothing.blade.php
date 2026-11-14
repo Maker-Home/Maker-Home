@@ -1,5 +1,8 @@
-{{-- A return from the proof page that nothing waits for: already finished, or from another browser. --}}
-<x-layouts.admin title="Nothing to finish">
+{{--
+    A return from the proof page that nothing waits for: already finished, or from another browser. With
+    nothing waiting there is no face to belong to, so it is drawn in the public layout.
+--}}
+<x-layouts.public title="Nothing to finish">
     <div class="page-header d-print-none">
         <h1 class="page-title">Nothing to finish</h1>
     </div>
@@ -8,4 +11,4 @@
             <p class="mb-0">Nothing here waits for a proof. It may have been finished already. Start again from the page you were on.</p>
         </div>
     </div>
-</x-layouts.admin>
+</x-layouts.public>

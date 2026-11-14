@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Contract\AnswerSchemaCheck;
@@ -85,11 +86,15 @@ abstract class ApiTestCase extends TestCase
         $this->assertSame(['error'], array_keys((array) $envelope), 'A refusal is the one envelope.');
         $error = $envelope->error;
         $this->assertInstanceOf(\stdClass::class, $error);
-        $this->assertSame(['code', 'message', 'devMessage', 'fields'], array_keys((array) $error), 'The envelope has exactly its four fields.');
+        $code = RefusalCode::tryFrom((string) $error->code);
+        $fields = $code === RefusalCode::PermissionMissing ? ['code', 'message', 'devMessage', 'fields', 'permission'] : ['code', 'message', 'devMessage', 'fields'];
+        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, and a missing permission names it in a fifth.');
+        if ($code === RefusalCode::PermissionMissing) {
+            $this->assertNotNull(Permission::tryFrom((string) $error->permission), 'The missing permission is a key of the catalogue.');
+        }
         $this->assertIsString($error->message);
         $this->assertIsString($error->devMessage);
         $this->assertInstanceOf(\stdClass::class, $error->fields, 'fields is an object.');
-        $code = RefusalCode::tryFrom((string) $error->code);
         $this->assertNotNull($code, "The code {$error->code} is in the catalogue.");
         $this->assertSame(RefusalResponse::statusOf($code->kind()), $status, 'A refusal has the status of its kind.');
         if ($declaration !== null) {

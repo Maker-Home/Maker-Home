@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\IntegrationKeys;
 
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
-use App\Http\Resources\IntegrationKeys\IntegrationKey;
 use App\Http\Resources\IntegrationKeys\IntegrationKeyList;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyHealth;
+use App\Services\IntegrationKeys\KeyAnswers;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -21,11 +21,11 @@ final readonly class ListIntegrationKeys
 {
     /**
      * @param  IntegrationKeyService  $keys  The keys.
-     * @param  KeyHealth  $health  When each last called and whether it is quiet.
+     * @param  KeyAnswers  $answers  The answer for each key.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyHealth $health,
+        private KeyAnswers $answers,
     ) {}
 
     /**
@@ -40,13 +40,7 @@ final readonly class ListIntegrationKeys
         if ($page instanceof Refusal) {
             return $page;
         }
-        $health = $this->health->of($page->items);
-        $keptFor = $this->keys->keptMakers($page->items);
-        $items = [];
-        foreach ($page->items as $key) {
-            $items[] = IntegrationKey::of($key, $health[$key->id], $this->keys->standingOf($key), $keptFor);
-        }
 
-        return new IntegrationKeyList($items, $page->nextCursor);
+        return new IntegrationKeyList($this->answers->of($page->items, Caller::of($request)), $page->nextCursor);
     }
 }

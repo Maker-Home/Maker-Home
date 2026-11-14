@@ -11,12 +11,14 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Standing;
 use App\Http\Controllers\Admin\Memberships\PlanInput;
 use App\Http\Controllers\Admin\People\PersonInput;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Words;
+use App\Support\Api\ShownRefusal;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -81,8 +83,8 @@ final class AdminSupportTest extends TestCase
     public function test_form_faults_give_a_refusal_only_to_the_form_it_answered(): void
     {
         $session = new Store('test', new ArraySessionHandler(1));
-        $session->put(FormFaults::REFUSAL_KEY, ['form' => 'details', 'code' => 'malformed', 'message' => 'Look again.', 'fields' => ['email' => 'Not an address.', 3 => 'dropped']]);
-        $session->put(FormFaults::DONE_KEY, 'Saved.');
+        $session->put(AdminFeedback::REFUSAL, ['form' => 'details', 'code' => 'malformed', 'message' => 'Look again.', 'fields' => ['email' => 'Not an address.', 3 => 'dropped']]);
+        $session->put(AdminFeedback::DONE, 'Saved.');
 
         $faults = FormFaults::fromSession($session);
 
@@ -93,6 +95,26 @@ final class AdminSupportTest extends TestCase
         $this->assertSame(['email' => 'Not an address.'], $faults->refusal?->fields);
         $this->assertSame('Saved.', $faults->done);
         $this->assertNull(FormFaults::fromSession(new Store('test', new ArraySessionHandler(1)))->refusal);
+    }
+
+    public function test_one_store_carries_a_refusal_and_a_done_sentence_to_every_kind_of_page(): void
+    {
+        $session = new Store('test', new ArraySessionHandler(1));
+        $session->start();
+        $feedback = new AdminFeedback($session);
+
+        $feedback->refused(new ShownRefusal('malformed', 'Look again.', ['email' => 'Not an address.']), 'details');
+        $feedback->done('Saved.');
+
+        $this->assertSame('Look again.', $feedback->refusal()?->message, 'A page of one form reads it.');
+        $this->assertSame('Look again.', FormFaults::fromSession($session)->refusalFor('details')?->message, 'A page of several forms reads it beside its form.');
+        $this->assertSame('Saved.', $feedback->notice());
+        $this->assertSame('Saved.', FormFaults::fromSession($session)->done);
+        $this->assertSame([AdminFeedback::REFUSAL, AdminFeedback::DONE], $session->get('_flash.new'), 'Two keys, flashed for the next page, and no others.');
+
+        $feedback->refused(new ShownRefusal('notFound', 'Not there.', []));
+        $this->assertSame('Not there.', $feedback->refusal()?->message);
+        $this->assertNull(FormFaults::fromSession($session)->refusalFor('details'), 'A refusal of a page\'s one form is no form\'s of several.');
     }
 
     public function test_words_read_a_contract_value_and_money(): void

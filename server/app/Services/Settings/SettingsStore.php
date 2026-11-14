@@ -116,24 +116,28 @@ final readonly class SettingsStore
      * Replace a setting's value. The caller is inside a transaction, with its actor set.
      *
      * @param  SettingDeclaration  $declaration  The setting.
-     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The new value, as sent.
+     * @param  string|int|float|bool|array<array-key, mixed>|\stdClass|null  $value  The new value, as sent: a JSON tree, an object as a `\stdClass` ({@see SettingValues::tree()}), so an empty object or one keyed by numbers is stored as the object it is.
      * @param  bool  $keepSecret  Whether the writer asks for it to be stored encrypted.
-     * @return SettingView|Refusal A refusal with code `malformed` naming `value` when the value is not of
-     *                             the setting's type or its part's check refuses it.
+     * @return SettingView|Refusal A refusal with code `malformed` naming `value` when the value is not of the setting's type or its part's check refuses it.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      * @throws \JsonException When a structure holds what JSON cannot write.
      */
-    public function set(SettingDeclaration $declaration, string|int|float|bool|array|null $value, bool $keepSecret = false): SettingView|Refusal
+    public function set(SettingDeclaration $declaration, string|int|float|bool|array|\stdClass|null $value, bool $keepSecret = false): SettingView|Refusal
     {
-        $problem = $this->problemWith($declaration, $value);
-        if ($problem !== null) {
-            return $problem;
+        if (! SettingValues::fits($declaration->type, $value)) {
+            return $this->notOfType($declaration);
         }
-        /** @var string|int|bool|array<array-key, mixed> $value The check has passed. */
+        /** @var string|int|bool|array<array-key, mixed>|\stdClass $value It fits the type. */
+        // A keyed setting is an object however it was sent, so one with nobody in it is `{}` and not a list.
+        $json = SettingValues::encodeTree($declaration->keyed && is_array($value) ? (object) $value : $value);
+        $problem = $this->checks->problem($declaration->name, SettingValues::decode($json));
+        if ($problem !== null) {
+            return StandardRefusals::malformed(['value' => $problem]);
+        }
         $row = $this->lockedRow($declaration);
 
-        return $this->store($declaration, $row, SettingValues::encode($value), $keepSecret);
+        return $this->store($declaration, $row, $json, $keepSecret);
     }
 
     /**
@@ -141,8 +145,7 @@ final readonly class SettingsStore
      * the lock in the caller's transaction. The caller is inside a transaction, with its actor set.
      *
      * @param  SettingDeclaration  $declaration  The setting.
-     * @param  \stdClass  $patch  The parts to change, as a JSON tree ({@see SettingValues::tree()}); a part set
-     *                            to null is removed.
+     * @param  \stdClass  $patch  The parts to change, as a JSON tree ({@see SettingValues::tree()}); a part set to null is removed.
      * @return SettingView|Refusal A refusal with code `notStructured` for a setting that is not structured,
      *                             or `malformed` naming `patch` when the part's check refuses the result.
      *
@@ -161,7 +164,7 @@ final readonly class SettingsStore
         }
         $row = $this->lockedRow($declaration);
         // Merged as JSON trees, objects kept apart from lists, so an object keyed by numbers stays one.
-        $current = $row === null ? SettingValues::encode($declaration->default) : $this->storedJson($row);
+        $current = $row === null ? SettingValues::encodeDefault($declaration) : $this->storedJson($row);
         $json = SettingValues::encodeTree(MergePatch::apply(SettingValues::tree($current), $patch));
         $problem = $this->checks->problem($declaration->name, SettingValues::decode($json));
         if ($problem !== null) {
@@ -234,25 +237,18 @@ final readonly class SettingsStore
     }
 
     /**
-     * The refusal of a value that may not be stored, if it may not.
+     * The refusal of a value that is not of the setting's declared type.
      *
      * @param  SettingDeclaration  $declaration  The setting.
-     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The value as sent.
      */
-    private function problemWith(SettingDeclaration $declaration, string|int|float|bool|array|null $value): ?Refusal
+    private function notOfType(SettingDeclaration $declaration): Refusal
     {
-        if (! SettingValues::fits($declaration->type, $value)) {
-            return StandardRefusals::malformed(['value' => match ($declaration->type) {
-                SettingType::Text => 'This setting is text.',
-                SettingType::Integer => 'This setting is a whole number.',
-                SettingType::Boolean => 'This setting is true or false.',
-                SettingType::Structured => 'This setting is a structure: an object or a list.',
-            }]);
-        }
-        /** @var string|int|bool|array<array-key, mixed> $value It fits the type. */
-        $problem = $this->checks->problem($declaration->name, $value);
-
-        return $problem === null ? null : StandardRefusals::malformed(['value' => $problem]);
+        return StandardRefusals::malformed(['value' => match ($declaration->type) {
+            SettingType::Text => 'This setting is text.',
+            SettingType::Integer => 'This setting is a whole number.',
+            SettingType::Boolean => 'This setting is true or false.',
+            SettingType::Structured => 'This setting is a structure: an object or a list.',
+        }]);
     }
 
     /**
@@ -313,20 +309,6 @@ final readonly class SettingsStore
     }
 
     /**
-     * A row's value, decrypted where it is a secret.
-     *
-     * @param  Setting  $row  The row.
-     * @return string|int|bool|array<array-key, mixed>
-     *
-     * @throws \RuntimeException When a secret does not decrypt with the keys this process holds.
-     * @throws \UnexpectedValueException When the stored text is not a setting's value.
-     */
-    private function storedValue(Setting $row): string|int|bool|array
-    {
-        return SettingValues::decode($this->storedJson($row));
-    }
-
-    /**
      * A row's value as JSON text, decrypted where it is a secret.
      *
      * @param  Setting  $row  The row.
@@ -341,22 +323,25 @@ final readonly class SettingsStore
     }
 
     /**
-     * A setting as an admin is shown it.
+     * A setting as an admin is shown it: its value and its declared default as JSON trees, objects kept
+     * apart from lists, and no value of a secret and no default of a declared secret.
      *
      * @param  SettingDeclaration  $declaration  The setting.
      * @param  ?Setting  $row  Its stored row, if it has one.
      *
      * @throws \UnexpectedValueException When the stored text is not a setting's value.
+     * @throws \JsonException When a declared default holds what JSON cannot write.
      */
     private function viewOf(SettingDeclaration $declaration, ?Setting $row): SettingView
     {
         $secret = $declaration->secret || ($row?->isEncrypted() ?? false);
+        $default = $declaration->secret ? null : SettingValues::answer(SettingValues::encodeDefault($declaration));
         $value = match (true) {
             $secret => null,
-            $row === null => $declaration->default,
-            default => $this->storedValue($row),
+            $row === null => $default,
+            default => SettingValues::answer($this->storedJson($row)),
         };
 
-        return new SettingView($declaration, $secret, $row !== null, $value, $row?->updated_at?->toDateTimeImmutable());
+        return new SettingView($declaration, $secret, $row !== null, $value, $row?->updated_at?->toDateTimeImmutable(), $default);
     }
 }

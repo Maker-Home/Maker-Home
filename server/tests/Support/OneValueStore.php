@@ -31,12 +31,27 @@ final readonly class OneValueStore implements ReencryptableStore
     /**
      * The values kept, those under an old key.
      *
-     * @return list<StoredSecret>
+     * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function underOldKeys(): \Generator
     {
-        return array_values(array_filter($this->store->underOldKeys(), fn (StoredSecret $secret): bool => in_array($secret->id, $this->ids, true)));
+        foreach ($this->store->underOldKeys() as $secret) {
+            if (in_array($secret->id, $this->ids, true)) {
+                yield $secret;
+            }
+        }
+    }
+
+    /**
+     * As the store.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return $this->store->reaches();
     }
 
     /**

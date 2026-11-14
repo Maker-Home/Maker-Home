@@ -94,7 +94,8 @@ is null on the last page. A list is filtered and sorted only on the fields it de
 only on fields the caller may see (API-5).
 
 **Refusals.** Every refusal is the one envelope, `{"error": {"code", "message", "devMessage",
-"fields"}}` (API-3). The statuses are {statuses}.
+"fields"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the
+permission that was missing. The statuses are {statuses}.
 A record that is not the caller's is answered 404, exactly as one that does not exist
 (SEC-10). The codes are `x-catalogues.refusalCodes`, and each response names the codes it
 can carry in `x-refusalCodes`.
@@ -403,6 +404,10 @@ TEXT;
                             'additionalProperties' => [
                                 'type' => 'string',
                             ],
+                        ],
+                        'permission' => [
+                            'type' => 'string',
+                            'description' => 'For the code permissionMissing alone: the key of the permission that was missing, from x-catalogues.permissions (PRM-8). A screen may show it, and that a system admin can give a role that holds it.',
                         ],
                     ],
                 ],

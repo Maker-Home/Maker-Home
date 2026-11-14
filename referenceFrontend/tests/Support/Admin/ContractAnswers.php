@@ -130,7 +130,7 @@ final class ContractAnswers
      */
     public static function permission(string $key, string $area, string $level, string $meaning, bool $personOnly = false, bool $readsPersonalData = false): array
     {
-        return ['key' => $key, 'area' => $area, 'level' => $level, 'relationships' => [], 'personOnly' => $personOnly, 'readsPersonalData' => $readsPersonalData, 'meaning' => $meaning];
+        return ['key' => $key, 'area' => $area, 'level' => $level, 'relationships' => [], 'relationshipsUnder18' => [], 'personOnly' => $personOnly, 'readsPersonalData' => $readsPersonalData, 'meaning' => $meaning];
     }
 
     /**
@@ -181,9 +181,9 @@ final class ContractAnswers
     {
         return [
             'id' => self::id($word), 'publicId' => 'pub'.$word, 'name' => $name, 'permissions' => $permissions, 'endsAt' => null,
-            'madeByPersonId' => self::id('maker'), 'createdAt' => self::MOMENT, 'lastCalledAt' => null, 'expectedEverySeconds' => null,
+            'madeBy' => ['id' => self::id('maker'), 'name' => 'Sample Maker'], 'createdAt' => self::MOMENT, 'lastCalledAt' => null, 'expectedEverySeconds' => null,
             'quiet' => $quiet, 'revokedAt' => $revokedAt, 'state' => $revokedAt === null ? 'working' : 'revoked',
-            'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false,
+            'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false, 'unusualUses' => [],
         ];
     }
 

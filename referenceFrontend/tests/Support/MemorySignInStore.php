@@ -20,8 +20,14 @@ final class MemorySignInStore implements SignInStore
     /** How many times {@see signOut()} was called. */
     public int $signOuts = 0;
 
+    /** How many times a renewal was kept. */
+    public int $renewals = 0;
+
     /** Whether a token was held at any moment, as a request's would be. */
     private bool $held = false;
+
+    /** Whether this request has asked for a renewal. */
+    private bool $renewalTried = false;
 
     /**
      * @param  ?TokenGrant  $grant  The token held from the start; null for nobody signed in.
@@ -84,8 +90,36 @@ final class MemorySignInStore implements SignInStore
     #[\Override]
     public function renew(TokenGrant $grant): void
     {
+        $this->renewals++;
         $this->grant = $grant;
         $this->held = true;
+    }
+
+    /**
+     * Whether this request has asked for a renewal.
+     */
+    #[\Override]
+    public function renewalTriedThisRequest(): bool
+    {
+        return $this->renewalTried;
+    }
+
+    /**
+     * Note that this request has asked for a renewal.
+     */
+    #[\Override]
+    public function noteRenewalTried(): void
+    {
+        $this->renewalTried = true;
+    }
+
+    /**
+     * Begin another request through the same browser: what lasts only for a request is forgotten.
+     */
+    public function nextRequest(): void
+    {
+        $this->renewalTried = false;
+        $this->held = false;
     }
 
     /**

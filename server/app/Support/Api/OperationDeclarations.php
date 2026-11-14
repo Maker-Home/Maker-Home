@@ -36,6 +36,9 @@ final readonly class OperationDeclarations
     /** The route group every operation is in. */
     public const string GROUP = 'api';
 
+    /** The path parameter that names a person. */
+    public const string PERSON_PARAMETER = 'personId';
+
     /** The namespace an operation's controller is in, under a folder for its tag. */
     public const string CONTROLLER_NAMESPACE = 'App\\Http\\Controllers\\Api\\';
 
@@ -94,6 +97,7 @@ final readonly class OperationDeclarations
             $found['refusals'],
             $found['answerStatus'],
             $found['ownRecordsOnly'],
+            $found['namesPathPerson'],
         );
     }
 
@@ -122,11 +126,11 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
      */
     private function parse(Route $route): array
     {
-        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'rateLimitClass' => null, 'freshProof' => null,
+        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'namesPathPerson' => false, 'rateLimitClass' => null, 'freshProof' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -143,7 +147,7 @@ final readonly class OperationDeclarations
             }
             $seen[$name] = true;
             match ($name) {
-                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly']] = $this->readPermission($values, $found['problems']),
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson']] = $this->readPermission($values, $found['problems']),
                 RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
                 CheckFreshProof::class => $found['freshProof'] = $this->one(FreshProof::class, $values, 'fresh proof', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
@@ -151,6 +155,9 @@ final readonly class OperationDeclarations
                 DeclareRefusals::class => $found['refusals'] = $this->many(RefusalCode::class, $values, 'refusal code', $found['problems']),
                 AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
             };
+        }
+        if ($found['namesPathPerson'] && ! in_array(self::PERSON_PARAMETER, $route->parameterNames(), true)) {
+            $found['problems'][] = 'declares that it names the person its path names, and its path names no '.self::PERSON_PARAMETER;
         }
         if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
@@ -161,27 +168,30 @@ final readonly class OperationDeclarations
 
     /**
      * The permission declaration: one key, or `public`, and for an operation on the caller's own records
-     * alone, or on the records given to the caller's roles alone, `ownRecords` after the key.
+     * alone, or on the records given to the caller's roles alone, `ownRecords` after the key, or for one
+     * about the person its path names, `namesPerson`.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
-     * @return array{0: bool, 1: ?Permission, 2: bool} Whether it is declared, the permission (null for
-     *                                                 public), and whether it is for own records alone.
+     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool} Whether it is declared, the permission (null
+     *                                                          for public), whether it is for own records
+     *                                                          alone, and whether it names its path's person.
      *
      * @param-out list<string> $problems
      */
     private function readPermission(array $values, array &$problems): array
     {
         if ($values === [CheckPermission::PUBLIC]) {
-            return [true, null, false];
+            return [true, null, false, false];
         }
         $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
-        $permission = $this->one(Permission::class, $ownRecords ? [$values[0]] : $values, 'permission', $problems);
+        $namesPerson = count($values) === 2 && $values[1] === CheckPermission::NAMES_PERSON;
+        $permission = $this->one(Permission::class, $ownRecords || $namesPerson ? [$values[0]] : $values, 'permission', $problems);
         if ($ownRecords && $permission !== null && array_intersect([Relationship::Own->value, Relationship::QueueRole->value], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
             $problems[] = "declares {$permission->value} for own records alone, which the relationship own does not give";
         }
 
-        return [$permission !== null, $permission, $ownRecords];
+        return [$permission !== null, $permission, $ownRecords, $namesPerson];
     }
 
     /**

@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
  * said the browser was not signed in there to the session that asked for a proof or the second factor
  * (`error=signInNeeded`, docs/design.md SEC-59, R91). The form kept across the sign-in, for this person
  * only, asks anew for what it waited for ({@see FreshProofs::afterSignIn()}). With nothing kept, the
- * person is told nothing waits.
+ * person is told nothing waits. A refusal to ask anew is drawn in the face the form belongs to.
  */
 final readonly class ResumeAfterSignIn
 {
@@ -34,12 +34,13 @@ final readonly class ResumeAfterSignIn
      */
     public function __invoke(): Response|RedirectResponse
     {
+        $face = $this->proofs->faceKeptAcrossSignIn();
         $next = $this->proofs->afterSignIn();
         if ($next instanceof RedirectResponse) {
             return $next;
         }
         if ($next instanceof ShownRefusal) {
-            return new Response($this->views->make('admin.refused', ['title' => 'Prove it is you', 'refusal' => $next])->render(), AdminAnswers::statusOf($next));
+            return new Response($this->views->make('freshProof.refused', ['face' => $face, 'refusal' => $next])->render(), AdminAnswers::statusOf($next));
         }
 
         return new Response($this->views->make('freshProof.nothing')->render(), 404);

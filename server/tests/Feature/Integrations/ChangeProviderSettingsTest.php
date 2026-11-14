@@ -71,7 +71,7 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
 
         $this->assertSame('Settings', $names[0]);
         $this->assertTrue($secrets->canReencrypt());
-        $this->assertNotContains($rowId, array_map(static fn (StoredSecret $secret): string => $secret->id, $secrets->underOldKeys()), 'A secret under the current keys needs nothing.');
+        $this->assertNotContains($rowId, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($secrets->underOldKeys(), false)), 'A secret under the current keys needs nothing.');
         $this->assertFalse($this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $secrets->reencrypt(new StoredSecret($rowId, '')))));
     }
 

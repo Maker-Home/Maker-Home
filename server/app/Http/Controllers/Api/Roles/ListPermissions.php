@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Roles;
 
 use App\Enums\Catalogue\Permission as PermissionKey;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Permissions\CatalogueLevel;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\Permission;
@@ -47,6 +48,7 @@ final readonly class ListPermissions
             $key->area(),
             CatalogueLevel::of($key),
             $key->relationships(),
+            array_values(array_filter($key->relationships(), static fn (Relationship $relationship): bool => $relationship->onlyUnder18())),
             $this->catalogue->personOnly($key),
             $key->readsPersonalData(),
             $this->types->meaning(new \ReflectionEnumBackedCase(PermissionKey::class, $key->name)) ?? '',

@@ -123,12 +123,31 @@ final class SetSettingTest extends SystemTestCase
         $this->assertSame([], $this->freshReader()->structured($structured->name));
         $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => ['b' => 2]], $as)->assertStatus(200);
         $this->callOperation('PUT', '/api/v1/settings/'.$structured->name, ['value' => new \stdClass], $as)->assertStatus(200);
-        $this->assertSame('[]', DB::table('settings')->where('name', $structured->name)->value('value'));
+        $this->assertSame('{}', DB::table('settings')->where('name', $structured->name)->value('value'), 'An empty object stays an object.');
         $this->callOperation('PUT', '/api/v1/settings/'.$text->name, ['value' => null], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
         $this->callOperation('PUT', '/api/v1/settings/'.$text->name, [], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
         $this->assertSame('""', DB::table('settings')->where('name', $text->name)->value('value'));
+    }
+
+    public function test_an_object_is_stored_and_answered_as_an_object_empty_keyed_by_numbers_or_nested(): void
+    {
+        $structured = $this->declareSetting(SettingType::Structured, ['a' => 1]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemSettingView]);
+        $this->permissions->reachSetting($adminId, $structured->name);
+        $uri = '/api/v1/settings/'.$structured->name;
+        $values = ['{}', '{"0":1}', '{"people":{},"list":[{}]}', '[]', '[1,2]'];
+
+        foreach ($values as $json) {
+            $set = $this->callOperation('PUT', $uri, ['value' => json_decode($json, false, 16, JSON_THROW_ON_ERROR)], $as)->assertStatus(200);
+            $read = $this->callOperation('GET', $uri, headers: $as)->assertStatus(200);
+
+            $this->assertSame($json, DB::table('settings')->where('name', $structured->name)->value('value'), $json);
+            foreach ([$set, $read] as $answer) {
+                $this->assertSame($json, json_encode(json_decode((string) $answer->getContent(), false, 16, JSON_THROW_ON_ERROR)->value, JSON_THROW_ON_ERROR), $json);
+            }
+        }
     }
 
     public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void

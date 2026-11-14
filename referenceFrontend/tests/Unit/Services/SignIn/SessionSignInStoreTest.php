@@ -116,6 +116,46 @@ final class SessionSignInStoreTest extends TestCase
         $this->assertNull((new SessionSignInStore($this->session, $this->context))->grant());
     }
 
+    public function test_a_renewal_is_in_the_store_before_the_request_ends_and_the_request_still_has_what_was_flashed_for_it(): void
+    {
+        $handler = new ArraySessionHandler(10);
+        $session = new Store('test', $handler);
+        $session->start();
+        $session->flash('admin.done', 'Saved.');
+        $session->ageFlashData();
+        $session->flash('admin.next', 'For the next page.');
+        $store = new SessionSignInStore($session, $this->context);
+
+        $store->renew(new TokenGrant('newAccess', 'newRefresh', time() + 600));
+
+        $written = unserialize((string) $handler->read($session->getId()));
+        $this->assertIsArray($written);
+        $this->assertSame('newRefresh', $written['signIn']['grant']['refreshToken'] ?? null);
+        $this->assertArrayNotHasKey('done', $written['admin'] ?? [], 'What was flashed for this request is not kept for the next one.');
+        $this->assertSame('For the next page.', $written['admin']['next'] ?? null);
+        $this->assertSame('Saved.', $session->get('admin.done'), 'This request still has what was flashed for it.');
+        $this->assertSame('For the next page.', $session->get('admin.next'));
+        $this->assertSame('newRefresh', $store->grant()?->refreshToken);
+
+        $session->save();
+        $next = new Store('test', $handler, $session->getId());
+        $next->start();
+        $this->assertNull($next->get('admin.done'));
+        $this->assertSame('For the next page.', $next->get('admin.next'));
+    }
+
+    public function test_a_request_notes_that_it_asked_for_a_renewal_and_another_request_has_not(): void
+    {
+        $store = new SessionSignInStore($this->session, $this->context);
+        $this->assertFalse($store->renewalTriedThisRequest());
+
+        $store->noteRenewalTried();
+
+        $this->assertTrue($store->renewalTriedThisRequest());
+        $this->assertFalse((new SessionSignInStore($this->session, new Repository(new Dispatcher)))->renewalTriedThisRequest());
+        $this->assertFalse($this->session->has(SessionSignInStore::RENEWAL_TRIED));
+    }
+
     #[\Override]
     protected function setUp(): void
     {

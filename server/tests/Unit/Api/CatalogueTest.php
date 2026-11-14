@@ -53,6 +53,8 @@ final class CatalogueTest extends TestCase
     {
         $this->assertSame($this->catalogue('areas'), $this->values(Area::cases()));
         $this->assertSame(array_keys($this->catalogue('relationships')), $this->values(Relationship::cases()));
+        $under18 = array_keys(array_filter($this->catalogue('relationships'), static fn (mixed $entry): bool => is_array($entry) && ($entry['onlyUnder18'] ?? false) === true));
+        $this->assertSame(['householdUnder18', 'guardian', 'child'], $under18, 'The catalogue says which relationships hold only while a person is under 18.');
         $this->assertTrue(Level::Manage->includes(Level::View));
         $this->assertFalse(Level::View->includes(Level::Work));
     }

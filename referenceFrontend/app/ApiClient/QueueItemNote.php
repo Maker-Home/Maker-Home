@@ -37,7 +37,7 @@ final readonly class QueueItemNote
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            by: ($data['by'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['by'] ?? null)),
+            by: (Decode::field($data, 'by')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'by'))),
             at: Decode::asMoment(Decode::field($data, 'at')),
             text: Decode::asString(Decode::field($data, 'text')),
         );

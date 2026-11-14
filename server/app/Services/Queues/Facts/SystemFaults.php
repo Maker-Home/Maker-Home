@@ -13,6 +13,8 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Backups\BackupStatus;
 use App\Services\Hooks\WebhookDeliveries;
 use App\Services\Integrations\ProviderFaults;
+use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\UnfitProviderReports;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Support\Backups\BackupState;
 use App\Support\JobQueue\QueuedJobFacts;
@@ -33,7 +35,10 @@ use Psr\Clock\ClockInterface;
  * - a delivery of a hook that failed and can still be replayed, as the hooks part answers it: it leaves
  *   when it is replayed, and when its subscription is removed;
  * - a backup gone stale, while {@see BackupStatus} says it is, as the newest line its watch logged about
- *   that staleness, which the watch logs again when the stored log holds none.
+ *   that staleness, which the watch logs again when the stored log holds none;
+ * - a provider in a state it is handed in that does not fit, so is handed to nothing, while the registry
+ *   says so, as the newest line reported about it ({@see UnfitProviderReports}), one item a provider
+ *   however often it is looked for.
  *
  * A provider's fault and a line of the stored log at error have no fact that changes afterwards, so each
  * leaves by age, after the hours a setting gives (R40). A line of the stored log is
@@ -62,12 +67,17 @@ final readonly class SystemFaults implements QueueReader
     /** The fault a line reports: one failed try of a queued job, shown as the job once it fails for good. */
     public const string SHOWN_AS_FAILED_JOB_TRY = 'failedJobTry';
 
+    /** The fault a line reports: a provider in use that does not fit, shown as its newest such line while it holds. */
+    public const string SHOWN_AS_UNFIT_PROVIDER = 'unfitProvider';
+
     /**
      * @param  WorkingStore  $store  Reads the working tables the faults are in.
      * @param  SettingsReader  $settings  How long a fault without a changing fact stays.
      * @param  StuckJobWatch  $stuckJobs  Which jobs are held too long now.
      * @param  WebhookDeliveries  $deliveries  Which failed deliveries can still be replayed.
      * @param  BackupStatus  $backups  Whether the backup is stale now.
+     * @param  ProviderRegistry  $providers  Which providers in use do not fit now.
+     * @param  UnfitProviderReports  $unfitReports  The line reported about each.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -76,6 +86,8 @@ final readonly class SystemFaults implements QueueReader
         private StuckJobWatch $stuckJobs,
         private WebhookDeliveries $deliveries,
         private BackupStatus $backups,
+        private ProviderRegistry $providers,
+        private UnfitProviderReports $unfitReports,
         private ClockInterface $clock,
     ) {}
 
@@ -127,6 +139,7 @@ final readonly class SystemFaults implements QueueReader
             ...$this->providerFaults($since, $only),
             ...$this->loggedErrors($since, $only),
             ...$this->staleBackup($only),
+            ...$this->unfitProviders($only),
         ] as $fact) {
             $facts[$fact->kind->value.':'.$fact->recordId->value] ??= $fact;
         }
@@ -254,6 +267,28 @@ final readonly class SystemFaults implements QueueReader
         }
 
         return $this->linesOf([$line]);
+    }
+
+    /**
+     * The newest line reported about each provider in a state it is handed in that does not fit now.
+     *
+     * @param  ?string  $only  The one line id to read; null for any.
+     * @return list<QueueFact>
+     */
+    private function unfitProviders(?string $only): array
+    {
+        $lines = [];
+        foreach ($this->providers->installed() as $provider) {
+            if ($provider->unfit === null || ! $provider->state->isHanded()) {
+                continue;
+            }
+            $line = $this->unfitReports->newest($provider->name());
+            if ($line !== null && ($only === null || ($line->public_id ?? null) === $only)) {
+                $lines[] = $line;
+            }
+        }
+
+        return $this->linesOf($lines);
     }
 
     /**

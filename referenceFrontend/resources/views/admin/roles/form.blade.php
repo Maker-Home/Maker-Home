@@ -7,7 +7,7 @@
     reaches and sends the form, or null for a form sent by its own button.
 --}}
 @php
-    $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
     $carried = old('name') !== null ? old('permissionsApart', []) : ($role?->permissionsApart ?? []);
     $carried = is_array($carried) ? $carried : [];

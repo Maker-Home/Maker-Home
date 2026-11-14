@@ -20,6 +20,8 @@ final readonly class ImportedMembership
      * @param  ?string  $startsOn  The first day of its paid span, `Y-m-d`; null when the source gives none.
      * @param  ?string  $paidThrough  Its last paid day, `Y-m-d`; null for no end.
      * @param  ?Standing  $standing  The standing the source gives it, where it gives one.
+     * @param  bool  $paidThroughGiven  Whether the record carries its last paid day at all: a field the
+     *                                  record does not carry is not given, which is not the same as no end.
      */
     public function __construct(
         public string $outsideId,
@@ -28,6 +30,7 @@ final readonly class ImportedMembership
         public ?string $startsOn,
         public ?string $paidThrough,
         public ?Standing $standing,
+        public bool $paidThroughGiven = true,
     ) {}
 
     /**
@@ -57,6 +60,6 @@ final readonly class ImportedMembership
         }
         $standing = ImportFields::text($fields, ImportFields::STANDING);
 
-        return new self($record->outsideId, $person, $plan, $startsOn, $paidThrough, $standing === null ? null : Standing::tryFrom($standing));
+        return new self($record->outsideId, $person, $plan, $startsOn, $paidThrough, $standing === null ? null : Standing::tryFrom($standing), array_key_exists(ImportFields::PAID_THROUGH, $fields));
     }
 }

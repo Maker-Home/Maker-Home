@@ -21,7 +21,7 @@ final class Memberships
             'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'idempotencyKey' => false,
+            'idempotencyKey' => true,
             'refusals' => ['notFound', 'stillDependedOn', 'unknownReference'],
         ],
         'changePlan' => [

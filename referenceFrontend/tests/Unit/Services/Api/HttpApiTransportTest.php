@@ -7,10 +7,14 @@ namespace Tests\Unit\Services\Api;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Health;
 use App\ApiClient\Refusal;
+use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
+use App\Services\Api\RequestDeadline;
 use App\Support\FrontendWiring;
+use Carbon\CarbonImmutable;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -19,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeAccessTokens;
+use Tests\Support\FixedClock;
 use Tests\Support\MemoryLogger;
 
 final class HttpApiTransportTest extends TestCase
@@ -26,6 +31,13 @@ final class HttpApiTransportTest extends TestCase
     private Factory $http;
 
     private MemoryLogger $log;
+
+    private FixedClock $clock;
+
+    private RequestDeadline $deadline;
+
+    /** The deadline of the request the transport serves, in seconds. */
+    private const int DEADLINE_SECONDS = 50;
 
     public function test_a_call_carries_the_key_the_token_the_persons_address_and_the_request_id(): void
     {
@@ -137,24 +149,115 @@ final class HttpApiTransportTest extends TestCase
         $this->assertTrue($this->log->has('warning', 'The API answered a redirect, which is not followed'));
     }
 
-    public function test_no_credential_for_a_call_made_with_a_token_ends_the_sign_in_here(): void
+    public function test_no_credential_for_a_call_made_with_a_token_whose_renewal_is_refused_ends_the_sign_in_here(): void
     {
-        $this->http->fake(['*' => Factory::response(['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'The token has ended.', 'fields' => []]], 401)]);
-        $tokens = new FakeAccessTokens('endedToken');
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('endedToken', SignInRefusal::Refused);
 
-        $this->transport($tokens, '198.51.100.7')->send('GET', '/api/v1/tokens/current', [], null, []);
+        $answer = (new ApiClient($this->transport($tokens, '198.51.100.7')))->readHealth();
 
         $this->assertTrue($tokens->wasRefused);
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('noCredential', $answer->error->code);
+        $this->assertCount(1, $this->http->recorded());
+    }
+
+    public function test_the_frontends_own_key_refused_beside_a_good_token_keeps_the_sign_in_and_is_answered_as_unavailable(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('goodToken', SignInRefusal::Unavailable);
+
+        $answer = (new ApiClient($this->transport($tokens, '198.51.100.7')))->readHealth();
+
+        $this->assertFalse($tokens->wasRefused);
+        $this->assertSame(1, $tokens->notTaken);
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unavailable', $answer->error->code);
+        $this->assertCount(1, $this->http->recorded());
+    }
+
+    public function test_a_token_the_api_did_not_take_is_renewed_and_the_call_made_once_more_with_the_new_one(): void
+    {
+        $this->http->fake(static fn (SentRequest $sent): PromiseInterface => $sent->header('Authorization') === ['Bearer newToken']
+            ? Factory::response(['status' => 'ok', 'checks' => []])
+            : Factory::response(self::noCredential(), 401));
+        $tokens = new FakeAccessTokens('staleToken', 'newToken');
+
+        $answer = (new ApiClient($this->transport($tokens, '198.51.100.7')))->readHealth();
+
+        $this->assertInstanceOf(Health::class, $answer);
+        $this->assertFalse($tokens->wasRefused);
+        $this->assertCount(2, $this->http->recorded());
+    }
+
+    public function test_a_renewed_token_the_api_still_does_not_take_keeps_the_sign_in_and_is_answered_as_unavailable(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('staleToken', 'newToken');
+
+        $answer = (new ApiClient($this->transport($tokens, '198.51.100.7')))->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unavailable', $answer->error->code);
+        $this->assertFalse($tokens->wasRefused);
+        $this->assertSame(1, $tokens->notTaken);
+        $this->assertCount(2, $this->http->recorded());
+    }
+
+    public function test_a_person_signed_in_whose_token_cannot_be_sent_now_is_answered_as_unavailable_without_a_call(): void
+    {
+        $tokens = new FakeAccessTokens(SignInRefusal::Unavailable);
+
+        $answer = (new ApiClient($this->transport($tokens, '198.51.100.7')))->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unavailable', $answer->error->code);
+        $this->assertCount(0, $this->http->recorded());
+    }
+
+    public function test_a_call_waits_no_longer_than_the_request_has_left(): void
+    {
+        $waits = [];
+        $this->http->fake(static function (SentRequest $sent, array $options) use (&$waits): PromiseInterface {
+            $waits[] = $options['timeout'] ?? null;
+
+            return Factory::response(['status' => 'ok', 'checks' => []]);
+        });
+        $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
+
+        $transport->send('GET', '/api/v1/health', [], null, []);
+        $this->clock->advance(self::DEADLINE_SECONDS - 4);
+        $transport->send('GET', '/api/v1/health', [], null, []);
+
+        $this->assertEqualsWithDelta((float) HttpApiTransport::TIMEOUT, $waits[0], 0.001);
+        $this->assertEqualsWithDelta(4.0, $waits[1], 0.001);
+    }
+
+    public function test_past_the_requests_deadline_no_call_is_made_and_it_is_answered_as_unavailable(): void
+    {
+        $this->http->fake(['*' => Factory::response(['status' => 'ok', 'checks' => []])]);
+        $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
+        $this->deadline->start();
+        $this->clock->advance(self::DEADLINE_SECONDS);
+
+        $answer = (new ApiClient($transport))->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unavailable', $answer->error->code);
+        $this->assertCount(0, $this->http->recorded());
+        $this->assertTrue($this->log->has('warning', 'The request has no time left for a call to the API, so it is not made'));
     }
 
     public function test_no_credential_for_a_call_made_without_a_token_ends_nothing(): void
     {
-        $this->http->fake(['*' => Factory::response(['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'Sign in first.', 'fields' => []]], 401)]);
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
         $tokens = new FakeAccessTokens;
 
-        $this->transport($tokens, '198.51.100.7')->send('GET', '/api/v1/tokens/current', [], null, []);
+        $answer = $this->transport($tokens, '198.51.100.7')->send('GET', '/api/v1/tokens/current', [], null, []);
 
         $this->assertFalse($tokens->wasRefused);
+        $this->assertSame(0, $tokens->notTaken);
+        $this->assertSame(401, $answer->status());
     }
 
     public function test_a_successful_answer_is_read_by_the_client(): void
@@ -170,6 +273,18 @@ final class HttpApiTransportTest extends TestCase
         $this->http = new Factory;
         $this->http->preventStrayRequests();
         $this->log = new MemoryLogger;
+        $this->clock = new FixedClock(CarbonImmutable::now('UTC'));
+        $this->deadline = new RequestDeadline($this->clock, new Repository(new Dispatcher), self::DEADLINE_SECONDS);
+    }
+
+    /**
+     * The API's answer for a call with no credential it takes.
+     *
+     * @return array<string, mixed>
+     */
+    private static function noCredential(): array
+    {
+        return ['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'No credential this API takes.', 'fields' => []]];
     }
 
     /**
@@ -192,6 +307,7 @@ final class HttpApiTransportTest extends TestCase
             Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => $connectionAddress]),
             $context,
             $this->log,
+            $this->deadline,
         );
     }
 

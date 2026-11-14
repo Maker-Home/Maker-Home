@@ -10,8 +10,8 @@ use App\Support\Admin\Roles\ShellAccess;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Who has a shell: every system admin with a tick where the setting lists them, and those it lists who
- * are not one now apart.
+ * Who has a shell: every system admin with a tick where the setting names them, and those it names who
+ * are not one now apart; a save sends only the ticks that changed.
  */
 final class ShellAccessTest extends TestCase
 {
@@ -19,18 +19,29 @@ final class ShellAccessTest extends TestCase
     {
         $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), []), new PermissionHolder(new PersonSummary('adminTwoAdminTwoAdmin2', 'Two'), [])];
 
-        $shell = ShellAccess::of($holders, ['adminTwoAdminTwoAdmin2', 'goneGoneGoneGoneGone01']);
+        $shell = ShellAccess::of($holders, (object) ['adminTwoAdminTwoAdmin2' => true, 'goneGoneGoneGoneGone01' => true]);
 
         $this->assertSame([['id' => 'adminOneAdminOneAdmin1', 'name' => 'One', 'listed' => false], ['id' => 'adminTwoAdminTwoAdmin2', 'name' => 'Two', 'listed' => true]], $shell->admins);
         $this->assertSame(['goneGoneGoneGoneGone01'], $shell->apart);
+        $this->assertSame(['adminTwoAdminTwoAdmin2', 'goneGoneGoneGoneGone01'], $shell->listed());
     }
 
-    public function test_a_setting_with_nothing_set_or_not_a_list_ticks_nobody(): void
+    public function test_a_setting_with_nothing_set_or_not_an_object_ticks_nobody(): void
     {
         $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), [])];
 
         $this->assertFalse(ShellAccess::of($holders, null)->admins[0]['listed']);
         $this->assertFalse(ShellAccess::of($holders, 'adminOneAdminOneAdmin1')->admins[0]['listed']);
-        $this->assertSame([], ShellAccess::of($holders, [12, null])->apart);
+        $this->assertFalse(ShellAccess::of($holders, ['adminOneAdminOneAdmin1'])->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, new \stdClass)->admins[0]['listed']);
+        $this->assertSame([], ShellAccess::of($holders, (object) ['otherOtherOtherOther01' => false])->apart);
+    }
+
+    public function test_a_save_adds_each_newly_ticked_takes_off_each_unticked_and_names_nobody_else(): void
+    {
+        $patch = ShellAccess::patch(['keptKeptKeptKeptKept01', 'addedAddedAddedAdded01'], ['keptKeptKeptKeptKept01', 'offOffOffOffOffOffOff1']);
+
+        $this->assertEquals((object) ['addedAddedAddedAdded01' => true, 'offOffOffOffOffOffOff1' => null], $patch);
+        $this->assertEquals(new \stdClass, ShellAccess::patch(['keptKeptKeptKeptKept01'], ['keptKeptKeptKeptKept01']));
     }
 }

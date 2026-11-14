@@ -79,20 +79,8 @@ final readonly class StandingService implements MembershipStandings
     {
         $day = $this->days->dayOf($at);
         $memberships = $this->covering($person, $day);
-        $facts = $this->factsOf($memberships);
-        $best = null;
-        $bestStanding = null;
-        foreach ($memberships as $membership) {
-            $standing = $facts[$membership->id]->standingOn($day, false);
-            if ($bestStanding === null || $standing->rank() >= $bestStanding->rank()) {
-                [$best, $bestStanding] = [$membership, $standing];
-            }
-        }
-        if ($this->suspendedAt([$person->id], $at)[$person->id]) {
-            return new PersonStanding(Standing::Suspended, $best);
-        }
 
-        return new PersonStanding($bestStanding, $best);
+        return self::standingFrom($memberships, $this->ownStandingsAt($memberships, $at), $this->suspendedAt([$person->id], $at)[$person->id]);
     }
 
     /**
@@ -156,31 +144,20 @@ final readonly class StandingService implements MembershipStandings
             return [];
         }
         $at = $this->days->now();
-        $day = $this->days->dayOf($at);
         $personKeys = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
-        $householdKeys = $this->households->householdKeysOn($personKeys, $day);
-        $allHouseholds = array_values(array_unique(array_merge(...array_values($householdKeys))));
-        /** @var list<Membership> $memberships */
-        $memberships = array_values(Membership::query()
-            ->where(static function (Builder $query) use ($personKeys, $allHouseholds): void {
-                $query->whereIn('person_id', $personKeys);
-                if ($allHouseholds !== []) {
-                    $query->orWhereIn('household_id', $allHouseholds);
-                }
-            })
-            ->orderBy('id')->get()->all());
+        $covering = $this->coveringEach($personKeys, $this->days->dayOf($at));
+        $memberships = [];
+        foreach ($covering as $theirs) {
+            foreach ($theirs as $membership) {
+                $memberships[$membership->id] = $membership;
+            }
+        }
+        $memberships = array_values($memberships);
         $own = $this->ownStandingsAt($memberships, $at);
         $suspended = $this->suspendedAt($personKeys, $at);
         $standings = [];
         foreach ($personKeys as $personKey) {
-            $best = null;
-            foreach ($memberships as $membership) {
-                $covers = $membership->person_id === $personKey || ($membership->household_id !== null && in_array($membership->household_id, $householdKeys[$personKey], true));
-                if ($covers && ($best === null || $own[$membership->id]->rank() >= $best->rank())) {
-                    $best = $own[$membership->id];
-                }
-            }
-            $standings[$personKey] = $suspended[$personKey] ? Standing::Suspended : $best;
+            $standings[$personKey] = self::standingFrom($covering[$personKey], $own, $suspended[$personKey])->standing;
         }
 
         return $standings;
@@ -339,11 +316,30 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
-     * The memberships that cover a person on a day: those of one person they hold, and those that cover
-     * a household they were in on that day. A membership that covers a household belongs to the
-     * household (R207): it reaches a person only through their place in it on the day asked, its holder's
-     * and its payer's places included, so one who has left it stands through it no more and nothing is
-     * re-homed.
+     * A person's standing from the memberships that cover them, the one rule a person's read and a list
+     * both use (MEM-6, MEM-10): the best of those memberships' own standings, the later of two that rank
+     * the same, and suspended whenever the person is, whatever those say.
+     *
+     * @param  list<Membership>  $covering  The memberships that cover the person, in row-key order.
+     * @param  array<int, Standing>  $own  Each one's own standing, by row key.
+     * @param  bool  $suspended  Whether the person is suspended at the moment asked about.
+     */
+    private static function standingFrom(array $covering, array $own, bool $suspended): PersonStanding
+    {
+        $best = null;
+        $bestStanding = null;
+        foreach ($covering as $membership) {
+            $standing = $own[$membership->id];
+            if ($bestStanding === null || $standing->rank() >= $bestStanding->rank()) {
+                [$best, $bestStanding] = [$membership, $standing];
+            }
+        }
+
+        return new PersonStanding($suspended ? Standing::Suspended : $bestStanding, $best);
+    }
+
+    /**
+     * The memberships that cover a person on a day, as {@see coveringEach()} answers for one.
      *
      * @param  Person  $person  The person.
      * @param  string  $day  The day, `Y-m-d`.
@@ -351,15 +347,53 @@ final readonly class StandingService implements MembershipStandings
      */
     private function covering(Person $person, string $day): array
     {
-        $householdIds = array_map(static fn (Household $household): int => $household->id, $this->households->householdsOn($person, $day));
+        return $this->coveringEach([$person->id], $day)[$person->id];
+    }
 
-        return array_values(Membership::query()
-            ->where(static function (Builder $query) use ($person, $householdIds): void {
-                $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
-                if ($householdIds !== []) {
-                    $query->orWhereIn('household_id', $householdIds);
+    /**
+     * The memberships that cover each of some people on a day, by the people's row keys: those of one
+     * person they hold, and those that cover a household they were in on that day. A membership that
+     * covers a household belongs to the household (R207): it reaches a person only through their place in
+     * it on the day asked, its holder's and its payer's places included, so one who has left it stands
+     * through it no more and nothing is re-homed. {@see covers()} is the one test of it, for a list as for
+     * one person.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return array<int, list<Membership>>
+     */
+    private function coveringEach(array $personKeys, string $day): array
+    {
+        $householdKeys = $this->households->householdKeysOn($personKeys, $day);
+        $allHouseholds = array_values(array_unique(array_merge([], ...array_values($householdKeys))));
+        /** @var list<Membership> $memberships */
+        $memberships = $personKeys === [] ? [] : array_values(Membership::query()
+            ->where(static function (Builder $query) use ($personKeys, $allHouseholds): void {
+                $query->where(static fn (Builder $own): Builder => $own->whereIn('person_id', $personKeys)->whereNull('household_id'));
+                if ($allHouseholds !== []) {
+                    $query->orWhereIn('household_id', $allHouseholds);
                 }
             })
             ->orderBy('id')->get()->all());
+        $covering = [];
+        foreach ($personKeys as $personKey) {
+            $covering[$personKey] = array_values(array_filter($memberships, static fn (Membership $membership): bool => self::covers($membership, $personKey, $householdKeys[$personKey] ?? [])));
+        }
+
+        return $covering;
+    }
+
+    /**
+     * Whether a membership covers a person, given the households they were in on the day asked: one of
+     * one person covers its holder, and one that covers a household covers whoever had a place in it
+     * then, and nobody else, its holder included.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $householdKeys  The households they were in on the day, by row key.
+     */
+    private static function covers(Membership $membership, int $personKey, array $householdKeys): bool
+    {
+        return $membership->household_id === null ? $membership->person_id === $personKey : in_array($membership->household_id, $householdKeys, true);
     }
 }

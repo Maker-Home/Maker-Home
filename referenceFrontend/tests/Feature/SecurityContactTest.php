@@ -32,6 +32,19 @@ final class SecurityContactTest extends TestCase
         $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
     }
 
+    public function test_the_kept_answer_names_no_browser_so_it_sets_no_cookie_and_leaves_the_session_alone(): void
+    {
+        $this->organizationAnswers(200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => 'mailto:security@example.org']);
+        $this->app->make('session.store')->flash('securityContactSample', 'kept for the next page');
+
+        $response = $this->get('/.well-known/security.txt');
+
+        $response->assertOk();
+        $this->assertSame([], $response->headers->all('set-cookie'));
+        $this->assertSame([], $response->headers->getCookies());
+        $this->assertSame('kept for the next page', $this->app->make('session.store')->get('securityContactSample'));
+    }
+
     public function test_while_no_contact_is_set_the_file_is_not_found(): void
     {
         $this->organizationAnswers(200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null]);

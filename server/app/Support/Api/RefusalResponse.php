@@ -10,8 +10,9 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * A refusal as it leaves the server: the one envelope, `{"error": {"code", "message", "devMessage",
- * "fields"}}` (docs/design.md API-3), with the status its kind gives. It keeps the refusal, so a later
- * step can read the code without parsing the body.
+ * "fields"}}` (docs/design.md API-3), with the status its kind gives, and for a missing permission one
+ * more field, `permission`, its key (PRM-8, R238). It keeps the refusal, so a later step can read the
+ * code without parsing the body.
  */
 final class RefusalResponse extends JsonResponse
 {
@@ -28,6 +29,7 @@ final class RefusalResponse extends JsonResponse
                     'message' => $refusal->message,
                     'devMessage' => $refusal->devMessage,
                     'fields' => (object) $refusal->fields,
+                    ...($refusal->permission === null ? [] : ['permission' => $refusal->permission->value]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
             self::statusOf($refusal->kind()),

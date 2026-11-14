@@ -6,6 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
@@ -101,6 +102,27 @@ final class RoleUsesTest extends PermissionsTestCase
         $this->assertNotTrue($answers->forOperation($this->callerOf($holder), Permission::SystemGlobalAdmin));
 
         $this->assertNull($this->lastUsed($grant));
+    }
+
+    public function test_asking_what_a_caller_may_see_and_reading_one_s_own_stamp_nothing_and_a_field_shown_of_another_stamps_its_role(): void
+    {
+        $holder = $this->person();
+        $members = $this->give($holder, $this->role(['members' => 'view']));
+        $system = $this->give($holder, $this->role(['system' => 'view']));
+        $other = $this->person();
+        $this->give($other, $this->role());
+        $answers = $this->app->make(PermissionAnswer::class);
+        $as = $this->signedIn($holder);
+
+        $this->assertContains(VisibilityClass::Name, $answers->visibleClasses($this->callerOf($holder), $other->publicId()));
+        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/givenRoles', headers: $as)->assertStatus(200);
+        $this->assertNull($this->lastUsed($members), 'Asking which fields may be seen, and reading one\'s own, is no use of a role.');
+
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/givenRoles', headers: $as)->assertStatus(200)->assertJsonPath('items.0.person.id', $other->public_id);
+
+        $this->assertNotNull($this->lastUsed($members), 'The name of another person left in an answer by the role.');
+        $this->assertNotNull($this->lastUsed($system));
     }
 
     /**

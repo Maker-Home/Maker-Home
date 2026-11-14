@@ -88,6 +88,7 @@ final readonly class KeyGrantRules
                 RefusalCode::PermissionMissing,
                 'Only a person who may make keys can have one made for them.',
                 'The person named does not hold system.integrationKey.manage by their roles.',
+                permission: Permission::SystemIntegrationKeyManage,
             );
         }
 

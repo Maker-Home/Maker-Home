@@ -44,7 +44,7 @@ final class IdempotentAnswerSecretsTest extends TestCase
         $this->assertNotNull($row);
         $store = new IdempotentAnswerSecrets($this->app->make(WorkingStore::class), new Keyring($current, [$retired], $random));
 
-        $listed = array_values(array_filter($store->underOldKeys(), static fn (StoredSecret $secret): bool => $secret->id === (string) $row->id));
+        $listed = array_values(array_filter(iterator_to_array($store->underOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === (string) $row->id));
         $again = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
         $twice = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
 

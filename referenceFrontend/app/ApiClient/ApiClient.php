@@ -723,12 +723,17 @@ final readonly class ApiClient
      * `POST /api/v1/memberships`, permission members.membership.assign.
      *
      * @param  AssignMembershipRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function assignMembership(AssignMembershipRequest $body): Membership|Refusal
+    public function assignMembership(AssignMembershipRequest $body, ?string $idempotencyKey = null): Membership|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/memberships', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/memberships', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1542,7 +1547,7 @@ final readonly class ApiClient
      * @param  bool|null  $quiet  Only keys that have, or have not, gone quiet.
      * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
      * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
-     * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker.
+     * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
@@ -1597,7 +1602,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one integration key, revoked or not, with its health and where it stands.
+     * Read one integration key, revoked or not, with its health, where it stands, who made it and its recent unusual uses.
      *
      * `GET /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.view.
      *
@@ -1866,6 +1871,25 @@ final readonly class ApiClient
     public function readIncomingWebhook(string $incomingWebhookId): IncomingWebhook|Refusal
     {
         $response = $this->transport->send('GET', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return IncomingWebhook::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Give up a stored incoming webhook that failed.
+     *
+     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refusals`, permission system.incomingWebhook.replay.
+     *
+     * @param  string  $incomingWebhookId  The incoming webhook's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function refuseIncomingWebhook(string $incomingWebhookId): IncomingWebhook|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/refusals', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2300,12 +2324,13 @@ final readonly class ApiClient
      * @param  string|null  $operationId  Only entries made through this operation.
      * @param  string|null  $requestId  Only entries this request led to (LOG-2).
      * @param  string|null  $aboutPersonId  Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
+     * @param  string|null  $settingKey  Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordKind = null, ?string $recordId = null, ?AuditEntryKind $kind = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordKind = null, ?string $recordId = null, ?AuditEntryKind $kind = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -2337,6 +2362,9 @@ final readonly class ApiClient
         }
         if ($aboutPersonId !== null) {
             $query['aboutPersonId'] = $aboutPersonId;
+        }
+        if ($settingKey !== null) {
+            $query['settingKey'] = $settingKey;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -2706,6 +2734,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Settle a record linked here that the source no longer gives, with a fresh proof each time.
+     *
+     * `POST /api/v1/importSettlements`, permission system.import.run.
+     *
+     * @param  SettleGoneImportRecordRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function settleGoneImportRecord(SettleGoneImportRecordRequest $body): true|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/importSettlements', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Link a source's record that a run could not place to a person by hand, with a fresh proof each time, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
      *
      * `POST /api/v1/people/{personId}/importLinks`, permission system.import.run.
@@ -2726,6 +2773,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Undo a link of a source's record to a person made by mistake, with a fresh proof each time.
+     *
+     * `DELETE /api/v1/people/{personId}/importLinks/{providerId}`, permission system.import.run.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $providerId  The provider's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function unlinkImportedRecord(string $personId, string $providerId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/importLinks/{providerId}', ['{personId}' => rawurlencode((string) $personId), '{providerId}' => rawurlencode((string) $providerId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Bring one person up to date from the import source they came from.
      *
      * `POST /api/v1/people/{personId}/importRefreshes`, permission members.person.refresh.
@@ -2737,6 +2804,26 @@ final readonly class ApiClient
     public function refreshPersonFromImport(string $personId): ImportRun|Refusal
     {
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/importRefreshes', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ImportRun::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a run that brought one person up to date, under the permission that starts one, so whoever asked for a refresh can see whether it finished or failed, and why.
+     *
+     * `GET /api/v1/people/{personId}/importRefreshes/{importRunId}`, permission members.person.refresh.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $importRunId  The import run's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonImportRefresh(string $personId, string $importRunId): ImportRun|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/importRefreshes/{importRunId}', ['{personId}' => rawurlencode((string) $personId), '{importRunId}' => rawurlencode((string) $importRunId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

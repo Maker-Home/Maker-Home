@@ -7,14 +7,16 @@ namespace App\Http\Requests\Audit;
 use App\Enums\AuditEntryKind;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Models\Settings\Setting;
 use App\Support\Audit\AuditFilter;
 use App\Support\Contract\Describes;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
 /**
  * The input of searching the audit trail (docs/design.md AUD-7): a span of time, who acted, the record,
- * the kind of entry, the operation, the request and the person the entries are about, each optional,
- * and the page.
+ * the kind of entry, the operation, the request, the person the entries are about and the system setting
+ * they are about, each optional, and the page.
  */
 #[Describes('Only entries at or after this time.', field: 'from')]
 #[Describes('Only entries before this time.', field: 'to')]
@@ -26,6 +28,7 @@ use Carbon\CarbonImmutable;
 #[Describes('Only entries made through this operation.', field: 'operationId')]
 #[Describes('Only entries this request led to (LOG-2).', field: 'requestId')]
 #[Describes('Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.', field: 'aboutPersonId')]
+#[Describes('Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.', field: 'settingKey')]
 final class ListAuditEntriesRequest extends ApiRequest
 {
     use PagedRequest;
@@ -55,6 +58,7 @@ final class ListAuditEntriesRequest extends ApiRequest
             'operationId' => ['sometimes', 'string', 'max:80'],
             'requestId' => ['sometimes', 'string', self::ID_PATTERN],
             'aboutPersonId' => ['sometimes', 'string', self::ID_PATTERN],
+            'settingKey' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z][A-Za-z0-9]*$/'],
             ...$this->pageRules(),
         ];
     }
@@ -116,7 +120,20 @@ final class ListAuditEntriesRequest extends ApiRequest
             mergedPersonIds: $mergedPersonIds,
             mergedActorIds: $mergedActorIds,
             mergedRecordIds: $mergedRecordIds,
+            recordNamed: self::settingNamed($this->text('settingKey')),
         );
+    }
+
+    /**
+     * The entries of one system setting, as the trail names it: by its key, which every one of its
+     * entries carries.
+     *
+     * @param  ?string  $key  The setting's key as sent.
+     * @return ?array{kind: string, field: string, value: string}
+     */
+    private static function settingNamed(?string $key): ?array
+    {
+        return $key === null ? null : ['kind' => (new Setting)->auditRecordKind(), 'field' => Str::camel(Setting::NAMING_FIELD), 'value' => $key];
     }
 
     /**

@@ -214,10 +214,10 @@ use Illuminate\\Http\\Client\\Response;
 \$values = ['{}', '{"1":"one","2":"two"}', '{"bands":[{"name":"young","below":13},{}],"empty":{}}'];
 \$read = [];
 foreach (\$values as \$value) {
-    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","value":'.\$value.',"updatedAt":null}'));
+    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","value":'.\$value.',"updatedAt":null,"default":{}}'));
     \$read[] = \$client->readSetting('sample')->value;
 }
-\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","value":{},"updatedAt":null}'));
+\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","value":{},"updatedAt":null,"default":{}}'));
 foreach (\$read as \$value) {
     \$transport->answers[] = \$answer;
     \$client->setSetting('sample', new SetSettingRequest(\$value));

@@ -43,6 +43,29 @@ final class TokenGrantTest extends TestCase
         $this->assertNull(TokenGrant::fromStored(['accessToken' => 'access', 'refreshToken' => 'refresh', 'expiresAt' => 'soon']));
     }
 
+    public function test_a_token_from_the_token_address_is_due_for_renewal_from_half_its_life_and_usable_to_its_end(): void
+    {
+        $now = time();
+        $grant = TokenGrant::fromAnswer(['token_type' => 'Bearer', 'expires_in' => 900, 'access_token' => 'access', 'refresh_token' => 'refresh'], $now);
+        $this->assertNotNull($grant);
+
+        $this->assertFalse($grant->isDueForRenewal($now + 449));
+        $this->assertTrue($grant->isDueForRenewal($now + 450));
+        $this->assertTrue($grant->isUsable($now + 899));
+        $this->assertFalse($grant->isUsable($now + 900));
+        $this->assertEquals($grant, TokenGrant::fromStored($grant->toArray()));
+    }
+
+    public function test_one_kept_before_its_life_was_known_is_due_a_little_before_it_ends(): void
+    {
+        $now = time();
+        $grant = TokenGrant::fromStored(['accessToken' => 'access', 'refreshToken' => 'refresh', 'expiresAt' => $now + 900]);
+        $this->assertNotNull($grant);
+
+        $this->assertFalse($grant->isDueForRenewal($now + 900 - TokenGrant::RENEW_BEFORE - 1));
+        $this->assertTrue($grant->isDueForRenewal($now + 900 - TokenGrant::RENEW_BEFORE));
+    }
+
     public function test_it_is_due_for_renewal_a_little_before_it_ends(): void
     {
         $now = time();

@@ -28,19 +28,15 @@ use Illuminate\Session\Store;
  */
 final readonly class SystemScreenAnswers
 {
-    /** The session key of the sentence that says what was done. */
-    public const string DONE = 'admin.done';
-
-    /** The session key of the refusal to show. */
-    public const string REFUSAL = 'admin.refusal';
-
     /**
      * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
-     * @param  Store  $session  Carries the sentence or the refusal, and what was typed, to the next page.
+     * @param  Store  $session  Carries what was typed to the next page.
+     * @param  AdminFeedback  $feedback  Carries the sentence or the refusal to the next page.
      */
     public function __construct(
         private FreshProofs $proofs,
         private Store $session,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -84,35 +80,6 @@ final readonly class SystemScreenAnswers
     }
 
     /**
-     * The sentence the page before left, saying what was done.
-     */
-    public function done(): ?string
-    {
-        $done = $this->session->get(self::DONE);
-
-        return is_string($done) ? $done : null;
-    }
-
-    /**
-     * The refusal the page before left.
-     */
-    public function refusal(): ?ShownRefusal
-    {
-        $stored = $this->session->get(self::REFUSAL);
-        if (! is_array($stored) || ! is_string($stored['code'] ?? null) || ! is_string($stored['message'] ?? null) || ! is_array($stored['fields'] ?? null)) {
-            return null;
-        }
-        $fields = [];
-        foreach ($stored['fields'] as $field => $message) {
-            if (is_string($message)) {
-                $fields[(string) $field] = $message;
-            }
-        }
-
-        return new ShownRefusal($stored['code'], $stored['message'], $fields);
-    }
-
-    /**
      * Send the browser on with what came of the action.
      *
      * @param  string|ShownRefusal  $outcome  The sentence that says it was done, or the refusal.
@@ -123,11 +90,11 @@ final readonly class SystemScreenAnswers
     private function answer(string|ShownRefusal $outcome, array $input, string $backTo, string $doneTo): RedirectResponse
     {
         if (is_string($outcome)) {
-            $this->session->flash(self::DONE, $outcome);
+            $this->feedback->done($outcome);
 
             return new RedirectResponse($doneTo);
         }
-        $this->session->flash(self::REFUSAL, ['code' => $outcome->code, 'message' => $outcome->message, 'fields' => $outcome->fields]);
+        $this->feedback->refused($outcome);
         $this->session->flashInput($input);
 
         return new RedirectResponse($backTo);

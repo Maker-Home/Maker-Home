@@ -13,13 +13,20 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialKind;
+use App\Enums\Memberships\MembershipWriter;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPause;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Services\Memberships\MembershipService;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
+use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +38,7 @@ use Tests\Support\Permissions\FixedKeyPermissions;
 /**
  * The operation listAuditEntries over real people and the real permission function (docs/design.md
  * AUD-2, AUD-7, PRM-15, R73): everything about a person, their contact points changed by someone else
- * included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
+ * and their membership's periods, corrections and pauses included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
  * on that person, as their own, as a guardian, as a payer, by a role or by a key; and a reading by a
  * role's or a key's grant recorded as a sensitive read on the person, where a relationship's is not.
  */
@@ -77,6 +84,18 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertSame(0, $this->readingsOf($adult));
     }
 
+    public function test_a_payer_who_also_holds_a_staff_role_and_reads_more_than_the_household_shows_is_recorded(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
+        $this->give($payer, $this->auditReader());
+        $this->give($payer, $this->role(['members' => Level::Work->value]));
+
+        $values = $this->valuesAbout($adult, $this->signedIn($payer));
+
+        $this->assertSame($adult->date_of_birth, $values['person']['dateOfBirth'], 'The role shows the age class, which no relationship of a payer does.');
+        $this->assertSame(1, $this->readingsOf($adult), 'What the role let through is another person\'s record opened, though the payer sees their name by the household.');
+    }
+
     public function test_a_role_reads_another_persons_values_and_each_reading_is_recorded_on_them(): void
     {
         $reader = $this->staff(Level::Work);
@@ -113,6 +132,33 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertNull($unseen['person']['dateOfBirth']);
         $this->assertNull($unseen['person']['name']);
         $this->assertSame(1, $this->readingsOf($other), 'A key that saw nothing of the person read nothing of theirs.');
+    }
+
+    public function test_what_another_person_did_to_a_persons_membership_is_in_their_history(): void
+    {
+        $memberships = $this->app->make(MembershipFixture::class);
+        $holder = $this->person(35);
+        $membership = $this->asSomeone(fn (): Membership => $memberships->inGoodStanding(null, $holder));
+        $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->firstOrFail();
+        $this->assertInstanceOf(MembershipPeriod::class, $period);
+        $service = $this->app->make(MembershipService::class);
+        $someoneElse = FakeActorContext::person($this->ids->next()->value);
+        $correction = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPeriodCorrection|Refusal => $service->correctPeriod($period, $memberships->day(15), MembershipWriter::Payment));
+        $pause = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPause|Refusal => $service->pause($membership, $memberships->day(1), null, 'Away for a while.', null));
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
+        $this->assertInstanceOf(MembershipPause::class, $pause);
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$holder->public_id, headers: $this->signedIn($reader))->assertStatus(200);
+
+        /** @var list<array{record: array{kind: string, id: string}}> $items */
+        $items = (array) $response->json('items');
+        $records = array_map(static fn (array $entry): string => $entry['record']['kind'].' '.$entry['record']['id'], $items);
+        $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $records);
+        $this->assertContains($period->auditRecordKind().' '.$period->public_id, $records, 'A paid period names the membership, not the person.');
+        $this->assertContains($correction->auditRecordKind().' '.$correction->public_id, $records, 'A correction names the period, made by someone else.');
+        $this->assertContains($pause->auditRecordKind().' '.$pause->public_id, $records, 'A pause names the membership, made by someone else.');
     }
 
     public function test_a_merged_records_entries_are_the_kept_persons_and_are_read_as_theirs(): void

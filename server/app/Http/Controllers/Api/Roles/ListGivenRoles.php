@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Api\Roles;
 use App\Http\Requests\Roles\ListGivenRolesRequest;
 use App\Http\Resources\Roles\GivenRole;
 use App\Http\Resources\Roles\GivenRoleList;
+use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -16,17 +18,20 @@ use App\Support\Refusal;
  * of one role if asked, so that powers nobody uses can be taken back. A role that is not in use holds
  * nothing to list. The list names no person, so only a caller who holds `system.role.view` for
  * everyone reaches it. A holding names its person whole, so one whose person's name the caller may not
- * see is left out of the page (R129).
+ * see is in no page and no count: the holdings are kept to those of the people the caller may name
+ * before the page is cut (R129).
  */
 final readonly class ListGivenRoles
 {
     /**
      * @param  RoleService  $roles  Finds the role asked for.
      * @param  RoleGrantService  $grants  The holdings.
+     * @param  HoldingNames  $names  Whose holdings the caller may be told of.
      */
     public function __construct(
         private RoleService $roles,
         private RoleGrantService $grants,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -42,7 +47,7 @@ final readonly class ListGivenRoles
         if ($roleId !== null && $role === null) {
             return new GivenRoleList([], null);
         }
-        $page = $this->grants->page($request->page(), $role);
+        $page = $this->grants->page($request->page(), $role, null, $this->names->shownTo(Caller::of($request)));
         if ($page instanceof Refusal) {
             return $page;
         }

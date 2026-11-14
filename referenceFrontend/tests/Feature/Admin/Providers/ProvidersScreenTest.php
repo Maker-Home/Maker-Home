@@ -213,7 +213,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
 
         $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1']])
             ->assertRedirect('http://localhost/admin/providers/'.self::PROVIDER_ID)
-            ->assertSessionHas('admin.notice', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertSame([], $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings'));
     }
 
@@ -261,7 +261,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
 
         $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', [FreshProofs::STATE_FIELD => $state])
             ->assertRedirect('http://localhost/admin/providers/'.self::PROVIDER_ID)
-            ->assertSessionHas('admin.notice', 'The settings were saved.');
+            ->assertSessionHas('admin.done', 'The settings were saved.');
         $sent = $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings');
         $this->assertCount(2, $sent);
         $this->assertSame(['settings' => ['apiKey' => 'a new secret']], $sent[1]['body']);
@@ -289,7 +289,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PUT', self::PROVIDER_PATH.'/state', 200, self::provider(['state' => 'closing']));
 
         $this->sendAgainAfterTheProof('PUT', '/admin/providers/'.self::PROVIDER_ID.'/state')
-            ->assertSessionHas('admin.notice', 'The provider is now closing.');
+            ->assertSessionHas('admin.done', 'The provider is now closing.');
         $this->assertSame(['state' => 'closing'], $this->api->callsTo('PUT', self::PROVIDER_PATH.'/state')[1]['body']);
     }
 
@@ -314,7 +314,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
 
         $this->api->answer('POST', self::PROVIDER_PATH.'/tests', 200, ['passed' => true, 'detail' => 'The key can send.']);
         $this->post('/admin/providers/'.self::PROVIDER_ID.'/tests', ['idempotencyKey' => 'anotherKey'])
-            ->assertSessionHas('admin.notice', 'The test passed. The key can send.');
+            ->assertSessionHas('admin.done', 'The test passed. The key can send.');
     }
 
     /**

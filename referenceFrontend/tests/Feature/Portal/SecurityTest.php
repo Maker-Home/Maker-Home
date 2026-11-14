@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Services\Admin\FreshProofs;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Session\Session;
@@ -100,6 +101,34 @@ final class SecurityTest extends PortalTestCase
         $this->assertSame(['name' => 'Door script'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/personalTokens')[1]['body']);
         $this->assertStringNotContainsString('theSecretTokenShownOnce', (string) $this->get('/portal/security')->getContent());
         $this->assertStringNotContainsString('theSecretTokenShownOnce', (string) json_encode($this->app->make(Session::class)->all()));
+    }
+
+    public function test_the_proof_pages_for_a_portal_form_are_drawn_in_the_portal_and_never_show_the_admin_menu(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $tokens = '/api/v1/people/'.$this->personId.'/personalTokens';
+        $this->api->answer('POST', $tokens, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, A::freshProofRequest('https://server.mh.test/signIn/freshProof/theProof'));
+        $this->api->answer('POST', $tokens, 201, ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce']);
+        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script'])->assertStatus(303);
+        $body = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
+        $this->assertIsArray($body);
+        $state = $body['state'];
+        $this->assertIsString($state);
+
+        foreach ([$this->get('/freshProof/prove?state='.$state), $this->get('/freshProof/return?state='.$state)] as $page) {
+            self::assertPortalPage($page);
+            $page->assertDontSee('data-testid="adminNavigation"', false)->assertDontSee(route('admin.home'), false);
+        }
+        $this->post('/portal/security/personalTokens', [FreshProofs::STATE_FIELD => $state])->assertStatus(201);
+        $again = $this->post('/portal/security/personalTokens', [FreshProofs::STATE_FIELD => $state]);
+
+        self::assertPortalPage($again, 409);
+        $again->assertSee('data-testid="alreadySent"', false)->assertSee('Back to your portal')->assertSee('href="'.route('portal.home').'"', false);
+        $again->assertDontSee('data-testid="adminNavigation"', false);
+        $nothing = $this->get('/freshProof/return?state='.$state)->assertNotFound();
+        $nothing->assertSee('data-testid="publicNavigation"', false)->assertDontSee('data-testid="adminNavigation"', false)->assertDontSee('data-testid="portalNavigation"', false);
     }
 
     public function test_a_refused_token_comes_back_to_its_form_with_the_field_marked(): void

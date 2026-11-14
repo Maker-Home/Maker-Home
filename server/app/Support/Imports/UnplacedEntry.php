@@ -18,7 +18,11 @@ final readonly class UnplacedEntry
      * @param  string  $sourceReference  The source's own reference for it.
      * @param  string  $reason  Why it could not be placed, for an admin.
      * @param  ?PublicId  $personId  The person here it is about; null for none.
-     * @param  bool  $settled  Whether it is a person's record not placed that an admin has since linked by hand.
+     * @param  bool  $settled  Whether an admin has since settled it: a person's record not placed linked by
+     *                         hand, or a record no longer given whose link was settled or ended.
+     * @param  bool  $linkable  Whether it can be linked to a person by hand now: a person's record that was
+     *                          read and matched nobody, not linked since.
+     * @param  bool  $gone  Whether it is a record linked here that the source no longer gives.
      */
     public function __construct(
         public string $kind,
@@ -26,5 +30,7 @@ final readonly class UnplacedEntry
         public string $reason,
         public ?PublicId $personId = null,
         public bool $settled = false,
+        public bool $linkable = false,
+        public bool $gone = false,
     ) {}
 }

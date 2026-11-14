@@ -23,6 +23,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\People\FixedChatAccounts;
 use Tests\Support\Permissions\FixedKeyPermissions;
@@ -109,6 +110,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
     public function test_a_filter_or_an_order_on_a_field_the_caller_may_not_see_is_refused_naming_the_permission(): void
     {
         [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersPersonViewSignIn, Permission::MembersPersonViewAdmin], [Permission::MembersPersonList]);
+        $countedBefore = (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count');
 
         $this->callOperation('GET', '/api/v1/people?standing=good', headers: $narrow)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
@@ -116,6 +118,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->callOperation('GET', '/api/v1/people?hasSignIn=true&sort=-createdAt&limit=1', headers: $narrow)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $listOnly)->assertStatus(403)
             ->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.person.view'));
+        $this->assertSame($countedBefore + 3, (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count'), 'Each refusal is counted as a security event, as the layer counts its own.');
     }
 
     public function test_the_plan_and_chat_account_filters_keep_those_they_name_and_leave_out_the_rest(): void

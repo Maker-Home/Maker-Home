@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\Services\Admin\AdminFeedback;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
 
@@ -11,16 +12,11 @@ use Illuminate\Contracts\Session\Session;
  * What the last form sent on an admin page left for the page drawn after it (docs/design.md API-3): the
  * API's refusal, for the one form it answered, and the sentence that says an action was done. A form
  * that is refused sends the browser back to its page with these flashed, so the page shows the refusal
- * in the API's own words beside that form and marks each field the refusal names.
+ * in the API's own words beside that form and marks each field the refusal names. Both are kept under
+ * the keys every screen uses ({@see AdminFeedback}).
  */
 final readonly class FormFaults
 {
-    /** Where the refused form and its refusal are flashed. */
-    public const string REFUSAL_KEY = 'adminRefusal';
-
-    /** Where the sentence for an action done is flashed. */
-    public const string DONE_KEY = 'adminDone';
-
     /**
      * @param  ?string  $form  The form that was refused; null when none was.
      * @param  ?ShownRefusal  $refusal  Its refusal.
@@ -39,20 +35,13 @@ final readonly class FormFaults
      */
     public static function fromSession(Session $session): self
     {
-        $done = $session->get(self::DONE_KEY);
-        $stored = $session->get(self::REFUSAL_KEY);
-        if (! is_array($stored) || ! is_string($stored['form'] ?? null) || ! is_string($stored['code'] ?? null)
-            || ! is_string($stored['message'] ?? null) || ! is_array($stored['fields'] ?? null)) {
-            return new self(done: is_string($done) ? $done : null);
-        }
-        $fields = [];
-        foreach ($stored['fields'] as $field => $message) {
-            if (is_string($field) && is_string($message)) {
-                $fields[$field] = $message;
-            }
-        }
+        $done = $session->get(AdminFeedback::DONE);
+        $stored = $session->get(AdminFeedback::REFUSAL);
+        $kept = is_array($stored) ? $stored : null;
+        $form = AdminFeedback::formOf($kept);
+        $refusal = AdminFeedback::refusalFrom($kept);
 
-        return new self($stored['form'], new ShownRefusal($stored['code'], $stored['message'], $fields), is_string($done) ? $done : null);
+        return new self($refusal === null ? null : $form, $form === null ? null : $refusal, is_string($done) ? $done : null);
     }
 
     /**

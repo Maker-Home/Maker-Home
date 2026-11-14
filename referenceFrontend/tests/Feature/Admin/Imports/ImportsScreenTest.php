@@ -72,7 +72,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/imports', ['providerId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
-            ->assertSessionHas('admin.notice', 'A dry run was started. It writes nothing.');
+            ->assertSessionHas('admin.done', 'A dry run was started. It writes nothing.');
         $this->post('/admin/imports', ['providerId' => self::SOURCE_ID, 'mode' => 'real', 'dryRun' => 'false']);
 
         $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importRuns'));
@@ -126,7 +126,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/imports/real', ['providerId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/ImportRunId00000000002')
-            ->assertSessionHas('admin.notice', 'An import run was started. It writes what it finds.');
+            ->assertSessionHas('admin.done', 'An import run was started. It writes what it finds.');
         $this->api->answer('POST', '/api/v1/importRuns', 409, self::refusal('runInProgress', 'A run from this source is still going.'));
         $this->from('/admin/imports/'.self::RUN_ID)->post('/admin/imports/real', ['providerId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
@@ -154,7 +154,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => null, 'settled' => false],
+            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => null, 'settled' => false, 'linkable' => false, 'gone' => false],
         ], 'nextCursor' => 'nextUnplaced']);
 
         $response = $this->get('/admin/imports/'.self::RUN_ID);
@@ -175,8 +175,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => self::LINKED_ID, 'settled' => false],
-            ['kind' => 'contact', 'sourceReference' => 'source-4712', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true],
+            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => self::LINKED_ID, 'settled' => false, 'linkable' => false, 'gone' => false],
+            ['kind' => 'contact', 'sourceReference' => 'source-4712', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true, 'linkable' => false, 'gone' => false],
         ], 'nextCursor' => null]);
 
         $response = $this->get('/admin/imports/'.self::RUN_ID);
@@ -195,7 +195,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => null, 'settled' => false],
+            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => null, 'settled' => false, 'linkable' => false, 'gone' => false],
         ], 'nextCursor' => null]);
 
         $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="linkRecordForm"', false)->assertSee('Not settled');
@@ -217,7 +217,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheProof('POST', '/admin/imports/'.self::RUN_ID.'/links')
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
-            ->assertSessionHas('admin.notice', 'The record was linked to the person. The next run brings them up to date from it.');
+            ->assertSessionHas('admin.done', 'The record was linked to the person. The next run brings them up to date from it.');
         $sent = $this->api->callsTo('POST', $path);
         $this->assertCount(2, $sent);
         $this->assertSame(['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'], $sent[1]['body']);

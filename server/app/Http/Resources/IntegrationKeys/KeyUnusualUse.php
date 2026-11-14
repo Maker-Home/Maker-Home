@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\IntegrationKeys;
+
+use App\Enums\IntegrationKeys\UnusualKeyUse;
+
+/**
+ * One unusual use of an integration key (docs/design.md SEC-28, PRM-12): what was counted, where or on
+ * which day, and when, as the security event about the key recorded it.
+ */
+final readonly class KeyUnusualUse
+{
+    /**
+     * @param  UnusualKeyUse  $kind  What was counted.
+     * @param  ?string  $address  The address the key called from, an IPv6 address by its /64, as a rate limit counts it. Null for a volume.
+     * @param  ?string  $day  The UTC day whose calls were far above the key's norm, as YYYY-MM-DD. Null for an address.
+     * @param  \DateTimeInterface  $at  When it was first counted.
+     */
+    public function __construct(
+        public UnusualKeyUse $kind,
+        public ?string $address,
+        public ?string $day,
+        public \DateTimeInterface $at,
+    ) {}
+}

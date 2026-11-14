@@ -83,6 +83,17 @@ final readonly class FrontendWiring
     }
 
     /**
+     * The id of the frontend's integration key, the part of its text a log may name: the key is
+     * `mhk_<id>_<secret>` (API-22).
+     *
+     * @return ?string Null when the key is not set or not of that form.
+     */
+    public function frontendKeyId(): ?string
+    {
+        return preg_match('/^mhk_([0-9A-Za-z]+)_[0-9A-Za-z]+\z/', $this->frontendKey, $parts) === 1 ? $parts[1] : null;
+    }
+
+    /**
      * The frontend's id as a registered client.
      *
      * @throws \RuntimeException When MH_CLIENT_ID is not set.

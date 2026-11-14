@@ -49,8 +49,9 @@ use Psr\Log\LoggerInterface;
  * places everything inside one transaction that it then rolls back, so it writes nothing but the run's
  * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
  * the reading. A refresh of one person is the same run, kept to the records of that person and their
- * memberships, and of the memberships of the person who pays for their household, whose records its
- * membership's dates come from (R87).
+ * memberships, every record of the source linked to them included, and of the memberships of the person
+ * who pays for their household, whose records its membership's dates come from (R87); it asks the source
+ * for those people alone, by their ids.
  *
  * A run is worked only by whoever holds the run lock of its source: a queued run by the worker that
  * takes the lock and finds it still waiting, a run started to be worked at once by the starter, which
@@ -228,37 +229,41 @@ final readonly class ImportEngine
             }
             $only = $link->source_reference;
         }
+        $wanted = $only === null ? null : $this->refreshedReferences($providerId, $only);
         $people = [];
         if ($provider->can(ImportKind::People->ability())) {
-            $people = array_values(array_filter($this->every($source, ImportKind::People), static fn (ImportedRecord $record): bool => $only === null || $record->outsideId === $only));
+            $people = array_values(array_filter($this->every($source, ImportKind::People, $only === null ? null : [$only]), static fn (ImportedRecord $record): bool => $only === null || $record->outsideId === $only));
         }
         $memberships = [];
         if ($provider->can(ImportKind::Memberships->ability())) {
-            $holders = $only === null ? null : array_fill_keys(array_values(array_filter([$only, $this->payerReference($providerId, $only)])), true);
-            $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
+            $holders = $wanted === null ? null : array_fill_keys($wanted, true);
+            $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
 
         return [$only, $people, $memberships];
     }
 
     /**
-     * The source's id for the person who pays for the household a person is in here, where the source
-     * brought both, so a refresh of a household's member also brings the record its membership's dates
-     * come from (MIG-29, R87); null for none.
+     * The source's ids for the people whose membership records a refresh of one person reads (MIG-29,
+     * R87): every record of the source linked to that person, so a person merged from two records keeps
+     * both, and every record linked to the person who pays for the household they are in here, whose
+     * records its membership's dates come from.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  string  $personReference  The source's id for the person refreshed.
+     * @return list<string>
      */
-    private function payerReference(int $providerId, string $personReference): ?string
+    private function refreshedReferences(int $providerId, string $personReference): array
     {
         $link = $this->links->find($providerId, ImportLinkKind::Person, $personReference);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
-        $household = $person === null ? null : $this->households->of($person);
-        if ($household === null || $household->payer_person_id === $person->id) {
-            return null;
+        if ($person === null) {
+            return [$personReference];
         }
+        $household = $this->households->of($person);
+        $people = $household === null ? [$person->id] : array_values(array_unique([$person->id, $household->payer_person_id]));
 
-        return $this->links->to($providerId, ImportLinkKind::Person, $household->payer_person_id)?->source_reference;
+        return array_values(array_unique([$personReference, ...$this->links->personReferences($providerId, $people)]));
     }
 
     /**
@@ -283,6 +288,25 @@ final readonly class ImportEngine
     }
 
     /**
+     * The source's ids of each person's membership records, by the source's id for the person.
+     *
+     * @param  list<ImportedRecord>  $memberships  The memberships read.
+     * @return array<string, list<string>>
+     */
+    private static function recordsOf(array $memberships): array
+    {
+        $records = [];
+        foreach ($memberships as $record) {
+            $person = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+            if ($person !== null) {
+                $records[$person][] = $record->outsideId;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
      * Place what was read, then compare.
      *
      * @param  ImportRunRecord  $run  The run.
@@ -301,7 +325,7 @@ final readonly class ImportEngine
             foreach ($people as $record) {
                 $this->people->place($providerId, $record, $tally, $chatTransport);
             }
-            $this->people->placeHouseholds($providerId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
+            $this->people->placeHouseholds($providerId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships), self::recordsOf($memberships));
         }
         if ($provider->can(ImportKind::Memberships->ability())) {
             $this->memberships->placeAll($providerId, $memberships, $this->memberships->planMap($provider->name()), $tally);
@@ -316,17 +340,18 @@ final readonly class ImportEngine
      *
      * @param  ImportSource  $source  The source, guarded.
      * @param  ImportKind  $kind  The kind.
+     * @param  ?list<string>  $onlyPeople  The source's ids of the only people a refresh wants; null for every record.
      * @return list<ImportedRecord>
      *
      * @throws SourceRefused When the source refuses a read, or gives pages without end.
      */
-    private function every(ImportSource $source, ImportKind $kind): array
+    private function every(ImportSource $source, ImportKind $kind, ?array $onlyPeople = null): array
     {
         $records = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor, null, self::PAGE));
+            $page = $source->read(new ImportRequest($kind, $cursor, null, self::PAGE, $onlyPeople));
             if ($page instanceof Refusal) {
                 throw new SourceRefused($page);
             }

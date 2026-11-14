@@ -34,8 +34,10 @@ use Tests\Support\StaticSettings;
  * security events queue as an item about the key, with the key named in the log; a day the job did not
  * run is judged by the next run; the norm is the key's days that had a call, so a key that runs once a
  * fortnight is held to its own runs; a key with too few days of history, and a day within the factor,
- * raise nothing; and the rows older than the setting keeps them are purged, but never a key's newest row
- * for an address, its first day, or a row the alert still reads, a second purge removing nothing more.
+ * raise nothing; an address the key has not called from within the keep days is new again, and named in
+ * the log; the key's answer gives its recent unusual uses; and the rows older than the setting keeps them
+ * are purged, but never a key's newest day, its first day, or a row the alert still reads, a second purge
+ * removing nothing more.
  * Both jobs are scheduled daily by the part's service provider.
  */
 final class KeyVolumeAlertTest extends IntegrationKeysTestCase
@@ -164,6 +166,29 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->assertSame([1], $this->volumeEvents($heavier, $judged), 'Past ten times its thirty a run.');
     }
 
+    public function test_a_key_that_runs_once_a_month_is_held_to_its_last_run(): void
+    {
+        $start = now()->utc()->startOfDay()->subDays(100);
+        $this->travelTo($start->copy()->addHours(9));
+        $monthly = $this->key();
+        $heavier = $this->key();
+        foreach ([0, 31] as $day) {
+            $this->travelTo($start->copy()->addDays($day)->addHours(9));
+            $this->calls($monthly, 30);
+            $this->calls($heavier, 30);
+        }
+        $this->travelTo($start->copy()->addDays(62)->addHours(9));
+        $this->calls($monthly, 30);
+        $this->calls($heavier, 301);
+        $judged = $start->copy()->addDays(62)->format('Y-m-d');
+
+        $this->travelTo($start->copy()->addDays(63)->addMinutes(5));
+        $this->runVolumes();
+
+        $this->assertSame([], $this->volumeEvents($monthly, $judged), 'Thirty calls, as its last run a month before.');
+        $this->assertSame([1], $this->volumeEvents($heavier, $judged), 'Past ten times its last run.');
+    }
+
     public function test_the_history_reads_the_first_day_before_it_and_no_call_before_it(): void
     {
         $start = now()->utc()->startOfDay()->subDays(100);
@@ -183,7 +208,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->assertSame([1], $this->volumeEvents($key, $start->copy()->addDays(40)->format('Y-m-d')), 'Its first day, forty days before, gives it its whole history, and the thousand calls of that day are outside it.');
     }
 
-    public function test_old_rows_are_purged_but_for_a_keys_newest_row_for_an_address_and_its_first_day(): void
+    public function test_old_rows_are_purged_but_for_a_keys_newest_day_and_its_first_day(): void
     {
         $keep = IntegrationKeySettings::DEFAULT_ADDRESS_KEEP_DAYS;
         $today = now()->utc()->startOfDay();
@@ -197,36 +222,94 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->calls($key, 1);
         $this->travelTo($today->copy()->subDays(3));
         $this->calls($key, 1);
+        $this->travelTo($today->copy()->subDays($keep + 30));
+        $quiet = $this->key();
+        $this->calls($quiet, 1);
+        $this->travelTo($today->copy()->subDays($keep + 20));
+        $this->calls($quiet, 1);
+        $this->travelTo($today->copy()->subDays($keep + 15));
+        $this->calls($quiet, 1);
+        $this->calls($quiet, 1, '198.51.100.77');
 
         $this->travelTo($today->copy()->addHours(1));
         $this->app->call([new PurgeKeyAddresses, 'handle']);
-        $kept = $this->days($key);
+        $kept = [$this->days($key), $this->days($quiet)];
         $this->app->call([new PurgeKeyAddresses, 'handle']);
 
         $this->assertSame([
             $today->copy()->subDays($keep + 10)->format('Y-m-d'),
-            $today->copy()->subDays($keep + 5)->format('Y-m-d').' 198.51.100.77',
             $today->copy()->subDays($keep)->format('Y-m-d'),
             $today->copy()->subDays(3)->format('Y-m-d'),
-        ], $kept, 'The first day, the newest row of the second address, and the rows the setting keeps.');
-        $this->assertSame($kept, $this->days($key));
+        ], $kept[0], 'The first day and the rows the setting keeps: an address not called from again is forgotten.');
+        $this->assertSame([
+            $today->copy()->subDays($keep + 30)->format('Y-m-d'),
+            $today->copy()->subDays($keep + 15)->format('Y-m-d').' 198.51.100.77',
+            $today->copy()->subDays($keep + 15)->format('Y-m-d'),
+        ], $kept[1], 'A key quiet for longer than the setting keeps its first day and its newest.');
+        $this->assertSame($kept, [$this->days($key), $this->days($quiet)]);
     }
 
-    public function test_after_a_purge_an_address_called_from_long_ago_is_known_and_a_new_one_is_new(): void
+    public function test_an_address_not_called_from_within_the_keep_days_is_new_again(): void
     {
+        $keep = IntegrationKeySettings::DEFAULT_ADDRESS_KEEP_DAYS;
         $today = now()->utc()->startOfDay();
-        $this->travelTo($today->copy()->subDays(IntegrationKeySettings::DEFAULT_ADDRESS_KEEP_DAYS + 50));
+        $this->travelTo($today->copy()->subDays($keep + 50));
         $key = $this->key();
         $this->calls($key, 1);
-        $this->travelTo($today->copy()->subDays(IntegrationKeySettings::DEFAULT_ADDRESS_KEEP_DAYS + 40));
+        $this->travelTo($today->copy()->subDays($keep + 40));
         $this->calls($key, 1);
+        $this->travelTo($today->copy()->subDays($keep - 1));
+        $this->calls($key, 1, '198.51.100.79');
         $this->travelTo($today->copy()->addHours(1));
         $this->app->call([new PurgeKeyAddresses, 'handle']);
+        $lately = $this->newAddressEvents($key, '198.51.100.79');
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->app->forgetInstance(KeyAddresses::class);
 
-        $this->calls($key, 1, '198.51.100.78');
-        $this->assertSame(1, $this->newAddressEvents($key, '198.51.100.78'), 'A key that called before, however long ago, calls from somewhere new.');
         $this->calls($key, 1);
-        $this->assertSame(0, $this->newAddressEvents($key, '203.0.113.40'), 'It called from there before, however long ago.');
+        $this->assertSame(1, $this->newAddressEvents($key, '203.0.113.40'), 'It last called from there before the keep days: the address is forgotten.');
+        $this->calls($key, 1, '198.51.100.79');
+        $this->assertSame($lately, $this->newAddressEvents($key, '198.51.100.79'), 'It called from there within the keep days.');
+        $this->calls($key, 1, '198.51.100.80');
+        $this->assertSame(1, $this->newAddressEvents($key, '198.51.100.80'));
+        $named = array_values(array_map(
+            static fn (array $entry): mixed => $entry['context']['address'] ?? null,
+            array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['integrationKeyId'] ?? null) === $key->public_id),
+        ));
+        $this->assertSame(['203.0.113.40', '198.51.100.80'], $named, 'Each new address is in the log with the key.');
+    }
+
+    public function test_a_keys_answer_gives_its_recent_unusual_uses(): void
+    {
+        $start = now()->utc()->startOfDay()->subDays(30);
+        $this->travelTo($start->copy()->addHours(9));
+        $key = $this->key();
+        for ($day = 0; $day < 8; $day++) {
+            $this->travelTo($start->copy()->addDays($day)->addHours(9));
+            $this->calls($key, 2);
+        }
+        $this->travelTo($start->copy()->addDays(8)->addHours(9));
+        $this->calls($key, 21);
+        $this->travelTo($start->copy()->addDays(9)->addMinutes(5));
+        $this->runVolumes();
+        $this->travelTo($start->copy()->addDays(9)->addHours(2));
+        $this->calls($key, 1, '198.51.100.81');
+        $other = $this->key();
+        $this->calls($other, 1);
+        $this->calls($other, 1, '198.51.100.82');
+        $admin = $this->admin();
+
+        $answer = $this->callOperation('GET', '/api/v1/integrationKeys/'.$key->public_id, headers: $admin['headers'])->assertStatus(200);
+
+        $this->assertSame([
+            ['kind' => 'newAddress', 'address' => '198.51.100.81', 'day' => null, 'at' => $start->copy()->addDays(9)->addHours(2)->format('Y-m-d\TH:i:s\Z')],
+            ['kind' => 'unusualVolume', 'address' => null, 'day' => $start->copy()->addDays(8)->format('Y-m-d'), 'at' => $start->copy()->addDays(9)->addMinutes(5)->format('Y-m-d\TH:i:s\Z')],
+        ], $answer->json('unusualUses'));
+        $listed = $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');
+        $byId = array_column($listed, 'unusualUses', 'id');
+        $this->assertCount(2, $byId[$key->public_id]);
+        $this->assertSame(['198.51.100.82'], array_column($byId[$other->public_id], 'address'), 'Each key is given its own.');
     }
 
     public function test_a_short_keep_setting_never_purges_a_row_the_volume_alert_reads(): void

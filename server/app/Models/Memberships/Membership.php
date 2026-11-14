@@ -24,6 +24,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One person's holding of a plan over time (docs/design.md MEM-6, MEM-11, MIG-14): who holds it, who
@@ -154,12 +155,32 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * The person who holds it: the permission function reads the caller's relationship to them
-     * (docs/design.md PRM-15).
+     * The household it covers, where it covers one.
+     *
+     * @return BelongsTo<Household, $this>
+     */
+    public function household(): BelongsTo
+    {
+        return $this->belongsTo(Household::class);
+    }
+
+    /**
+     * The person it belongs to now, whose relationship to the caller the permission function reads
+     * (docs/design.md PRM-15): its holder for a membership of one person, and for one that covers a
+     * household the person who pays for the household now, since a household's membership belongs to
+     * the household and not to whoever held it first (R207). So its payer reads it as their own and
+     * another adult of the household as the payer's account, and one who has left the household reaches
+     * it no more. The holder written on the row is never rewritten.
      */
     #[\Override]
     public function personKey(): int
     {
-        return $this->person_id;
+        if ($this->household_id === null) {
+            return $this->person_id;
+        }
+
+        $household = $this->household;
+
+        return $household instanceof Household ? $household->payer_person_id : $this->person_id;
     }
 }

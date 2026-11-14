@@ -4,7 +4,7 @@
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
-    $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
     $chosen = old('permissions', []);
     $chosen = is_array($chosen) ? $chosen : [];

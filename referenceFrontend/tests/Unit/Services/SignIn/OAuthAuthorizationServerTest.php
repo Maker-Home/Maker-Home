@@ -7,11 +7,13 @@ namespace Tests\Unit\Services\SignIn;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
+use App\Services\Api\RequestDeadline;
 use App\Services\SignIn\OAuthAuthorizationServer;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -29,6 +31,14 @@ final class OAuthAuthorizationServerTest extends TestCase
     private MemoryLogger $log;
 
     private FixedClock $clock;
+
+    private RequestDeadline $deadline;
+
+    /** How long the request's calls may take, in seconds. */
+    private const int DEADLINE_SECONDS = 50;
+
+    /** How long a call to the token address may wait, in seconds. */
+    private const int WAIT_SECONDS = 35;
 
     public function test_the_authorization_address_carries_the_standards_values_on_the_browsers_address(): void
     {
@@ -70,7 +80,7 @@ final class OAuthAuthorizationServerTest extends TestCase
             'client_id' => 'frontendClient',
             'client_secret' => 'clientSecret',
         ], $sent->data());
-        $this->assertSame(['mhk_front_secret'], $sent->header('MH-Integration-Key'), "The frontend's key is presented at the token address too (R109).");
+        $this->assertSame(['mhk_frontKeyId0001_'.str_repeat('s', 32)], $sent->header('MH-Integration-Key'), "The frontend's key is presented at the token address too (R109).");
         $this->assertSame(['203.0.113.7'], $sent->header('MH-Caller-Address'), "The browser's address is stated, so the limit is counted for it.");
         $this->assertSame('requestId123', $sent->header('MH-Request-Id')[0]);
     }
@@ -85,7 +95,7 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->assertSame('refresh2', $grant->refreshToken);
         $sent = $this->onlySent();
         $this->assertSame(['grant_type' => 'refresh_token', 'refresh_token' => 'refresh1', 'client_id' => 'frontendClient', 'client_secret' => 'clientSecret'], $sent->data());
-        $this->assertSame(['mhk_front_secret'], $sent->header('MH-Integration-Key'));
+        $this->assertSame(['mhk_frontKeyId0001_'.str_repeat('s', 32)], $sent->header('MH-Integration-Key'));
         $this->assertSame(['203.0.113.7'], $sent->header('MH-Caller-Address'));
     }
 
@@ -96,7 +106,7 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->server('unix:')->renew('refresh1');
 
         $sent = $this->onlySent();
-        $this->assertSame(['mhk_front_secret'], $sent->header('MH-Integration-Key'));
+        $this->assertSame(['mhk_frontKeyId0001_'.str_repeat('s', 32)], $sent->header('MH-Integration-Key'));
         $this->assertFalse($sent->hasHeader('MH-Caller-Address'));
     }
 
@@ -136,7 +146,31 @@ final class OAuthAuthorizationServerTest extends TestCase
 
         $this->assertSame(SignInRefusal::Unavailable, $this->server()->renew('refresh1'));
         $this->assertTrue($this->log->has('error', 'The token address refused the frontend\'s own credentials: its client id and secret, or its integration key, are not the server\'s live ones'));
-        $this->assertStringNotContainsString('refresh1', (string) json_encode($this->log->entries()));
+        $logged = (string) json_encode($this->log->entries());
+        $this->assertStringNotContainsString('refresh1', $logged);
+        $this->assertStringContainsString('"keyId":"frontKeyId0001"', $logged);
+        $this->assertStringContainsString('"clientId":"frontendClient"', $logged);
+        $this->assertStringNotContainsString(str_repeat('s', 32), $logged);
+        $this->assertStringNotContainsString('clientSecret', $logged);
+    }
+
+    public function test_the_token_address_is_given_its_whole_wait_and_is_not_asked_once_the_request_has_less_left(): void
+    {
+        $waits = [];
+        $this->http->fake(static function (SentRequest $sent, array $options) use (&$waits): PromiseInterface {
+            $waits[] = $options['timeout'] ?? null;
+
+            return Factory::response(['token_type' => 'Bearer', 'expires_in' => 900, 'access_token' => 'access', 'refresh_token' => 'refresh2']);
+        });
+        $server = $this->server();
+        $this->deadline->start();
+
+        $this->assertInstanceOf(TokenGrant::class, $server->renew('refresh1'));
+        $this->clock->advance(self::DEADLINE_SECONDS - self::WAIT_SECONDS + 1);
+        $this->assertSame(SignInRefusal::Unavailable, $server->renew('refresh2'));
+
+        $this->assertSame([self::WAIT_SECONDS], $waits);
+        $this->assertTrue($this->log->has('warning', 'The request has too little time left to wait for the token address, so it is not asked'));
     }
 
     public function test_a_failure_of_the_server_is_unavailable(): void
@@ -185,6 +219,7 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->http->preventStrayRequests();
         $this->log = new MemoryLogger;
         $this->clock = new FixedClock(CarbonImmutable::now('UTC'));
+        $this->deadline = new RequestDeadline($this->clock, new Repository(new Dispatcher), self::DEADLINE_SECONDS);
     }
 
     /**
@@ -199,12 +234,14 @@ final class OAuthAuthorizationServerTest extends TestCase
 
         return new OAuthAuthorizationServer(
             $this->http,
-            new FrontendWiring('https://api.example', 'https://signin.example/', 'mhk_front_secret', 'frontendClient', 'clientSecret', 'https://source.example', ''),
+            new FrontendWiring('https://api.example', 'https://signin.example/', 'mhk_frontKeyId0001_'.str_repeat('s', 32), 'frontendClient', 'clientSecret', 'https://source.example', ''),
             $this->clock,
             $context,
             $this->log,
             new CallerAddress(''),
             Request::create('/signIn/return', 'GET', [], [], [], ['REMOTE_ADDR' => $browserAddress]),
+            $this->deadline,
+            self::WAIT_SECONDS,
         );
     }
 

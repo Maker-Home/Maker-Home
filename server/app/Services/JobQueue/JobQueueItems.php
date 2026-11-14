@@ -43,36 +43,62 @@ final readonly class JobQueueItems
     private const array LIKE_SPECIAL = ['\\', '%', '_'];
 
     /**
+     * The most seconds a worker gives a job that declares no limit of its own: `queue:work`'s own, which
+     * the workers' commands leave as it is.
+     */
+    public const int WORKER_TIMEOUT_SECONDS = 60;
+
+    /** How long past its job's limit a claim is still a live worker's: the time the worker takes to stop it. */
+    private const int CLAIM_GRACE_SECONDS = 30;
+
+    /**
      * @param  WorkingStore  $store  Reads Laravel's tables.
      * @param  SectionPager  $pager  Pages the two tables as one list.
      * @param  QueueFactory  $queues  Pushes a job back.
      * @param  FailedJobProviderInterface  $failed  Laravel's store of failed jobs.
-     * @param  int  $claimLastsSeconds  How long a worker's claim on a job lasts before the queue hands
-     *                                  the job to another: the queue's `retry_after`, in seconds.
      */
     public function __construct(
         private WorkingStore $store,
         private SectionPager $pager,
         private QueueFactory $queues,
         private FailedJobProviderInterface $failed,
-        private int $claimLastsSeconds,
     ) {}
 
     /**
-     * Since when the job that has waited longest has been due on a queue no worker is taking (OPS-4): a
-     * job held back to be tried later is not due until its time, and a queue one of whose jobs a worker
-     * claimed within the time a claim lasts has a worker at it, which is behind and has not stopped. Null
-     * when no such job waits.
+     * Since when the job that has waited longest has been due on a queue no worker is taking (OPS-4,
+     * R148): a job held back to be tried later is not due until its time. A worker's claim on a job is
+     * judged by the job's own time limit, the one its payload names or else the worker's: within it, and
+     * a short grace while the worker stops a job that ran over, a worker holds the job, and its queue has a
+     * worker at it that is behind and has not stopped. Past it no worker holds the job, since a worker
+     * ends a job at its limit, so a worker killed while holding one leaves a claim that counts for
+     * nothing: the job is due from the moment its claim ran out, and a queue with only such claims has no
+     * worker. Null when no such job waits.
      *
      * @param  CarbonImmutable  $now  The time now.
      */
     public function oldestUntakenSince(CarbonImmutable $now): ?CarbonImmutable
     {
-        $worked = $this->store->table(WorkingTable::Jobs)->whereNotNull('reserved_at')
-            ->where('reserved_at', '>', $now->getTimestamp() - $this->claimLastsSeconds)->distinct()->pluck('queue')->all();
-        $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->whereNotIn('queue', $worked)->min('available_at');
+        $worked = [];
+        $lapsed = [];
+        foreach ($this->store->table(WorkingTable::Jobs)->whereNotNull('reserved_at')->get(['queue', 'reserved_at', 'payload']) as $claim) {
+            $payload = json_decode((string) $claim->payload, true);
+            $limit = is_array($payload) && is_int($payload['timeout'] ?? null) && $payload['timeout'] > 0 ? $payload['timeout'] : self::WORKER_TIMEOUT_SECONDS;
+            $endsAt = (int) $claim->reserved_at + $limit + self::CLAIM_GRACE_SECONDS;
+            if ($endsAt > $now->getTimestamp()) {
+                $worked[(string) $claim->queue] = true;
+            } else {
+                $lapsed[] = ['queue' => (string) $claim->queue, 'since' => $endsAt];
+            }
+        }
+        $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->whereNotIn('queue', array_keys($worked))->min('available_at');
+        $oldest = $since === null ? null : (int) $since;
+        foreach ($lapsed as $claim) {
+            if (! isset($worked[$claim['queue']]) && ($oldest === null || $claim['since'] < $oldest)) {
+                $oldest = $claim['since'];
+            }
+        }
 
-        return $since === null ? null : CarbonImmutable::createFromTimestampUTC((int) $since);
+        return $oldest === null ? null : CarbonImmutable::createFromTimestampUTC($oldest);
     }
 
     /**

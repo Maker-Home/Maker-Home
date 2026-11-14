@@ -88,7 +88,7 @@ final class FrontendLintTest extends TestCase
         Process::assertDidntRun(fn (PendingProcess $process): bool => $process->path === $this->frontend);
     }
 
-    public function test_before_the_frontend_is_an_app_only_the_server_is_checked(): void
+    public function test_with_no_frontend_app_its_code_is_not_checked_and_the_check_of_its_dependencies_fails(): void
     {
         unlink($this->frontend.'/composer.json');
         Process::fake([
@@ -99,7 +99,9 @@ final class FrontendLintTest extends TestCase
 
         [$exitCode, $printed] = $this->runCommand('mh:lint');
 
-        $this->assertSame(0, $exitCode, $printed);
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('mh lint: dependencies found problems.', $printed);
+        $this->assertStringContainsString('The frontend: the dependencies could not be checked: there is no composer.json', $printed);
         Process::assertDidntRun(fn (PendingProcess $process): bool => $process->path === $this->frontend);
     }
 

@@ -26,12 +26,65 @@ use Illuminate\Support\Facades\DB;
  * Who a key's maker is, and what that gives the key (docs/design.md PRM-12, API-22, R71, R72): a key
  * given chosen permissions holds only what its maker's roles still give, and nothing while the maker is
  * suspended, while a frontend's key keeps its shape and is still listed as having outlived its maker;
+ * a key that can no longer be used has outlived nobody, and the list's filter reads only the keys the
+ * other filters leave, each maker once; a key past its end is not replaced; the maker is named as a
+ * person summary only to a caller who may see their name;
  * a replacement is held to the rules of making the
  * key, makes the replacer its maker and is announced; the revoked hook names the maker; and revoking,
  * replacing and changing decide from the key read again under their lock, not from a copy read before.
  */
 final class KeyMakersTest extends IntegrationKeysTestCase
 {
+    /** @var ?array<string, string> The headers of the admin who reads the list of keys that outlived their maker. */
+    private ?array $viewer = null;
+
+    public function test_a_key_that_can_no_longer_be_used_has_outlived_nobody(): void
+    {
+        $maker = $this->admin();
+        $revoked = $this->makeKey($maker['headers'], ['system.job.view']);
+        $ending = $this->makeKey($maker['headers'], ['system.job.view'], ['endsAt' => now()->addDays(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $working = $this->makeKey($maker['headers'], ['system.job.view']);
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], null));
+        $this->assertSame([$working['id'], $ending['id'], $revoked['id']], array_values(array_intersect($this->outliving(), [$revoked['id'], $ending['id'], $working['id']])));
+
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->viewer ?? [])->assertStatus(204);
+        $this->travel(3)->days();
+        $this->viewer = null;
+
+        $this->assertSame([$working['id']], array_values(array_intersect($this->outliving(), [$revoked['id'], $ending['id'], $working['id']])));
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->viewer ?? [])->assertStatus(200)
+            ->assertJsonPath('state', 'revoked')->assertJsonPath('outlivesMaker', false);
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$ending['id'], headers: $this->viewer ?? [])->assertStatus(200)
+            ->assertJsonPath('state', 'ended')->assertJsonPath('outlivesMaker', false);
+        $notOutliving = $this->callOperation('GET', '/api/v1/integrationKeys?outlivesMaker=false&limit=200', headers: $this->viewer ?? [])->json('items.*.id');
+        $this->assertContains($revoked['id'], $notOutliving);
+        $this->assertContains($ending['id'], $notOutliving);
+        $this->assertNotContains($working['id'], $notOutliving);
+    }
+
+    public function test_the_filter_reads_each_maker_once_and_only_the_keys_the_other_filters_leave(): void
+    {
+        $this->travelTo(now());
+        $maker = $this->admin();
+        $this->makeKey($maker['headers'], ['system.job.view']);
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], null));
+        $this->outliving();
+        $oneKey = $this->statementsOf('/api/v1/integrationKeys?outlivesMaker=true&limit=200');
+        $again = $this->app->make(RoleGrantService::class)->give($maker['person'], $maker['role'], null, null);
+        $this->assertInstanceOf(RoleGrant::class, $again);
+        $this->makeKey($maker['headers'], ['system.job.view']);
+        $this->makeKey($maker['headers'], ['system.job.view']);
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($again, null));
+        $this->outliving();
+
+        $this->assertSame($oneKey, $this->statementsOf('/api/v1/integrationKeys?outlivesMaker=true&limit=200'), 'Three keys of one maker read the maker as one key does.');
+        $this->assertSame(
+            $this->statementsOf('/api/v1/integrationKeys?revoked=true&limit=200') + 1,
+            $this->statementsOf('/api/v1/integrationKeys?revoked=true&outlivesMaker=false&limit=200'),
+            'Among revoked keys the filter reads no key and no maker beyond the keys the other filters leave.',
+        );
+    }
+
     public function test_revoke_replace_and_change_decide_from_the_key_read_again_under_their_lock(): void
     {
         $admin = $this->admin();
@@ -70,15 +123,34 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertSame([], $this->announced(HookName::IntegrationKeyReplaced));
     }
 
+    public function test_a_key_past_its_end_is_not_replaced(): void
+    {
+        $maker = $this->admin();
+        $made = $this->makeKey($maker['headers'], ['system.job.view'], ['endsAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
+        $this->assertInstanceOf(IntegrationKey::class, $key);
+        $this->travel(2)->days();
+        $other = $this->admin();
+
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $other['headers'])
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $late = $this->app->make(IntegrationKeyService::class)->replace($key, $other['person']->publicId());
+
+        $this->assertInstanceOf(Refusal::class, $late, 'Decided again under the lock.');
+        $this->assertSame('notFound', $late->codeText());
+        $this->assertSame(0, $this->entries($made['id'], 'updated'));
+        $this->assertSame([], $this->announced(HookName::IntegrationKeyReplaced));
+    }
+
     public function test_a_replacement_makes_the_replacer_the_maker_and_is_announced(): void
     {
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.job.view']);
-        $other = $this->admin();
+        $other = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
 
         $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $other['headers']);
 
-        $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeByPersonId', $other['personId'])->assertJsonPath('integrationKey.permissions', ['system.job.view']);
+        $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeBy', ['id' => $other['personId'], 'name' => $other['person']->name])->assertJsonPath('integrationKey.permissions', ['system.job.view']);
         $this->assertSame([['integrationKeyId' => $made['id'], 'readsPersonalData' => false, 'madeByPersonId' => $other['personId']]], $this->announced(HookName::IntegrationKeyReplaced));
     }
 
@@ -148,7 +220,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertNotContains($made['id'], $this->outliving(), 'It leaves the list once its maker holds it all again.');
     }
 
-    public function test_a_key_whose_maker_was_merged_holds_what_the_person_kept_holds_and_names_them(): void
+    public function test_a_key_whose_maker_was_merged_holds_what_the_person_kept_holds_and_names_them_to_a_caller_who_may_see_names(): void
     {
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
@@ -159,7 +231,10 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
         $this->assertKeyReaches($made['key'], true);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
-            ->assertStatus(200)->assertJsonPath('madeByPersonId', $kept->public_id);
+            ->assertStatus(200)->assertJsonPath('madeBy', null);
+        $viewer = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $viewer['headers'])
+            ->assertStatus(200)->assertJsonPath('madeBy', ['id' => $kept->public_id, 'name' => $kept->name]);
         $this->assertNotContains($made['id'], $this->outliving());
     }
 
@@ -176,6 +251,27 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
         $this->assertSame($before, DB::table('integration_keys')->count());
         $this->assertInstanceOf(MadeKey::class, $keys->make('Frontend', [Permission::SystemCallerAddressState], null, null, $this->ids->next()));
+    }
+
+    /**
+     * How many statements one call of the list makes, after the same call once before, so that what a
+     * first call stamps is not counted.
+     *
+     * @param  string  $uri  The path and query.
+     */
+    private function statementsOf(string $uri): int
+    {
+        $this->callOperation('GET', $uri, headers: $this->viewer ?? [])->assertStatus(200);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $this->callOperation('GET', $uri, headers: $this->viewer ?? [])->assertStatus(200);
+
+            return count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     /**
@@ -196,12 +292,18 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     }
 
     /**
-     * The ids of the live keys whose maker no longer gives them all they were given.
+     * The ids of the keys the list gives as having outlived their maker, as a system admin reads them.
      *
      * @return list<string>
      */
     private function outliving(): array
     {
-        return array_map(static fn (IntegrationKey $key): string => $key->public_id, $this->app->make(IntegrationKeyService::class)->outlivingTheirMaker());
+        $this->viewer ??= $this->admin()['headers'];
+        $response = $this->callOperation('GET', '/api/v1/integrationKeys?outlivesMaker=true&limit=200', headers: $this->viewer);
+        $response->assertStatus(200);
+        /** @var list<array{id: string}> $items */
+        $items = $response->json('items');
+
+        return array_map(static fn (array $item): string => $item['id'], $items);
     }
 }

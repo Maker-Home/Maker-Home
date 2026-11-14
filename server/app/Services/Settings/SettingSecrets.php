@@ -45,6 +45,17 @@ final readonly class SettingSecrets implements ReencryptableStore
     }
 
     /**
+     * The settings' encrypted column.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return ['settings.encrypted_value'];
+    }
+
+    /**
      * It can.
      */
     #[\Override]

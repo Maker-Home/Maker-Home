@@ -51,6 +51,15 @@ final class Imports
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readPersonImportRefresh' => [
+            'permission' => 'members.person.refresh',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'refreshPersonFromImport' => [
             'permission' => 'members.person.refresh',
             'rateLimitClass' => 'admin',
@@ -60,6 +69,15 @@ final class Imports
             'idempotencyKey' => false,
             'refusals' => ['runInProgress'],
         ],
+        'settleGoneImportRecord' => [
+            'permission' => 'system.import.run',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['inChargeElsewhere', 'runInProgress', 'unknownReference'],
+        ],
         'startImportRun' => [
             'permission' => 'system.import.run',
             'rateLimitClass' => 'admin',
@@ -68,6 +86,15 @@ final class Imports
             'ownRecords' => false,
             'idempotencyKey' => false,
             'refusals' => ['runInProgress', 'unknownReference'],
+        ],
+        'unlinkImportedRecord' => [
+            'permission' => 'system.import.run',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['runInProgress'],
         ],
     ];
 }

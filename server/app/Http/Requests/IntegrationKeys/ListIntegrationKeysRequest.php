@@ -17,7 +17,7 @@ use App\Support\Contract\QueryBoolean;
 #[Describes('Only keys that have, or have not, gone quiet.', field: 'quiet')]
 #[Describes('Only keys that are, or are not, revoked.', field: 'revoked')]
 #[Describes('Only keys that do, or do not, read personal data.', field: 'readsPersonalData')]
-#[Describes('Only keys that have, or have not, outlived their maker.', field: 'outlivesMaker')]
+#[Describes('Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.', field: 'outlivesMaker')]
 final class ListIntegrationKeysRequest extends ApiRequest
 {
     use PagedRequest;

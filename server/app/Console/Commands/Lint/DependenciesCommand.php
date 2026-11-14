@@ -23,11 +23,17 @@ use Symfony\Component\Process\Exception\ProcessStartFailedException;
  * cannot be read fails, and says why: a check that passes when it could not look would say nothing is
  * wrong when nobody knows. So does an advisory Composer set aside itself, by an `audit` block in a
  * `composer.json`, and a package source it could not reach: the one place an advisory is accepted is
- * {@see AcceptedAdvisories}, with its reason. On a machine with no `npm` (the server's container) the
- * browser tests' packages are not checked, and the command says so and fails: it never says they are
- * clean. The developer's own machine and the browser stage have it.
+ * {@see AcceptedAdvisories}, with its reason. A lock file or a frontend that is not there fails too, since
+ * nothing was checked.
+ *
+ * The server's container has no `npm`, and that is where `mh lint` usually runs. So `mh` runs the npm
+ * audit where npm is, on the developer's machine or in the Playwright container, which holds the
+ * browser tests' packages, and hands its report here as a file (`--npm-report`), which is judged as
+ * npm's own answer would be. Where npm is neither here nor given by a report, the browser tests'
+ * packages are not checked, and the command says so in one line and fails: it never says they are
+ * clean.
  */
-#[Signature('mh:lint:dependencies')]
+#[Signature('mh:lint:dependencies {--npm-report= : A file holding the report of npm audit --json --package-lock-only for the browser tests, made where npm is; from the server\'s folder or whole}')]
 #[Description('Check the dependencies for known vulnerabilities')]
 final class DependenciesCommand extends Command
 {
@@ -55,18 +61,17 @@ final class DependenciesCommand extends Command
     public function handle(Factory $processes, FrontendCheckout $frontend): int
     {
         $this->matched = [];
-        $failed = false;
-        $folders = ['The server' => $this->laravel->basePath()];
-        if ($frontend->isPresent()) {
-            $folders['The frontend'] = $frontend->path;
-        }
-        foreach ($folders as $label => $folder) {
-            $failed = ! $this->judge($label, $this->composerAdvisories($processes, $folder)) || $failed;
-        }
+        $failed = ! $this->judge('The server', $this->composerAdvisories($processes, $this->laravel->basePath()));
+        $failed = ! $this->judge('The frontend', $frontend->isPresent()
+            ? $this->composerAdvisories($processes, $frontend->path)
+            : 'there is no composer.json in '.FrontendCheckout::FOLDER.', so its packages could not be read.') || $failed;
         $browserTests = $this->laravel->basePath(self::BROWSER_TESTS);
-        if (is_file($browserTests.'/package-lock.json')) {
-            $failed = ! $this->judge('The browser tests', $this->npmAdvisories($processes, $browserTests)) || $failed;
-        }
+        $report = $this->option('npm-report');
+        $failed = ! $this->judge('The browser tests', match (true) {
+            ! is_file($browserTests.'/package-lock.json') => 'there is no package-lock.json in tests/e2e, so their packages could not be read.',
+            is_string($report) && $report !== '' => $this->reportedNpmAdvisories($report),
+            default => $this->npmAdvisories($processes, $browserTests),
+        }) || $failed;
         foreach (array_diff_key(AcceptedAdvisories::ACCEPTED, $this->matched) as $id => $acceptance) {
             $this->warn("Accepted but no longer reported: {$id} ({$acceptance['package']}). Remove it from AcceptedAdvisories.");
         }
@@ -160,19 +165,48 @@ final class DependenciesCommand extends Command
     {
         $npm = $this->runAudit($processes, $folder, ['npm', '--version']);
         if (is_string($npm) || ! $npm->successful()) {
-            $this->warn('The browser tests: npm is not on this machine, so their packages were not checked. Run mh lint where npm is.');
-
-            return 'npm is not on this machine.';
+            return 'npm is not on this machine and no report of npm audit was given, so their packages were not checked (mh lint makes one where npm is: on this machine or in the Playwright container).';
         }
         $result = $this->runAudit($processes, $folder, ['npm', 'audit', '--json', '--package-lock-only']);
         if (is_string($result)) {
             return $result;
         }
-        $report = json_decode($result->output(), true);
-        if (! is_array($report) || ! isset($report['vulnerabilities']) || ! is_array($report['vulnerabilities'])) {
-            $error = is_array($report) && is_array($report['error'] ?? null) && is_string($report['error']['summary'] ?? null) ? $report['error']['summary'] : trim($result->errorOutput() ?: $result->output());
 
-            return 'npm audit gave no report (exit code '.($result->exitCode() ?? 'none').'): '.$error;
+        return $this->npmReport($result->output(), 'exit code '.($result->exitCode() ?? 'none'), trim($result->errorOutput() ?: $result->output()));
+    }
+
+    /**
+     * The advisories in a report of `npm audit` made elsewhere and handed over as a file.
+     *
+     * @param  string  $path  The file, from the server's folder or whole.
+     * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
+     */
+    private function reportedNpmAdvisories(string $path): array|string
+    {
+        $file = str_starts_with($path, '/') ? $path : $this->laravel->basePath($path);
+        $text = is_file($file) ? file_get_contents($file) : false;
+        if ($text === false) {
+            return "the report of npm audit named by --npm-report, {$path}, could not be read.";
+        }
+
+        return $this->npmReport($text, 'a report handed over', trim($text));
+    }
+
+    /**
+     * The advisories in what `npm audit --json` wrote.
+     *
+     * @param  string  $output  What it wrote.
+     * @param  string  $how  How it ended, for the reason it could not be read.
+     * @param  string  $otherwise  What to show when it is no report.
+     * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
+     */
+    private function npmReport(string $output, string $how, string $otherwise): array|string
+    {
+        $report = json_decode($output, true);
+        if (! is_array($report) || ! isset($report['vulnerabilities']) || ! is_array($report['vulnerabilities'])) {
+            $error = is_array($report) && is_array($report['error'] ?? null) && is_string($report['error']['summary'] ?? null) ? $report['error']['summary'] : $otherwise;
+
+            return "npm audit gave no report ({$how}): ".$error;
         }
         $found = [];
         foreach ($report['vulnerabilities'] as $package => $vulnerability) {

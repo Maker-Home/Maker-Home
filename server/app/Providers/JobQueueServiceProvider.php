@@ -39,15 +39,13 @@ use Illuminate\Support\ServiceProvider;
 final class JobQueueServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's services, with how long a worker's claim on a job lasts, and wrap Laravel's store
-     * of failed jobs.
+     * Bind the part's services, and wrap Laravel's store of failed jobs.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(QueuePayloads::class);
         $this->app->singleton(JobQueueItems::class);
-        $this->app->when(JobQueueItems::class)->needs('$claimLastsSeconds')->give(static fn (): int => (int) config('queue.connections.database.retry_after'));
         $this->app->singleton(StuckJobWatch::class);
         $this->app->singleton(ActAsQueuedJob::class);
         $this->app->extend('queue.failer', static function (FailedJobProviderInterface $store): FailedJobProviderInterface {

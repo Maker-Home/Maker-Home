@@ -40,7 +40,8 @@ final class StandardRefusals
     }
 
     /**
-     * The caller does not hold the permission the operation requires; the devMessage names it (PRM-8).
+     * The caller does not hold the permission the operation requires; the answer names it in its own field,
+     * and the devMessage names it too (PRM-8, R238).
      *
      * @param  Permission  $permission  The permission required.
      */
@@ -50,6 +51,7 @@ final class StandardRefusals
             RefusalCode::PermissionMissing,
             'You do not have permission to do that.',
             'The operation requires the permission '.$permission->value.', which the caller does not hold.',
+            permission: $permission,
         );
     }
 

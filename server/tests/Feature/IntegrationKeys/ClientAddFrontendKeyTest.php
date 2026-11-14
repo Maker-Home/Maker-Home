@@ -30,9 +30,11 @@ use Tests\Support\MemoryLogger;
  * for that person, its secret reaching neither the audit trail, the hook's outbox row nor the log; the
  * frontend then states a caller's address with it. The client is registered with the frontend's fresh
  * proof's return address beside its sign-in's. A person the grant rules would not let make it, or who is
- * suspended, gets neither client nor key; a key that fails leaves no client; a name a client or a live
- * frontend's key has already is refused off a terminal and asked about on one. Without the option only
- * the client is made, with only the addresses given.
+ * suspended, gets neither client nor key; a key that fails leaves no client; every live frontend's key is
+ * named, whatever it is called; a name a client or a live frontend's key has already is refused off a
+ * terminal and asked about on one, where the live frontend's keys of that name are revoked in the same
+ * step when the person says so. Without the option only the client is made, with only the addresses
+ * given.
  */
 final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 {
@@ -186,10 +188,46 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->assertStringContainsString('Nothing was done.', $declined);
         $this->assertSame($before, $this->counts());
 
-        [$saidYes, $made] = $this->runCommand('mh:client:add', $options, "yes\n");
+        [$saidYes, $made] = $this->runCommand('mh:client:add', $options, "yes\nno\n");
         $this->assertSame(0, $saidYes, $made);
         $this->printed('Frontend key', $made);
         $this->assertSame([$before[0] + 1, $before[1] + 1], $this->counts());
+        $this->assertNotNull($this->app->make(IntegrationKeyService::class)->liveKeyOf($this->printed('Frontend key', $output)), 'Not revoked when the answer was no.');
+    }
+
+    public function test_on_a_terminal_the_live_frontends_keys_of_the_name_are_revoked_in_the_same_step_when_asked(): void
+    {
+        $admin = $this->app->make(PersonFixture::class)->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $options = [...$this->commandOptions($admin->public_id), '--frontend-key' => true];
+        [, $first] = $this->runCommand('mh:client:add', $options);
+        $lost = $this->printed('Frontend key', $first);
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $lostKey = $keys->liveKeyOf($lost);
+        $this->assertInstanceOf(IntegrationKey::class, $lostKey);
+
+        [$exit, $output] = $this->runCommand('mh:client:add', $options, "yes\nyes\n");
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString("Revoked the frontend's key {$lostKey->short_code}.", $output);
+        $this->assertNull($keys->liveKeyOf($lost), 'The lost host\'s key is revoked.');
+        $this->assertInstanceOf(IntegrationKey::class, $keys->liveKeyOf($this->printed('Frontend key', $output)));
+        $entry = DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $lostKey->public_id)->where('action', 'updated')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame(['commandLine', $admin->public_id], [$entry->actor_kind, $entry->for_person_id]);
+        $this->assertSame([['integrationKeyId' => $lostKey->public_id, 'madeByPersonId' => $admin->public_id]], $this->announced(HookName::IntegrationKeyRevoked));
+    }
+
+    public function test_every_live_frontends_key_is_named_whatever_it_is_called(): void
+    {
+        $admin = $this->app->make(PersonFixture::class)->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $other = $this->app->make(IntegrationKeyService::class)->make('Frontend '.$this->ids->next()->value, [Permission::SystemCallerAddressState], null, null, $admin->publicId())->key;
+
+        [$exit, $output] = $this->runCommand('mh:client:add', [...$this->commandOptions($admin->public_id), '--frontend-key' => true]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString("{$other->short_code} ({$other->name})", $output);
     }
 
     /**

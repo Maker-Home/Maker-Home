@@ -44,6 +44,16 @@ interface AuditedRecord
     public static function auditPersonFields(): ?PersonFields;
 
     /**
+     * The ordinary columns that name the record where its public id does not (AUD-7): each is written in
+     * every entry of a change, before and after, even where it did not change, so an entry says which
+     * record it is about, and one record's entries are found by that name across rows that replaced one
+     * another. None for most records.
+     *
+     * @return list<string> Column names, each of the class ordinary.
+     */
+    public static function auditNamingFields(): array;
+
+    /**
      * The kind of record, as the trail names it: `person`, `membership`.
      */
     public function auditRecordKind(): string;

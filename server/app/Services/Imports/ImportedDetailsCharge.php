@@ -20,7 +20,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Whether an import source is still in charge of a person's details (docs/design.md MIG-25, INT-15): while
- * the person is linked from a source that is in use or closing, and does not sign in here. A source
+ * the person is linked from a source that is in use or closing, by a link that has not ended, and does
+ * not sign in here. A source
  * switched off, or kept for its history only, is in charge of nobody. A person who signs in here is in
  * charge of their own details, and the import leaves them, so this answers what the import does.
  *
@@ -76,7 +77,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
      */
     private function links(Person $person): Builder
     {
-        return ImportLink::query()->where('kind', ImportLinkKind::Person->value)->where('person_id', $person->id)
+        return ImportLink::query()->whereNull('ended_at')->where('kind', ImportLinkKind::Person->value)->where('person_id', $person->id)
             ->whereIn('provider_id', ProviderRecord::query()->select('id')->whereIn('state', [ProviderState::InUse->value, ProviderState::Closing->value]));
     }
 }

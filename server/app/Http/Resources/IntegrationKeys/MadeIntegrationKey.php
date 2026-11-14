@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\IntegrationKeys;
 
-use App\Support\IntegrationKeys\KeyHealthFacts;
-use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\IntegrationKeys\MadeKey;
 
 /**
@@ -27,11 +25,10 @@ final readonly class MadeIntegrationKey
      * The answer for a key just made or replaced.
      *
      * @param  MadeKey  $made  The key and its text.
-     * @param  KeyHealthFacts  $health  When it last called and whether it is quiet.
-     * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
+     * @param  IntegrationKey  $answer  The key's answer.
      */
-    public static function of(MadeKey $made, KeyHealthFacts $health, KeyStanding $standing): self
+    public static function of(MadeKey $made, IntegrationKey $answer): self
     {
-        return new self(IntegrationKey::of($made->key, $health, $standing), $made->text->text());
+        return new self($answer, $made->text->text());
     }
 }

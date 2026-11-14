@@ -20,6 +20,7 @@ final readonly class Setting
      * @param  SettingType|string  $type  The type the setting is declared with. A structured value is changed in place with patchSetting.
      * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The value, whose shape belongs to the setting. Always null for a secret (SEC-4).
      * @param  \DateTimeImmutable|null  $updatedAt  When the stored value last changed; null when none is stored.
+     * @param  string|int|float|bool|list<mixed>|\stdClass|null  $default  The value its part declares, which the setting reads when none is stored, and goes back to when it is put back to its default (unsetSetting). Null for a setting declared secret.
      */
     public function __construct(
         public string $key,
@@ -28,6 +29,7 @@ final readonly class Setting
         public SettingType|string $type,
         public string|int|float|bool|array|\stdClass|null $value,
         public ?\DateTimeImmutable $updatedAt,
+        public string|int|float|bool|array|\stdClass|null $default,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ final readonly class Setting
             type: Decode::caseOrValue(SettingType::class, Decode::asString(Decode::field($data, 'type'))),
             value: Decode::asTree(Decode::field($data, 'value')),
             updatedAt: (Decode::field($data, 'updatedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'updatedAt')),
+            default: Decode::asTree(Decode::field($data, 'default')),
         );
     }
 
@@ -63,6 +66,7 @@ final readonly class Setting
         $fields['type'] = ($this->type instanceof SettingType ? $this->type->value : $this->type);
         $fields['value'] = $this->value;
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
+        $fields['default'] = $this->default;
 
         return $fields;
     }

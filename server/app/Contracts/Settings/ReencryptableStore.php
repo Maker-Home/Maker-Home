@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Settings;
 
+use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\StoredSecret;
 
@@ -15,7 +16,9 @@ use App\Support\Settings\StoredSecret;
  * a replaced key is not retired while anything is still encrypted under it.
  *
  * A store that can only be counted, not yet encrypted again, says so with {@see canReencrypt()}; the
- * command then reports what it holds under old keys and refuses to call the job done.
+ * command then reports what it holds under old keys and refuses to call the job done. Every column a
+ * store keeps its values in is named by {@see reaches()}, and a test reads every text column of the
+ * migrated database for an encrypted value in a column no registered store names.
  */
 interface ReencryptableStore
 {
@@ -25,11 +28,22 @@ interface ReencryptableStore
     public function name(): string;
 
     /**
-     * The values kept under keys other than the current ones, in a stable order.
+     * The values kept under keys other than the current ones, in a stable order. A store that can hold
+     * many reads them a chunk at a time as they are asked for, so no store is ever held whole; values
+     * encrypted again while the walk goes on are not named again.
      *
-     * @return list<StoredSecret>
+     * @return iterable<StoredSecret>
+     *
+     * @throws UnreadableSecret When a value is not in the encrypted form.
      */
-    public function underOldKeys(): array;
+    public function underOldKeys(): iterable;
+
+    /**
+     * The columns the store keeps its values in, as `table.column`; none for a store kept in a file.
+     *
+     * @return list<string>
+     */
+    public function reaches(): array;
 
     /**
      * Whether {@see reencrypt()} can encrypt this store's values again.
@@ -43,7 +57,8 @@ interface ReencryptableStore
      * @param  StoredSecret  $secret  A value {@see underOldKeys()} gave.
      * @return bool Whether it was encrypted again; false when it is gone or already under the current keys.
      *
-     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     * @throws UnreadableSecret When it does not decrypt with the keys this process holds.
+     * @throws \RuntimeException When its lock is not taken in time, or its database fails, in its own words.
      * @throws \LogicException When the store cannot encrypt again.
      */
     public function reencrypt(StoredSecret $secret): bool;

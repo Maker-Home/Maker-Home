@@ -236,7 +236,42 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
         $this->assertTrue($outcome->passed);
         $this->assertStringContainsString('account '.RecordedAccount::ACCOUNT_ID, $outcome->detail);
         $this->assertStringContainsString('field map', $outcome->detail);
-        $this->assertCount(1, $this->account->requests());
+        $this->assertCount(1, $this->account->requests(), 'With no map, only the token is asked for.');
+    }
+
+    /**
+     * A name in the map that the account has no field for stops every read, never reading as empty, and
+     * its own test names it from the account's list of fields.
+     */
+    public function test_a_mistyped_name_in_the_map_stops_the_read_and_its_own_test_names_it(): void
+    {
+        $mistyped = str_replace('"Renewal due"', '"Renewal dew"', self::FIELD_MAP);
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => $mistyped]);
+
+        $ids = $source->read(new ImportRequest(ImportKind::Memberships));
+        $this->assertInstanceOf(ImportPage::class, $ids);
+        $page = $source->read(new ImportRequest(ImportKind::Memberships, $ids->nextCursor));
+        $outcome = $source->selfTest();
+
+        $this->assertInstanceOf(Refusal::class, $page);
+        $this->assertSame(RefusalCode::Unavailable, $page->code);
+        $this->assertStringContainsString('Renewal dew', $page->message);
+        $this->assertFalse($outcome->passed);
+        $this->assertStringContainsString('Renewal dew', $outcome->detail);
+        $this->assertTrue($this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP])->selfTest()->passed, 'The map as surveyed passes.');
+    }
+
+    /**
+     * A refresh that names its people reads only those contacts, by id, with no list of every id.
+     */
+    public function test_a_refresh_reads_only_the_people_it_names(): void
+    {
+        $page = $this->source()->read(new ImportRequest(ImportKind::People, null, null, 100, ['102', '104']));
+
+        $this->assertInstanceOf(ImportPage::class, $page);
+        $this->assertSame(['102', '104'], array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records));
+        $this->assertNull($page->nextCursor);
+        $this->assertCount(0, array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), 'idsOnly=true')));
     }
 
     /**

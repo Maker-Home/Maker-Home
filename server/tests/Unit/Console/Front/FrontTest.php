@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Console\Front;
 
+use App\Console\Front\BrowserTestsAudit;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
 use App\Console\Front\Menu;
@@ -110,7 +111,7 @@ final class FrontTest extends TestCase
 
         $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['lint', '--fix']);
 
-        $this->assertSame('php artisan mh:lint --fix', $this->processes->commandLines()[1]);
+        $this->assertSame(['php artisan list --format=json', 'npm --version', 'php artisan mh:lint --fix'], $this->processes->commandLines(), 'Where artisan runs here and npm is here, artisan runs the audit itself.');
         $this->assertSame([], $prompter->asked());
     }
 
@@ -151,6 +152,7 @@ final class FrontTest extends TestCase
             new TestCommand($workplace, new FixedHostFacts, $this->terminal->terminal, null),
             new FixedHostFacts,
             $this->terminal->terminal,
+            new BrowserTestsAudit($workplace, $this->processes, new FixedHostFacts),
         );
 
         $this->assertSame(1, $front->run(['db', 'status']));
@@ -190,6 +192,7 @@ final class FrontTest extends TestCase
             new TestCommand($workplace, $host, $terminal, null),
             $host,
             $terminal,
+            new BrowserTestsAudit($workplace, $this->processes, $host),
         );
     }
 }

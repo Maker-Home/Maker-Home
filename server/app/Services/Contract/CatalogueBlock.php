@@ -125,7 +125,7 @@ final readonly class CatalogueBlock
     {
         return [
             'areas' => array_map(static fn (Area $area): string => $area->value, Area::cases()),
-            'relationships' => $this->meanings(Relationship::class),
+            'relationships' => $this->each(Relationship::class, static fn (Relationship $relationship): array => $relationship->onlyUnder18() ? ['onlyUnder18' => true] : []),
             'permissions' => $this->permissions(),
             'rateLimitClasses' => $this->each(RateLimitClass::class, static fn (RateLimitClass $class): array => [
                 'countedBy' => array_map(static fn (CountedBy $counted): string => $counted->value, $class->countedBy()),

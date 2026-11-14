@@ -41,6 +41,52 @@ final class UnsetSettingTest extends SystemTestCase
         $this->assertSame('deleted', $entry->action);
     }
 
+    public function test_a_setting_answers_its_declared_default_while_set_and_none_for_a_declared_secret(): void
+    {
+        $setting = $this->declareSetting(SettingType::Structured, ['limit' => 3]);
+        $secret = $this->declareSetting(SettingType::Text, 'kept', true);
+        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->reachSetting($adminId, $secret->name);
+
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['limit' => 9]], $as)->assertStatus(200)->assertJsonPath('default', ['limit' => 3]);
+        $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(200)
+            ->assertJson(['isSet' => true, 'value' => ['limit' => 9], 'default' => ['limit' => 3]]);
+        $this->callOperation('PUT', '/api/v1/settings/'.$secret->name, ['value' => 'changed'], $as)->assertStatus(200);
+
+        $read = $this->callOperation('GET', '/api/v1/settings/'.$secret->name, headers: $as)->assertStatus(200)->assertJsonPath('default', null)->assertJsonPath('value', null);
+        $this->assertStringNotContainsString('kept', (string) $read->getContent());
+    }
+
+    public function test_one_setting_s_history_is_found_by_its_key_across_put_back_and_each_entry_names_it(): void
+    {
+        $setting = $this->declareSetting(SettingType::Integer, 7);
+        $other = $this->declareSetting(SettingType::Integer, 7);
+        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage, Permission::SystemAuditView]);
+        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->reachSetting($adminId, $other->name);
+        $uri = '/api/v1/settings/'.$setting->name;
+        $this->callOperation('PUT', $uri, ['value' => 8], $as)->assertStatus(200);
+        $this->callOperation('PUT', $uri, ['value' => 9], $as)->assertStatus(200);
+        $this->callOperation('DELETE', $uri, headers: $as)->assertStatus(204);
+        $this->callOperation('PUT', $uri, ['value' => 10], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/settings/'.$other->name, ['value' => 11], $as)->assertStatus(200);
+
+        $entries = (array) $this->callOperation('GET', '/api/v1/auditEntries?limit=50&settingKey='.$setting->name, headers: $as)->assertStatus(200)->json('items');
+
+        $values = [];
+        foreach ($entries as $entry) {
+            $this->assertIsArray($entry);
+            $byField = array_column((array) $entry['changes'], null, 'field');
+            $this->assertArrayHasKey('name', $byField, 'Each entry names the setting.');
+            $this->assertContains($setting->name, [$byField['name']['before'], $byField['name']['after']]);
+            $values[] = [$byField['value']['before'] ?? null, $byField['value']['after'] ?? null];
+        }
+        $this->assertSame([[null, '10'], ['9', null], ['8', '9'], [null, '8']], $values, 'Newest first: set, set again, put back, set, and nothing of the other setting.');
+        $this->assertCount(2, array_unique(array_column(array_column($entries, 'record'), 'id')), 'The value set after the put back is a row of its own.');
+        $this->callOperation('GET', '/api/v1/auditEntries?settingKey=not-a-key', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['settingKey']]]);
+    }
+
     public function test_a_setting_kept_secret_by_its_writer_is_plain_again_once_put_back(): void
     {
         $setting = $this->declareSetting(SettingType::Text, 'the default');

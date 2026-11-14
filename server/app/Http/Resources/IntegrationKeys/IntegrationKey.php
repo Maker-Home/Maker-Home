@@ -6,6 +6,7 @@ namespace App\Http\Resources\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\KeyStanding;
@@ -14,8 +15,9 @@ use App\Support\PublicId;
 /**
  * An integration key, as the API gives it (docs/design.md API-22, INT-14, PRM-8): never with its text,
  * which is shown once, when it is made or replaced. Whether it is accepted, what it holds, whether it
- * has outlived its maker and whether it reads personal data are worked out when asked, by the server, so
- * a screen shows them and decides none of them.
+ * has outlived its maker, whether it reads personal data and its recent unusual uses are worked out when
+ * asked, by the server, so a screen shows them and decides none of them. Its maker is named whole or not
+ * at all (R129).
  */
 final readonly class IntegrationKey
 {
@@ -25,7 +27,7 @@ final readonly class IntegrationKey
      * @param  string  $name  What it is called.
      * @param  list<Permission>  $permissions  What it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
-     * @param  PublicId  $madeByPersonId  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71).
+     * @param  ?PersonSummary  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller may not see their name.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $lastCalledAt  When the key last called (INT-14).
      * @param  ?int  $expectedEverySeconds  Set where the key is expected to call at least this often.
@@ -33,8 +35,9 @@ final readonly class IntegrationKey
      * @param  ?\DateTimeInterface  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState  $state  Whether the key is accepted now. Derived.
      * @param  list<Permission>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended (R71). Empty where the key is not working. Derived.
-     * @param  bool  $outlivesMaker  True where the key's maker is suspended or no longer holds every permission the key was given (PRM-8). Derived.
+     * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
+     * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      */
     public function __construct(
         public PublicId $id,
@@ -42,7 +45,7 @@ final readonly class IntegrationKey
         public string $name,
         public array $permissions,
         public ?\DateTimeInterface $endsAt,
-        public PublicId $madeByPersonId,
+        public ?PersonSummary $madeBy,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $lastCalledAt,
         public ?int $expectedEverySeconds,
@@ -52,6 +55,7 @@ final readonly class IntegrationKey
         public array $permissionsHeld,
         public bool $outlivesMaker,
         public bool $readsPersonalData,
+        public array $unusualUses,
     ) {}
 
     /**
@@ -60,18 +64,11 @@ final readonly class IntegrationKey
      * @param  IntegrationKeyRecord  $key  The key, saved.
      * @param  KeyHealthFacts  $health  When it last called and whether it is quiet.
      * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
-     * @param  array<string, string>  $keptFor  A merged person's id to the kept person's, so a maker
-     *                                          merged into another record is named as the person kept.
-     *
-     * @throws \LogicException When the stored maker is not a public id, which only a broken row can be.
+     * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
+     * @param  list<KeyUnusualUse>  $unusualUses  Its recent unusual uses, the newest first.
      */
-    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, array $keptFor = []): self
+    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses): self
     {
-        $madeBy = PublicId::fromText($keptFor[$key->made_by_person] ?? $key->made_by_person);
-        if (! $madeBy instanceof PublicId) {
-            throw new \LogicException('A key names the person who made it by their public id.');
-        }
-
         return new self(
             $key->publicId(),
             $key->short_code,
@@ -88,6 +85,7 @@ final readonly class IntegrationKey
             $standing->held,
             $standing->outlivesMaker,
             array_filter($key->givenPermissions(), static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [],
+            $unusualUses,
         );
     }
 }

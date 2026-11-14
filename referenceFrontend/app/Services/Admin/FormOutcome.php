@@ -6,7 +6,6 @@ namespace App\Services\Admin;
 
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\FormFaults;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -22,10 +21,12 @@ final readonly class FormOutcome
     /**
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
      * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
+     * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the page.
      */
     public function __construct(
         private RefusalsForPeople $refusals,
         private FreshProofs $proofs,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -37,7 +38,7 @@ final readonly class FormOutcome
      */
     public function done(Request $request, string $to, string $done): RedirectResponse
     {
-        $request->session()->flash(FormFaults::DONE_KEY, $done);
+        $this->feedback->done($done);
 
         return new RedirectResponse($to, 303);
     }
@@ -62,7 +63,7 @@ final readonly class FormOutcome
         if ($shown instanceof RedirectResponse) {
             return $shown;
         }
-        $request->session()->flash(FormFaults::REFUSAL_KEY, ['form' => $form, 'code' => $shown->code, 'message' => $shown->message, 'fields' => $shown->fields]);
+        $this->feedback->refused($shown, $form);
         $request->flashExcept(['_token']);
 
         return new RedirectResponse($backTo, 303);

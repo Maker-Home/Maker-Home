@@ -37,7 +37,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/plans', [
             'name' => 'Plan A', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly',
             'peopleCovered' => '2', 'gracePeriodDays' => '14', 'allowsPause' => '1',
-        ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionHas('adminDone', 'The plan was made.');
+        ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionHas('admin.done', 'The plan was made.');
 
         $this->assertSame([
             'name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 2,
@@ -66,7 +66,7 @@ final class MembershipsTest extends AdminTestCase
 
         $this->post('/admin/plans', ['name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1', 'gracePeriodDays' => '999999999999999999'])
             ->assertRedirect('http://localhost/admin/plans/new')
-            ->assertSessionHas('adminRefusal.fields.gracePeriodSeconds', 'Enter at most 106751991167300 days.');
+            ->assertSessionHas('admin.refusal.fields.gracePeriodSeconds', 'Enter at most 106751991167300 days.');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/plans'));
     }
@@ -81,7 +81,7 @@ final class MembershipsTest extends AdminTestCase
 
         $page = $this->get('/admin/plans/'.self::PLAN)->assertOk();
         $this->post('/admin/plans/'.self::PLAN, self::planForm(['name' => 'Renamed', 'price' => ['amount' => '30', 'currency' => 'USD'], 'publicCanBuy' => '0']))
-            ->assertSessionHas('adminDone', 'The plan was changed.');
+            ->assertSessionHas('admin.done', 'The plan was changed.');
         $this->post('/admin/plans/'.self::PLAN, self::planForm(['term' => 'yearly']))->assertStatus(303);
 
         $page->assertSee('data-testid="price">25.00 USD', false)->assertSee('value="25.00"', false)->assertSee('14 days')->assertSee('value="14"', false);
@@ -97,8 +97,8 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/plans/'.self::PLAN;
         $this->api->answer('PATCH', $path, 200, self::plan(self::PLAN));
 
-        $this->post('/admin/plans/'.self::PLAN, self::planForm([], ['gracePeriodDays' => '0']))->assertSessionHas('adminDone', 'Nothing was changed.');
-        $this->post('/admin/plans/'.self::PLAN, self::planForm(['peopleCovered' => '2'], ['gracePeriodDays' => '0']))->assertSessionHas('adminDone', 'The plan was changed.');
+        $this->post('/admin/plans/'.self::PLAN, self::planForm([], ['gracePeriodDays' => '0']))->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->post('/admin/plans/'.self::PLAN, self::planForm(['peopleCovered' => '2'], ['gracePeriodDays' => '0']))->assertSessionHas('admin.done', 'The plan was changed.');
 
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
         $this->assertSame(['peopleCovered' => 2], $this->api->callsTo('PATCH', $path)[0]['body'], 'A grace period of part of a day, drawn as 0 days and not changed, is not sent.');
@@ -176,7 +176,7 @@ final class MembershipsTest extends AdminTestCase
 
         $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'kind' => 'gift', 'reason' => 'x'])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new')
-            ->assertSessionHas('adminRefusal.fields.kind', 'Choose what kind of membership it is.');
+            ->assertSessionHas('admin.refusal.fields.kind', 'Choose what kind of membership it is.');
         $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertNotFound()->assertSee('That was not found.');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/memberships'));

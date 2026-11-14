@@ -24,13 +24,4 @@ final readonly class MembershipFilter
         public ?string $householdId = null,
         public ?MembershipSort $sort = null,
     ) {}
-
-    /**
-     * Whether it filters or orders on a field of the memberships, each of which is of the visibility
-     * class `account`: a caller who may not see that for everyone may not ask it (SEC-10, API-5).
-     */
-    public function readsFields(): bool
-    {
-        return $this->planId !== null || $this->standing !== null || $this->householdId !== null || $this->sort !== null;
-    }
 }

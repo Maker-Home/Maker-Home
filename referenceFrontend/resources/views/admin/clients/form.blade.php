@@ -3,7 +3,7 @@
     on each line. Included with $client (null for a new one), $action, $method and $submit.
 --}}
 @php
-    $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
     $addressesAtFault = $refused !== null && array_filter(array_keys($refused->fields), static fn (string $field): bool => $field === 'returnAddresses' || str_starts_with($field, 'returnAddresses.')) !== [];
 @endphp

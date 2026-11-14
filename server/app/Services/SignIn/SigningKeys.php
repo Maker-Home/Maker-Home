@@ -167,6 +167,17 @@ final readonly class SigningKeys implements ReencryptableStore
     }
 
     /**
+     * None: the pair is kept in a file.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return [];
+    }
+
+    /**
      * The pair can be sealed again.
      */
     #[\Override]

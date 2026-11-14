@@ -8,6 +8,7 @@ use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
@@ -22,6 +23,9 @@ use Illuminate\Database\Query\Builder;
  */
 final readonly class IdempotentAnswerSecrets implements ReencryptableStore
 {
+    /** How many rows are read at a time. */
+    private const int CHUNK = 500;
+
     /**
      * @param  WorkingStore  $working  The one way a working table is written.
      * @param  Keyring  $keyring  Says which keys made a body, and encrypts it again.
@@ -41,24 +45,32 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
     }
 
     /**
-     * The kept answers under keys other than the current ones, by row.
+     * The kept answers under keys other than the current ones, by row, read a chunk of rows at a time.
      *
-     * @return list<StoredSecret>
+     * @return \Generator<int, StoredSecret>
      *
-     * @throws \RuntimeException When a body is not in the encrypted form.
+     * @throws UnreadableSecret When a body is not in the encrypted form.
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function underOldKeys(): \Generator
     {
-        $found = [];
-        foreach ($this->working->table(WorkingTable::IdempotencyKeys)->orderBy('id')->get(['id', 'body']) as $row) {
+        foreach ($this->working->table(WorkingTable::IdempotencyKeys)->select(['id', 'body'])->lazyById(self::CHUNK, 'id') as $row) {
             /** @var object{id: int|string, body: string} $row */
             if ($this->keyring->needsReencryption(IdempotencyKeyStore::purpose(), $row->body)) {
-                $found[] = new StoredSecret((string) $row->id, StoredSecret::keysOf($row->body));
+                yield new StoredSecret((string) $row->id, StoredSecret::keysOf($row->body));
             }
         }
+    }
 
-        return $found;
+    /**
+     * The kept answers' encrypted column.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return [WorkingTable::IdempotencyKeys->value.'.body'];
     }
 
     /**
@@ -77,7 +89,7 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
      * @param  StoredSecret  $secret  A row {@see underOldKeys()} named.
      * @return bool False when the row is gone or already under the current keys.
      *
-     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     * @throws UnreadableSecret When it does not decrypt with the keys this process holds.
      */
     #[\Override]
     public function reencrypt(StoredSecret $secret): bool

@@ -36,11 +36,19 @@ use App\Support\Imports\ImportFields;
  * is given, where the plan does; a contact with no value there holds no membership. `householdRef` is
  * the bundle a contact is in, which is a household here, and `householdPayer` whether the contact is its
  * coordinator, who pays for it (D194); a contact in no bundle is in no household.
+ *
+ * A field a contact does not carry at all is left out of its record, so the import reads it as not
+ * given and never as empty: a last paid day that is not given writes no span. A name that is neither one
+ * of the contact's documented properties ({@see PROPERTIES}) nor one of the account's fields is a mistake
+ * in the map, which {@see unknownNames()} finds, and the source then reads nothing.
  */
 final readonly class FieldMap
 {
     /** The import's fields that are days, taken as `Y-m-d`. */
     private const array DAYS = [ImportFields::DATE_OF_BIRTH, ImportFields::HOUSEHOLD_SINCE, ImportFields::STARTS_ON, ImportFields::PAID_THROUGH];
+
+    /** The properties the vendor documents on a contact, beside its field values; some only on a member. */
+    public const array PROPERTIES = ['Id', 'Url', 'FirstName', 'LastName', 'Organization', 'Email', 'DisplayName', 'ProfileLastUpdated', 'MembershipLevel', 'MembershipEnabled', 'Status', 'IsAccountAdministrator', 'TermsOfUseAccepted', 'FieldValues'];
 
     /**
      * @param  array<string, FieldSource>  $people  Where each field of a person comes from.
@@ -119,6 +127,28 @@ final readonly class FieldMap
     }
 
     /**
+     * The names the map reads that are neither a documented property of a contact, by the first step of a
+     * dotted path, nor among the account's fields, in the order the map gives them.
+     *
+     * @param  list<string>  $fieldNames  The names and system codes of the account's fields.
+     * @return list<string>
+     */
+    public function unknownNames(array $fieldNames): array
+    {
+        $unknown = [];
+        foreach ([...$this->people, ...$this->memberships] as $source) {
+            foreach ($source->paths as $path) {
+                $first = explode('.', $path)[0];
+                if (! in_array($first, self::PROPERTIES, true) && ! in_array($path, $fieldNames, true)) {
+                    $unknown[] = $path;
+                }
+            }
+        }
+
+        return array_values(array_unique($unknown));
+    }
+
+    /**
      * One section of the map.
      *
      * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The section as decoded: an object of entries.
@@ -148,7 +178,7 @@ final readonly class FieldMap
     }
 
     /**
-     * A contact's fields by the entries of one section.
+     * A contact's fields by the entries of one section, leaving out each field it does not carry.
      *
      * @param  array<string, FieldSource>  $sources  The entries.
      * @param  array<array-key, mixed>  $contact  The contact.
@@ -158,6 +188,9 @@ final readonly class FieldMap
     {
         $fields = [];
         foreach ($sources as $name => $source) {
+            if (! $source->carriedBy($contact)) {
+                continue;
+            }
             $value = $source->valueIn($contact);
             if (is_string($value) && in_array($name, self::DAYS, true)) {
                 $value = preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1 ? substr($value, 0, 10) : $value;

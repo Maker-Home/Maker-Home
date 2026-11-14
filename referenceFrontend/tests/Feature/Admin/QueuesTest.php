@@ -96,7 +96,7 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')]));
 
         $page = $this->get('/admin/queues/guardianMissing')->assertOk();
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take')->assertSessionHas('adminDone');
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take')->assertSessionHas('admin.done');
 
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take">\s*<input type="hidden" name="_token"[^>]*>\s*<button type="submit" class="btn btn-primary">Take it again</button>#', (string) $page->getContent());
         $this->assertCount(1, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker'));
@@ -131,7 +131,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding();
         $this->api->answer('DELETE', self::ITEMS.'/'.self::ITEM.'/taker', 204);
 
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/release')->assertStatus(303)->assertSessionHas('adminDone', 'You let go of the item.');
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/release')->assertStatus(303)->assertSessionHas('admin.done', 'You let go of the item.');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::ITEMS.'/'.self::ITEM.'/taker'));
     }
@@ -143,7 +143,7 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
 
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => '  Left a message.  '])->assertSessionHas('adminDone', 'The note was added.');
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => '  Left a message.  '])->assertSessionHas('admin.done', 'The note was added.');
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => 'Too long a note'])->assertStatus(303);
         $page = $this->get('/admin/queues/guardianMissing');
 
@@ -244,9 +244,9 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/guardianMissing/settings')->assertOk();
         $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['providerId' => '', 'place' => '']], 'drawn' => $drawn])
-            ->assertSessionHas('adminDone', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['providerId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['providerId' => '', 'place' => '']], 'drawn' => $drawn])
-            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('adminDone', 'The queue\'s settings were saved.');
+            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
 
         $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
         $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
@@ -271,7 +271,7 @@ final class QueuesTest extends AdminTestCase
         $page->assertSee('One of the roles is not on record.')->assertSee('data-code="unknownReference"', false);
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
         $page->assertSee('Only a person who may see the roles can choose them by name.');
-        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('adminRefusal.fields', ['posting.mode' => 'Choose whether and how the queue posts.']);
+        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose whether and how the queue posts.']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 

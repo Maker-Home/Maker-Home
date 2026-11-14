@@ -9,13 +9,17 @@ use App\Enums\RateLimits\SecurityEventKind;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\IntegrationKeys\ConcurrentVolumeRaiser;
 
 /**
  * Two judgements of the keys' volumes running at the same moment (docs/design.md SEC-28): each runs in a
  * process of its own, released together from a gate, so their claims truly meet. A key far above its norm
  * on the day just ended is counted once, by one of them, and neither fails.
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
+#[Group('races')]
 final class TwoVolumeJudgesAtOnceTest extends IntegrationKeysTestCase
 {
     public function test_two_judges_at_once_count_a_keys_day_once(): void

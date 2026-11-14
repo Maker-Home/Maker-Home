@@ -57,9 +57,6 @@ final readonly class CreatePerson
         }
         $request->session()->flash(self::LOOKS_LIKE_KEY, array_map(static fn (PersonSummary $person): array => $person->toArray(), $made->possibleDuplicates));
 
-        // A caller who may add a person and not see them is answered without the record.
-        $next = $made->person === null ? $this->urls->route('admin.people.index') : $this->pages->person($made->person->id);
-
-        return $this->outcome->done($request, $next, 'The person was added.');
+        return $this->outcome->done($request, $this->pages->person($made->person->id), 'The person was added.');
     }
 }

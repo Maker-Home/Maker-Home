@@ -28,7 +28,10 @@ use Psr\Clock\ClockInterface;
  * line whose two figures differ is a difference that matters; the records the run could not place are
  * listed apart. So that a line that differs names its records, each membership whose standing here is
  * not the one the source gives, and each record linked here that a whole run did not find at the source,
- * is listed beside them as a difference, by the person here it is about (MIG-3, ruling 8).
+ * is listed beside them as a difference, by the person here it is about (MIG-3, ruling 8). A line about
+ * a standing names the person the source's record is about and says only that it differs, since standing
+ * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
+ * counted and listed as gone only when no record read leads to it (R251).
  */
 final readonly class ImportComparison
 {
@@ -63,6 +66,9 @@ final readonly class ImportComparison
             $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($read)), 'here' => $this->links->countLinked($providerId, $linkKind, $read)];
             if ($wholeRun) {
                 $gone = $this->links->notAmong($providerId, $linkKind, $read);
+                if ($linkKind === ImportLinkKind::Membership) {
+                    $gone = $this->stillLedTo($providerId, $gone, $read);
+                }
                 $rows[] = ['measure' => self::kindName($linkKind).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
                 $this->listGone($linkKind, $gone, $tally);
             }
@@ -73,16 +79,17 @@ final readonly class ImportComparison
             $rows[] = ['measure' => 'chat accounts', 'source' => $chat['read'], 'here' => $chat['tied']];
         }
 
-        return [...$rows, ...$this->byPlan($tally)];
+        return [...$rows, ...$this->byPlan($providerId, $tally)];
     }
 
     /**
      * The memberships by plan, and by plan and standing where the source gives one.
      *
+     * @param  int  $providerId  The source's provider record.
      * @param  ImportTally  $tally  What the run read.
      * @return list<array{measure: string, source: int, here: int}>
      */
-    private function byPlan(ImportTally $tally): array
+    private function byPlan(int $providerId, ImportTally $tally): array
     {
         $read = $tally->memberships();
         $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
@@ -99,11 +106,10 @@ final readonly class ImportComparison
         $plans = Plan::query()->whereIn('id', $planIds)->orderBy('name')->orderBy('id')->get();
         $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
         $onPlan = [];
-        $holders = [];
         foreach ($memberships as $membership) {
             $onPlan[$membership->id] = $membership->plan_id;
-            $holders[$membership->id] = $membership->person_id;
         }
+        $recordPeople = $this->recordPeople($providerId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
 
         $rows = [];
         foreach ($plans as $plan) {
@@ -124,7 +130,8 @@ final readonly class ImportComparison
                     if ($hereStanding === $one['standing']) {
                         $byStanding[$one['standing']->value]['here']++;
                     } elseif ($hereStanding !== null && $one['planId'] === $plan->id) {
-                        $tally->difference(ImportKind::Memberships->value, $one['reference'], "It stands {$hereStanding->value} here, and the source gives it as {$one['standing']->value}.", $holders[$one['membershipId']] ?? null);
+                        // Standing is a field of the person's account, so the line names who it is about and says no more (SEC-10).
+                        $tally->difference(ImportKind::Memberships->value, $one['reference'], 'Its standing here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
                     }
                 }
             }
@@ -140,13 +147,56 @@ final readonly class ImportComparison
     }
 
     /**
+     * The people here that some source records of people are linked to, by the source's id.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  list<string>  $references  The source's ids for the people.
+     * @return array<string, int> The people's row keys.
+     */
+    private function recordPeople(int $providerId, array $references): array
+    {
+        $people = [];
+        foreach (array_values(array_unique($references)) as $reference) {
+            $link = $this->links->find($providerId, ImportLinkKind::Person, $reference);
+            if ($link !== null) {
+                $people[$reference] = $link->localId();
+            }
+        }
+
+        return $people;
+    }
+
+    /**
+     * Of the links of memberships the source no longer gave, those whose membership no record read in
+     * the run leads to (R251): a household's membership that one member's record no longer leads to is
+     * still given by the others'.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  list<ImportLink>  $gone  The links the source no longer gave.
+     * @param  list<string>  $read  The source's ids it gave.
+     * @return list<ImportLink>
+     */
+    private function stillLedTo(int $providerId, array $gone, array $read): array
+    {
+        $ledTo = [];
+        foreach ($this->links->toMemberships($providerId, array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->localId(), $gone)))) as $link) {
+            if (in_array($link->source_reference, $read, true)) {
+                $ledTo[$link->localId()] = true;
+            }
+        }
+
+        return array_values(array_filter($gone, static fn (ImportLink $link): bool => ! isset($ledTo[$link->localId()])));
+    }
+
+    /**
      * List each record linked here that the source no longer gave in a whole run that read it to the
-     * end, by the person here it is about, for an admin to settle: the import ends nothing by itself
-     * (ruling 8 of the gap rulings). A membership the run ended because its holder moved to another plan
-     * at the source is listed where it was ended, not again here.
+     * end, for an admin to settle: the import ends nothing by itself (R117). A person's record is listed
+     * by that person, one person's membership by its holder, and a household's, or its membership, by who
+     * pays for it now. A membership the run ended because its holder moved to another plan at the source
+     * is listed where it was ended, not again here.
      *
      * @param  ImportLinkKind  $kind  The kind.
-     * @param  list<ImportLink>  $gone  The links the source no longer gave.
+     * @param  list<ImportLink>  $gone  The links the source no longer gave, and no record read leads to.
      * @param  ImportTally  $tally  What the run did.
      */
     private function listGone(ImportLinkKind $kind, array $gone, ImportTally $tally): void
@@ -156,17 +206,20 @@ final readonly class ImportComparison
             ImportLinkKind::Household => ImportTally::HOUSEHOLD_KIND,
             ImportLinkKind::Membership => ImportKind::Memberships->value,
         };
-        $people = match ($kind) {
-            ImportLinkKind::Person => [],
-            ImportLinkKind::Household => Household::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))->pluck('payer_person_id', 'id')->all(),
-            ImportLinkKind::Membership => Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->pluck('person_id', 'id')->all(),
-        };
+        $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
+        $memberships = $kind === ImportLinkKind::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
+        $households = Household::query()->whereKey($memberships->pluck('household_id')->filter()->all())->pluck('payer_person_id', 'id')->all();
         foreach ($gone as $link) {
             if ($kind === ImportLinkKind::Membership && $tally->wasEnded($link->localId())) {
                 continue;
             }
-            $personId = $kind === ImportLinkKind::Person ? $link->person_id : ($people[$link->localId()] ?? null);
-            $tally->difference($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', is_int($personId) ? $personId : null);
+            $membership = $memberships[$link->localId()] ?? null;
+            $personId = match ($kind) {
+                ImportLinkKind::Person => $link->person_id,
+                ImportLinkKind::Household => $payers[$link->localId()] ?? null,
+                ImportLinkKind::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
+            };
+            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', is_int($personId) ? $personId : null);
         }
     }
 

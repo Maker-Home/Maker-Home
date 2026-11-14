@@ -21,6 +21,11 @@ use App\Support\Api\ShownRefusal;
  * When readOrganization cannot be read, or names no zone this frontend knows, a moment is shown in UTC
  * and says so, and the name is the system's own. A moment a person typed is never read in UTC then: it
  * is refused, and the person tries again, since it would be hours off and nothing would say so.
+ *
+ * Where the clocks change, a local time is not always one moment. One in the hour the clocks skip does
+ * not happen and is refused, never moved on silently. One in the hour the clocks repeat happens twice and
+ * is read as the first; a form that shows a stored moment and is sent back unchanged keeps that moment
+ * ({@see fromFieldKeeping()}), so saving it does not move it an hour.
  */
 final class OrganizationTime
 {
@@ -33,8 +38,8 @@ final class OrganizationTime
     /** What the pages call the organization when the API does not say. */
     public const string NO_NAME = 'MakerHome';
 
-    /** The forms a typed moment takes, as a `datetime-local` field sends it, to the minute or the second. */
-    private const array TYPED_FORMATS = ['!Y-m-d\TH:i', '!Y-m-d\TH:i:s'];
+    /** The forms a typed moment takes, as a `datetime-local` field sends it, to the minute or the second, each with how it is written back. */
+    private const array TYPED_FORMATS = ['!Y-m-d\TH:i' => 'Y-m-d\TH:i', '!Y-m-d\TH:i:s' => 'Y-m-d\TH:i:s'];
 
     /** Whether readOrganization was asked in this request. */
     private bool $asked = false;
@@ -115,7 +120,8 @@ final class OrganizationTime
      * @param  string  $value  What the field sent.
      * @param  string  $field  The field, as the operation names it, which a refusal marks.
      * @return \DateTimeImmutable|ShownRefusal|null The moment, in UTC; null for an empty field; `malformed`
-     *                                              for one that is not a date and time; `unavailable`
+     *                                              for one that is not a date and time, or a time the
+     *                                              clocks skip that day; `unavailable`
      *                                              when the organization's zone could not be read, so
      *                                              the moment cannot be read either.
      */
@@ -132,8 +138,32 @@ final class OrganizationTime
         if ($moment === null) {
             return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was changed: a time is not a date and time.', [$field => 'Give a date and a time, or leave it empty.']);
         }
+        if ($moment === false) {
+            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was changed: a time you gave does not happen, because the clocks go forward then.', [$field => 'Give a time outside the hour the clocks skip.']);
+        }
 
         return $moment->setTimezone(new \DateTimeZone('UTC'));
+    }
+
+    /**
+     * The moment a date-and-time field gave, as {@see fromField()} reads it, but for a field sent back as
+     * the form showed it: then the moment the form showed is kept, whichever of two moments its local time
+     * names in the hour the clocks repeat.
+     *
+     * @param  string  $value  What the field sent.
+     * @param  string  $field  The field, as the operation names it, which a refusal marks.
+     * @param  string  $shown  The moment the form showed in the field, as the API gave it (ISO 8601);
+     *                         empty when it showed none.
+     * @return \DateTimeImmutable|ShownRefusal|null As {@see fromField()}.
+     */
+    public function fromFieldKeeping(string $value, string $field, string $shown): \DateTimeImmutable|ShownRefusal|null
+    {
+        $was = $shown === '' ? false : \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $shown);
+        if ($was !== false && $this->knownZone() !== null && $value !== '' && $this->forField($was) === $value) {
+            return $was->setTimezone(new \DateTimeZone('UTC'));
+        }
+
+        return $this->fromField($value, $field);
     }
 
     /**
@@ -182,13 +212,16 @@ final class OrganizationTime
      *
      * @param  string  $typed  What was typed.
      * @param  \DateTimeZone  $zone  The zone it is read in.
+     * @return \DateTimeImmutable|false|null The moment; false for a local time the clocks skip, which PHP
+     *                                       would move on by the hour skipped; null for one that is not a
+     *                                       date and time.
      */
-    private static function read(string $typed, \DateTimeZone $zone): ?\DateTimeImmutable
+    private static function read(string $typed, \DateTimeZone $zone): \DateTimeImmutable|false|null
     {
-        foreach (self::TYPED_FORMATS as $format) {
+        foreach (self::TYPED_FORMATS as $format => $written) {
             $moment = \DateTimeImmutable::createFromFormat($format, $typed, $zone);
             if ($moment !== false && \DateTimeImmutable::getLastErrors() === false) {
-                return $moment;
+                return $moment->format($written) === $typed ? $moment : false;
             }
         }
 

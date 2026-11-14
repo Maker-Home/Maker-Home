@@ -6,6 +6,7 @@ namespace App\Support\Settings;
 
 use App\Enums\SettingType;
 use App\Support\Secrets\KeyPurpose;
+use App\Support\SettingDeclaration;
 
 /**
  * How a setting's value is kept (docs/design.md OPS-16, SEC-4, SEC-64): as JSON text, and for a secret
@@ -45,6 +46,21 @@ final class SettingValues
     }
 
     /**
+     * A setting's declared default as JSON text: an object for a setting declared keyed, though it has
+     * no keys, and otherwise as {@see encode()} writes it.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     *
+     * @throws \JsonException When the default holds something JSON cannot write.
+     */
+    public static function encodeDefault(SettingDeclaration $declaration): string
+    {
+        return $declaration->keyed && is_array($declaration->default)
+            ? json_encode((object) $declaration->default, self::JSON_FLAGS)
+            : self::encode($declaration->default);
+    }
+
+    /**
      * A value from its JSON text.
      *
      * @param  string  $json  The stored text.
@@ -81,6 +97,29 @@ final class SettingValues
     }
 
     /**
+     * A value from its JSON text as an answer gives it: with objects kept apart from lists, so an empty
+     * object or one keyed by numbers is answered as the object it is (OPS-16).
+     *
+     * @param  string  $json  The stored text.
+     * @return string|int|bool|array<array-key, mixed>|\stdClass
+     *
+     * @throws \UnexpectedValueException When the text is not a value a setting holds.
+     */
+    public static function answer(string $json): string|int|bool|array|\stdClass
+    {
+        try {
+            $value = self::tree($json);
+        } catch (\JsonException $exception) {
+            throw new \UnexpectedValueException('A stored setting is not JSON.', 0, $exception);
+        }
+        if (! is_string($value) && ! is_int($value) && ! is_bool($value) && ! is_array($value) && ! $value instanceof \stdClass) {
+            throw new \UnexpectedValueException('A stored setting holds a '.get_debug_type($value).', which no setting is.');
+        }
+
+        return $value;
+    }
+
+    /**
      * A JSON tree as JSON text, written as {@see encode()} writes a value.
      *
      * @param  scalar|array<array-key, mixed>|\stdClass|null  $tree  The tree, objects as `\stdClass`.
@@ -96,15 +135,15 @@ final class SettingValues
      * Whether a value is of a setting's declared type.
      *
      * @param  SettingType  $type  The declared type.
-     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The value, as a caller sent it.
+     * @param  string|int|float|bool|array<array-key, mixed>|\stdClass|null  $value  The value, as a caller sent it; an object as a `\stdClass` or an array.
      */
-    public static function fits(SettingType $type, string|int|float|bool|array|null $value): bool
+    public static function fits(SettingType $type, string|int|float|bool|array|\stdClass|null $value): bool
     {
         return match ($type) {
             SettingType::Text => is_string($value),
             SettingType::Integer => is_int($value),
             SettingType::Boolean => is_bool($value),
-            SettingType::Structured => is_array($value),
+            SettingType::Structured => is_array($value) || $value instanceof \stdClass,
         };
     }
 }

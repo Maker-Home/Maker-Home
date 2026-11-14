@@ -223,7 +223,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame(0, $this->entriesAbout(['person', 'contactPoint', 'membership', 'membershipPeriod', 'importLink'], $entries));
         $this->assertContains(['memberships', 1, 1], $this->comparison($dry), 'The comparison is of what a real run would leave.');
         $this->assertContains(["memberships on {$plan->name} that are good", 1, 1], $this->comparison($dry));
-        $this->assertEquals([new UnplacedEntry('people', 'd2', 'It has no name.')], $this->unplacedOf($dry));
+        $this->assertEquals([new UnplacedEntry('people', 'd2', 'It has no name. Correct it at the source; the next run reads it again.')], $this->unplacedOf($dry));
 
         $real = $this->importFrom($source);
         $this->assertSame([$dry->madeCount, $dry->unplacedCount], [$real->madeCount, $real->unplacedCount], 'A real run does what the dry run said.');

@@ -36,11 +36,23 @@ interface SignInStore
     public function signIn(TokenGrant $grant): void;
 
     /**
-     * Replace the token after a renewal.
+     * Replace the token after a renewal, and keep it at once: the renewal value it replaces is spent at
+     * the server, so a request that dies before its end must not leave the old one to be presented again,
+     * which the server would read as copied and end the whole sign-in (API-15).
      *
      * @param  TokenGrant  $grant  The new token and renewal value.
      */
     public function renew(TokenGrant $grant): void;
+
+    /**
+     * Whether this request has already asked the token address for a renewal, so it asks once at most.
+     */
+    public function renewalTriedThisRequest(): bool;
+
+    /**
+     * Note that this request has asked the token address for a renewal.
+     */
+    public function noteRenewalTried(): void;
 
     /**
      * The signed-in person's token.

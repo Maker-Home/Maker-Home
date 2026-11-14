@@ -19,6 +19,8 @@ final readonly class SettingDeclaration
      * @param  SettingType  $type  Which getter reads it.
      * @param  string|int|bool|array<array-key, mixed>  $default  The value until one is stored.
      * @param  bool  $secret  Whether it is stored encrypted.
+     * @param  bool  $keyed  Whether a structured value is an object keyed by name and never a list, so
+     *                       that a default with no keys is answered `{}`, which PHP's `[]` cannot say.
      *
      * @throws \InvalidArgumentException When the name is not lowerCamelCase or the default is not of
      *                                   the declared type.
@@ -28,6 +30,7 @@ final readonly class SettingDeclaration
         public SettingType $type,
         public string|int|bool|array $default,
         public bool $secret = false,
+        public bool $keyed = false,
     ) {
         if (preg_match('/^[a-z][A-Za-z0-9]*$/', $name) !== 1) {
             throw new \InvalidArgumentException("A setting's name is lowerCamelCase.");
@@ -40,6 +43,9 @@ final readonly class SettingDeclaration
         };
         if (! $fits) {
             throw new \InvalidArgumentException("The default of the setting {$name} is not {$type->value}.");
+        }
+        if ($keyed && $type !== SettingType::Structured) {
+            throw new \InvalidArgumentException("Only a structured setting is keyed, and {$name} is {$type->value}.");
         }
     }
 }

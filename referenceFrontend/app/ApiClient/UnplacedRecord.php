@@ -18,7 +18,9 @@ final readonly class UnplacedRecord
      * @param  string  $sourceReference  The source's own reference for the record.
      * @param  string  $reason  Why it could not be placed, or what differs.
      * @param  string|null  $personId  The person here the line is about, such as a person the source no longer gives or one made who looks like someone on record. Null for none.
-     * @param  bool  $settled  Whether it is a person's record not placed that an admin has since linked to a person by hand.
+     * @param  bool  $settled  Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record the source no longer gives settled with settleGoneImportRecord.
+     * @param  bool  $linkable  Whether linkImportedRecord takes it now: a person's record the run read and could match to nobody, not linked since. Only a line of the newest finished run of the whole source is linked.
+     * @param  bool  $gone  Whether it is a record linked here that the source no longer gives, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled.
      */
     public function __construct(
         public string $kind,
@@ -26,6 +28,8 @@ final readonly class UnplacedRecord
         public string $reason,
         public ?string $personId,
         public bool $settled,
+        public bool $linkable,
+        public bool $gone,
     ) {}
 
     /**
@@ -43,6 +47,8 @@ final readonly class UnplacedRecord
             reason: Decode::asString(Decode::field($data, 'reason')),
             personId: (Decode::field($data, 'personId')) === null ? null : Decode::asString(Decode::field($data, 'personId')),
             settled: Decode::asBool(Decode::field($data, 'settled')),
+            linkable: Decode::asBool(Decode::field($data, 'linkable')),
+            gone: Decode::asBool(Decode::field($data, 'gone')),
         );
     }
 
@@ -59,6 +65,8 @@ final readonly class UnplacedRecord
         $fields['reason'] = $this->reason;
         $fields['personId'] = $this->personId;
         $fields['settled'] = $this->settled;
+        $fields['linkable'] = $this->linkable;
+        $fields['gone'] = $this->gone;
 
         return $fields;
     }

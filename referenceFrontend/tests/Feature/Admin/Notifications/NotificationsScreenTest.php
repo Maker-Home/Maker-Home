@@ -100,7 +100,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
             'email' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
             'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
-        ]])->assertRedirect('http://localhost/admin/notifications/'.self::KEY)->assertSessionHas('admin.notice', 'The notification was saved.');
+        ]])->assertRedirect('http://localhost/admin/notifications/'.self::KEY)->assertSessionHas('admin.done', 'The notification was saved.');
         $this->assertSame(['wording' => [
             ['channel' => 'email', 'subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
             ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership lapsed.'],
@@ -109,7 +109,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
             'email' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
             'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
-        ]])->assertSessionHas('admin.notice', 'Nothing was changed.');
+        ]])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::PATH));
     }
 
@@ -187,7 +187,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['changeNotification', ['notificationKey' => self::KEY]], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
-        $this->sendAgainAfterTheProof('POST', '/admin/notifications/'.self::KEY.'/wording')->assertSessionHas('admin.notice', 'The notification was saved.');
+        $this->sendAgainAfterTheProof('POST', '/admin/notifications/'.self::KEY.'/wording')->assertSessionHas('admin.done', 'The notification was saved.');
         $sent = $this->api->callsTo('PATCH', self::PATH)[1]['body'];
         $this->assertIsArray($sent);
         $this->assertSame(['channel' => 'email', 'subject' => 'Changed', 'body' => 'Changed body.'], $sent['wording'][0]);
@@ -217,7 +217,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', self::PATH.'/tests', 202);
 
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'email', 'idempotencyKey' => 'pageKey0'])
-            ->assertSessionHas('admin.notice', 'A test was sent to you alone, by email. It is marked as a test.');
+            ->assertSessionHas('admin.done', 'A test was sent to you alone, by email. It is marked as a test.');
         $call = $this->onlyCallTo('POST', self::PATH.'/tests');
         $this->assertSame(['channel' => 'email'], $call['body']);
         $this->assertSame('pageKey0', $call['headers']['Idempotency-Key'] ?? null);
@@ -225,7 +225,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', self::PATH.'/tests', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'chatDirectMessage', 'idempotencyKey' => 'pageKey1'])
             ->assertSessionHas('admin.refusal', ['code' => 'noWorkingChannel', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
-            ->assertSessionMissing('admin.notice');
+            ->assertSessionMissing('admin.done');
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void

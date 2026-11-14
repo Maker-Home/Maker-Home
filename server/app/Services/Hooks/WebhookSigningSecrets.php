@@ -47,6 +47,17 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
     }
 
     /**
+     * The subscriptions' encrypted column.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function reaches(): array
+    {
+        return ['webhook_subscriptions.encrypted_signing_secret'];
+    }
+
+    /**
      * It can.
      */
     #[\Override]

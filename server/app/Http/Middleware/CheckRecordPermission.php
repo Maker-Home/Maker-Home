@@ -6,10 +6,13 @@ namespace App\Http\Middleware;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
+use App\Support\Api\StandardRefusals;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -28,6 +31,11 @@ use Symfony\Component\HttpFoundation\Response;
  * ({@see CheckPermission::ownRecords()}) and is not asked. Each refusal is counted as a security event
  * against the caller, as the step for the operation counts its own (SEC-28): a caller trying record after
  * record that is not theirs is answered not found each time, and the count is what shows it.
+ *
+ * An operation about the person its path names ({@see CheckPermission::namingPerson()}) is given only to
+ * a caller who may see that person's name (R129): any other caller is answered not found here, exactly
+ * as for an id that names nobody, before the input and the fresh proof are looked at, so no answer tells
+ * them the id is a person's.
  */
 final readonly class CheckRecordPermission
 {
@@ -64,8 +72,12 @@ final readonly class CheckRecordPermission
                     return new RefusalResponse($everyRecord);
                 }
             }
-            foreach ($records as $record) {
+            foreach ($records as $name => $record) {
                 $answer = $this->permissions->forRecord($caller, $permission, $record);
+                if ($answer === true && $declared->namesPathPerson && $name === OperationDeclarations::PERSON_PARAMETER && $record instanceof Person
+                    && ! in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $record->publicId()), true)) {
+                    $answer = StandardRefusals::notFound();
+                }
                 if ($answer !== true) {
                     $this->refusals->refusedPermission($caller->logName());
 

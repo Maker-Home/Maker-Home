@@ -2,8 +2,9 @@
 
 /*
  * The operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-6, MIG-29): the runs of an import,
- * their comparison and what they could not place, linking such a record to a person by hand, and
- * bringing one person up to date. Loaded under
+ * their comparison and what they could not place, linking such a record to a person by hand and
+ * undoing such a link, settling a record the source no longer gives, and bringing one person up to date
+ * and reading how that went. Loaded under
  * /api/v1 in the api group.
  */
 
@@ -18,8 +19,11 @@ use App\Http\Controllers\Api\Imports\LinkImportedRecord;
 use App\Http\Controllers\Api\Imports\ListImportRuns;
 use App\Http\Controllers\Api\Imports\ListUnplacedRecords;
 use App\Http\Controllers\Api\Imports\ReadImportRun;
+use App\Http\Controllers\Api\Imports\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\Imports\RefreshPersonFromImport;
+use App\Http\Controllers\Api\Imports\SettleGoneImportRecord;
 use App\Http\Controllers\Api\Imports\StartImportRun;
+use App\Http\Controllers\Api\Imports\UnlinkImportedRecord;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -69,4 +73,24 @@ Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__inv
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress),
     AnswerStatus::using(201),
+]);
+Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersPersonRefresh),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::delete('/people/{personId}/importLinks/{providerId}', [UnlinkImportedRecord::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemImportRun),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RunInProgress),
+]);
+Route::post('/importSettlements', [SettleGoneImportRecord::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemImportRun),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::InChargeElsewhere),
 ]);

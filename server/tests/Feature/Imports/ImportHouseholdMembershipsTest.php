@@ -7,6 +7,9 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\Memberships\MembershipBiller;
@@ -18,11 +21,15 @@ use App\Models\Memberships\Plan;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\StandingService;
+use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
 use App\Support\Integrations\InstalledProvider;
+use App\Support\Memberships\MembershipFacts;
+use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -94,6 +101,41 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame($shared->id, $this->standings->personOn($this->person($source, 'p2'), $this->day(1))->membership?->id, 'The membership stays with the household and its new payer.');
         $stored = $this->stored(Membership::class)->whereKey($shared->id)->sole();
         $this->assertSame($this->person($source, 'p1')->id, $stored->person_id, 'Nothing is re-homed: the row is as it was written.');
+    }
+
+    public function test_a_coordinator_who_leaves_stands_through_it_to_their_last_day_in_every_answer_and_reads_it_no_more(): void
+    {
+        $zone = new \DateTimeZone('Pacific/Auckland');
+        $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, $zone->getName());
+        $today = $this->app->make(MembershipDays::class)->today();
+        $this->travelTo(new \DateTimeImmutable("{$today} 23:30", $zone));
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]], ['p1', 'p2']);
+        $this->importFrom($source);
+        $shared = $this->membershipOf($source, 'p1:fam');
+        $this->hold($source, ['p1' => [null, false], 'p2' => ['b1', true]], ['p2']);
+        $this->importFrom($source);
+        $leaver = $this->person($source, 'p1');
+        $payer = $this->person($source, 'p2');
+        $tomorrow = MembershipFacts::addDays($today, 1);
+
+        $this->assertSame(Standing::Good, $this->standings->personOn($leaver, $today)->standing, 'Their last day is a day of the household.');
+        $this->assertTrue($this->standings->personOn($leaver, $tomorrow)->isNone(), 'The day after it, nothing covers them.');
+        $this->assertSame(Standing::Good, $this->standings->personOn($leaver, MembershipFacts::addDays($today, -10))->standing, 'A past day is read as it was.');
+        $this->assertSame([$leaver->id => Standing::Good, $payer->id => Standing::Good], $this->standings->peopleNow([$leaver, $payer]), 'A list half an hour before midnight reads their last day.');
+
+        $this->app->forgetInstance(PermissionAnswer::class);
+        $asLeaver = $this->as($leaver);
+        $asPayer = $this->as($payer);
+        $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asPayer)->assertStatus(200)
+            ->assertJsonPath('id', $shared->public_id)->assertJsonPath('person.id', $payer->public_id)->assertJsonPath('standing', Standing::Good->value);
+        $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asLeaver)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $shared->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$leaver->public_id.'/memberships', headers: $asLeaver)->assertStatus(200)->assertJsonCount(0, 'items');
+
+        $this->travelTo(new \DateTimeImmutable("{$tomorrow} 00:30", $zone));
+        $this->assertSame([$leaver->id => null, $payer->id => Standing::Good], $this->standings->peopleNow([$leaver, $payer]), 'Half an hour after midnight they stand as no member in every list.');
+        $this->assertTrue($this->standings->personNow($leaver)->isNone());
     }
 
     public function test_a_family_record_whose_group_is_not_placed_opens_no_membership_of_its_own(): void
@@ -218,8 +260,79 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame([$this->day(-6)], $this->endsOf($old), 'The old one ends the day before the new one begins.');
         $this->assertSame(Standing::Good, $this->standingOn($source, 'p1', $this->day(10)));
         $this->assertSame($new->id, $this->standings->personOn($this->person($source, 'p1'), $this->day(10))->membership?->id);
-        $this->assertContains([ImportKind::Memberships->value, 'p1:one', "Its holder moved to another plan at the source, so it ends on {$this->day(-6)}.", $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportKind::Memberships->value, 'p1:one', "Its holder moved to another plan at the source, so its spans now end on {$this->day(-6)}.", $this->person($source, 'p1')->id], $this->differencesOf($run));
         $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended.');
+    }
+
+    public function test_a_change_of_level_that_keeps_the_first_day_ends_the_old_membership_yesterday_and_says_so(): void
+    {
+        $source = $this->source();
+        $single = $this->memberships->plan();
+        $other = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $single, 'two' => $other]);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->personOf('p1', null, false), self::membershipRecord('p1:one', 'p1', 'one', $this->day(-60), $this->day(30)));
+        $this->importFrom($source);
+        $old = $this->membershipOf($source, 'p1:one');
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->personOf('p1', null, false), self::membershipRecord('p1:two', 'p1', 'two', $this->day(-60), $this->day(60)));
+        $run = $this->importFrom($source);
+
+        $this->assertSame([$this->day(-1)], $this->endsOf($old), 'A member-since day kept across the change says nothing of when it was made: the old one ends the day before the run.');
+        $this->assertContains([ImportKind::Memberships->value, 'p1:one', "Its holder moved to another plan at the source, so its spans now end on {$this->day(-1)}.", $this->person($source, 'p1')->id], $this->differencesOf($run));
+    }
+
+    public function test_a_member_who_joins_another_persons_group_has_their_own_old_membership_ended(): void
+    {
+        $source = $this->source();
+        $single = $this->memberships->plan();
+        $this->mapPlans($source, ['fam' => $this->family, 'one' => $single]);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->personOf('p1', 'b1', true), $this->personOf('p2', null, false),
+            self::membershipRecord('p1:fam', 'p1', 'fam', $this->day(-30), $this->day(30)), self::membershipRecord('p2:one', 'p2', 'one', $this->day(-60), $this->day(30)));
+        $this->importFrom($source);
+        $own = $this->membershipOf($source, 'p2:one');
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]], ['p1', 'p2']);
+        $this->importFrom($source);
+
+        $this->assertSame([$this->day(-31)], $this->endsOf($own), 'Their own ends the day before the household\'s record of theirs begins.');
+        $this->assertSame($this->membershipOf($source, 'p1:fam')->id, $this->standings->personOn($this->person($source, 'p2'), $this->day(10))->membership?->id);
+    }
+
+    public function test_a_person_moving_to_a_group_that_cannot_be_placed_stays_in_their_household(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]], ['p1', 'p2']);
+        $this->importFrom($source);
+        $household = $this->households->of($this->person($source, 'p2'));
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b2', false], 'p3' => ['b2', false]], ['p1', 'p2', 'p3']);
+        $run = $this->importFrom($source);
+
+        $this->assertSame($household?->id, $this->households->of($this->person($source, 'p2'))?->id, 'Nothing is guessed: they stay where they are.');
+        $this->assertSame(Standing::Good, $this->standingTomorrow($source, 'p2'));
+        $this->assertContains([ImportTally::HOUSEHOLD_KIND, 'b2', 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $this->person($source, 'p2')->id], $this->differencesOf($run));
+    }
+
+    public function test_a_member_who_leaves_has_their_link_ended_and_the_households_membership_is_not_gone(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => ['b1', false]], ['p1', 'p2', 'p3']);
+        $this->importFrom($source);
+        $shared = $this->membershipOf($source, 'p1:fam');
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2']);
+        $gone = $this->importFrom($source);
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2', 'p3']);
+        $this->importFrom($source);
+
+        $this->assertNotContains(['memberships here that the source no longer gives', 0, 1], $this->comparison($gone), 'Another member\'s record still leads to the household\'s membership.');
+        $this->assertContains(['memberships here that the source no longer gives', 0, 0], $this->comparison($gone));
+        $this->assertSame([], array_values(array_filter($this->differencesOf($gone), static fn (array $line): bool => $line[0] === ImportKind::Memberships->value)), 'Nothing of the household\'s membership is listed under anyone\'s name.');
+        $this->assertNotSame($shared->id, $this->membershipOf($source, 'p3:fam')->id, 'The leaver\'s record leads to the household\'s membership no more.');
+        $this->assertNull($this->standings->personOn($this->person($source, 'p3'), $this->day(1))->membership?->household_id);
     }
 
     public function test_a_second_identical_run_and_a_dry_run_of_a_moved_group_write_nothing(): void
@@ -287,6 +400,20 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
             ImportFields::HOUSEHOLD_PAYER => $pays,
             ...$more,
         ]);
+    }
+
+    /**
+     * The headers of a person calling with a token that reaches everything.
+     *
+     * @param  Person  $person  The person.
+     * @return array<string, string>
+     */
+    private function as(Person $person): array
+    {
+        $token = $this->ids->next()->value;
+        $this->callers->accept($token, new Caller(CredentialKind::Token, $person->publicId(), $this->ids->next(), [TokenScope::Everything]));
+
+        return ['Authorization' => 'Bearer '.$token];
     }
 
     /**

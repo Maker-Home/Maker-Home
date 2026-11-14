@@ -10,9 +10,10 @@ use App\Support\SettingDeclaration;
 /**
  * The settings of the integration keys part (docs/design.md SEC-28, PRM-12, D154).
  *
- * How many days a row of `key_addresses`, a key's calls from one address on one day, is kept: the daily
- * purge removes older ones, but never a key's newest row for an address or its rows of its first day,
- * and never a row the alert on volume still reads, whatever this setting says.
+ * How many days a row of `key_addresses`, a key's calls from one address on one day, is kept, which is
+ * how long an address a key called from is remembered (SEC-28, R136): a call from it after that is a call
+ * from a new address. The daily purge removes older rows, but never a key's rows of its newest day or of
+ * its first, and never a row the alert on volume still reads, whatever this setting says.
  *
  * The alert on a volume far from a key's norm: how many of a key's days before the day judged make its
  * norm, at least {@see LEAST_HISTORY_DAYS}; and the factor by which a day's calls must pass that norm

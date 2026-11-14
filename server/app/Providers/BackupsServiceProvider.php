@@ -123,8 +123,8 @@ final class BackupsServiceProvider extends ServiceProvider
             }
         }
 
-        // The destination backups go to is depended on by every backup to come (INT-15).
-        $this->app->make(ProviderDependents::class)->add(fn (InstalledProvider $provider): ?string => $this->app->make(BackupDestinations::class)->dependsOn($provider)
+        // Every backup to come goes to the destination the setting chooses, new work it takes on (INT-15, R213).
+        $this->app->make(ProviderDependents::class)->addChosenWork(fn (InstalledProvider $provider): ?string => $this->app->make(BackupDestinations::class)->dependsOn($provider)
             ? 'Backups go to it; name another destination in the setting '.BackupSettings::DESTINATION.' first.'
             : null);
 

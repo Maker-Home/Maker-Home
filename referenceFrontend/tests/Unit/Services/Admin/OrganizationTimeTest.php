@@ -124,6 +124,93 @@ final class OrganizationTimeTest extends TestCase
         $this->assertSame(['from', 'to'], array_keys($refused->fields));
     }
 
+    public function test_an_end_in_the_repeated_hour_sent_back_unchanged_keeps_its_moment_and_a_typed_one_is_the_first(): void
+    {
+        $time = new OrganizationTime(new ApiClient(new FakeApiTransport([[200, self::organization('America/New_York')]])));
+        [$back] = self::nextChanges('America/New_York');
+        // The second 01:30 of the day the clocks go back: half an hour after they do.
+        $second = $back->modify('+30 minutes');
+        $shown = $time->forField($second);
+        $this->assertSame('01:30', substr($shown, -5));
+
+        $kept = $time->fromFieldKeeping($shown, 'endsAt', $second->format(DATE_ATOM));
+        $typed = $time->fromField($shown, 'endsAt');
+        $other = $time->fromFieldKeeping($shown, 'endsAt', $second->modify('+1 day')->format(DATE_ATOM));
+
+        $this->assertInstanceOf(\DateTimeImmutable::class, $kept);
+        $this->assertSame($second->getTimestamp(), $kept->getTimestamp(), 'Saved unchanged, it does not move an hour.');
+        $this->assertSame('UTC', $kept->getTimezone()->getName());
+        $this->assertInstanceOf(\DateTimeImmutable::class, $typed);
+        $this->assertSame($second->getTimestamp() - 3600, $typed->getTimestamp(), 'Typed, it is the first of the two.');
+        $this->assertInstanceOf(\DateTimeImmutable::class, $other);
+        $this->assertSame($typed->getTimestamp(), $other->getTimestamp(), 'A field changed from what was shown is read as typed.');
+        $this->assertNull($time->fromFieldKeeping('', 'endsAt', $second->format(DATE_ATOM)), 'An emptied field is no end.');
+    }
+
+    public function test_a_time_in_the_hour_the_clocks_skip_is_refused_and_never_moved_on(): void
+    {
+        $time = new OrganizationTime(new ApiClient(new FakeApiTransport([[200, self::organization('America/New_York')]])));
+        [, $forward] = self::nextChanges('America/New_York');
+        $skipped = $forward->setTimezone(new \DateTimeZone('America/New_York'))->format('Y-m-d').'T02:30';
+
+        $refused = $time->fromField($skipped, 'endsAt');
+        $before = $time->fromField(substr($skipped, 0, 11).'01:59', 'endsAt');
+        $after = $time->fromField(substr($skipped, 0, 11).'03:00', 'endsAt');
+
+        $this->assertInstanceOf(ShownRefusal::class, $refused);
+        $this->assertSame('malformed', $refused->code);
+        $this->assertSame(['endsAt'], array_keys($refused->fields));
+        $this->assertStringContainsString('clocks go forward', $refused->message);
+        $this->assertInstanceOf(\DateTimeImmutable::class, $before);
+        $this->assertInstanceOf(\DateTimeImmutable::class, $after);
+        $this->assertSame($forward->getTimestamp(), $after->getTimestamp());
+        $this->assertSame(60, $after->getTimestamp() - $before->getTimestamp());
+    }
+
+    public function test_a_moment_whose_day_is_another_in_utc_is_shown_and_read_on_the_organizations_day(): void
+    {
+        $time = new OrganizationTime(new ApiClient(new FakeApiTransport([[200, self::organization('America/Los_Angeles')]])));
+        $evening = (new \DateTimeImmutable('now', new \DateTimeZone('America/Los_Angeles')))->setTime(20, 15);
+        $utc = $evening->setTimezone(new \DateTimeZone('UTC'));
+        $this->assertNotSame($evening->format('Y-m-d'), $utc->format('Y-m-d'), 'In UTC it is already the next day.');
+
+        $this->assertSame($evening->format('Y-m-d').'T20:15', $time->forField($utc));
+        $read = $time->fromField($evening->format('Y-m-d').'T20:15', 'endsAt');
+        $this->assertInstanceOf(\DateTimeImmutable::class, $read);
+        $this->assertSame($utc->getTimestamp(), $read->getTimestamp());
+    }
+
+    /**
+     * The next moments a zone's clocks go back and go forward, from now, in UTC.
+     *
+     * @param  string  $zone  The zone.
+     * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable} When they go back, and when they go forward.
+     */
+    private static function nextChanges(string $zone): array
+    {
+        $now = time();
+        $back = null;
+        $forward = null;
+        $transitions = (new \DateTimeZone($zone))->getTransitions($now, $now + 2 * 366 * 86400);
+        foreach (array_slice($transitions, 1) as $index => $transition) {
+            $previous = $transitions[$index] ?? null;
+            if ($previous === null) {
+                continue;
+            }
+            $moment = (new \DateTimeImmutable('@'.$transition['ts']))->setTimezone(new \DateTimeZone('UTC'));
+            if ($transition['offset'] < $previous['offset']) {
+                $back ??= $moment;
+            } else {
+                $forward ??= $moment;
+            }
+        }
+        if ($back === null || $forward === null) {
+            self::fail("{$zone} changes its clocks within two years.");
+        }
+
+        return [$back, $forward];
+    }
+
     /**
      * The organization as readOrganization answers it.
      *

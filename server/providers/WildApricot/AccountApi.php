@@ -17,9 +17,9 @@ use Psr\Http\Message\ResponseInterface;
  * The account's API, as the vendor documents it: the key is exchanged for a token at the token address,
  * and the token is sent with each read; the contacts are read synchronously, the id of every contact in
  * one call (`idsOnly`, which the vendor leaves unpaged) and then the contacts by id, at most 100 a call
- * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; and the requests
- * a minute are limited, lowest for the list of contacts. Only these two fixed addresses are called,
- * never one from a setting.
+ * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; the account's
+ * contact fields are read by name, for the self-test; and the requests a minute are limited, lowest for
+ * the list of contacts. Only these fixed addresses are called, never one from a setting.
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
@@ -182,6 +182,42 @@ final class AccountApi
         }
 
         return $contacts;
+    }
+
+    /**
+     * The names and system codes of the account's contact fields, as the vendor documents its list of
+     * contact fields, in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return list<string>|Refusal The names and codes; a refusal with code `unavailable`.
+     */
+    public function contactFieldNames(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contactfields'));
+        $answer = $this->answerOf($response, 'the list of contact fields');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if (! array_is_list($answer)) {
+            return self::refused('The account\'s list of contact fields is not what its documentation gives.');
+        }
+        $names = [];
+        foreach ($answer as $field) {
+            foreach (['FieldName', 'SystemCode'] as $key) {
+                if (is_array($field) && is_string($field[$key] ?? null)) {
+                    $names[] = $field[$key];
+                }
+            }
+        }
+
+        return $names;
     }
 
     /**

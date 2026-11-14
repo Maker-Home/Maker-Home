@@ -86,13 +86,13 @@ Route::get('/givenRoles', [ListGivenRoles::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/people/{personId}/givenRoles', [ListPersonGivenRoles::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::namingPerson(Permission::SystemRoleView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
@@ -100,21 +100,21 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     AnswerStatus::using(201),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles),
 ]);
 Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles),
 ]);
 Route::get('/people/{personId}/permissions', [ListPersonPermissions::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::namingPerson(Permission::SystemRoleView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),

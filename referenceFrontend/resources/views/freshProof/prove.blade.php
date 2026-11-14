@@ -2,9 +2,10 @@
     The page a form or a page that waits leads to (App\Http\Controllers\FreshProof\ShowFreshProof): a link
     to the server's page. For a fresh proof that page says in the server's own words what is about to be
     done; for the second factor again, giving it brings the role's powers back.
+    It is drawn in the layout of the face the waiting form or page belongs to (App\Support\Admin\Face).
 --}}
 @php($secondFactor = $pending->kind === \App\Support\Admin\ProofKind::SecondFactor)
-<x-layouts.admin :title="$secondFactor ? 'Give your second factor' : 'Prove it is you'">
+<x-layouts.face :face="\App\Support\Admin\Face::of($pending->path)" :title="$secondFactor ? 'Give your second factor' : 'Prove it is you'">
     <div class="page-header d-print-none">
         <h1 class="page-title">{{ $secondFactor ? 'Give your second factor' : 'Prove it is you' }}</h1>
     </div>
@@ -19,4 +20,4 @@
             @endif
         </div>
     </div>
-</x-layouts.admin>
+</x-layouts.face>

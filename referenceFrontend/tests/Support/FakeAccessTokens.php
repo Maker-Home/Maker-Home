@@ -5,31 +5,60 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Contracts\AccessTokens;
+use App\Enums\SignInRefusal;
 
 /**
- * A token a test chooses, which records whether the API refused it.
+ * A token a test chooses, with what a renewal after the API did not take it answers, which records how
+ * often the API did not take it and whether the sign-in was ended here.
  */
 final class FakeAccessTokens implements AccessTokens
 {
     /** Whether {@see refused()} was called. */
     public bool $wasRefused = false;
 
+    /** How many times {@see notTaken()} was called. */
+    public int $notTaken = 0;
+
     /**
-     * @param  ?string  $token  The token to send; null for nobody signed in.
+     * @param  string|SignInRefusal|null  $token  The token to send; Unavailable for one that cannot be
+     *                                            sent now; null for nobody signed in.
+     * @param  string|SignInRefusal  $renewal  What a renewal after the API did not take the token
+     *                                         answers: a new token, or the token address's refusal.
      */
-    public function __construct(private ?string $token = null) {}
+    public function __construct(
+        private string|SignInRefusal|null $token = null,
+        private string|SignInRefusal $renewal = SignInRefusal::Unavailable,
+    ) {}
 
     /**
      * The token chosen.
      */
     #[\Override]
-    public function current(): ?string
+    public function current(): string|SignInRefusal|null
     {
         return $this->token;
     }
 
     /**
-     * Record the refusal and drop the token.
+     * The renewal chosen: a new token replaces the old, and a refusal of the renewal value ends the
+     * sign-in.
+     */
+    #[\Override]
+    public function notTaken(): string|SignInRefusal
+    {
+        $this->notTaken++;
+        if (is_string($this->renewal)) {
+            $this->token = $this->renewal;
+        } elseif ($this->renewal === SignInRefusal::Refused) {
+            $this->wasRefused = true;
+            $this->token = null;
+        }
+
+        return $this->renewal;
+    }
+
+    /**
+     * Record that the sign-in was ended here, and drop the token.
      */
     #[\Override]
     public function refused(): void

@@ -24,6 +24,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
+use App\Support\Permissions\PersonHoldings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -49,11 +50,10 @@ use Psr\Clock\ClockInterface;
  * {@see KeyGrantRules}' answer, asked before these write.
  *
  * A key's kind follows from its permissions ({@see IntegrationKeyKind::of()}) and is never stored. What a
- * key holds is derived at each call (R71): a key of fixed shape, the frontend's, holds its shape while it
- * is live; a general key holds what it was given that its maker's roles still give for every record, and
- * nothing while its maker is suspended or no longer stands. A key of any kind has outlived its maker when
- * the maker is gone, suspended, or no longer holds by their roles everything the key was given: it is
- * listed for a system admin to look at (PRM-8), and a frontend's key goes on working meanwhile.
+ * key holds, and whether it has outlived its maker, are derived at each call (R71, R239) and decided in
+ * {@see KeyStanding} alone, from what this service reads of the key and its maker: a working key that has
+ * outlived its maker is listed for a system admin to look at (PRM-8), and a frontend's key goes on working
+ * meanwhile; a key that can no longer be used has outlived nobody.
  *
  * A development environment or a browser stage makes its frontend's key with a text it already names
  * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
@@ -216,13 +216,14 @@ final readonly class IntegrationKeyService
      * @param  IntegrationKey  $key  The key the path named, read before the transaction.
      * @param  PublicId  $replacedBy  The person replacing it.
      * @return MadeKey|Refusal The key with its new text, or a refusal with code `notFound` for a key
-     *                         that is revoked, by the time it is locked.
+     *                         that is revoked or past its end, by the time it is locked: its end is not
+     *                         changed (R131), so a new text would never work.
      */
     public function replace(IntegrationKey $key, PublicId $replacedBy): MadeKey|Refusal
     {
         return $this->database->transaction(function () use ($key, $replacedBy): MadeKey|Refusal {
             $locked = $this->locked($key);
-            if ($locked === null || $locked->revoked_at !== null) {
+            if ($locked === null || ! $locked->isLiveAt($this->now())) {
                 return StandardRefusals::notFound();
             }
             $text = new KeyText($locked->short_code, $this->randomText(KeyText::SECRET_LENGTH));
@@ -310,9 +311,9 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * What a key holds now (R71): nothing once it is revoked or past its end; while it is live, a key of
-     * fixed shape holds its shape, and a general key what it was given that its maker's roles still give
-     * for every record, and nothing while its maker is suspended or no longer stands.
+     * What a key holds now (R71), as {@see KeyStanding} decides it: nothing once it is revoked or past its
+     * end; while it is live, a key of fixed shape holds its shape, and a general key what it was given that
+     * its maker's roles still give for every record, and nothing while its maker is suspended or gone.
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return list<Permission>
@@ -329,63 +330,75 @@ final readonly class IntegrationKeyService
             throw $exception;
         }
 
-        return $key !== null && $key->isLiveAt($this->now()) ? $this->stillHeld($key) : [];
+        return $key === null ? [] : $this->standingOf($key)->held;
     }
 
     /**
-     * Where a key stands now: whether it is accepted, what it holds ({@see heldBy()}), and whether it has
-     * outlived its maker ({@see outlivesMaker()}).
+     * Where a key stands now ({@see KeyStanding}): whether it is accepted, what it holds, and whether it
+     * has outlived its maker.
      *
      * @param  IntegrationKey  $key  The key, revoked or not.
      */
     public function standingOf(IntegrationKey $key): KeyStanding
     {
-        $now = $this->now();
-        $state = match (true) {
-            $key->revoked_at !== null => IntegrationKeyState::Revoked,
-            ! $key->isLiveAt($now) => IntegrationKeyState::Ended,
-            default => IntegrationKeyState::Working,
-        };
-
-        return new KeyStanding($state, $state === IntegrationKeyState::Working ? $this->stillHeld($key) : [], $this->outlivesMaker($key));
+        return $this->standingsOf([$key])[$key->id];
     }
 
     /**
-     * Whether a key has outlived its maker (PRM-8, R71): its maker is gone, suspended, or no longer holds
-     * by their roles every permission it was given. Asked of every kind of key: a frontend's key goes on
-     * holding its shape, and is still listed for a system admin to replace. A maker merged into another
-     * record is the person kept (MEM-14, R73).
+     * Where each of some keys stands now ({@see KeyStanding}), each distinct maker read once: who they
+     * are now, where they were merged into another record (MEM-14, R73), whether they are suspended, and
+     * what their roles give.
      *
-     * @param  IntegrationKey  $key  The key, revoked or not.
+     * @param  list<IntegrationKey>  $keys  The keys, revoked or not.
+     * @param  ?array<int, ?Person>  $makers  Each key's maker, as {@see makersOf()} answers, where it was
+     *                                        read already; null to read it.
+     * @return array<int, KeyStanding> By the key's row key.
      */
-    public function outlivesMaker(IntegrationKey $key): bool
+    public function standingsOf(array $keys, ?array $makers = null): array
     {
-        $maker = $this->maker($key);
-        if ($maker === null || $this->suspensions->isSuspended($maker)) {
-            return true;
-        }
-        $holdings = $this->holdings->of($maker->id);
-        foreach ($key->givenPermissions() as $permission) {
-            if (! $holdings->gives($permission)) {
-                return true;
+        $now = $this->now();
+        $makers ??= $this->makersOf($keys);
+        /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
+        $holdings = [];
+        $standings = [];
+        foreach ($keys as $key) {
+            $state = match (true) {
+                $key->revoked_at !== null => IntegrationKeyState::Revoked,
+                ! $key->isLiveAt($now) => IntegrationKeyState::Ended,
+                default => IntegrationKeyState::Working,
+            };
+            $maker = $makers[$key->id] ?? null;
+            if ($state === IntegrationKeyState::Working && $maker !== null && ! array_key_exists($maker->id, $holdings)) {
+                $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
             }
+            $makerHolds = $state === IntegrationKeyState::Working && $maker !== null ? $holdings[$maker->id] : null;
+            $standings[$key->id] = KeyStanding::of($state, $key->kind(), $key->givenPermissions(), $makerHolds);
         }
 
-        return false;
+        return $standings;
     }
 
     /**
-     * The live keys that have outlived their maker, of every kind, in the order they were made: what an
-     * admin reviews when a volunteer steps down (PRM-8).
+     * Who made each of some keys, as the person kept where they were merged into another record (MEM-14,
+     * R73), each distinct maker read once.
      *
-     * @return list<IntegrationKey>
+     * @param  list<IntegrationKey>  $keys  The keys.
+     * @return array<int, ?Person> By the key's row key; null where the maker is gone.
      */
-    public function outlivingTheirMaker(): array
+    public function makersOf(array $keys): array
     {
-        $now = $this->now();
-        $keys = IntegrationKey::query()->whereNull('revoked_at')->orderBy('id')->get()->all();
+        $kept = $this->keptMakers($keys);
+        $people = [];
+        $makers = [];
+        foreach ($keys as $key) {
+            $makerId = $kept[$key->made_by_person] ?? $key->made_by_person;
+            if (! array_key_exists($makerId, $people)) {
+                $people[$makerId] = $this->people->find($makerId);
+            }
+            $makers[$key->id] = $people[$makerId];
+        }
 
-        return array_values(array_filter($keys, fn (IntegrationKey $key): bool => $key->isLiveAt($now) && $this->outlivesMaker($key)));
+        return $makers;
     }
 
     /**
@@ -419,11 +432,12 @@ final readonly class IntegrationKeyService
         }
         if ($outlivesMaker !== null) {
             // Whether a key outlives its maker is the permission function's matter and not a column, so it
-            // is asked of each key; there are few keys.
+            // is decided for the keys the other filters leave that are not revoked, each maker read once.
+            $candidates = array_values($query->clone()->whereNull('revoked_at')->orderBy('id')->get()->all());
             $outliving = [];
-            foreach (IntegrationKey::query()->orderBy('id')->get()->all() as $key) {
-                if ($this->outlivesMaker($key)) {
-                    $outliving[] = $key->id;
+            foreach ($this->standingsOf($candidates) as $rowId => $standing) {
+                if ($standing->outlivesMaker) {
+                    $outliving[] = $rowId;
                 }
             }
             $outlivesMaker ? $query->whereIn('id', $outliving) : $query->whereNotIn('id', $outliving);
@@ -444,8 +458,19 @@ final readonly class IntegrationKeyService
      */
     public function liveFrontendKeysNamed(string $name): array
     {
+        return array_values(array_filter($this->liveFrontendKeys(), static fn (IntegrationKey $key): bool => $key->name === $name));
+    }
+
+    /**
+     * Every live frontend's key, whatever it is called, in the order they were made: the keys whose
+     * holders may state callers' addresses.
+     *
+     * @return list<IntegrationKey>
+     */
+    public function liveFrontendKeys(): array
+    {
         $now = $this->now();
-        $keys = IntegrationKey::query()->where('name', $name)->whereNull('revoked_at')->orderBy('id')->get()->all();
+        $keys = IntegrationKey::query()->whereNull('revoked_at')->whereJsonContains('permissions', Permission::SystemCallerAddressState->value)->orderBy('id')->get()->all();
 
         return array_values(array_filter($keys, static fn (IntegrationKey $key): bool => $key->isLiveAt($now) && $key->kind() === IntegrationKeyKind::Frontend));
     }
@@ -461,56 +486,15 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * What a live key holds of what it was given, by its kind.
-     *
-     * @param  IntegrationKey  $key  A live key.
-     * @return list<Permission>
-     */
-    private function stillHeld(IntegrationKey $key): array
-    {
-        return $key->kind() === IntegrationKeyKind::General ? $this->makerGives($key) : $key->givenPermissions();
-    }
-
-    /**
-     * Of what a key was given, what its maker gives it now: nothing while the maker is suspended or gone.
-     * A maker merged into another record is the person kept (MEM-14, R73).
-     *
-     * @param  IntegrationKey  $key  The key.
-     * @return list<Permission>
-     */
-    private function makerGives(IntegrationKey $key): array
-    {
-        $maker = $this->maker($key);
-        if ($maker === null || $this->suspensions->isSuspended($maker)) {
-            return [];
-        }
-        $holdings = $this->holdings->of($maker->id);
-
-        return array_values(array_filter($key->givenPermissions(), static fn (Permission $permission): bool => $holdings->gives($permission)));
-    }
-
-    /**
      * The person kept for each maker of some keys who was merged into another record, as an answer names
      * them (R73).
      *
      * @param  list<IntegrationKey>  $keys  The keys.
      * @return array<string, string> A merged maker's id to the kept person's id.
      */
-    public function keptMakers(array $keys): array
+    private function keptMakers(array $keys): array
     {
         return $this->people->keptFor(array_values(array_unique(array_map(static fn (IntegrationKey $key): string => $key->made_by_person, $keys))));
-    }
-
-    /**
-     * The person who made a key, as the record kept where they were merged into another.
-     *
-     * @param  IntegrationKey  $key  The key.
-     */
-    public function maker(IntegrationKey $key): ?Person
-    {
-        $made = $key->made_by_person;
-
-        return $this->people->find($this->people->keptFor([$made])[$made] ?? $made);
     }
 
     /**

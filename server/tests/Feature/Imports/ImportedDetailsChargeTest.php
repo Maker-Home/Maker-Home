@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\Integrations\InstalledProvider;
 use Carbon\CarbonImmutable;
@@ -40,6 +42,26 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->importFrom($source, person: $fresh);
         $this->assertEquals($start->addHours(2)->toDateTimeImmutable(), $charge->lastBroughtAt($fresh));
         $this->assertNull($charge->lastBroughtAt($this->people->person()), 'A person no source brings was never brought.');
+    }
+
+    public function test_the_last_run_that_brought_a_membership_is_when_it_was_last_brought_and_one_billed_here_never_was(): void
+    {
+        $source = $this->source();
+        $plan = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $plan]);
+        $this->held->hold($source->name(), self::personRecord('m1', 'Kept Sample'), self::membershipRecord('m1:one', 'm1', 'one', $this->day(-10), $this->day(20)));
+        $freshness = $this->app->make(MembershipImportFreshness::class);
+        $start = CarbonImmutable::now()->startOfSecond();
+        $own = $this->memberships->inGoodStanding($plan);
+
+        $this->travelTo($start);
+        $this->importFrom($source);
+        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'm1:one')->sole();
+        $membership = $this->stored(Membership::class)->whereKey($link->localId())->sole();
+        $this->travelTo($start->addHour());
+        $this->importFrom($source, dryRun: true);
+
+        $this->assertEquals([$membership->id => $start->toDateTimeImmutable(), $own->id => null], $freshness->lastBroughtAt([$membership, $own]), 'A dry run brings nothing, and a membership billed here was never brought.');
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Settings;
 
+use App\Console\Commands\OneOff\ReencryptSecretsCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
@@ -37,6 +38,7 @@ use PragmaRX\Google2FA\Google2FA;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\OneValueStore;
+use Tests\Support\Settings\MemoryStore;
 use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
@@ -142,7 +144,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringNotContainsString('can leave', $output);
     }
 
-    public function test_a_value_no_held_key_decrypts_stops_the_run_and_changes_nothing_in_any_store(): void
+    public function test_a_value_no_held_key_decrypts_stops_the_run_and_keeps_only_the_batches_committed_before_it(): void
     {
         $lost = MasterKey::fromText('6:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
@@ -161,18 +163,86 @@ final class ReencryptSecretsCommandTest extends TestCase
         ]);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
-        $entriesBefore = DB::table('audit_entries')->count();
 
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
 
         $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString('does not decrypt with the keys this process holds', $output);
-        $this->assertStringContainsString('Nothing was changed', $output);
-        $this->assertStringNotContainsString('Encrypted again', $output);
+        $this->assertStringContainsString('A value does not decrypt with the keys this process holds (The value was encrypted under master key version 6', $output);
+        $this->assertStringContainsString('1 values were encrypted again before it and are kept, and its batch was rolled back', $output);
+        $this->assertStringNotContainsString('Encrypted again:', $output);
         $this->assertStringNotContainsString('can leave', $output);
-        $this->assertStringStartsWith('{enc:7.1}', (string) DB::table('settings')->where('name', $first->name)->value('encrypted_value'), 'The first store\'s value is rolled back to the retired key.');
+        $this->assertStringStartsWith('{enc:8.1}', (string) DB::table('settings')->where('name', $first->name)->value('encrypted_value'), 'The first store\'s batch was committed before the second failed.');
         $this->assertStringStartsWith('{enc:6.1}', (string) DB::table('settings')->where('name', $second->name)->value('encrypted_value'));
-        $this->assertSame($entriesBefore, DB::table('audit_entries')->count(), 'No entry is written.');
+    }
+
+    public function test_another_failure_stops_the_run_in_its_own_words_and_is_not_called_a_value_that_does_not_decrypt(): void
+    {
+        $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class)));
+        $store = new MemoryStore(['first'], new \RuntimeException('The kept-apart values of a record are being removed for longer than the wait.'));
+        $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('The kept-apart values of a record are being removed for longer', $output);
+        $this->assertStringNotContainsString('does not decrypt', $output);
+        $this->assertStringNotContainsString('Nothing the stores keep', $output);
+    }
+
+    public function test_a_write_run_commits_a_batch_at_a_time_and_says_a_key_can_leave_only_when_the_stores_read_again_hold_nothing_under_it(): void
+    {
+        $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)))], $this->app->make(RandomSource::class)));
+        $ids = array_map(static fn (int $index): string => sprintf('value%04d', $index), range(1, ReencryptSecretsCommand::BATCH * 2 + 1));
+        $store = new MemoryStore($ids);
+        $stuck = new MemoryStore(['stuck'], null, true);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+
+        $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
+        [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+        $this->onlyStores(['stuck' => static fn (): ReencryptableStore => $stuck]);
+        [$stuckExit, $stuckOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(0, $dryExit, $dry);
+        $this->assertStringContainsString('Under an old key: '.count($ids).' values, too many to name one by one.', $dry);
+        $this->assertStringContainsString('Memory', $dry);
+        $this->assertStringContainsString((string) count($ids), $dry);
+        $this->assertStringNotContainsString('value0001', $dry, 'Past the list, values are counted and not named.');
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Encrypted again: '.count($ids).'.', $output);
+        $this->assertCount(3, array_unique($store->transactions), 'One transaction a batch.');
+        $this->assertStringContainsString('Retired master key version 7 can leave', $output);
+        $this->assertSame(1, $stuckExit, $stuckOutput);
+        $this->assertStringContainsString('Encrypted again: 1.', $stuckOutput);
+        $this->assertStringContainsString('Still under an old key when the stores were read again: 1 values.', $stuckOutput);
+        $this->assertStringNotContainsString('can leave', $stuckOutput);
+    }
+
+    public function test_every_column_that_holds_a_value_encrypted_under_the_keyring_is_reached_by_a_registered_store(): void
+    {
+        $reached = [];
+        foreach ($this->app->make(ReencryptableStores::class)->all() as $store) {
+            foreach ($store->reaches() as $column) {
+                $reached[$column] = true;
+            }
+        }
+        $columns = DB::select("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() AND data_type IN ('text', 'character varying', 'jsonb', 'json') ORDER BY table_name, column_name");
+
+        $unreached = [];
+        foreach ($columns as $column) {
+            /** @var object{table_name: string, column_name: string} $column */
+            /** @var ?object{holds: bool} $holds */
+            $holds = DB::selectOne('SELECT EXISTS (SELECT 1 FROM "'.$column->table_name.'" WHERE "'.$column->column_name.'"::text LIKE ?) AS holds', ['{enc:%']);
+            if ($holds !== null && $holds->holds && ! isset($reached[$column->table_name.'.'.$column->column_name])) {
+                $unreached[] = $column->table_name.'.'.$column->column_name;
+            }
+        }
+
+        $this->assertNotSame([], $reached);
+        $this->assertSame([], $unreached, 'A column holds values encrypted under the keyring that no registered store reaches, so a retired key would be said to be free to leave while they still need it.');
     }
 
     public function test_a_write_is_refused_for_a_person_not_on_file_and_for_one_who_is_no_system_admin(): void
@@ -406,12 +476,27 @@ final class ReencryptSecretsCommandTest extends TestCase
             /**
              * The one value, when it is under an old key.
              *
-             * @return list<StoredSecret>
+             * @return \Generator<int, StoredSecret>
              */
             #[\Override]
-            public function underOldKeys(): array
+            public function underOldKeys(): \Generator
             {
-                return array_values(array_filter($this->store->underOldKeys(), fn (StoredSecret $secret): bool => $secret->id === $this->id));
+                foreach ($this->store->underOldKeys() as $secret) {
+                    if ($secret->id === $this->id) {
+                        yield $secret;
+                    }
+                }
+            }
+
+            /**
+             * As the store.
+             *
+             * @return list<string>
+             */
+            #[\Override]
+            public function reaches(): array
+            {
+                return $this->store->reaches();
             }
 
             /**

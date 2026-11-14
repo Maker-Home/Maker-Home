@@ -5,23 +5,57 @@ declare(strict_types=1);
 namespace App\Support\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
+use App\Support\Permissions\PersonHoldings;
 
 /**
- * Where a key stands at one moment (docs/design.md PRM-8, PRM-12, R71): whether it is accepted, what it
- * holds, and whether it has outlived its maker, each derived when asked and none stored.
+ * Where a key stands at one moment (docs/design.md PRM-8, PRM-12, R71, R239): whether it is accepted,
+ * what it holds, and whether it has outlived its maker, each derived when asked and none stored. This is
+ * the one place those are decided, from the key's state, its kind, what it was given and what its maker's
+ * roles give now; the key's answer, the list's filter, the report of who may do what and the check at
+ * each call read the answer {@see of()} gives.
+ *
+ * A key that can no longer be used, revoked or past its end, holds nothing and has outlived nobody. A
+ * working key of fixed shape, the frontend's, holds its shape; a working general key holds what it was
+ * given that its maker's roles still give, and nothing while its maker is gone or suspended. A working key
+ * of either kind has outlived its maker where the maker is gone, suspended, or no longer holds by their
+ * roles every permission the key was given.
  */
 final readonly class KeyStanding
 {
     /**
      * @param  IntegrationKeyState  $state  Whether it is accepted now.
      * @param  list<Permission>  $held  What it holds now; none where it is not working.
-     * @param  bool  $outlivesMaker  Whether its maker is gone, suspended, or no longer holds every
-     *                               permission it was given.
+     * @param  bool  $outlivesMaker  Whether it is working and its maker is gone, suspended, or no longer
+     *                               holds every permission it was given.
      */
     public function __construct(
         public IntegrationKeyState $state,
         public array $held,
         public bool $outlivesMaker,
     ) {}
+
+    /**
+     * Decide where a key stands.
+     *
+     * @param  IntegrationKeyState  $state  Whether it is accepted now.
+     * @param  IntegrationKeyKind  $kind  Its kind, from what it was given.
+     * @param  list<Permission>  $given  What it was given.
+     * @param  ?PersonHoldings  $maker  What its maker's roles give now; null where the maker is gone or
+     *                                  suspended.
+     */
+    public static function of(IntegrationKeyState $state, IntegrationKeyKind $kind, array $given, ?PersonHoldings $maker): self
+    {
+        if ($state !== IntegrationKeyState::Working) {
+            return new self($state, [], false);
+        }
+        $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => $maker->gives($permission)));
+
+        return new self(
+            $state,
+            $kind === IntegrationKeyKind::General ? $makerGives : $given,
+            $maker === null || count($makerGives) !== count($given),
+        );
+    }
 }

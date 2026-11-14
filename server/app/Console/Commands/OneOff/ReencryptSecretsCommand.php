@@ -12,7 +12,10 @@ use App\Models\People\Person;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\ReencryptableStores;
+use App\Support\Settings\ReencryptionSurvey;
+use App\Support\Settings\StoredSecret;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -27,13 +30,22 @@ use Illuminate\Database\ConnectionResolverInterface;
  * this process runs on and which retired ones it holds. A process made before the environment changed
  * (a service restarted rather than made again, so it still reads the old environment) runs on another
  * version: the run is refused, nothing is listed and nothing is said about a retired key leaving. It
- * then lists each value it would encrypt again with the keys that made it, and changes nothing in a dry
- * run. A write run changes them all in one transaction, through the audit path, as the command line
- * acting for the person named, who must hold the global admin permission; each value is read again
- * under its store's lock, so one changed meanwhile is encrypted as it is now. A value that no key this
- * process holds can decrypt stops the run: the transaction is rolled back, so no value is changed and no
- * entry written, and the run fails. The token signing pair is a file, sealed again outside the
- * transaction; a run stopped after it leaves the pair under the current key, which reads it.
+ * then walks every store and lists what it would encrypt again with the keys that made it, one value a
+ * row while they are few and a count for each store and set of keys past that, and changes nothing in a
+ * dry run. The walk reads each store a chunk at a time and keeps counts, so a store of any size is never
+ * held in memory.
+ *
+ * A write run encrypts them again through the audit path, as the command line acting for the person
+ * named, who must hold the global admin permission, committing a batch of values at a time
+ * ({@see BATCH}): a store holds a lock for each value until its transaction ends, and the database's
+ * table of locks, shared by every connection, holds a few thousand. Each value is read again under its
+ * store's lock, so one changed meanwhile is encrypted as it is now. A value that no key this process
+ * holds can decrypt stops the run: its batch is rolled back, the batches before it stay committed under
+ * the current keys, which read them, and the run fails; a run once the value is mended carries on where
+ * this one stopped. Any other failure, a lock not taken in time or the database's, stops the run the same
+ * way and is shown in its own words. The token signing pair is a file, sealed again in its own batch. A
+ * write run then walks every store again, and only that walk says whether anything is left under an old
+ * key.
  *
  * Every store of values kept under the master key is registered and encrypts its values again: the
  * settings, provider settings and stores, authenticator secrets, webhook signing secrets, the token
@@ -52,6 +64,15 @@ use Illuminate\Database\ConnectionResolverInterface;
 #[Description('Encrypt every stored secret again under the current keys')]
 final class ReencryptSecretsCommand extends OneOffCommand
 {
+    /** How many values one transaction encrypts again. */
+    public const int BATCH = 200;
+
+    /** How many values are named one by one in a table; past it they are counted. */
+    public const int LISTED = 100;
+
+    /** How many values this run has encrypted again in batches already committed. */
+    private int $committed = 0;
+
     /**
      * @param  ReencryptableStores  $stores  Every place values are kept encrypted.
      * @param  ConnectionResolverInterface  $connections  The database, for the run's one transaction.
@@ -65,6 +86,68 @@ final class ReencryptSecretsCommand extends OneOffCommand
         private readonly RoleHoldings $holdings,
     ) {
         parent::__construct();
+    }
+
+    /**
+     * Walk every store for what it keeps under old keys.
+     *
+     * @throws UnreadableSecret When a stored value is not in the encrypted form.
+     */
+    private function survey(): ReencryptionSurvey
+    {
+        $survey = new ReencryptionSurvey(self::LISTED);
+        foreach ($this->stores->all() as $store) {
+            $covered = $store->canReencrypt();
+            foreach ($store->underOldKeys() as $secret) {
+                $survey->add($store->name(), $covered, $secret);
+            }
+        }
+
+        return $survey;
+    }
+
+    /**
+     * Encrypt again every value one store keeps under old keys, a batch to a transaction, as its walk
+     * gives them, counting each batch once it is committed.
+     *
+     * @param  ReencryptableStore  $store  A store that can encrypt again.
+     *
+     * @throws UnreadableSecret When a value does not decrypt; the batches before it stay committed.
+     */
+    private function reencryptStore(ReencryptableStore $store): void
+    {
+        $batch = [];
+        foreach ($store->underOldKeys() as $secret) {
+            $batch[] = $secret;
+            if (count($batch) === self::BATCH) {
+                $this->commitBatch($store, $batch);
+                $batch = [];
+            }
+        }
+        if ($batch !== []) {
+            $this->commitBatch($store, $batch);
+        }
+    }
+
+    /**
+     * Encrypt one batch again in one transaction, and count what it changed once it is committed: a
+     * value gone meanwhile, or encrypted again already, is not counted.
+     *
+     * @param  ReencryptableStore  $store  The store.
+     * @param  list<StoredSecret>  $batch  Its values.
+     *
+     * @throws UnreadableSecret When a value does not decrypt; the batch is rolled back.
+     */
+    private function commitBatch(ReencryptableStore $store, array $batch): void
+    {
+        $this->committed += $this->connections->connection()->transaction(static function () use ($store, $batch): int {
+            $changed = 0;
+            foreach ($batch as $secret) {
+                $changed += $store->reencrypt($secret) ? 1 : 0;
+            }
+
+            return $changed;
+        });
     }
 
     /**
@@ -100,46 +183,43 @@ final class ReencryptSecretsCommand extends OneOffCommand
             return self::FAILURE;
         }
 
-        $rows = [];
-        $work = [];
-        $uncovered = [];
-        foreach ($this->stores->all() as $store) {
-            foreach ($store->underOldKeys() as $secret) {
-                if ($store->canReencrypt()) {
-                    $rows[] = [$store->name(), $secret->id, $secret->keys];
-                    $work[] = [$store, $secret];
-                } else {
-                    $uncovered[] = [$store->name(), $secret->id, $secret->keys];
-                }
-            }
+        $survey = $this->survey();
+        [$headers, $rows] = $survey->coveredTable();
+        if ($survey->coveredCounted()) {
+            $this->line("Under an old key: {$survey->coveredCount()} values, too many to name one by one.");
         }
-        $written = $this->confirmChanges($run, ['Store', 'Value', 'Encrypted under'], $rows);
+        $written = $this->confirmChanges($run, $headers, $rows);
         if ($written) {
+            $this->committed = 0;
             try {
-                $changed = $this->connections->connection()->transaction(static function () use ($work): int {
-                    $changed = 0;
-                    foreach ($work as [$store, $secret]) {
-                        /** @var ReencryptableStore $store */
-                        $changed += $store->reencrypt($secret) ? 1 : 0;
+                foreach ($this->stores->all() as $store) {
+                    if ($store->canReencrypt()) {
+                        $this->reencryptStore($store);
                     }
-
-                    return $changed;
-                });
-            } catch (\RuntimeException $failure) {
-                $this->error('A value does not decrypt with the keys this process holds ('.$failure->getMessage().'). Nothing was changed: keep every retired key in the environment.');
+                }
+            } catch (UnreadableSecret $unreadable) {
+                $this->error("A value does not decrypt with the keys this process holds ({$unreadable->getMessage()}). The run stopped there: "
+                    ."{$this->committed} values were encrypted again before it and are kept, and its batch was rolled back. Keep every retired key in the environment.");
 
                 return self::FAILURE;
             }
-            $this->info("Encrypted again: {$changed}.");
+            $this->info("Encrypted again: {$this->committed}.");
+            $survey = $this->survey();
         }
-        if ($uncovered !== []) {
-            $this->error('Not covered: '.count($uncovered).' values are still encrypted under an old key, and this command cannot encrypt them again yet. Keep the retired key in the environment.');
-            $this->table(['Store', 'Value', 'Encrypted under'], $uncovered);
+        if ($survey->uncoveredCount() > 0) {
+            $this->error('Not covered: '.$survey->uncoveredCount().' values are still encrypted under an old key, and this command cannot encrypt them again yet. Keep the retired key in the environment.');
+            [$uncoveredHeaders, $uncoveredRows] = $survey->uncoveredTable();
+            $this->table($uncoveredHeaders, $uncoveredRows);
 
             return self::FAILURE;
         }
-        if ($rows !== [] && ! $written) {
-            return self::SUCCESS;
+        if ($survey->coveredCount() > 0) {
+            if (! $written) {
+                return self::SUCCESS;
+            }
+            $this->error("Still under an old key when the stores were read again: {$survey->coveredCount()} values. Keep the retired key in the environment and run again.");
+
+            return self::FAILURE;
         }
         if ($retired === []) {
             $this->info('Nothing the stores keep is under a key but the current ones. This process holds no retired master key, so it can say nothing about one leaving the environment.');

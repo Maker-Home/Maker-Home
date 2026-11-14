@@ -31,6 +31,8 @@ final readonly class OperationDeclaration
      * @param  ?int  $answerStatus  The status of its answer, when it is not 200 with a body or 204 without.
      * @param  bool  $ownRecordsOnly  Whether it acts only on the caller's own records, so a path that names
      *                                no record is not asked about every record.
+     * @param  bool  $namesPathPerson  Whether its answer is about the person its path names, so a caller
+     *                                 who may not see that person's name is answered not found (R129).
      */
     public function __construct(
         public string $operationId,
@@ -45,6 +47,7 @@ final readonly class OperationDeclaration
         public array $refusals,
         public ?int $answerStatus,
         public bool $ownRecordsOnly = false,
+        public bool $namesPathPerson = false,
     ) {}
 
     /**

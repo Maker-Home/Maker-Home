@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -12,7 +13,9 @@ use App\Enums\CredentialKind;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\StandardRefusals;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
@@ -21,6 +24,7 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Api\Operations\SampleAnswer;
 use Tests\Support\Api\Operations\SampleChange;
+use Tests\Support\Api\RecordingFieldsShown;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 
 /**
@@ -144,6 +148,16 @@ final class AnswerWriterTest extends TestCase
         $this->assertSame('', $empty->getContent());
     }
 
+    public function test_a_refusal_for_a_missing_permission_names_it_in_its_own_field_and_no_other_refusal_may(): void
+    {
+        $refused = (new AnswerWriter($this->permissions))->write(StandardRefusals::permissionMissing(Permission::SystemRoleView), Request::create('/'));
+
+        $this->assertSame(403, $refused->getStatusCode());
+        $this->assertSame('system.role.view', json_decode((string) $refused->getContent(), true, 8, JSON_THROW_ON_ERROR)['error']['permission']);
+        $this->expectException(\InvalidArgumentException::class);
+        new Refusal(RefusalCode::NotFound, 'No.', 'Not there.', permission: Permission::SystemRoleView);
+    }
+
     public function test_a_list_leaves_out_an_item_whose_required_person_the_caller_may_not_name(): void
     {
         $other = PublicId::fromBits(str_repeat("\5", 16));
@@ -167,19 +181,101 @@ final class AnswerWriterTest extends TestCase
         $this->assertStringNotContainsString('Hidden Person', (string) $written->getContent());
     }
 
-    public function test_a_field_not_required_that_holds_a_record_not_given_is_left_out_and_the_rest_is_answered(): void
+    public function test_a_field_that_may_be_left_out_and_holds_a_record_not_given_is_left_out_and_the_rest_is_answered(): void
     {
         $answer = new readonly class($this->holding($this->subject, 'Hidden Person'))
         {
             /**
-             * @param  object  $holding  A record that may be left out.
+             * @param  ?object  $holding  A record that may be left out.
              */
-            public function __construct(public object $holding, public string $kept = 'yes') {}
+            public function __construct(#[MayBeLeftOut] public ?object $holding, public string $kept = 'yes') {}
         };
 
         $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
 
         $this->assertSame(['kept' => 'yes'], $fields);
+    }
+
+    public function test_a_nullable_field_that_holds_a_record_not_given_is_answered_empty(): void
+    {
+        $answer = new readonly class($this->holding($this->subject, 'Hidden Person'))
+        {
+            /**
+             * @param  ?object  $takenBy  A person named beside the answer's subject.
+             */
+            public function __construct(public ?object $takenBy, public string $kept = 'yes') {}
+        };
+
+        $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
+
+        $this->assertSame(['takenBy' => null, 'kept' => 'yes'], $fields);
+    }
+
+    public function test_a_required_field_that_holds_a_record_not_given_makes_the_whole_answer_not_found(): void
+    {
+        $answer = new readonly class(new PersonSummary($this->subject, 'Hidden Person'))
+        {
+            /**
+             * @param  PersonSummary  $person  A record the contract requires, with no mark of its own.
+             */
+            public function __construct(public PersonSummary $person, public string $id = 'made') {}
+        };
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+
+        $written = (new AnswerWriter($this->permissions))->write($answer, $request);
+
+        $this->assertSame(404, $written->getStatusCode());
+        $this->assertStringNotContainsString('made', (string) $written->getContent());
+        $this->assertSame(0, PeopleAnswered::of($request));
+    }
+
+    public function test_only_the_people_whose_records_are_written_are_counted(): void
+    {
+        $other = PublicId::fromBits(str_repeat("\5", 16));
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name);
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+
+        (new AnswerWriter($this->permissions))->write($this->holdings([$this->holding($this->subject, 'Sample Person'), $this->holding($other, 'Hidden Person')]), $request);
+        $this->assertSame(1, PeopleAnswered::of($request));
+
+        (new AnswerWriter($this->permissions))->write($this->holdings([$this->holding($other, 'Hidden Person')]), $request);
+        $this->assertSame(0, PeopleAnswered::of($request));
+    }
+
+    public function test_an_object_kept_from_json_stays_an_object_whatever_its_keys(): void
+    {
+        $tree = json_decode('{"empty":{},"numbered":{"0":1},"list":[{"1":true}]}', false, 64, JSON_THROW_ON_ERROR);
+        $answer = new readonly class($tree)
+        {
+            /**
+             * @param  \stdClass  $value  A JSON object.
+             */
+            public function __construct(public \stdClass $value) {}
+        };
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+
+        $written = (new AnswerWriter($this->permissions))->write($answer, $request);
+
+        $this->assertSame('{"value":{"empty":{},"numbered":{"0":1},"list":[{"1":true}]}}', $written->getContent());
+    }
+
+    public function test_the_classes_of_another_person_s_fields_that_left_are_told_once_and_one_s_own_are_not(): void
+    {
+        $caller = PublicId::fromBits(str_repeat("\1", 16));
+        $this->permissions->see($caller, $this->subject, VisibilityClass::Name, VisibilityClass::Admin);
+        $this->permissions->see($caller, $caller, VisibilityClass::Name);
+        $shown = new RecordingFieldsShown;
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+        $answer = $this->holdings([new SampleAnswer($this->subject, 'Sample Person', 'a day', 'A note'), new SampleAnswer($caller, 'Caller', 'a day', null)]);
+
+        (new AnswerWriter($this->permissions, $shown))->write($answer, $request);
+        (new AnswerWriter($this->permissions, $shown))->fields($answer, $this->caller);
+
+        $this->assertSame([[$this->subject->value, ['name', 'admin']]], $shown->told);
     }
 
     /**

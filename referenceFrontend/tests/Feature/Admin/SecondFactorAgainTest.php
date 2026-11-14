@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FreshProofs;
 use App\Support\FrontendWiring;
 use Illuminate\Testing\TestResponse;
@@ -33,6 +33,8 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, A::freshProofRequest('https://server.mh.test/signIn/freshProof/theProof'));
         $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
         $first = $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE);
@@ -51,12 +53,44 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $finish->assertDontSee('value="Helpers"', false);
         self::assertAdminPage($finish);
 
-        $again = $this->from('/freshProof/return?state='.$state)->post('/admin/roles', [FreshProofs::STATE_FIELD => $state]);
+        $proofTrip = $this->from('/freshProof/return?state='.$state)->post('/admin/roles', [FreshProofs::STATE_FIELD => $state]);
 
-        $again->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminAnswers::DONE, 'The role was made.');
+        // createRole declares a fresh proof, which the API asks for once the second factor is given.
+        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests');
+        $this->assertCount(1, $asked);
+        $this->assertIsArray($asked[0]['body']);
+        $this->assertSame('createRole', $asked[0]['body']['operationId']);
+        $proofState = $asked[0]['body']['state'];
+        $this->assertIsString($proofState);
+        $proofTrip->assertRedirect('http://localhost/freshProof/prove?state='.$proofState);
+        $this->get('/freshProof/return?state='.$proofState)->assertOk()->assertSee('data-testid="finishAction"', false);
+
+        $again = $this->from('/freshProof/return?state='.$proofState)->post('/admin/roles', [FreshProofs::STATE_FIELD => $proofState]);
+
+        $again->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was made.');
         $sent = $this->api->callsTo('POST', '/api/v1/roles');
-        $this->assertCount(2, $sent);
-        $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'The form is sent again as it was typed.');
+        $this->assertCount(3, $sent);
+        $this->assertEquals($sent[0]['body'], $sent[2]['body'], 'The form is sent again as it was typed.');
+    }
+
+    public function test_five_refused_pages_while_powers_are_lapsed_keep_one_page_and_leave_a_waiting_form_in_place(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        foreach (range(1, FreshProofs::MOST_WAITING + 1) as $view) {
+            $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        }
+        $formState = $this->stateOf($this->from('/admin/roles/new')->post('/admin/roles', self::ROLE));
+
+        foreach (range(1, FreshProofs::MOST_WAITING + 1) as $view) {
+            $this->get('/admin/roles?cursor=page'.$view)->assertSee('data-testid="secondFactorAgain"', false);
+        }
+
+        $waiting = session(FreshProofs::SESSION_KEY);
+        $this->assertIsArray($waiting);
+        $this->assertArrayHasKey($formState, $waiting, 'The form typed and left for the second factor still waits.');
+        $this->assertCount(2, $waiting, 'One page waits beside the form, the newest.');
+        $this->get('/freshProof/return?state='.$formState)->assertOk()->assertSee('Your second factor was given');
     }
 
     public function test_a_form_still_refused_for_the_second_factor_after_the_round_trip_is_shown_refused_and_not_sent_round_again(): void
