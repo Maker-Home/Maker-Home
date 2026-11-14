@@ -15,6 +15,7 @@ use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
@@ -144,6 +145,11 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
                 ]);
         } catch (ConnectionException $failure) {
             $this->log->warning('The token address could not be reached', ['grantType' => $grantType, 'reason' => $failure->getMessage()]);
+
+            return SignInRefusal::Unavailable;
+        } catch (RequestException $failure) {
+            // An error status whose body was cut off: read by its status alone, which ends nothing.
+            $this->log->warning('The token address failed', ['grantType' => $grantType, 'status' => $failure->response->status()]);
 
             return SignInRefusal::Unavailable;
         }

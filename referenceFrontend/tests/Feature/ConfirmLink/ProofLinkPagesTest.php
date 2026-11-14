@@ -121,7 +121,7 @@ final class ProofLinkPagesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSee('<p class="fw-bold" data-testid="proof-action">Make a personal token named Door script.</p>', false)->assertSee('Door script');
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::FORM_PATH, '#').'" data-mh-send-once>#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::FORM_PATH, '#').'">#', $html);
         $page->assertSee('name="'.FreshProofs::STATE_FIELD.'" value="'.self::STATE.'"', false)->assertSee('name="way" value="emailedLink"', false);
         $page->assertSee('>Confirm</button>', false)->assertDontSee('name="_method"', false);
         $this->assertStringNotContainsString(self::SECRET, $html);
@@ -150,7 +150,7 @@ final class ProofLinkPagesTest extends PortalTestCase
         $page = $this->get('/confirm/linkOpened');
 
         self::assertAdminPage($page);
-        $page->assertSee('<form method="post" action="/confirm" data-mh-send-once>', false)->assertDontSee('name="_method"', false);
+        $page->assertSee('<form method="post" action="/confirm">', false)->assertDontSee('name="_method"', false);
     }
 
     public function test_a_link_opened_where_nobody_is_signed_in_says_to_open_it_where_they_are_and_asks_nothing(): void

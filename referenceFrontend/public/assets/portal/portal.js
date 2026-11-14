@@ -1,23 +1,23 @@
 // The member portal's own script (docs/design.md POR-1, POR-2, POR-3; docs/codingStandards.md, JavaScript).
 // Every portal page loads it from the frontend's own origin; it is a plain file with no build step.
 //
-// It does four things:
+// It does three things:
 // - It sends a browser that lacks what the kit's pages need to the page that says to update it. The kit
 //   needs light-dark() and relative colours in its stylesheet, so those are what is asked.
 // - It registers the portal's service worker, scoped to /portal (public/assets/portal/serviceWorker.js).
 // - On the home page it keeps the person's name and last known standing in the browser's local storage,
 //   with the moment they were read, for the offline page. It keeps no credential: the token stays on
 //   the frontend's server. When storage is refused (a private window), nothing is kept.
-// - It forgets what it kept as a form that signs this browser out is sent, and on the offline page it
-//   fills the name, the standing and how long ago it was checked from what it kept, each with
-//   textContent.
+// - On the offline page it fills the name, the standing and how long ago it was checked from what it
+//   kept, each with textContent. What it kept is forgotten at sign-out by the page shell's own script,
+//   on every face (public/assets/signOut.js), under the same key.
 //
 // It is written for old browsers too, so that one that lacks the kit's needs still runs it to be sent on.
 
 (function () {
     'use strict';
 
-    /** The key what the portal keeps on the phone is stored under. */
+    /** The key what the portal keeps on the phone is stored under; public/assets/signOut.js forgets it. */
     var KEPT = 'mhPortalKept';
 
     var script = document.currentScript;
@@ -73,15 +73,6 @@
         }
     }
 
-    /** Forget what was kept. */
-    function forget() {
-        try {
-            window.localStorage.removeItem(KEPT);
-        } catch (refused) {
-            // Storage refused: nothing was kept.
-        }
-    }
-
     /**
      * How long ago a moment was, in words.
      *
@@ -132,12 +123,6 @@
             navigator.serviceWorker.register(workerAddress, { scope: workerScope }).catch(function () {});
         }
     }
-
-    document.addEventListener('submit', function (event) {
-        if (event.target instanceof Element && event.target.hasAttribute('data-mh-sign-out')) {
-            forget();
-        }
-    });
 
     document.addEventListener('DOMContentLoaded', function () {
         var source = document.querySelector('[data-mh-keep]');

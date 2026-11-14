@@ -1,8 +1,9 @@
 {{--
     One stored incoming webhook (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook): the message as it
-    arrived, as plain text, and a replay for a person who may replay; for a call that failed, the same
+    arrived, as plain text, and a replay for a person who may replay, with its idempotency key; for a call that failed, the same
     person may also give it up, behind a confirm that says what that throws away.
 --}}
+@inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
     use App\ApiClient\IncomingWebhookState;
     use App\Support\Admin\IntegrationWords;
@@ -41,6 +42,7 @@
                         <div class="btn-list">
                             <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-testid="replayForm">
                                 @csrf
+                                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook::FORM) }}">
                                 <button type="submit" class="btn btn-primary">Process it again</button>
                             </form>
                             @if ($call->state === IncomingWebhookState::Failed)

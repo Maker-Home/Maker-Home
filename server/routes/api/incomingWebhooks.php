@@ -23,6 +23,7 @@ use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,7 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebh
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CallNotKept),
+    KeepIdempotency::class,
     AnswerStatus::using(202),
 ]);
 Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', [RefuseIncomingWebhook::class, '__invoke'])->middleware([

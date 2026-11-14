@@ -54,9 +54,6 @@
     $membershipImported = $importedMemberships !== [];
 @endphp
 <x-layouts.admin :title="$person->name">
-    <x-slot:scripts>
-        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
-    </x-slot:scripts>
     <div class="page-header d-print-none">
         <div class="row align-items-center g-2">
             <div class="col">
@@ -177,7 +174,7 @@
                         @if ($person->email !== null && $person->emailConfirmed === false)
                             <div class="mb-3" data-testid="emailLink">
                                 <p>{{ $person->email }} is not confirmed as theirs, so messages to it leave out what they typed. The link that confirms it can be sent again; an older one still works.</p>
-                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-send-once>
+                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}">
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
                                     <button type="submit" class="btn btn-outline-primary">Send the confirming link again</button>

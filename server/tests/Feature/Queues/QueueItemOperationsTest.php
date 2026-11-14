@@ -187,6 +187,22 @@ final class QueueItemOperationsTest extends QueuesTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pinned']]]);
     }
 
+    public function test_a_repeat_of_a_note_with_the_same_idempotency_key_keeps_one_note(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
+        $minor = $this->minorWithoutGuardian();
+        $notes = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/notes';
+        $headers = [...$worker['headers'], 'Idempotency-Key' => 'addQueueItemNote-'.$this->ids->next()->value];
+
+        $first = $this->callOperation('POST', $notes, ['text' => 'Called once.'], $headers)->assertStatus(201);
+        $again = $this->callOperation('POST', $notes, ['text' => 'Called once.'], $headers)->assertStatus(201);
+
+        $this->assertSame($first->json(), $again->json());
+        $this->assertSame(['Called once.'], array_column($this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])[$minor->public_id]['notes'], 'text'));
+    }
+
     public function test_the_item_operations_refuse_what_their_declarations_refuse(): void
     {
         $manager = $this->manager();

@@ -15,6 +15,7 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
@@ -34,7 +35,9 @@ use Psr\Log\LoggerInterface;
  * answered as `unavailable`, and a failure that is not the API's envelope (a web server's error page)
  * as `unexpected`, each with the reason in the log. A redirect is never followed, so the key and the
  * token reach only the API's own address (SEC-65): it is answered as `unexpected`, with its status in
- * the log.
+ * the log. An error status whose body was cut off is read by its status alone, as such a failure. A call
+ * that cannot be sent at all, a form's field that is not UTF-8 or an idempotency key holding a control
+ * character, is answered as `malformed` and not made.
  *
  * A call to an operation that only a first-party frontend may call is marked so by the generated client,
  * with the marker `MH-First-Party` among its headers, and one that is made with the frontend's key alone
@@ -152,6 +155,12 @@ final readonly class HttpApiTransport implements ApiTransport
         $firstParty = array_key_exists(self::FIRST_PARTY_MARKER, $headers);
         $keyOnly = array_key_exists(self::KEY_ONLY_MARKER, $headers);
         unset($headers[self::FIRST_PARTY_MARKER], $headers[self::KEY_ONLY_MARKER]);
+        $unsendable = self::unsendable($body, $headers);
+        if ($unsendable !== null) {
+            $this->log->info('A call held what cannot be sent, so it is not made', ['method' => $method, 'path' => $path, 'field' => $unsendable]);
+
+            return self::envelope(400, RefusalCode::Malformed, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
+        }
         if ($keyOnly) {
             return $this->attempt($method, $path, $query, $body, $headers, null, $firstParty);
         }
@@ -241,6 +250,8 @@ final readonly class HttpApiTransport implements ApiTransport
             $this->log->warning('The API could not be reached', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
 
             return self::unavailable();
+        } catch (RequestException $failure) {
+            return $this->notTheEnvelope($failure->response, $write, $method, $path);
         }
         if ($firstParty) {
             $this->keepHandle($response, $method, $path);
@@ -254,15 +265,51 @@ final readonly class HttpApiTransport implements ApiTransport
             return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
         }
         if (self::envelopeCode($response) === null) {
-            $this->log->warning('The API answered a failure that is not its envelope', ['method' => $method, 'path' => $path, 'status' => $response->status()]);
-            if ($write && $response->serverError()) {
-                return self::mayHaveGoneThrough();
-            }
-
-            return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
+            return $this->notTheEnvelope($response, $write, $method, $path);
         }
 
         return $response;
+    }
+
+    /**
+     * The answer for a failure that is not the API's envelope: a web server's error page, or an error
+     * status whose body was cut off. A write answered with a server's error may have been done.
+     *
+     * @param  Response  $response  What came back, read by its status alone.
+     * @param  bool  $write  Whether the call was a write.
+     * @param  string  $method  The call's method, for the log.
+     * @param  string  $path  The call's path, for the log.
+     */
+    private function notTheEnvelope(Response $response, bool $write, string $method, string $path): Response
+    {
+        $this->log->warning('The API answered a failure that is not its envelope', ['method' => $method, 'path' => $path, 'status' => $response->status()]);
+        if ($write && $response->serverError()) {
+            return self::mayHaveGoneThrough();
+        }
+
+        return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
+    }
+
+    /**
+     * What of a call cannot be sent at all: a JSON body that is not UTF-8, or an operation's header
+     * whose value a header cannot carry (a control character in an idempotency key a form sent).
+     *
+     * @param  array<string, mixed>|string|null  $body  The call's body.
+     * @param  array<string, string>  $headers  The operation's own headers.
+     * @return ?string The body or the header's name; null when all of it can be sent.
+     */
+    private static function unsendable(#[\SensitiveParameter] array|string|null $body, array $headers): ?string
+    {
+        if (is_array($body) && json_encode($body, JSON_UNESCAPED_SLASHES) === false) {
+            return 'body';
+        }
+        foreach ($headers as $name => $value) {
+            if (preg_match('/^[\x20\x09\x21-\x7E\x80-\xFF]*$/', $value) !== 1) {
+                return $name;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -275,9 +322,9 @@ final readonly class HttpApiTransport implements ApiTransport
 
     /**
      * The answer for a write that was sent and not answered: it may have been done, so it is never
-     * offered again as though it had not.
+     * offered again as though it had not. A test scripts the same answer from here.
      */
-    private static function mayHaveGoneThrough(): Response
+    public static function mayHaveGoneThrough(): Response
     {
         return self::envelope(504, RefusalCode::Unexpected, 'The member system did not answer in time, so this may have gone through. Look at what it shows now before you send it again.');
     }

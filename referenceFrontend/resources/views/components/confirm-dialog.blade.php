@@ -4,8 +4,9 @@
     server's own words what is about to be done, and offers the ways the API answered, each an ordinary
     form that sends the state, the way and the answer to the kept form's own address with its method, or
     to /confirm for a page. Without script it is a box at the top of the page and every way but a passkey
-    works; assets/confirm.js opens it as a modal, sends Escape to Cancel and switches a button off once it
-    is pressed, and assets/passkey.js answers a passkey's challenge. No field is ever drawn with a value
+    works; assets/confirm.js opens it as a modal and sends Escape to Cancel, assets/sendOnce.js, which
+    every page loads, switches a button off once it is pressed, and assets/passkey.js answers a passkey's
+    challenge. No field is ever drawn with a value
     but the state and the way. Cancel drops the kept form.
 --}}
 @props(['dialog'])

@@ -164,8 +164,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/people/'.self::OTHER.'/memberships', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
 
         $form->assertSee('For To Assign')->assertSee('Sample plan')->assertSee('value="scholarship"', false);
-        $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/memberships" data-testid="assignForm" data-mh-send-once', false)->assertDontSee('name="personId"', false);
-        $form->assertSee('src="/assets/sendOnce.js', false);
+        $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/memberships" data-testid="assignForm">', false)->assertDontSee('name="personId"', false);
         self::assertEveryFormCarriesTheToken($form);
         self::assertNothingInline($form);
         $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
@@ -196,6 +195,22 @@ final class MembershipsTest extends AdminTestCase
         $afterRefusal->assertDontSee('name="idempotencyKey" value="'.$sent.'"', false)->assertSee('There is no such plan.');
     }
 
+    public function test_after_an_assignment_the_transport_cut_off_the_form_drawn_next_carries_the_key_that_was_sent(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
+        $this->api->cutOff('POST', '/api/v1/memberships');
+        $sent = str_repeat('ab', 16);
+
+        $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'kind' => 'volunteer', 'reason' => 'Runs the open night.', 'idempotencyKey' => $sent])
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
+        $again = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
+
+        $again->assertSee('may have gone through')->assertSee('name="idempotencyKey" value="'.$sent.'"', false);
+        $this->assertSame($sent, $this->api->callsTo('POST', '/api/v1/memberships')[0]['headers']['Idempotency-Key'] ?? null);
+    }
+
     public function test_an_assigned_membership_is_ended_through_a_recent_proof_with_its_reason_and_last_day(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
@@ -212,7 +227,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $this->confirmed())
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'The membership was ended.');
 
-        $page->assertSee('data-testid="endForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/end" data-mh-send-once', false);
+        $page->assertSee('data-testid="endForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/end"', false);
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
         $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
@@ -299,7 +314,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame(['standing' => 'good', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', '/api/v1/memberships')[0]['query']);
     }
 
-    public function test_the_assign_form_is_sent_once_with_one_idempotency_key_through_the_proof_and_a_sending_again(): void
+    public function test_the_assign_form_carries_one_idempotency_key_through_the_proof_and_a_sending_again(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
@@ -320,7 +335,6 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
         $fresh = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
 
-        $form->assertSee('data-mh-send-once', false)->assertSee('/assets/sendOnce.js', false);
         $again->assertSee('name="idempotencyKey" value="'.$key.'"', false);
         $fresh->assertDontSee('value="'.$key.'"', false);
         $keys = array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/memberships'));

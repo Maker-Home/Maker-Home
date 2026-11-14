@@ -18,10 +18,13 @@ use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use PHPUnit\Framework\TestCase;
@@ -302,6 +305,57 @@ final class HttpApiTransportTest extends TestCase
         $message = $answer->json('error.message');
         $this->assertIsString($message);
         $this->assertStringContainsString('may have gone through', $message);
+    }
+
+    public function test_a_form_field_that_is_not_utf8_is_answered_as_malformed_and_never_sent(): void
+    {
+        $this->http->fake(['*' => Factory::response(['ok' => true], 201)]);
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => "A \xB1 thing"], []);
+
+        $this->assertSame(400, $answer->status());
+        $this->assertSame('malformed', $answer->json('error.code'));
+        $this->assertCount(0, $this->http->recorded());
+        $this->assertTrue($this->log->has('info', 'A call held what cannot be sent, so it is not made'));
+    }
+
+    public function test_an_idempotency_key_with_a_control_character_is_answered_as_malformed_and_never_sent(): void
+    {
+        $this->http->fake(['*' => Factory::response(['ok' => true], 201)]);
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => 'A thing'], ['Idempotency-Key' => "0123456789abcdef\n0123456789abcdef"]);
+
+        $this->assertSame(400, $answer->status());
+        $this->assertSame('malformed', $answer->json('error.code'));
+        $this->assertCount(0, $this->http->recorded());
+    }
+
+    public function test_a_write_cut_off_after_an_error_status_may_have_gone_through(): void
+    {
+        $this->http->fake(static function (): never {
+            throw new RequestException(new Response(new PsrResponse(502, ['Content-Type' => 'application/json'], '{"error":{"co')));
+        });
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => 'A thing'], ['Idempotency-Key' => 'key1']);
+
+        $this->assertSame(504, $answer->status());
+        $this->assertSame('unexpected', $answer->json('error.code'));
+        $message = $answer->json('error.message');
+        $this->assertIsString($message);
+        $this->assertStringContainsString('may have gone through', $message);
+        $this->assertTrue($this->log->has('warning', 'The API answered a failure that is not its envelope'));
+    }
+
+    public function test_a_read_cut_off_after_an_error_status_is_unexpected(): void
+    {
+        $this->http->fake(static function (): never {
+            throw new RequestException(new Response(new PsrResponse(500, [], 'partial')));
+        });
+
+        $answer = (new ApiClient($this->transport(new FakeAccessTokens('token'), '198.51.100.7')))->readHealth();
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('unexpected', $answer->error->code);
     }
 
     public function test_a_read_cut_off_is_still_answered_as_unavailable(): void

@@ -13,10 +13,13 @@ use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use PHPUnit\Framework\TestCase;
@@ -189,6 +192,16 @@ final class OAuthAuthorizationServerTest extends TestCase
 
         $this->assertSame(SignInRefusal::Unavailable, $this->server()->exchange('code', 'verifier', 'https://frontend.example/signIn/return'));
         $this->assertTrue($this->log->has('warning', 'The token address could not be reached'));
+    }
+
+    public function test_a_token_answer_cut_off_after_its_error_status_is_unavailable(): void
+    {
+        $this->http->fake(static function (): never {
+            throw new RequestException(new Response(new PsrResponse(502, [], 'partial')));
+        });
+
+        $this->assertSame(SignInRefusal::Unavailable, $this->server()->renew('refresh1'));
+        $this->assertTrue($this->log->has('warning', 'The token address failed'));
     }
 
     #[\Override]

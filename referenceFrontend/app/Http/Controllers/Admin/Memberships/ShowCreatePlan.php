@@ -4,25 +4,32 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 /**
  * `GET /admin/plans/new`: the form for a new plan (docs/design.md MEM-3). Whether the person may make
- * one is the API's answer when the form is sent.
+ * one is the API's answer when the form is sent. The form
+ * carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome
+ * is not known, so a second press makes no second plan (API-4).
  */
 final readonly class ShowCreatePlan
 {
     /**
      * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
-    public function __construct(private Factory $views) {}
+    public function __construct(private Factory $views, private IdempotencyKeys $keys) {}
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the form's last sending left.
      */
-    public function __invoke(): View
+    public function __invoke(Request $request): View
     {
-        return $this->views->make('admin.memberships.planCreate');
+        return $this->views->make('admin.memberships.planCreate', ['idempotencyKey' => $this->keys->forForm($request, CreatePlan::FORM)]);
     }
 }

@@ -24,6 +24,7 @@ use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -71,5 +72,6 @@ Route::post('/queues/{queueKey}/items/{queueItemId}/notes', [AddQueueItemNote::c
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

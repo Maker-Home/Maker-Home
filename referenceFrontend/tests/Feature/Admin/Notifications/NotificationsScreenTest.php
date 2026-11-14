@@ -307,10 +307,30 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $this->api->answer('POST', self::PATH.'/tests', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'short', 'idempotencyKey' => 'pageKey1'])
-            ->assertSessionHas('admin.refusal', ['code' => 'noWorkingChannel', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
+            ->assertSessionHas('admin.refusal', ['form' => 'test.short', 'code' => 'noWorkingChannel', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
             ->assertSessionMissing('admin.done');
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'email', 'idempotencyKey' => 'pageKey2'])->assertSessionHas('admin.refusal');
         $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/tests'), 'A channel is never chosen for a test.');
+    }
+
+    public function test_after_a_test_whose_outcome_is_not_known_its_form_carries_the_key_that_was_sent_and_the_others_do_not(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationManage);
+        $this->api->always('GET', self::PATH, 200, self::notification());
+        $this->api->cutOff('POST', self::PATH.'/tests');
+
+        $first = (string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent();
+        $this->assertSame(2, preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', $first, $found), 'Each version\'s test carries a key the page drew.');
+        [$long, $short] = $found[1];
+        $this->assertNotSame($long, $short);
+        $this->from('/admin/notifications/'.self::KEY)->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'long', 'idempotencyKey' => $long])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+        $again = (string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent();
+
+        $this->assertStringContainsString('may have gone through', $again);
+        $this->assertSame(2, preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', $again, $drawn));
+        $this->assertSame($long, $drawn[1][0], 'The long version\'s test repeats its first sending.');
+        $this->assertNotSame($short, $drawn[1][1]);
+        $this->assertNotSame($long, $drawn[1][1]);
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void

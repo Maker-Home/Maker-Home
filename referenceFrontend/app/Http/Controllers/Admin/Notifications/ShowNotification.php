@@ -10,13 +10,15 @@ use App\ApiClient\Capability;
 use App\ApiClient\Notification;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\PluginList;
-use App\Contracts\RandomSource;
+use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -26,17 +28,16 @@ use Illuminate\Http\Response;
  * fact of the channel, so the page never asks which. A person the API says may manage notifications is
  * offered the form that changes either version and the shared places it is posted to, a preview of each
  * version with the wording in the form, saved or not, and a test of each version sent to themselves
- * alone. Each test form carries a new idempotency key each time the page is drawn, so a test
- * sent twice is sent once (API-4). A shared place's transport is chosen by name from the message
- * transports, by `listPlugins`, where the person may list plugins; otherwise it is typed by its id.
+ * alone. Each version's test form carries an idempotency key of its own ({@see IdempotencyKeys}): a
+ * new one each time the page is drawn, but after a test of that version whose outcome is not known,
+ * where it is the one that was sent, so a test sent twice is sent once (API-4). A shared place's
+ * transport is chosen by name from the message transports, by `listPlugins`, where the person may list
+ * plugins; otherwise it is typed by its id.
  */
 final readonly class ShowNotification
 {
     /** The name a preview is kept under for the page ({@see PreviewNotification}). */
     public const string PREVIEW = 'notificationPreview';
-
-    /** How many random bytes an idempotency key is made of. */
-    private const int IDEMPOTENCY_BYTES = 16;
 
     /** The most message transports offered: more than any installation has. */
     private const int MOST_TRANSPORTS = 200;
@@ -47,7 +48,7 @@ final readonly class ShowNotification
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said, and the last preview.
      * @param  CurrentPerson  $permissions  Which forms to offer.
-     * @param  RandomSource  $random  Makes the tests' idempotency keys.
+     * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
      */
     public function __construct(
         private ApiClient $api,
@@ -55,15 +56,16 @@ final readonly class ShowNotification
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
         private CurrentPerson $permissions,
-        private RandomSource $random,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last test's sending left.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
-    public function __invoke(string $notificationKey): View|Response|RedirectResponse
+    public function __invoke(Request $request, string $notificationKey): View|Response|RedirectResponse
     {
         $notification = $this->api->readNotification($notificationKey);
         if (! $notification instanceof Notification) {
@@ -80,7 +82,10 @@ final readonly class ShowNotification
             'showPlaces' => $showPlaces,
             'transports' => $transports instanceof PluginList ? $transports->items : null,
             'mayManage' => $this->permissions->holds(PermissionKey::MessagesNotificationManage),
-            'testKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
+            'testKeys' => array_combine(
+                array_map(static fn (WordingVersion $version): string => $version->value, WordingVersion::cases()),
+                array_map(fn (WordingVersion $version): string => $this->keys->forForm($request, SendNotificationTest::formOf($version)), WordingVersion::cases()),
+            ),
             'preview' => $this->feedback->kept(self::PREVIEW),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),

@@ -1,7 +1,8 @@
 {{--
     One delivery to an outgoing webhook (App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery), with what
-    was sent, and a replay for a person who may replay.
+    was sent, and a replay for a person who may replay, with its idempotency key.
 --}}
+@inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
     use App\Support\Admin\IntegrationWords;
     $hookName = is_string($delivery->hookName) ? $delivery->hookName : $delivery->hookName->value;
@@ -43,6 +44,7 @@
                     <div class="card-footer">
                         <form method="post" action="{{ route('admin.webhookDeliveries.replay', ['webhookDeliveryId' => $delivery->id]) }}" data-testid="replayForm">
                             @csrf
+                            <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery::FORM) }}">
                             <button type="submit" class="btn btn-primary">Replay it</button>
                         </form>
                     </div>

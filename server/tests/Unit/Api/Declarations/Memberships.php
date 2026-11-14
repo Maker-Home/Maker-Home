@@ -45,7 +45,7 @@ final class Memberships
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
-            'idempotencyKey' => false,
+            'idempotencyKey' => true,
             'refusals' => [],
             'answerStatus' => 201,
         ],

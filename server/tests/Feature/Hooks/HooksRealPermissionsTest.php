@@ -129,6 +129,29 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $manager)->assertStatus(204);
     }
 
+    public function test_a_delivery_replayed_twice_with_the_same_idempotency_key_is_queued_once(): void
+    {
+        $manager = $this->withRole(Level::Manage);
+        $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $manager)->assertStatus(201)->json('webhookSubscription.id');
+        $personId = $this->ids->next()->value;
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(function () use ($personId): bool {
+            $this->app->make(HookAnnouncer::class)->announce(HookName::RoleEnded, ['personId' => $personId]);
+
+            return true;
+        }));
+        $this->app->make(HookFanOut::class)->fanOut((string) DB::table('hook_outbox')->whereJsonContains('ids->personId', $personId)->value('public_id'));
+        $deliveryId = (string) DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $id))->value('public_id');
+        $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
+        $headers = [...$manager, 'Idempotency-Key' => 'replayWebhookDelivery-'.$deliveryId];
+        $queued = DB::table('jobs')->count();
+
+        $first = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $headers)->assertStatus(202);
+        $again = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $headers)->assertStatus(202);
+
+        $this->assertSame($first->json(), $again->json());
+        $this->assertSame($queued + 1, DB::table('jobs')->count(), 'One sending queued, however often the same press is sent.');
+    }
+
     public function test_a_role_reaches_the_delivery_operations_and_a_key_may_replay_a_delivery_and_never_manage_a_subscription(): void
     {
         $manager = $this->withRole(Level::Manage);

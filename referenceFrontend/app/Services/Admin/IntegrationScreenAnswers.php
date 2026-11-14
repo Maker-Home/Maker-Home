@@ -6,6 +6,7 @@ namespace App\Services\Admin;
 
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ProofFor;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
@@ -54,8 +55,10 @@ final readonly class IntegrationScreenAnswers
      *                            null where it never does.
      * @param  array<string, mixed>  $typed  What the person typed, to fill the
      *                                       form again after a refusal; never a secret.
+     * @param  ?string  $form  The form refused, on a page of several, so its refusal and its
+     *                         idempotency key are its own ({@see IdempotencyKeys}); null for none named.
      */
-    public function settle(object|true $answer, string $operationId, string $pageAddress, string $doneSentence, ?ProofFor $proof = null, array $typed = []): RedirectResponse
+    public function settle(object|true $answer, string $operationId, string $pageAddress, string $doneSentence, ?ProofFor $proof = null, array $typed = [], ?string $form = null): RedirectResponse
     {
         if (! $answer instanceof Refusal) {
             $this->feedback->done($doneSentence);
@@ -64,7 +67,7 @@ final readonly class IntegrationScreenAnswers
         }
         $shown = $this->proofs->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $proof?->pathParameters, $proof === null ? $this->request : $proof->request);
 
-        return $shown instanceof RedirectResponse ? $shown : $this->back($shown, $pageAddress, $typed);
+        return $shown instanceof RedirectResponse ? $shown : $this->back($shown, $pageAddress, $typed, $form);
     }
 
     /**
@@ -73,10 +76,11 @@ final readonly class IntegrationScreenAnswers
      * @param  ShownRefusal  $refusal  The refusal.
      * @param  string  $pageAddress  The page.
      * @param  array<string, mixed>  $typed  What the person typed, never a secret.
+     * @param  ?string  $form  The form refused, on a page of several; null for none named.
      */
-    public function back(ShownRefusal $refusal, string $pageAddress, array $typed = []): RedirectResponse
+    public function back(ShownRefusal $refusal, string $pageAddress, array $typed = [], ?string $form = null): RedirectResponse
     {
-        $this->feedback->refused($refusal);
+        $this->feedback->refused($refusal, $form);
         $this->keepTyped($typed);
 
         return new RedirectResponse($pageAddress, 303);

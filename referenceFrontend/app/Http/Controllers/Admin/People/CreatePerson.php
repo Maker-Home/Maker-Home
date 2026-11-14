@@ -9,6 +9,8 @@ use App\ApiClient\CreatePersonRequest;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,10 +18,15 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/people`: make a record for a person (docs/design.md MEM-1, MEM-14, createPerson). The new
  * person's page then shows the people already on record whom the API says they look like, as a warning
- * with a way to review a merge: it is not a refusal.
+ * with a way to review a merge: it is not a refusal. The form carries the idempotency key its page drew,
+ * so a second press, or a press again after an answer whose outcome is not known, makes no second person
+ * (API-4, R64).
  */
 final readonly class CreatePerson
 {
+    /** The form's name on its page. */
+    public const string FORM = 'create';
+
     /** Where the people the new person looks like are flashed for their page. */
     public const string LOOKS_LIKE_KEY = 'adminLooksLike';
 
@@ -51,9 +58,9 @@ final readonly class CreatePerson
             $input->postalAddress(),
             $input->emergencyContact(),
             $input->textOrNone('dateOfBirth'),
-        ));
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'createPerson', 'create', $this->urls->route('admin.people.create'));
+            return $this->outcome->refused($request, $made, 'createPerson', self::FORM, $this->urls->route('admin.people.create'));
         }
         $request->session()->flash(self::LOOKS_LIKE_KEY, array_map(static fn (PersonSummary $person): array => $person->toArray(), $made->possibleDuplicates));
 

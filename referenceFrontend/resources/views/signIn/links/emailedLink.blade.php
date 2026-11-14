@@ -3,9 +3,6 @@
     is, whose sign-in in this browser a press replaces, and the press. Opening it does nothing.
 --}}
 <x-layouts.public title="Sign in with your link">
-    <x-slot:scripts>
-        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
-    </x-slot:scripts>
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign in with your link</h1>
     </div>
@@ -19,7 +16,7 @@
                 <p data-testid="linkReplaces">This browser is signed in as {{ $opened->replaces }}. Signing in with the link signs {{ $opened->replaces }} out here.</p>
             @endif
             <p>Press Sign in to sign in on this browser. If this is not you, close this page: nothing has happened.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::EMAILED_LINK }}" data-mh-send-once>
+            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::EMAILED_LINK }}">
                 @csrf
                 <button type="submit" class="btn btn-primary">Sign in</button>
             </form>

@@ -7,9 +7,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Words')
 <x-layouts.admin title="Assign a membership">
-    <x-slot:scripts>
-        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
-    </x-slot:scripts>
     <div class="page-header d-print-none">
         <div class="page-pretitle"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a></div>
         <h1 class="page-title">Assign a membership</h1>
@@ -17,12 +14,13 @@
     <section class="card" aria-labelledby="assignTitle">
         <div class="card-header"><h2 class="card-title" id="assignTitle">For {{ $person->name }}</h2></div>
         <div class="card-body">
+            @include('admin.shared.done')
             @include('admin.shared.formRefusal', ['form' => 'assign'])
             @if ($plansRefusal !== null)
                 <x-refusal :refusal="$plansRefusal" />
             @endif
             <p>It starts without an invoice. The plan's other start conditions still apply. You may be asked to prove it is you.</p>
-            <form method="post" action="{{ route('admin.people.memberships.store', ['personId' => $person->id]) }}" data-testid="assignForm" data-mh-send-once>
+            <form method="post" action="{{ route('admin.people.memberships.store', ['personId' => $person->id]) }}" data-testid="assignForm">
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                 <div class="mb-3">

@@ -287,13 +287,33 @@ final class PersonPageTest extends AdminTestCase
             ->assertSessionHas('admin.done', 'Where the address can be sent one, a link that confirms it is on its way. An older link still works.');
 
         $page->assertSee('data-testid="emailNotConfirmed"', false)->assertSee('Send the confirming link again');
-        $this->assertStringContainsString('action="http://localhost'.self::PAGE.'/emailConfirmationLinks" data-mh-send-once', (string) $page->getContent());
-        $page->assertSee('src="/assets/sendOnce.js', false);
+        $this->assertStringContainsString('action="http://localhost'.self::PAGE.'/emailConfirmationLinks"', (string) $page->getContent());
         $again->assertSee('The system cannot answer just now.')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
         $calls = $this->api->callsTo('POST', self::PERSON.'/emailConfirmationLinks');
         $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'], $calls), 'The press after an unsure answer repeats the first sending.');
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
+    }
+
+    public function test_a_second_factor_reset_refused_after_its_proof_is_shown_on_the_persons_page_in_the_apis_words(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSecondFactorReset);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
+        $reset = self::PERSON.'/secondFactorResets';
+        $this->api->answer('POST', $reset, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', $reset, 409, self::refusal('noSecondFactor', 'This person has no second factor to reset.'));
+        $action = '/admin/sessions/secondFactorResets/'.self::OTHER;
+
+        $this->from(self::PAGE)->post($action)->assertStatus(303);
+        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $this->assertIsString($state, 'The dialog was drawn.');
+        $this->from(self::PAGE)->post($action, [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])->assertStatus(302);
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $this->assertCount(2, $this->api->callsTo('POST', $reset));
+        $page->assertSee('data-code="noSecondFactor"', false)->assertSee('This person has no second factor to reset.');
     }
 
     public function test_a_confirmed_email_address_offers_no_link(): void

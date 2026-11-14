@@ -94,6 +94,7 @@ final class AdminSupportTest extends TestCase
         $this->assertNull($faults->fieldFor('name', 'email'));
         $this->assertSame(['email' => 'Not an address.'], $faults->refusal?->fields);
         $this->assertSame('Saved.', $faults->done);
+        $this->assertNull($faults->pageRefusal(), 'A refusal of one form is not the page\'s.');
         $this->assertNull(FormFaults::fromSession(new Store('test', new ArraySessionHandler(1)))->refusal);
     }
 
@@ -115,6 +116,7 @@ final class AdminSupportTest extends TestCase
         $feedback->refused(new ShownRefusal('notFound', 'Not there.', []));
         $this->assertSame('Not there.', $feedback->refusal()?->message);
         $this->assertNull(FormFaults::fromSession($session)->refusalFor('details'), 'A refusal of a page\'s one form is no form\'s of several.');
+        $this->assertSame('Not there.', FormFaults::fromSession($session)->pageRefusal()?->message, 'It is kept as the page\'s own, for the top of the page.');
     }
 
     public function test_words_read_a_contract_value_and_money(): void

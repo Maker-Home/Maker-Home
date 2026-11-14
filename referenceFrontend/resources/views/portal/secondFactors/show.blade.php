@@ -18,9 +18,7 @@
         <h1 class="page-title">Second factors</h1>
     </div>
     <div data-testid="secondFactors">
-        @if ($faults->done !== null)
-            <div class="alert alert-success" role="status" data-testid="done">{{ $faults->done }}</div>
-        @endif
+        @include('admin.shared.done')
         @if ($factors->setUpDue)
             <div class="alert alert-warning" role="status" data-testid="setUpDue">You hold a role. Its powers start once you set up a second factor: add an authenticator app here, or a passkey or security key.</div>
         @endif

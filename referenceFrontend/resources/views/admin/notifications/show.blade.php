@@ -55,7 +55,7 @@
                                 <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-testid="testForm">
                                     @csrf
                                     <input type="hidden" name="version" value="{{ $shown['version']->value }}">
-                                    <input type="hidden" name="idempotencyKey" value="{{ $testKey }}{{ $loop->index }}">
+                                    <input type="hidden" name="idempotencyKey" value="{{ $testKeys[$shown['version']->value] }}">
                                     <button type="submit" class="btn btn-outline-secondary">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
                                 </form>
                             @endforeach

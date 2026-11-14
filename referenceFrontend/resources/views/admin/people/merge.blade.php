@@ -11,6 +11,7 @@
         <div class="page-pretitle"><a href="{{ route('admin.people.show', ['personId' => $kept->id]) }}">{{ $kept->name }}</a></div>
         <h1 class="page-title">Merge two records</h1>
     </div>
+    @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => 'merge'])
     <div class="row row-cards">
         @foreach (['kept' => $kept, 'merged' => $merged] as $which => $record)

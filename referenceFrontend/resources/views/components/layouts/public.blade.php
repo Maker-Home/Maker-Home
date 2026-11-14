@@ -22,7 +22,7 @@
                         <span class="align-self-center me-2" data-testid="signedIn">Signed in</span>
                         <a class="btn btn-primary me-2" href="{{ route('portal.home') }}">Your portal</a>
                         <a class="btn btn-outline-secondary me-2" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">Sign-in and security</a>
-                        <form method="post" action="{{ route('signOut') }}">
+                        <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
                             @csrf
                             <button type="submit" class="btn btn-outline-secondary">Sign out</button>
                         </form>

@@ -32,7 +32,7 @@
                             Sign-in and security
                         </a>
                     </div>
-                    <form method="post" action="{{ route('signOut') }}" class="p-3">
+                    <form method="post" action="{{ route('signOut') }}" class="p-3" data-mh-sign-out>
                         @csrf
                         <button type="submit" class="btn btn-outline-secondary w-100">
                             <x-icon name="logout" />

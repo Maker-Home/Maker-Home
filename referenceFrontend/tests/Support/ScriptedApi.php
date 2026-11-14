@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\ApiClient\ApiTransport;
 use App\Services\Api\BrowserHandle;
+use App\Services\Api\HttpApiTransport;
 use Illuminate\Http\Client\Response;
 
 /**
@@ -116,6 +117,22 @@ final class ScriptedApi implements ApiTransport
     public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = [$status, self::encode($body), []];
+
+        return $this;
+    }
+
+    /**
+     * Give one write, once, the answer the frontend's own transport gives a write that was sent and not
+     * answered: the 504 `unexpected` that says it may have gone through
+     * ({@see HttpApiTransport::mayHaveGoneThrough()}).
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     */
+    public function cutOff(string $method, string $path): self
+    {
+        $answer = HttpApiTransport::mayHaveGoneThrough();
+        $this->once[$method.' '.$path][] = [$answer->status(), $answer->body(), []];
 
         return $this;
     }

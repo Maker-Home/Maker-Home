@@ -8,12 +8,15 @@ use App\ApiClient\AddQueueItemNoteRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * `POST /admin/queues/{queueKey}/items/{queueItemId}/notes`: add a note to an item (docs/design.md
- * QUE-2, addQueueItemNote). The text is sent as it was typed; the API checks it.
+ * QUE-2, addQueueItemNote). The text is sent as it was typed; the API checks it. The form carries the
+ * idempotency key its page drew, so a second press adds no second note (API-4, R64).
  */
 final readonly class AddQueueItemNote
 {
@@ -40,7 +43,7 @@ final readonly class AddQueueItemNote
         $queue = $this->forms->queue($queueKey);
         $backTo = $this->forms->backTo($request, $queue);
         $text = $request->input('text');
-        $answer = $this->api->addQueueItemNote($queue, $queueItemId, new AddQueueItemNoteRequest(is_string($text) ? $text : ''));
+        $answer = $this->api->addQueueItemNote($queue, $queueItemId, new AddQueueItemNoteRequest(is_string($text) ? $text : ''), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, 'addQueueItemNote', QueueItemForm::name('note', $queueItemId), $backTo);
         }

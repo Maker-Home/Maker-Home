@@ -26,7 +26,9 @@
  * handler with the pages of resources/views/errors/. A field that carries a sign-in secret is never
  * flashed back after a refused form, and a failure on a request that takes a secret is drawn as the plain
  * error page, never as the framework's development page, which prints the request's body (LOG-3,
- * App\Support\SecretFields).
+ * App\Support\SecretFields). A failure of a request that is not a GET (a form sent) is drawn as the page
+ * that says it may have gone through and to look before sending it again, never to try again, since the
+ * action may have been done before the failure (API-4, R128).
  */
 
 declare(strict_types=1);
@@ -96,8 +98,15 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(static function (Throwable $failure, Request $request): ?Response {
             $answeredOtherwise = $failure instanceof HttpExceptionInterface || $failure instanceof HttpResponseException
                 || $failure instanceof ValidationException || $failure instanceof AuthenticationException;
+            $secret = SecretFields::inRequest($request);
+            if ($answeredOtherwise || (! $secret && config('app.debug') === true)) {
+                return null;
+            }
+            if (! $request->isMethodSafe()) {
+                return new Response(view('errors.mayHaveGoneThrough')->render(), 500);
+            }
 
-            return $answeredOtherwise || ! SecretFields::inRequest($request) ? null : new Response(view('errors.500')->render(), 500);
+            return $secret ? new Response(view('errors.500')->render(), 500) : null;
         });
     })
     ->create();

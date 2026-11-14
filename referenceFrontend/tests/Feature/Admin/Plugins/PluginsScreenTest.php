@@ -373,6 +373,28 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.done', 'The test passed. The key can send.');
     }
 
+    public function test_after_a_self_test_whose_outcome_is_not_known_the_page_draws_the_key_that_was_sent(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
+        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->cutOff('POST', self::PLUGIN_PATH.'/tests');
+        $this->api->answer('POST', self::PLUGIN_PATH.'/tests', 200, ['passed' => true, 'detail' => 'The key can send.']);
+
+        $first = (string) $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $first, $found), 'The self-test carries a key the page drew.');
+        $key = $found[1] ?? '';
+        $this->from('/admin/plugins/'.self::PLUGIN_ID)->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => $key])->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID);
+        $again = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+        $this->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => $key])->assertSessionHas('admin.done', 'The test passed. The key can send.');
+        $after = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+
+        $again->assertSee('may have gone through')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
+        $after->assertDontSee('value="'.$key.'"', false);
+        $keys = array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', self::PLUGIN_PATH.'/tests'));
+        $this->assertSame([$key, $key], $keys, 'The press after the unsure answer repeats the first sending.');
+    }
+
     /**
      * Settings as a plugin whose manifest declares one of each type answers them, none yet given a
      * value but the secret.

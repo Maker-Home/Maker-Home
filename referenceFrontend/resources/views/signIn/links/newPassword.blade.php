@@ -7,9 +7,6 @@
     $fault = $refusal?->fields['password'] ?? null;
 @endphp
 <x-layouts.public title="Choose a new password">
-    <x-slot:scripts>
-        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
-    </x-slot:scripts>
     <div class="page-header d-print-none">
         <h1 class="page-title">Choose a new password</h1>
     </div>
@@ -22,7 +19,7 @@
                 <p data-testid="newPasswordFor">This sets the password of {{ $opened->name }}@if ($opened->signInAddress !== null), {{ $opened->signInAddress }}@endif.</p>
             @endif
             <p id="newPassword-hint">@if ($opened?->leastLength !== null)Use at least {{ $opened->leastLength }} characters.@if ($opened->suggestedLength !== null) {{ $opened->suggestedLength }} or more is better.@endif @endif Any characters will do: a few words make a good one.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::NEW_PASSWORD }}" data-testid="newPasswordForm" data-mh-send-once>
+            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::NEW_PASSWORD }}" data-testid="newPasswordForm">
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="newPassword">New password</label>

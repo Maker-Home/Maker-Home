@@ -6,6 +6,8 @@ namespace App\Http\Middleware;
 
 use App\Services\SignIn\SignedInSession;
 use App\Services\SignIn\SignInFlow;
+use App\Support\Admin\Face;
+use App\Support\LocalPath;
 use Closure;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +23,10 @@ use Symfony\Component\HttpFoundation\Response;
  * the frontend's own session ran out. For a page that is read (GET or HEAD), the sign-in is finished once
  * here and the browser sent on to the page, now signed in, or to set up a second factor first. A browser
  * that signed out holds no handle of a live sign-in: the sign-out signed its handle out at the server or
- * forgot it. A form sent with nobody signed in here is never finished silently: it goes to the form.
+ * forgot it. A form sent with nobody signed in here is never finished silently: it goes to the form,
+ * which brings the person back to the page the form was on, since the form's own address takes no GET:
+ * the path of the page the browser says it came from, where that is a path on the frontend, and
+ * otherwise the home of the face the form belongs to.
  */
 final readonly class RequireSignIn
 {
@@ -51,7 +56,7 @@ final readonly class RequireSignIn
         if ($this->session->isSignedIn()) {
             return $next($request);
         }
-        $asked = $request->getRequestUri();
+        $asked = $request->isMethodSafe() ? $request->getRequestUri() : $this->formsPage($request);
         if ($request->isMethodSafe() && $this->signIn->browserHasHandle()) {
             $this->signIn->keepReturnTo($asked);
             $finished = $this->signIn->finish($this->urls->route('signIn.return'));
@@ -61,5 +66,20 @@ final readonly class RequireSignIn
         }
 
         return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $asked]));
+    }
+
+    /**
+     * The page a form was sent from, to come back to once signed in.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    private function formsPage(Request $request): string
+    {
+        $from = parse_url((string) $request->headers->get('Referer'), PHP_URL_PATH);
+        if (is_string($from) && LocalPath::is($from)) {
+            return $from;
+        }
+
+        return $this->urls->route(Face::of($request->getPathInfo())->homeRoute(), [], false);
     }
 }

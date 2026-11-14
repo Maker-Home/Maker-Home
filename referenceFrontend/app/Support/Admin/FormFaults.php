@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
@@ -12,14 +13,17 @@ use Illuminate\Contracts\Session\Session;
  * What the last form sent on an admin page left for the page drawn after it (docs/design.md API-3): the
  * API's refusal, for the one form it answered, and the sentence that says an action was done. A form
  * that is refused sends the browser back to its page with these flashed, so the page shows the refusal
- * in the API's own words beside that form and marks each field the refusal names. Both are kept under
- * the keys every screen uses ({@see AdminFeedback}).
+ * in the API's own words beside that form and marks each field the refusal names. A refusal that names
+ * no form (an action answered by {@see AdminAnswers::back()}, such as a reset of
+ * the second factor sent from the person's page) is the page's own: it is shown at the top of the page,
+ * beside the sentence that says an action was done (admin.shared.done), and beside no form. Both are
+ * kept under the keys every screen uses ({@see AdminFeedback}).
  */
 final readonly class FormFaults
 {
     /**
-     * @param  ?string  $form  The form that was refused; null when none was.
-     * @param  ?ShownRefusal  $refusal  Its refusal.
+     * @param  ?string  $form  The form that was refused; null when none was, or the refusal named none.
+     * @param  ?ShownRefusal  $refusal  The refusal, of that form or of the page.
      * @param  ?string  $done  What was done, for the person; null when nothing was.
      */
     public function __construct(
@@ -41,7 +45,17 @@ final readonly class FormFaults
         $form = AdminFeedback::formOf($kept);
         $refusal = AdminFeedback::refusalFrom($kept);
 
-        return new self($refusal === null ? null : $form, $form === null ? null : $refusal, is_string($done) ? $done : null);
+        return new self($refusal === null ? null : $form, $refusal, is_string($done) ? $done : null);
+    }
+
+    /**
+     * The refusal that named no form, which the page shows at its top.
+     *
+     * @return ?ShownRefusal Null when there is none, or the refusal answered a form.
+     */
+    public function pageRefusal(): ?ShownRefusal
+    {
+        return $this->form === null ? $this->refusal : null;
     }
 
     /**

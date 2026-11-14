@@ -38,7 +38,7 @@
                         <a class="btn btn-primary" href="{{ $wayOn }}" data-testid="secondFactorAgain">Give your second factor</a>
                     @else
                         <p class="w-100 mb-2">Sign out and sign in again to bring your role's powers back.</p>
-                        <form method="post" action="{{ route('signOut') }}">
+                        <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
                             @csrf
                             <button type="submit" class="btn btn-primary">Sign out</button>
                         </form>

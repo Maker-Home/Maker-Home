@@ -242,7 +242,7 @@ final class SignInRoundTripTest extends TestCase
     {
         Route::middleware(['web', 'signedIn'])->post('/aSignedInForm', static fn (): string => 'done');
 
-        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/aSignedInForm')->assertRedirect('http://localhost/signIn?returnTo=%2FaSignedInForm');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/aSignedInForm', [], ['Referer' => 'http://localhost/aPage'])->assertRedirect('http://localhost/signIn?returnTo=%2FaPage');
 
         $this->assertSame([], $this->api->calls);
     }
@@ -287,6 +287,20 @@ final class SignInRoundTripTest extends TestCase
         $page = $this->get('/signOut/notFinished');
         $page->assertOk()->assertSee('data-testid="signOutNotFinished"', false)->assertSee('will not be signed back in by itself');
         $page->assertDontSee('https://signin.mh.test', false);
+    }
+
+    public function test_a_second_sign_out_sent_before_the_first_was_answered_still_says_the_server_was_not_told(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
+        $this->api->answer('POST', self::SIGN_OUTS, 503, self::refusal('unavailable', 'Not now.'));
+        $this->api->answer('POST', self::SIGN_OUTS, 503, self::refusal('unavailable', 'Not now.'));
+
+        $first = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signOut');
+        $second = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signOut');
+
+        $first->assertRedirect('http://localhost/signOut/notFinished');
+        $second->assertRedirect('http://localhost/signOut/notFinished');
+        $this->assertCount(2, $this->api->callsTo('POST', self::SIGN_OUTS), 'The second press, which finds the first one\'s session gone, still asks the server and never reads as all ended.');
     }
 
     public function test_on_the_connectors_listener_the_form_and_the_return_address_are_https(): void

@@ -62,7 +62,7 @@ final class ProofByLinkTest extends SignInSecurityTestCase
         $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
         $opened = $this->get('/confirm/linkOpened');
         $opened->assertOk()->assertSee('data-testid="proof-action"', false)->assertSee('Change your sign-in.');
-        $opened->assertSee('<form method="post" action="/confirm" data-mh-send-once>', false)->assertSee('name="way" value="emailedLink"', false);
+        $opened->assertSee('<form method="post" action="/confirm">', false)->assertSee('name="way" value="emailedLink"', false);
         $this->assertSame(1, preg_match('/name="'.FreshProofs::STATE_FIELD.'" value="([^"]+)"/', (string) $opened->getContent(), $found));
         $state = $found[1] ?? '';
 

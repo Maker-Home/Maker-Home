@@ -46,7 +46,7 @@
                 <div class="card-header"><h2 class="card-title" id="formTitle">Form fields</h2></div>
                 <div class="card-body">
                     <x-refusal :refusal="$refusal" />
-                    <form method="post" action="{{ route('signOut') }}" novalidate>
+                    <form method="post" action="{{ route('signOut') }}" novalidate data-mh-sign-out>
                         @csrf
                         <div class="mb-3">
                             <label class="form-label" for="sampleName">Name</label>

@@ -5,10 +5,12 @@
     its fact changes. An item of the security events says what was refused, against what and how often,
     as far as the API gives it to the person. $personId is the signed-in person's, to offer what they took; $mayManage whether
     they may change the queue's settings. Every form carries the filter and the page it was sent from,
+    a note's form its idempotency key (App\Support\Admin\IdempotencyKeys),
     and an answer about an item no longer on this page is shown above the list.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Http\Controllers\Admin\Queues\QueueItemForm')
+@inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
     $filterQuery = $takenFilter === null ? [] : ['taken' => $takenFilter];
     $onPage = array_map(static fn ($item): string => $item->id, $items->items);
@@ -150,6 +152,7 @@
                             <form method="post" action="{{ route('admin.queues.note', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
                                 @csrf
                                 @include('admin.queues.backTo')
+                                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), QueueItemForm::name('note', $item->id)) }}">
                                 @include('admin.shared.field', ['form' => QueueItemForm::name('note', $item->id), 'field' => 'text', 'name' => 'text', 'label' => 'Add a note', 'type' => 'textarea', 'required' => true, 'value' => ''])
                                 <button type="submit" class="btn btn-outline-primary">Add the note</button>
                             </form>

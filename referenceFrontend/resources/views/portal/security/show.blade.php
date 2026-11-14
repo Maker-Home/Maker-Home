@@ -15,9 +15,7 @@
     <div class="page-header d-print-none">
         <h1 class="page-title">Security</h1>
     </div>
-    @if ($faults->done !== null)
-        <div class="alert alert-success" role="status" data-testid="done">{{ $faults->done }}</div>
-    @endif
+    @include('admin.shared.done')
     <div class="row row-cards">
         <div class="col-12">
             <section class="card" aria-labelledby="signInTitle" data-testid="serverSecurity">

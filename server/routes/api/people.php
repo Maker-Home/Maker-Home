@@ -32,6 +32,7 @@ use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -50,7 +51,7 @@ $member = static fn (Permission $permission): array => [
 
 Route::get('/people', [ListPeople::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
-Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), AnswerStatus::using(201)]);
+Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201)]);
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
 Route::patch('/people/{personId}', [UpdatePersonDetails::class, '__invoke'])->middleware([
     ...$member(Permission::MembersPersonUpdate),

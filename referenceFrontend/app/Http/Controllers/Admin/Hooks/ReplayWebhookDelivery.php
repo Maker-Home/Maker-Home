@@ -6,8 +6,11 @@ namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /**
  * Replays a delivery (docs/design.md INT-8, ADM-5), by `replayWebhookDelivery`: the same hook, with the
@@ -15,6 +18,9 @@ use Illuminate\Http\RedirectResponse;
  */
 final readonly class ReplayWebhookDelivery
 {
+    /** The form's name on its page. Its idempotency key makes a second press replay the delivery once (API-4, R64). */
+    public const string FORM = 'replay';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles the call.
@@ -29,15 +35,21 @@ final readonly class ReplayWebhookDelivery
     /**
      * Replay it.
      *
+     * @param  Request  $request  The form, with the idempotency key its page drew.
      * @param  string  $webhookDeliveryId  The delivery's id.
      */
-    public function __invoke(string $webhookDeliveryId): RedirectResponse
+    public function __invoke(Request $request, string $webhookDeliveryId): RedirectResponse
     {
+        $key = FormInput::filled($request, IdempotencyKeys::FIELD);
+
         return $this->answers->settle(
-            $this->api->replayWebhookDelivery($webhookDeliveryId),
+            $this->api->replayWebhookDelivery($webhookDeliveryId, $key),
             'replayWebhookDelivery',
             $this->urls->route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $webhookDeliveryId]),
             'The delivery was put on the queue again, with the same hook and the same id.',
+            null,
+            $key === null ? [] : [IdempotencyKeys::FIELD => $key],
+            self::FORM,
         );
     }
 }

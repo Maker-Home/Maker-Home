@@ -7,9 +7,6 @@
     layout of the face the kept form belongs to (App\Support\Admin\Face).
 --}}
 <x-layouts.face :face="$face" title="Confirm it is you">
-    <x-slot:scripts>
-        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
-    </x-slot:scripts>
     <div class="page-header d-print-none">
         <h1 class="page-title">Confirm it is you</h1>
     </div>
@@ -25,7 +22,7 @@
             @endif
             <p>Press Confirm to do it. Your link counts for this one action.</p>
             <div class="btn-list">
-                <form method="post" action="{{ $address }}" data-mh-send-once>
+                <form method="post" action="{{ $address }}">
                     @csrf
                     @if (! in_array($form->method, ['GET', 'POST'], true))
                         @method($form->method)

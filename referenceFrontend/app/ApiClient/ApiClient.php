@@ -1034,12 +1034,17 @@ final readonly class ApiClient
      * `POST /api/v1/people`, permission members.person.create.
      *
      * @param  CreatePersonRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createPerson(CreatePersonRequest $body): CreatedPerson|Refusal
+    public function createPerson(CreatePersonRequest $body, ?string $idempotencyKey = null): CreatedPerson|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/people', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/people', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1440,12 +1445,17 @@ final readonly class ApiClient
      * `POST /api/v1/plans`, permission money.plan.manage.
      *
      * @param  CreatePlanRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createPlan(CreatePlanRequest $body): Plan|Refusal
+    public function createPlan(CreatePlanRequest $body, ?string $idempotencyKey = null): Plan|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/plans', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/plans', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1905,12 +1915,17 @@ final readonly class ApiClient
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.
      * @param  AddQueueItemNoteRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addQueueItemNote(QueueKey $queueKey, string $queueItemId, AddQueueItemNoteRequest $body): QueueItem|Refusal
+    public function addQueueItemNote(QueueKey $queueKey, string $queueItemId, AddQueueItemNoteRequest $body, ?string $idempotencyKey = null): QueueItem|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/notes', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/notes', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2529,12 +2544,17 @@ final readonly class ApiClient
      * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/replays`, permission system.incomingWebhook.replay.
      *
      * @param  string  $incomingWebhookId  The incoming webhook's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function replayIncomingWebhook(string $incomingWebhookId): IncomingWebhook|Refusal
+    public function replayIncomingWebhook(string $incomingWebhookId, ?string $idempotencyKey = null): IncomingWebhook|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/replays', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/replays', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2629,12 +2649,17 @@ final readonly class ApiClient
      * `POST /api/v1/webhookDeliveries/{webhookDeliveryId}/replays`, permission system.webhookDelivery.replay.
      *
      * @param  string  $webhookDeliveryId  The webhook delivery's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function replayWebhookDelivery(string $webhookDeliveryId): WebhookDelivery|Refusal
+    public function replayWebhookDelivery(string $webhookDeliveryId, ?string $idempotencyKey = null): WebhookDelivery|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/webhookDeliveries/{webhookDeliveryId}/replays', ['{webhookDeliveryId}' => rawurlencode((string) $webhookDeliveryId)]), [], null, []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/webhookDeliveries/{webhookDeliveryId}/replays', ['{webhookDeliveryId}' => rawurlencode((string) $webhookDeliveryId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

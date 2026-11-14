@@ -10,6 +10,7 @@ use App\ApiClient\SendNotificationTestRequest;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\NotificationVersions;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,10 +21,22 @@ use Illuminate\Http\Request;
  * Sends one version of a notification to the person themselves, and to nobody else (docs/design.md NTF-1,
  * MSG-8, D201), by `sendNotificationTest`, with the idempotency key the page drew. The API sends it by a
  * channel of the notification that carries the version. A test that could not be sent is the API's
- * refusal, and is never said to be sent.
+ * refusal, and is never said to be sent. A refusal names the version's form and keeps the key that was
+ * sent, so after an answer whose outcome is not known that form draws the key again and the next press
+ * repeats this sending ({@see IdempotencyKeys}).
  */
 final readonly class SendNotificationTest
 {
+    /**
+     * The name on its page of the form that sends a test of one version.
+     *
+     * @param  WordingVersion  $version  The version.
+     */
+    public static function formOf(WordingVersion $version): string
+    {
+        return 'test.'.$version->value;
+    }
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles the call.
@@ -49,11 +62,16 @@ final readonly class SendNotificationTest
             return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the version to send yourself a test of.'), $page);
         }
 
+        $key = FormInput::filled($request, IdempotencyKeys::FIELD);
+
         return $this->answers->settle(
-            $this->api->sendNotificationTest($notificationKey, new SendNotificationTestRequest($version), FormInput::filled($request, 'idempotencyKey')),
+            $this->api->sendNotificationTest($notificationKey, new SendNotificationTestRequest($version), $key),
             'sendNotificationTest',
             $page,
             'A test of the '.mb_strtolower(NotificationVersions::name($version)).' was sent to you alone. It is marked as a test.',
+            null,
+            $key === null ? [] : [IdempotencyKeys::FIELD => $key],
+            self::formOf($version),
         );
     }
 }

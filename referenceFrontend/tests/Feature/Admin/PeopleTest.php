@@ -88,6 +88,18 @@ final class PeopleTest extends AdminTestCase
         $page->assertSee('href="http://localhost/admin/people/'.self::THIRD.'/merges/'.self::OTHER.'"', false);
     }
 
+    public function test_a_new_person_whose_answer_cannot_be_read_says_it_may_have_gone_through_and_never_to_try_again(): void
+    {
+        $this->holding(PermissionKey::MembersPersonCreate);
+        $this->api->answerOutsideTheContract('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER)]);
+
+        $page = $this->post('/admin/people', ['name' => 'New Person']);
+
+        $page->assertStatus(500)->assertSee('data-testid="errorPage"', false)->assertSee('may have gone through');
+        $this->assertStringNotContainsStringIgnoringCase('try again', (string) $page->getContent());
+        $this->assertCount(1, $this->api->callsTo('POST', self::PEOPLE));
+    }
+
     public function test_a_refused_new_person_comes_back_with_the_field_marked_and_what_was_typed(): void
     {
         $this->holding(PermissionKey::MembersPersonCreate);

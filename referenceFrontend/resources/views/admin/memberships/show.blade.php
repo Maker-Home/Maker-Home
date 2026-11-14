@@ -8,9 +8,6 @@
 @use('App\Http\Controllers\Admin\Memberships\EndMembership')
 @use('App\Support\Admin\Words')
 <x-layouts.admin title="Membership">
-    <x-slot:scripts>
-        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
-    </x-slot:scripts>
     <div class="page-header d-print-none">
         <div class="page-pretitle"><a href="{{ route('admin.people.show', ['personId' => $membership->person->id]) }}">{{ $membership->person->name }}</a></div>
         <h1 class="page-title">{{ $membership->plan->name }}</h1>
@@ -73,7 +70,7 @@
                     <div class="card-body">
                         @include('admin.shared.formRefusal', ['form' => EndMembership::FORM])
                         <p>An end moves earlier, never later. A membership assigned by mistake is ended here and assigned again. You will be asked to prove it is you.</p>
-                        <form method="post" action="{{ route('admin.memberships.end', ['membershipId' => $membership->id]) }}" data-mh-send-once>
+                        <form method="post" action="{{ route('admin.memberships.end', ['membershipId' => $membership->id]) }}">
                             @csrf
                             @include('admin.shared.field', ['form' => EndMembership::FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'hint' => 'Only admins read it.', 'value' => ''])
                             @include('admin.shared.field', ['form' => EndMembership::FORM, 'field' => 'endsOn', 'name' => 'endsOn', 'label' => 'Its last day', 'type' => 'date', 'hint' => 'Left empty, it ends at once: its last day is yesterday.', 'value' => ''])

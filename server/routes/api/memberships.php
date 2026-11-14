@@ -42,6 +42,7 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([

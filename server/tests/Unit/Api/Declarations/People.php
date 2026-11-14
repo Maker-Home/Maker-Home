@@ -54,7 +54,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
-            'idempotencyKey' => false,
+            'idempotencyKey' => true,
             'refusals' => ['notFound'],
             'answerStatus' => 201,
         ],

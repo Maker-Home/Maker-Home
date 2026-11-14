@@ -74,7 +74,44 @@ final class PagesTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/(src|href)="(https?:)?\/\/(?!source\.mh\.test\/|localhost[\/"])/i', $html, 'Nothing from another host.');
         $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/tabler/tabler\.min\.css\?v=\d+">#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/vendor/tabler/tabler\.min\.js\?v=\d+" defer></script>#', $html);
+        $this->assertMatchesRegularExpression('#<script src="/assets/sendOnce\.js\?v=\d+" defer></script>#', $html, 'Every form of every page is sent once.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/signOut\.js\?v=\d+" defer></script>#', $html, 'Every page forgets what the portal keeps as a sign-out form is sent.');
         $response->assertHeader('MH-Request-Id');
+    }
+
+    /**
+     * Every page that draws a way to sign out, in each face.
+     *
+     * @return array<string, array{0: string, 1: bool}>
+     */
+    public static function signOutForms(): array
+    {
+        return [
+            'the public home page' => ['/', true],
+            'the component page' => ['/components', false],
+            'the portal home page' => ['/portal', true],
+            'the admin home page' => ['/admin', true],
+        ];
+    }
+
+    /**
+     * @param  string  $path  The page.
+     * @param  bool  $signedIn  Whether a person is signed in.
+     */
+    #[DataProvider('signOutForms')]
+    public function test_every_sign_out_form_is_marked_so_what_the_portal_keeps_is_forgotten(string $path, bool $signedIn): void
+    {
+        if ($signedIn) {
+            $this->signIn();
+        }
+
+        $html = (string) $this->get($path)->assertOk()->getContent();
+
+        $forms = preg_match_all('#<form\s[^>]*action="http://localhost/signOut"[^>]*>#', $html, $found);
+        $this->assertGreaterThan(0, $forms, 'The page draws a way to sign out.');
+        foreach ($found[0] as $form) {
+            $this->assertStringContainsString('data-mh-sign-out', $form);
+        }
     }
 
     public function test_the_frontend_sets_exactly_one_cookie_the_session_under_the_host_prefix(): void
@@ -192,6 +229,21 @@ final class PagesTest extends TestCase
     {
         $this->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
         $this->get('/admin')->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
+    }
+
+    public function test_a_form_sent_with_nobody_signed_in_comes_back_from_signing_in_to_the_page_it_was_sent_from(): void
+    {
+        $this->post('/admin/people', ['name' => 'A'], ['Referer' => 'http://localhost/admin/people/new?cursor=c1'])
+            ->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin%2Fpeople%2Fnew');
+        $this->delete('/portal/security/sessions', [], ['Referer' => 'http://localhost/portal/security'])
+            ->assertRedirect('http://localhost/signIn?returnTo=%2Fportal%2Fsecurity');
+    }
+
+    public function test_a_form_sent_with_nobody_signed_in_and_no_page_it_came_from_comes_back_to_its_faces_home(): void
+    {
+        $this->post('/admin/people', ['name' => 'A'])->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
+        $this->post('/admin/people', ['name' => 'A'], ['Referer' => 'not an address'])->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
+        $this->delete('/portal/security/sessions', [], ['Referer' => 'http://localhost//elsewhere.example/'])->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
     }
 
     public function test_each_face_has_its_own_layout_and_navigation(): void
