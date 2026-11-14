@@ -63,8 +63,9 @@ use Illuminate\Database\Eloquent\Builder;
  * the membership the person's old record was linked to, which no record read in the run leads to, ends,
  * as {@see endMoved()} says, whether the new record is their own or a household's they joined. It is
  * listed as a difference. A person whose record is simply gone from the source ends nothing (rule 8 of
- * the gap rulings). A record linked to a membership whose person's record leads to nobody here, as after
- * its link was undone, writes nothing and is listed.
+ * the gap rulings). A record linked to a membership whose person's record leads to nobody here writes
+ * nothing and is listed; one linked to one person's membership that another person holds, as after its
+ * person's link was undone and made again to the right person, is placed afresh for its person (R253).
  */
 final readonly class MembershipImport
 {
@@ -144,10 +145,8 @@ final readonly class MembershipImport
      * @param  array<string, Plan>  $planMap  The source's plans mapped to plans here.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $payersPlaced  Whether every payer's record has been placed already.
-     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $written  The memberships each
-     *                                                                                  person's records were placed on and write, by the person's row key; added to.
-     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $placed  The memberships each
-     *                                                                                 person's records were placed on, writers or not; added to.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  The memberships each person's records were placed on and write, with the source's id of the person's record, by the person's row key; added to.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $placed  The memberships each person's records were placed on, writers or not, likewise; added to.
      * @return bool Whether it was placed or listed; false for a household member's record that waits
      *              until the payers' records are placed, of which nothing is written or counted yet.
      */
@@ -177,6 +176,10 @@ final readonly class MembershipImport
             // Linked to the membership of a household its person has left: placed afresh, and the link moved (R207).
             $membership = null;
         }
+        if ($membership !== null && $holder !== null && $membership->household_id === null && $membership->person_id !== $holder->id) {
+            // Linked to one person's membership that someone else holds, as after its person's link was undone and made again: placed afresh, and the link moved (R253).
+            $membership = null;
+        }
         $household = $membership === null && $holder !== null && $plan !== null && $plan->isFamilyPlan() ? $this->households->of($holder) : null;
         $pays = $household !== null && $this->households->payer($household)->id === $holder->id;
         $shared = $household === null ? null : $this->householdMembership($household, $plan);
@@ -202,7 +205,7 @@ final readonly class MembershipImport
                 // The record of someone the membership covers who does not pay for it: never written from.
                 $tally->count(ImportOutcome::Unchanged);
                 $tally->membership($imported->outsideId, $plan->id, $membership->id, $imported->standing, $imported->personReference);
-                $placed[$holder->id][] = ['membershipId' => $membership->id, 'startsOn' => $imported->startsOn];
+                $placed[$holder->id][] = ['membershipId' => $membership->id, 'startsOn' => $imported->startsOn, 'personReference' => $imported->personReference];
 
                 return true;
             }
@@ -313,9 +316,9 @@ final readonly class MembershipImport
      * @param  ImportedMembership  $imported  The record.
      * @param  \Closure(): array{0: ImportOutcome, 1: int}  $writes  The writes, which answer what came of them and the membership.
      * @param  ?Person  $writer  The person whose record writes the membership; null for a record never written from.
-     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $written  What each person's records write; added to.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  What each person's records write; added to.
      * @param  ?Person  $placedFor  The person the record is about, placed here, whether or not it writes the membership.
-     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $placed  What each person's records were placed on, writers or not; added to.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $placed  What each person's records were placed on, writers or not; added to.
      */
     private function settle(ImportTally $tally, Plan $plan, ImportedMembership $imported, \Closure $writes, ?Person $writer, array &$written, ?Person $placedFor, array &$placed): void
     {
@@ -331,10 +334,10 @@ final readonly class MembershipImport
         $tally->count($outcome);
         $tally->membership($imported->outsideId, $plan->id, $membershipId, $imported->standing, $imported->personReference);
         if ($writer !== null && $outcome !== ImportOutcome::Refused) {
-            $written[$writer->id][] = ['membershipId' => $membershipId, 'startsOn' => $imported->startsOn];
+            $written[$writer->id][] = ['membershipId' => $membershipId, 'startsOn' => $imported->startsOn, 'personReference' => $imported->personReference];
         }
         if ($placedFor !== null) {
-            $placed[$placedFor->id][] = ['membershipId' => $membershipId, 'startsOn' => $imported->startsOn];
+            $placed[$placedFor->id][] = ['membershipId' => $membershipId, 'startsOn' => $imported->startsOn, 'personReference' => $imported->personReference];
         }
     }
 
@@ -356,7 +359,7 @@ final readonly class MembershipImport
         if ($opened instanceof Refusal) {
             throw new RecordRefused($opened);
         }
-        $this->links->linkMembership($providerId, $imported->outsideId, $opened->id);
+        $this->links->linkMembership($providerId, $imported->outsideId, $opened->id, $imported->personReference);
         $this->recordSpan($opened, $imported);
 
         return [ImportOutcome::Made, $opened->id];
@@ -378,7 +381,7 @@ final readonly class MembershipImport
     private function update(int $providerId, ImportedMembership $imported, Membership $membership, bool $writes): array
     {
         $before = $this->links->find($providerId, ImportLinkKind::Membership, $imported->outsideId)?->membership_id;
-        $this->links->linkMembership($providerId, $imported->outsideId, $membership->id);
+        $this->links->linkMembership($providerId, $imported->outsideId, $membership->id, $imported->personReference);
         $linked = $before !== $membership->id;
         if (! $writes) {
             return [$linked ? ImportOutcome::Changed : ImportOutcome::Unchanged, $membership->id];
@@ -465,8 +468,10 @@ final readonly class MembershipImport
      * End the memberships the people of this run moved away from at the source (R208, R87): for each
      * person whose records were placed, payer or not, each membership of one person they hold, and for
      * one whose records write a household's membership each other membership of a household they pay
-     * for, that the source bills, that a live link of this source leads to, and that no record read in
-     * this run leads to. Each such membership ends as a correction of each span that reads later, never
+     * for, that the source bills, that a live link of this source leads to from a record of the same
+     * person at the source as a record placed now, and that no record read in this run leads to; one that
+     * only another of the person's records led to, as with a person merged from two records one of which
+     * is gone, is listed as gone and never ended (R117). Each such membership ends as a correction of each span that reads later, never
      * below the span's own first day: on the day before the earliest first day of their records placed
      * now where that day comes after the old membership began, as with a source that gives each level its
      * own first day; else on the day before the run, since a source that keeps one member-since day across
@@ -474,8 +479,8 @@ final readonly class MembershipImport
      * now end on. One this system bills is left and listed.
      *
      * @param  int  $providerId  The source's provider record.
-     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $written  What each person's records write now, by the person's row key.
-     * @param  array<int, list<array{membershipId: int, startsOn: ?string}>>  $placed  What each person's records were placed on now, writers or not, by the person's row key.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  What each person's records write now, by the person's row key.
+     * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $placed  What each person's records were placed on now, writers or not, by the person's row key.
      * @param  ImportTally  $tally  What the run has done.
      */
     private function endMoved(int $providerId, array $written, array $placed, ImportTally $tally): void
@@ -490,6 +495,7 @@ final readonly class MembershipImport
                 continue;
             }
             $newStart = min($days);
+            $references = array_fill_keys(array_map(static fn (array $one): string => $one['personReference'], $records), true);
             $paid = isset($written[$personId]) ? Household::query()->where('payer_person_id', $personId)->pluck('id')->all() : [];
             $theirs = Membership::query()->whereNotIn('id', $now)->where(static function (Builder $query) use ($personId, $paid): void {
                 $query->where(static fn (Builder $own): Builder => $own->where('person_id', $personId)->whereNull('household_id'));
@@ -500,6 +506,10 @@ final readonly class MembershipImport
             foreach ($theirs as $old) {
                 $links = $this->links->toMemberships($providerId, [$old->id]);
                 if ($links === [] || array_filter($links, static fn (ImportLink $link): bool => isset($read[$link->source_reference])) !== []) {
+                    continue;
+                }
+                if (array_filter($links, fn (ImportLink $link): bool => isset($references[$this->links->personReferenceOf($link) ?? ''])) === []) {
+                    // No record of this person at the source leads to it, as when a merged person's other record is gone: listed as gone, never ended (R117).
                     continue;
                 }
                 $reference = $links[0]->source_reference;

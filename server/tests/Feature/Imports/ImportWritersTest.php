@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Households;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
@@ -18,6 +20,7 @@ use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Imports\HandLinks;
 use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
@@ -147,6 +150,45 @@ final class ImportWritersTest extends ImportsTestCase
         $this->assertSame(Standing::Good, $standing);
         $this->assertSame($period->paid_through, $paidThrough);
         $this->assertSame(1, $listed, 'The transaction around the reads is still usable.');
+    }
+
+    public function test_links_read_as_live_and_the_hand_settlements_are_refused_while_the_link_end_migration_is_pending(): void
+    {
+        $source = $this->source();
+        $plan = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $plan]);
+        $this->held->hold($source->name(), self::personRecord('w1', 'Pending Sample'), self::membershipRecord('w1:one', 'w1', 'one', $this->day(-5), $this->day(25)));
+        $this->importFrom($source);
+        $person = $this->linked($source, 'w1');
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'w1:one')->sole()->localId())->sole();
+        $window = $this->app->make(MigrationWindow::class);
+        $app = $this->app;
+
+        [$charged, $brought, $unlinked, $settled, $listed] = DB::transaction(static function () use ($window, $app, $source, $person, $membership): array {
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN ended_at TO ended_at_aside'));
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference TO person_reference_aside'));
+            $links = $app->make(HandLinks::class);
+            $answer = [
+                $app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person),
+                $app->make(MembershipImportFreshness::class)->lastBroughtAt([$membership])[$membership->id] !== null,
+                $links->unlinkPerson($source, $person),
+                $links->settleGone($source, 'memberships', 'w1:one', null),
+                $app->make(Memberships::class)->views([$membership])[0]->standing,
+            ];
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN ended_at_aside TO ended_at'));
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference_aside TO person_reference'));
+
+            return $answer;
+        });
+
+        $this->assertTrue($charged, 'Every link reads as live.');
+        $this->assertTrue($brought);
+        $this->assertSame(Standing::Good, $listed);
+        foreach ([$unlinked, $settled] as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::Unavailable, $refused->code);
+        }
+        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'w1')->sole()->ended_at, 'Nothing was ended.');
     }
 
     public function test_a_household_is_closed_only_once_its_payer_is_alone_and_a_place_starts_in_order(): void

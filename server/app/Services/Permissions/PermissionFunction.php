@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
@@ -73,7 +74,7 @@ use App\Support\Refusal;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements FieldsShownByRole, PermissionAnswer, VisibleClassesOfMany
+final readonly class PermissionFunction implements FieldsShownByRole, PathPersons, PermissionAnswer, VisibleClassesOfMany
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -191,10 +192,57 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
+        return $this->classesSeen($caller, $personId, false);
+    }
+
+    /**
+     * The visibility classes of one person's fields the caller would see were their role's powers live:
+     * the step for records asks it where the answer is that the second factor is needed, so a caller
+     * whose roles would not show the person either is answered as for an id that names nobody (R129).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person the fields belong to.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClassesWithPowersLive(Caller $caller, PublicId $personId): array
+    {
+        return $this->classesSeen($caller, $personId, true);
+    }
+
+    /**
+     * The person a record a path names is about: the person, or the person a record of one person
+     * belongs to.
+     *
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    #[\Override]
+    public function personOf(object $record): ?PublicId
+    {
+        $person = match (true) {
+            $record instanceof Person => $record,
+            $record instanceof RecordOfPerson => Person::query()->whereKey($record->personKey())->first(),
+            default => null,
+        };
+
+        return $person?->publicId();
+    }
+
+    /**
+     * The classes of one person's fields the caller sees, or would see were their role's powers live.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person the fields belong to.
+     * @param  bool  $asIfLive  Whether a role whose powers are not live counts.
+     * @return list<VisibilityClass>
+     */
+    private function classesSeen(Caller $caller, PublicId $personId, bool $asIfLive): array
+    {
         $visible = [];
         $toPerson = null;
         foreach (VisibilityClass::cases() as $class) {
-            if ($this->holdsUnstamped($caller, $class->seenWith()) === true) {
+            $held = $this->holdsUnstamped($caller, $class->seenWith());
+            if ($held === true || ($asIfLive && $held->code === RefusalCode::SecondFactorNeeded)) {
                 $visible[] = $class;
 
                 continue;

@@ -1,10 +1,19 @@
 <?php
 
 /*
- * The job queue: Laravel's database driver on the default connection, never dispatched after commit, so
- * a job pushed inside a transaction commits with the change (docs/codingStandards.md, Scheduled jobs and
- * background work). It is the only queue: no variable moves it elsewhere. Failed jobs are rows of
- * failed_jobs.
+ * The job queue: Laravel's database driver, never dispatched after commit, so a job pushed inside a
+ * transaction commits with the change (docs/codingStandards.md, Scheduled jobs and background work). Its
+ * two connections are one table, `jobs`, on the default database: no variable moves either elsewhere.
+ * Failed jobs are rows of failed_jobs.
+ *
+ * A connection hands a claimed job to another worker only after its retry_after, which is above the
+ * limit of every job it carries, so a job still running is never taken by a second worker. That is also
+ * how long a job held by a worker that was killed waits. So the run-once jobs whose limit is a setting of
+ * up to an hour, an import run (ImportSettings::MOST_RUN_SECONDS), have a connection, a queue and a
+ * worker of their own, and on the default connection a job held by a killed worker is taken again by the
+ * restarted worker within minutes, before the health address would call its queue unworked. Tests hold
+ * each retry_after above the limits of its jobs and the default one below a job's limit with the health
+ * address's wait.
  */
 
 declare(strict_types=1);
@@ -17,10 +26,19 @@ return [
             'connection' => null,
             'table' => 'jobs',
             'queue' => 'default',
-            // Longer than any job may run, so a job still running is never taken by a second worker: the
-            // worker's own limit is 60 seconds, a call out is held to at most 30 by its setting
-            // (OutboundHttpSettings::MOST_TIMEOUT_SECONDS), and an import run, the longest, to at most
-            // ImportSettings::MOST_RUN_SECONDS (3600). A test holds this above every job's limit.
+            // The worker's own limit is 60 seconds and the longest a job here declares is a webhook
+            // queue's walk (WorkIncomingWebhooks::TIMEOUT_SECONDS, 85); a call out inside one is held
+            // to at most 30 by its setting (OutboundHttpSettings::MOST_TIMEOUT_SECONDS).
+            'retry_after' => 180,
+            'after_commit' => false,
+        ],
+        // The import runs alone (RunImport::CONNECTION), on their own queue, drained by mh-import-worker.
+        'imports' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'imports',
+            // Above the longest run an import may be given (ImportSettings::MOST_RUN_SECONDS, 3600).
             'retry_after' => 3660,
             'after_commit' => false,
         ],

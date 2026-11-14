@@ -14,6 +14,8 @@ use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RequestDeadline;
 use App\Support\FrontendWiring;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
@@ -38,6 +40,9 @@ final class HttpApiTransportTest extends TestCase
 
     /** The deadline of the request the transport serves, in seconds. */
     private const int DEADLINE_SECONDS = 50;
+
+    /** How long a write waits for its answer, in seconds. */
+    private const int WRITE_WAIT_SECONDS = 35;
 
     public function test_a_call_carries_the_key_the_token_the_persons_address_and_the_request_id(): void
     {
@@ -248,6 +253,108 @@ final class HttpApiTransportTest extends TestCase
         $this->assertTrue($this->log->has('warning', 'The request has no time left for a call to the API, so it is not made'));
     }
 
+    public function test_a_write_cut_off_after_it_was_sent_says_it_may_have_gone_through_and_never_to_try_again(): void
+    {
+        $this->http->fake(static function (SentRequest $sent): never {
+            throw new ConnectionException('Operation timed out', 0, new NetworkTimeoutException('Operation timed out after 35000 milliseconds with 0 bytes received', $sent->toPsrRequest()));
+        });
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => 'A thing'], ['Idempotency-Key' => 'key1']);
+
+        $this->assertSame(504, $answer->status());
+        $error = $answer->json('error');
+        $this->assertIsArray($error);
+        $this->assertSame('unexpected', $error['code']);
+        $this->assertIsString($error['message']);
+        $this->assertStringContainsString('may have gone through', $error['message']);
+        $this->assertStringNotContainsStringIgnoringCase('try again', $error['message']);
+        $this->assertTrue($this->log->has('warning', 'A write to the API was sent and not answered, so whether it was done is not known'));
+    }
+
+    public function test_a_write_that_could_not_connect_was_never_sent_and_is_answered_as_unavailable(): void
+    {
+        $this->http->fake(static function (SentRequest $sent): never {
+            throw new ConnectionException('Connection refused', 0, new ConnectException('Failed to connect to api.example port 443: Connection refused', $sent->toPsrRequest()));
+        });
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('DELETE', '/api/v1/things/a', [], null, []);
+
+        $this->assertSame(503, $answer->status());
+        $this->assertSame('unavailable', $answer->json('error.code'));
+    }
+
+    public function test_a_write_answered_with_a_web_servers_error_page_may_have_gone_through(): void
+    {
+        $this->http->fake(['*' => Factory::response('<html>Gateway timeout</html>', 504)]);
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('PATCH', '/api/v1/things/a', [], ['name' => 'B'], []);
+
+        $this->assertSame('unexpected', $answer->json('error.code'));
+        $message = $answer->json('error.message');
+        $this->assertIsString($message);
+        $this->assertStringContainsString('may have gone through', $message);
+    }
+
+    public function test_a_read_cut_off_is_still_answered_as_unavailable(): void
+    {
+        $this->http->fake(static function (SentRequest $sent): never {
+            throw new ConnectionException('Operation timed out', 0, new NetworkTimeoutException('Operation timed out', $sent->toPsrRequest()));
+        });
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('GET', '/api/v1/health', [], null, []);
+
+        $this->assertSame('unavailable', $answer->json('error.code'));
+    }
+
+    public function test_a_write_waits_its_whole_wait_and_is_made_only_while_the_request_has_that_long_left(): void
+    {
+        $waits = [];
+        $this->http->fake(static function (SentRequest $sent, array $options) use (&$waits): PromiseInterface {
+            $waits[] = [$sent->method(), $options['timeout'] ?? null];
+
+            return Factory::response(['ok' => true], 201);
+        });
+        $transport = $this->transport(new FakeAccessTokens('token'), '198.51.100.7');
+        $this->deadline->start();
+
+        $transport->send('POST', '/api/v1/things', [], ['name' => 'A'], []);
+        $this->clock->advance(self::DEADLINE_SECONDS - self::WRITE_WAIT_SECONDS + 1);
+        $refused = $transport->send('POST', '/api/v1/things', [], ['name' => 'B'], []);
+        $transport->send('GET', '/api/v1/health', [], null, []);
+
+        $this->assertSame(503, $refused->status());
+        $this->assertSame('unavailable', $refused->json('error.code'));
+        $this->assertTrue($this->log->has('warning', 'The request has no time left for a write to the API to be answered, so it is not made'));
+        $this->assertCount(2, $waits);
+        $this->assertSame('POST', $waits[0][0]);
+        $this->assertEqualsWithDelta((float) self::WRITE_WAIT_SECONDS, $waits[0][1], 0.001);
+        $this->assertSame('GET', $waits[1][0]);
+    }
+
+    public function test_after_the_sign_in_ended_in_this_request_no_call_goes_out_as_nobody(): void
+    {
+        $this->http->fake(['*' => Factory::response(['ok' => true], 201)]);
+
+        $answer = $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => 'A'], []);
+
+        $this->assertSame(401, $answer->status());
+        $this->assertSame('noCredential', $answer->json('error.code'));
+        $this->assertCount(0, $this->http->recorded());
+    }
+
+    public function test_a_renewal_refused_in_the_call_leaves_the_rest_of_the_request_unsent(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
+        $tokens = new FakeAccessTokens('endedToken', SignInRefusal::Refused);
+        $transport = $this->transport($tokens, '198.51.100.7');
+
+        $transport->send('GET', '/api/v1/health', [], null, []);
+        $later = $transport->send('POST', '/api/v1/things', [], ['name' => 'A'], []);
+
+        $this->assertSame('noCredential', $later->json('error.code'));
+        $this->assertCount(1, $this->http->recorded());
+    }
+
     public function test_no_credential_for_a_call_made_without_a_token_ends_nothing(): void
     {
         $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
@@ -308,6 +415,7 @@ final class HttpApiTransportTest extends TestCase
             $context,
             $this->log,
             $this->deadline,
+            self::WRITE_WAIT_SECONDS,
         );
     }
 

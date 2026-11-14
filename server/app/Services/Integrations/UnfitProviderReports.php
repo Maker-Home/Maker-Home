@@ -24,11 +24,14 @@ use Psr\Log\LoggerInterface;
  * as one line at error, which raises the alert, and that line is the fault's item in the system faults
  * queue for as long as the provider stays so ({@see SystemFaults}). The line names the provider and
  * which reason it is about, and carries {@see SystemFaults::SHOWN_AS}, so the queue shows it as the
- * provider's fault and not as a line of its own. It is written again only when the stored log holds no
- * line about that provider for that reason, so a reason that changes is reported, and one whose line was
- * purged is reported again. The stored log is asked at most once in {@see CLAIM_SECONDS} for a provider
- * and a reason, by every process together, through a claim in the shared cache; the claim is made once
- * the request's transaction has ended, so a rollback takes neither it nor the line.
+ * provider's fault and not as a line of its own. The line is the episode's: it carries the fingerprint
+ * of the reason together with the manifest found in the folder and the moment the provider's record last
+ * changed, which each acceptance moves. It is written again only when the stored log holds no line about
+ * that provider for that episode, so a reason that changes, a manifest edited again at one version and a
+ * provider that stops fitting again after an admin accepted it are each reported, and one whose line was
+ * purged is reported again. The stored log is asked at most once in {@see CLAIM_SECONDS} for a provider,
+ * a reason and a manifest, by every process together, through a claim in the shared cache; the claim is
+ * made once the request's transaction has ended, so a rollback takes neither it nor the line.
  */
 final readonly class UnfitProviderReports
 {
@@ -38,7 +41,7 @@ final readonly class UnfitProviderReports
     /** The context field of the report that names the provider. */
     public const string PROVIDER = 'unfitProvider';
 
-    /** The context field of the report that names the reason, as its fingerprint. */
+    /** The context field of the report that names the episode: the reason, the manifest and the record's last change, as one fingerprint. */
     public const string REASON = 'unfitReason';
 
     /**
@@ -46,12 +49,14 @@ final readonly class UnfitProviderReports
      * @param  Repository  $cache  Holds the claims every process shares.
      * @param  AfterTransactions  $after  Waits for the request's transaction to end.
      * @param  LoggerInterface  $log  Where the report is written.
+     * @param  ProviderRecords  $records  When the provider's record last changed.
      */
     public function __construct(
         private WorkingStore $store,
         private Repository $cache,
         private AfterTransactions $after,
         private LoggerInterface $log,
+        private ProviderRecords $records,
     ) {}
 
     /**
@@ -61,11 +66,13 @@ final readonly class UnfitProviderReports
      */
     public function report(InstalledProvider $provider): void
     {
-        $reason = self::fingerprint((string) $provider->unfit);
-        $this->after->run(function () use ($provider, $reason): void {
-            if (! $this->cache->add('integrations.unfit.'.$provider->id->value.'.'.$reason, true, self::CLAIM_SECONDS)) {
+        $claim = self::fingerprint((string) $provider->unfit."\n".$provider->manifestHash);
+        $this->after->run(function () use ($provider, $claim): void {
+            if (! $this->cache->add('integrations.unfit.'.$provider->id->value.'.'.$claim, true, self::CLAIM_SECONDS)) {
                 return;
             }
+            $changedAt = $provider->recordId === null ? '' : (string) $this->records->changedAt($provider->recordId);
+            $reason = self::fingerprint((string) $provider->unfit."\n".$provider->manifestHash."\n".$changedAt);
             if ($this->lines($provider->name())->where('context', 'like', '%"'.self::REASON.'":"'.$reason.'"%')->exists()) {
                 return;
             }
@@ -105,9 +112,10 @@ final readonly class UnfitProviderReports
     }
 
     /**
-     * A short fingerprint of a reason, which carries nothing of it but which reason it is.
+     * A short fingerprint of a reason and what goes with it, which carries nothing of them but which they
+     * are.
      *
-     * @param  string  $reason  The reason.
+     * @param  string  $reason  The reason, and what goes with it, one to a line.
      */
     private static function fingerprint(string $reason): string
     {

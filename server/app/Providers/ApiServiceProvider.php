@@ -11,12 +11,14 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
+use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RequestTimeLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SettingType;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
+use App\Jobs\Api\PurgeIdempotencyKeys;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Support\Api\AnswerWriter;
@@ -28,6 +30,7 @@ use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\NoFreshProofs;
 use App\Support\Api\NoIntegrationKeys;
+use App\Support\Api\NoPathPersons;
 use App\Support\Api\NoRefusedCredentialLimit;
 use App\Support\Api\NoRequestTimeLimit;
 use App\Support\Api\OperationDeclarations;
@@ -40,6 +43,7 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Contracts\ControllerDispatcher;
 use Illuminate\Support\Facades\RateLimiter;
@@ -48,7 +52,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The API layer (docs/design.md section 5.2, SEC-47): the steps every request passes through, the
  * answer writer, the declarations of operations, the path resolvers, the pager and the idempotency keys,
- * whose kept answers are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64).
+ * whose kept answers are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64) and are purged
+ * daily once no repeat is answered from them.
  *
  * The seams the layer stands on belong to later parts, and each is bound here only when no part has
  * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
@@ -78,6 +83,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(CallerIdentifier::class, KeyOnlyCallerIdentifier::class);
         $this->app->singletonIf(PermissionAnswer::class, RefusingPermissionAnswer::class);
         $this->app->singletonIf(FieldsShownByRole::class, NoFieldsShownByRole::class);
+        $this->app->singletonIf(PathPersons::class, NoPathPersons::class);
         $this->app->singletonIf(CallerAddress::class, ConnectionOnlyCallerAddress::class);
         $this->app->singletonIf(FreshProofVerifier::class, NoFreshProofs::class);
         $this->app->singletonIf(HookAnnouncer::class, RefusingHookAnnouncer::class);
@@ -86,11 +92,15 @@ final class ApiServiceProvider extends ServiceProvider
 
     /**
      * Declare the layer's settings and their floors, refuse undeclared input in every form request, give each rate
-     * limit class a limiter until the rate limits part defines its own, and register the kept answers as a
-     * re-encryptable store.
+     * limit class a limiter until the rate limits part defines its own, register the kept answers as a
+     * re-encryptable store, and schedule their daily purge.
      */
     public function boot(): void
     {
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(PurgeIdempotencyKeys::class)->daily();
+        });
+
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('idempotentAnswers', fn (): IdempotentAnswerSecrets => $this->app->make(IdempotentAnswerSecrets::class));

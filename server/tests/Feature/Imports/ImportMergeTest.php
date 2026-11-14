@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledProvider;
@@ -96,6 +97,70 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame($periods, DB::table('membership_period_corrections')->count(), 'Neither record\'s membership is ended by a refresh.');
         $this->assertSame([], array_values(array_filter($this->differencesOf($refresh), static fn (array $line): bool => str_starts_with($line[2], 'Its holder moved'))));
         $this->assertSame($other->membership_id, $this->stored(ImportLink::class)->whereKey($other->id)->sole()->membership_id);
+    }
+
+    public function test_a_merged_persons_membership_whose_record_is_gone_is_listed_and_not_ended_for_their_other_record(): void
+    {
+        $source = $this->source();
+        $one = $this->memberships->plan();
+        $two = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $one, 'two' => $two]);
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('k7', 'Kept Sample'),
+            self::personRecord('k8', 'Kept Other'),
+            self::membershipRecord('k7:one', 'k7', 'one', $this->day(-60), $this->day(30)),
+            self::membershipRecord('k8:two', 'k8', 'two', $this->day(-10), $this->day(40)),
+        );
+        $this->importFrom($source);
+        $kept = $this->linkedPerson($source, 'k7');
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8')));
+        $other = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'k8:two')->sole();
+        $corrections = DB::table('membership_period_corrections')->count();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('k7', 'Kept Sample'), self::membershipRecord('k7:one', 'k7', 'one', $this->day(-60), $this->day(30)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($corrections, DB::table('membership_period_corrections')->count(), 'The gone record\'s membership is not ended for a move to another plan.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => str_starts_with($line[2], 'Its holder moved'))));
+        $gone = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->where('kind', 'memberships')->pluck('source_reference')->all();
+        $this->assertSame(['k8:two'], $gone, 'It is listed as gone, for an admin to settle.');
+        $this->assertNull($this->stored(ImportLink::class)->whereKey($other->id)->sole()->ended_at);
+    }
+
+    public function test_a_refresh_of_a_person_merged_from_two_records_keeps_the_household_the_newer_record_names(): void
+    {
+        $source = $this->source();
+        $tail = $this->tail();
+        $family = $this->memberships->plan(3);
+        $this->mapPlans($source, ['fam' => $family]);
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('r7', 'Refreshed Sample', [ImportFields::EMAIL => "r7-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => null, ImportFields::HOUSEHOLD_PAYER => false]),
+            self::personRecord('r8', 'Refreshed Other', [ImportFields::EMAIL => "r8-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => null, ImportFields::HOUSEHOLD_PAYER => false]),
+        );
+        $this->importFrom($source);
+        $kept = $this->linkedPerson($source, 'r7');
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'r8')));
+        $this->held->clear($source->name());
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('r7', 'Refreshed Sample', [ImportFields::EMAIL => "r7-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => null, ImportFields::HOUSEHOLD_PAYER => false]),
+            self::personRecord('r8', 'Refreshed Other', [ImportFields::EMAIL => "r8-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => 'rb', ImportFields::HOUSEHOLD_PAYER => true]),
+            self::membershipRecord('r8:fam', 'r8', 'fam', $this->day(-20), $this->day(40)),
+        );
+        $this->importFrom($source);
+        $households = $this->app->make(Households::class);
+        $household = $households->of($kept);
+        $this->assertNotNull($household);
+        $membershipLink = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'r8:fam')->sole();
+
+        $this->importFrom($source, false, $kept);
+
+        $this->assertSame($household->id, $households->of($kept)?->id, 'The refresh reads both records, and the newer one names the household.');
+        $this->assertSame([$membershipLink->membership_id, null], [$this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->membership_id, $this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->ended_at]);
+        $this->assertSame($household->id, $this->stored(Membership::class)->whereKey($membershipLink->membership_id)->sole()->household_id);
     }
 
     public function test_a_person_merged_from_two_records_follows_the_household_whichever_of_them_names_one(): void

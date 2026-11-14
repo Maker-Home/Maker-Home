@@ -9,7 +9,8 @@
 # for all three).
 # Production: the same command, with the same limits, started by production/phpEntrypoint.sh; more
 # workers drain the queue faster.
-# Arguments given to it are passed on to `queue:work`: mh-webhook-worker gives `--queue=webhookDeliveries`.
+# Arguments given to it are passed on to `queue:work`: mh-webhook-worker gives `--queue=webhookDeliveries`,
+# and mh-import-worker the connection and queue of import runs, `imports --queue=imports`.
 set -euo pipefail
 
 source /srv/makerhome/dev/waitForServer.sh

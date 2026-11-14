@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Visibility;
+use App\Support\PublicId;
 
 /**
  * Whether a field of an answer is always in it: the one rule the contract writes as `required` and the
@@ -17,6 +20,11 @@ use App\Contracts\PersonRecordAnswer;
  * see it or the record it holds is not given, makes the record that holds it not given, unless it is a
  * nullable field of a resource that is not a person's, which is then answered null. A whole answer that
  * is not given is answered as not found, and the write behind it is rolled back.
+ *
+ * From the same rule, what a caller must see of a person for a record of a class to be given at all
+ * ({@see self::classesToGive()}): the step for records asks it of an operation whose answer is one
+ * person's record, before the operation runs, so a caller who would be answered not found at the end is
+ * answered so at the start, and nothing the operation would refuse or write tells them more.
  */
 final readonly class FieldPresence
 {
@@ -44,5 +52,44 @@ final readonly class FieldPresence
     public static function withholdsItsRecord(\ReflectionProperty $property, bool $ofPerson): bool
     {
         return self::alwaysThere($property, $ofPerson) && ($ofPerson || ! (bool) $property->getType()?->allowsNull());
+    }
+
+    /**
+     * The visibility classes a caller must see of a record's person for a record of the class to be given:
+     * the classes of a person's record's fields that are always there, with those of each record such a
+     * field always holds, judged for the same person. A field that may be null is not followed, since
+     * null is written as it is and what it holds when it is not null may be another person's. A class
+     * that is not a person's record gives none of its own, and its fields that withhold it are followed.
+     *
+     * @param  string  $class  The resource class.
+     * @param  list<string>  $seen  The classes already being asked about, so a record that holds itself ends.
+     * @return list<VisibilityClass> Each once; none for a record given to every caller.
+     */
+    public static function classesToGive(string $class, array $seen = []): array
+    {
+        if (in_array($class, $seen, true) || ! class_exists($class) || is_a($class, \UnitEnum::class, true)
+            || is_a($class, \DateTimeInterface::class, true) || $class === PublicId::class) {
+            return [];
+        }
+        $reflection = new \ReflectionClass($class);
+        $isPerson = $reflection->implementsInterface(PersonRecordAnswer::class);
+        $classes = [];
+        foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic() || ! self::withholdsItsRecord($property, $isPerson)) {
+                continue;
+            }
+            foreach ($property->getAttributes(Visibility::class) as $visibility) {
+                $found = $visibility->newInstance()->class;
+                $classes[$found->value] = $found;
+            }
+            $type = $property->getType();
+            if ($type instanceof \ReflectionNamedType && ! $type->isBuiltin() && ! $type->allowsNull()) {
+                foreach (self::classesToGive($type->getName(), [...$seen, $class]) as $found) {
+                    $classes[$found->value] = $found;
+                }
+            }
+        }
+
+        return array_values($classes);
     }
 }

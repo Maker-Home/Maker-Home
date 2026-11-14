@@ -13,7 +13,7 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Providers
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
     public const array OPERATIONS = [
         'changeProviderSettings' => [
             'permission' => 'system.provider.changeKeys',
@@ -21,6 +21,7 @@ final class Providers
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['addressRefused'],
         ],
@@ -30,6 +31,7 @@ final class Providers
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['interfaceVersionMismatch', 'realSystemInDevelopment', 'stillDependedOn'],
         ],
@@ -39,6 +41,7 @@ final class Providers
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -48,6 +51,7 @@ final class Providers
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -57,6 +61,7 @@ final class Providers
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -66,6 +71,7 @@ final class Providers
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => true,
             'refusals' => ['addressRefused'],
         ],

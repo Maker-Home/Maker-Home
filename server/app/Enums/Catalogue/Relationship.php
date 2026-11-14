@@ -54,8 +54,10 @@ enum Relationship: string
     case ScopeSubject = 'scopeSubject';
 
     /**
-     * Whether the relationship holds only while a person is under 18, and ends by itself on their
-     * eighteenth birthday (PRM-15, AGE-8): the catalogue's `onlyUnder18`, so no screen works it out.
+     * Whether the relationship holds only while a person is not known to be an adult (PRM-15, AGE-8,
+     * D187): the catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the
+     * eighteenth birthday where a date of birth is on record; `householdUnder18` also holds while none
+     * is, and so ends only once one is recorded that shows the person is 18 or over.
      */
     public function onlyUnder18(): bool
     {

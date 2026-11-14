@@ -129,7 +129,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'nextCursor' => null]);
         foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
-            $this->answer('GET', '/api/v1/settings/'.$key, 200, ['key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'text', 'value' => 'Set', 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'default' => '']);
+            $this->answer('GET', '/api/v1/settings/'.$key, 200, ['key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'text', 'keyed' => false, 'value' => 'Set', 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'default' => '']);
         }
     }
 

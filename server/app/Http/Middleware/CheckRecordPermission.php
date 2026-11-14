@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedPermissions;
-use App\Enums\Catalogue\VisibilityClass;
-use App\Models\People\Person;
+use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\Caller;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -32,10 +34,14 @@ use Symfony\Component\HttpFoundation\Response;
  * against the caller, as the step for the operation counts its own (SEC-28): a caller trying record after
  * record that is not theirs is answered not found each time, and the count is what shows it.
  *
- * An operation about the person its path names ({@see CheckPermission::namingPerson()}) is given only to
- * a caller who may see that person's name (R129): any other caller is answered not found here, exactly
- * as for an id that names nobody, before the input and the fresh proof are looked at, so no answer tells
- * them the id is a person's.
+ * An operation about the person its path names ({@see OperationDeclaration::$namesPathPerson}: one whose
+ * answer is that person's record, read from its answer's type, or one that says so with
+ * {@see CheckPermission::namingPerson()}) is given only to a caller who may see what its answer needs of
+ * that person (R129): for each record in the path that is about one person, any other caller is answered
+ * not found here, exactly as for an id that names nobody, before the input, the fresh proof and the
+ * operation's own refusals are reached, so no answer tells them the id is a person's and nothing is
+ * written. Where the answer is that the second factor is needed, it stands only for a caller whose roles
+ * would show what the answer needs were their powers live; any other is answered not found.
  */
 final readonly class CheckRecordPermission
 {
@@ -43,11 +49,13 @@ final readonly class CheckRecordPermission
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  OperationDeclarations  $operations  Reads the permission the operation declares.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
+     * @param  PathPersons  $persons  Whose a path's record is, and what powers not live would show.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
+        private PathPersons $persons,
     ) {}
 
     /**
@@ -72,11 +80,10 @@ final readonly class CheckRecordPermission
                     return new RefusalResponse($everyRecord);
                 }
             }
-            foreach ($records as $name => $record) {
+            foreach ($records as $record) {
                 $answer = $this->permissions->forRecord($caller, $permission, $record);
-                if ($answer === true && $declared->namesPathPerson && $name === OperationDeclarations::PERSON_PARAMETER && $record instanceof Person
-                    && ! in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $record->publicId()), true)) {
-                    $answer = StandardRefusals::notFound();
+                if ($declared->namesPathPerson) {
+                    $answer = $this->asAboutPerson($declared, $caller, $record, $answer);
                 }
                 if ($answer !== true) {
                     $this->refusals->refusedPermission($caller->logName());
@@ -87,5 +94,35 @@ final readonly class CheckRecordPermission
         }
 
         return $next($request);
+    }
+
+    /**
+     * The answer for a record of an operation about the person its path names: not found where the
+     * caller could not be given what the answer needs of the record's person, whether the record was
+     * reached or the second factor is needed.
+     *
+     * @param  OperationDeclaration  $declared  The operation's declarations.
+     * @param  Caller  $caller  Who is calling.
+     * @param  object  $record  The record.
+     * @param  true|Refusal  $answer  The permission function's answer for the record.
+     */
+    private function asAboutPerson(OperationDeclaration $declared, Caller $caller, object $record, true|Refusal $answer): true|Refusal
+    {
+        $lapsed = $answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded;
+        if ($answer !== true && ! $lapsed) {
+            return $answer;
+        }
+        $person = $this->persons->personOf($record);
+        if ($person === null) {
+            return $answer;
+        }
+        $seen = $lapsed ? $this->persons->visibleClassesWithPowersLive($caller, $person) : $this->permissions->visibleClasses($caller, $person);
+        foreach ($declared->pathPersonClasses as $needed) {
+            if (! in_array($needed, $seen, true)) {
+                return StandardRefusals::notFound();
+            }
+        }
+
+        return $answer;
     }
 }

@@ -94,12 +94,13 @@ final class MembershipOperationsTest extends MembershipsTestCase
     {
         ['membership' => $membership, 'household' => $household, 'payer' => $holder, 'adult' => $payer] = $this->fixture->family();
         $this->assertTrue($this->app->make(Households::class)->changePayer($household, $payer));
-        $alone = $this->fixture->inGoodStanding(holder: $this->people->person());
+        $aloneHolder = $this->people->person();
+        $alone = $this->fixture->inGoodStanding(holder: $aloneHolder);
         $service = $this->app->make(MembershipService::class);
         $listed = static fn (Page $page): array => array_map(static fn (MembershipView $view): string => (string) $view->membership->public_id, $page->items);
 
-        $byPayer = $service->page(new MembershipFilter, new PageRequest(null, 10), static fn (Person $person): bool => $person->id === $payer->id);
-        $byHolder = $service->page(new MembershipFilter, new PageRequest(null, 10), static fn (Person $person): bool => $person->id !== $payer->id);
+        $byPayer = $service->page(new MembershipFilter, new PageRequest(null, 10), [$payer]);
+        $byHolder = $service->page(new MembershipFilter, new PageRequest(null, 10), [$holder, $aloneHolder]);
 
         $this->assertInstanceOf(Page::class, $byPayer);
         $this->assertInstanceOf(Page::class, $byHolder);

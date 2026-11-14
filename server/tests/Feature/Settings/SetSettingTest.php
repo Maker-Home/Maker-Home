@@ -9,6 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
+use App\Support\SettingDeclaration;
+use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
@@ -16,7 +18,7 @@ use Tests\Feature\System\SystemTestCase;
 /**
  * The operation setSetting (docs/design.md OPS-16, SEC-4, AUD-9): a value replaces the setting's own,
  * through the audit path; a secret is stored encrypted, never answered, and recorded as changed without
- * its value; a setting once encrypted stays encrypted.
+ * its value; a setting once encrypted stays encrypted; a setting kept by key is never replaced whole.
  */
 final class SetSettingTest extends SystemTestCase
 {
@@ -148,6 +150,27 @@ final class SetSettingTest extends SystemTestCase
                 $this->assertSame($json, json_encode(json_decode((string) $answer->getContent(), false, 16, JSON_THROW_ON_ERROR)->value, JSON_THROW_ON_ERROR), $json);
             }
         }
+    }
+
+    public function test_a_setting_kept_by_key_is_refused_naming_patch_setting_and_its_value_is_left_as_it_was(): void
+    {
+        $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
+        $this->app->make(SettingDeclarations::class)->declare($keyed);
+        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemSettingView]);
+        $this->permissions->reachSetting($adminId, $keyed->name);
+        $uri = '/api/v1/settings/'.$keyed->name;
+        $first = $this->ids->next()->value;
+        $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $as)->assertStatus(200)->assertJson(['keyed' => true]);
+
+        $refused = $this->callOperation('PUT', $uri, ['value' => [$this->ids->next()->value => true]], $as);
+
+        $refused->assertStatus(422)->assertJsonPath('error.code', 'keyedSetting');
+        $this->assertStringContainsString('patchSetting', (string) $refused->json('error.devMessage'));
+        $this->assertSame([$first => true], json_decode((string) DB::table('settings')->where('name', $keyed->name)->value('value'), true));
+        $this->callOperation('GET', $uri, headers: $as)->assertStatus(200)->assertJson(['keyed' => true]);
+        $plain = $this->declareSetting(SettingType::Structured, []);
+        $this->permissions->reachSetting($adminId, $plain->name);
+        $this->callOperation('PUT', '/api/v1/settings/'.$plain->name, ['value' => ['a' => 1]], $as)->assertStatus(200)->assertJson(['keyed' => false]);
     }
 
     public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void

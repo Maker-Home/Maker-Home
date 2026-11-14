@@ -9,6 +9,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Controllers\Api\Memberships\EndMembership;
+use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -130,6 +133,24 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([Permission::SystemRoleView, true, false], [$declared->permission, $declared->namesPathPerson, $declared->ownRecordsOnly]);
         $this->assertFalse((new OperationDeclarations)->read($this->route([CheckPermission::using(Permission::SystemRoleView), ...$rest]))->namesPathPerson);
         $this->assertContains('declares that it names the person its path names, and its path names no personId', $this->problems([CheckPermission::namingPerson(Permission::SystemRoleView), ...$rest]));
+    }
+
+    public function test_an_operation_whose_answer_is_one_persons_record_is_about_the_person_its_path_names_by_its_type(): void
+    {
+        $rest = [RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $person = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::using(Permission::MembersPersonView), ...$rest]]);
+        $membership = new Route(['PUT'], 'api/v1/memberships/{membershipId}/end', ['uses' => EndMembership::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::using(Permission::MembersMembershipAssign), ...$rest]]);
+        $marked = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::MembersPersonView), ...$rest]]);
+
+        $readPerson = (new OperationDeclarations)->read($person);
+        $endMembership = (new OperationDeclarations)->read($membership);
+
+        $this->assertTrue($readPerson->namesPathPerson);
+        $this->assertSame([VisibilityClass::Name], $readPerson->pathPersonClasses, 'A person is answered by their id and name, which are always there.');
+        $this->assertTrue($endMembership->namesPathPerson, 'A record of one person names that person by its answer, whatever its path calls it.');
+        $this->assertSame([VisibilityClass::Account, VisibilityClass::Name], $endMembership->pathPersonClasses, 'A membership is its account fields with its holder named whole.');
+        $this->assertFalse((new OperationDeclarations)->read($this->route([CheckPermission::using(Permission::SystemRoleView), ...$rest]))->namesPathPerson, 'A person record given to every caller names nobody by its type.');
+        $this->assertContains('declares that it names the person its path names, which its answer, one person\'s record, says already', (new OperationDeclarations)->problems($marked));
     }
 
     /**

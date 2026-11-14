@@ -296,6 +296,10 @@ final readonly class SystemFaults implements QueueReader
                 continue;
             }
             $line = $this->unfitReports->newest($provider->name());
+            if ($line === null) {
+                // The fact makes its own item: reported now, its line is the item from the next read on.
+                $this->unfitReports->report($provider);
+            }
             if ($line !== null && ($only === null || ($line->public_id ?? null) === $only)) {
                 $lines[] = $line;
             }

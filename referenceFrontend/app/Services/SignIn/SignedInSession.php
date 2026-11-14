@@ -17,7 +17,12 @@ use Psr\Clock\ClockInterface;
  * A token due for renewal (from half its life) is renewed before it is used, and the new token and
  * renewal value replace the old. A request asks the token address once at most, whatever it calls, so a
  * renewal that cannot be made now is not asked again by every call of the request and does not spend
- * the token address's limit. Only a refused renewal ends the sign-in here: the sign-in session has ended
+ * the token address's limit. A renewal asked for and not answered (the token address could not be
+ * reached, or did not answer in time) is noted with the sign-in, and for a rest after it no request of
+ * the browser asks again while the token still lasts, so a slow token address does not hold each of the
+ * person's requests for its whole wait; once the token has ended, the next request asks at once. Once
+ * the sign-in has ended during a request, the rest of that request has no token to send and is told so,
+ * so nothing is sent as nobody for a person who was signed in. Only a refused renewal ends the sign-in here: the sign-in session has ended
  * on the server, or the renewal value was used twice and the server ended it. A renewal that cannot be
  * made now, because the server cannot be reached, its limit holds the call back or it refused the
  * frontend's own credentials, ends nothing: the token is still sent while it lasts, and after its end the
@@ -30,6 +35,9 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class SignedInSession implements AccessTokens
 {
+    /** How long after a renewal went unanswered no request asks again while the token lasts, in seconds. */
+    public const int RENEWAL_REST_SECONDS = 60;
+
     /**
      * @param  SignInStore  $store  Where the token is kept.
      * @param  AuthorizationServer  $server  Where it is renewed.
@@ -50,23 +58,24 @@ final readonly class SignedInSession implements AccessTokens
     }
 
     /**
-     * The token to send, renewed first when it is due and this request has not asked yet.
+     * The token to send, renewed first when it is due, this request has not asked yet and no renewal
+     * went unanswered within the rest while the token lasts.
      */
     #[\Override]
     public function current(): string|SignInRefusal|null
     {
         $grant = $this->store->grant();
         if ($grant === null) {
-            return null;
+            return $this->store->servedSignedIn() ? SignInRefusal::Refused : null;
         }
         $now = $this->clock->now()->getTimestamp();
-        if ($grant->isDueForRenewal($now) && ! $this->store->renewalTriedThisRequest()) {
+        if ($grant->isDueForRenewal($now) && ! $this->store->renewalTriedThisRequest() && ! $this->resting($grant, $now)) {
             $renewed = $this->renew($grant);
             if ($renewed instanceof TokenGrant) {
                 return $renewed->accessToken;
             }
             if ($renewed === SignInRefusal::Refused) {
-                return null;
+                return SignInRefusal::Refused;
             }
         }
 
@@ -109,13 +118,30 @@ final readonly class SignedInSession implements AccessTokens
     private function renew(TokenGrant $grant): TokenGrant|SignInRefusal
     {
         $this->store->noteRenewalTried();
+        $askedAt = $this->clock->now()->getTimestamp();
         $renewed = $this->server->renew($grant->refreshToken);
         if ($renewed instanceof TokenGrant) {
             $this->store->renew($renewed);
         } elseif ($renewed === SignInRefusal::Refused) {
             $this->store->signOut();
+        } elseif ($renewed === SignInRefusal::Unavailable) {
+            $this->store->noteRenewalUnanswered($askedAt);
         }
 
         return $renewed;
+    }
+
+    /**
+     * Whether a renewal went unanswered so lately that asking again would only wait for it again, while
+     * the token can still be sent.
+     *
+     * @param  TokenGrant  $grant  The token held.
+     * @param  int  $now  The moment, in seconds since the Unix epoch.
+     */
+    private function resting(TokenGrant $grant, int $now): bool
+    {
+        $unansweredAt = $this->store->renewalUnansweredAt();
+
+        return $unansweredAt !== null && $now - $unansweredAt < self::RENEWAL_REST_SECONDS && $grant->isUsable($now);
     }
 }

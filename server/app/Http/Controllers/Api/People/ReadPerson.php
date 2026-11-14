@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
-use App\Services\Audit\AuditPath;
+use App\Services\Audit\SensitiveReads;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -30,14 +28,12 @@ final readonly class ReadPerson
 {
     /**
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  PersonRelationships  $relationships  How the caller is related to the person.
-     * @param  AuditPath  $audit  Records the sensitive read.
+     * @param  SensitiveReads  $readings  Whether the reading is recorded, and records it.
      * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.
      */
     public function __construct(
         private PersonViews $views,
-        private PersonRelationships $relationships,
-        private AuditPath $audit,
+        private SensitiveReads $readings,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -50,19 +46,8 @@ final readonly class ReadPerson
     public function __invoke(Request $request, PersonRecord $personId): Person
     {
         $caller = Caller::of($request);
-        $held = array_map(
-            static fn (Relationship $relationship): string => $relationship->value,
-            $caller->personId === null ? [] : $this->relationships->between($caller->personId, $personId),
-        );
         $id = PublicId::fromText($personId->public_id);
-        $seen = $id instanceof PublicId && ! in_array(Relationship::Own->value, $held, true) ? $this->permissions->visibleClasses($caller, $id) : [];
-        foreach ($seen as $class) {
-            if (array_intersect(array_map(static fn (Relationship $through): string => $through->value, $class->seenThrough()), $held) === []) {
-                $this->audit->recordSensitiveRead($personId);
-
-                break;
-            }
-        }
+        $this->readings->record($caller, $personId, $id instanceof PublicId ? $this->permissions->visibleClasses($caller, $id) : []);
 
         return Person::of($this->views->of($personId, $caller));
     }

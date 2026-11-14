@@ -39,14 +39,18 @@ final class SessionLockTest extends TestCase
         $limit = config('frontend.web_server_limit_seconds');
         $deadline = config('frontend.request_deadline_seconds');
         $tokenWait = config('frontend.token_address_wait_seconds');
+        $writeWait = config('frontend.write_wait_seconds');
         $lock = config('session.block_lock_seconds');
         $this->assertIsInt($limit);
         $this->assertIsInt($deadline);
         $this->assertIsInt($tokenWait);
+        $this->assertIsInt($writeWait);
         $this->assertIsInt($lock);
         $this->assertLessThan($limit, $deadline, 'The request\'s calls end before the web server gives up on it.');
         $this->assertLessThan($lock, $deadline, 'The lock outlasts the request\'s calls, which PHP would run past the web server\'s limit.');
         $this->assertLessThanOrEqual($deadline, $tokenWait, 'A renewal can be tried inside the deadline.');
+        $this->assertLessThanOrEqual($deadline, $writeWait, 'A write can be made inside the deadline.');
+        $this->assertSame($tokenWait, $writeWait, 'A write waits as long as a renewal, for the one reason: past the server\'s limit on a request.');
         $this->assertLessThanOrEqual($deadline, HttpApiTransport::TIMEOUT);
         $this->assertEqualsWithDelta((float) $deadline, $this->app->make(RequestDeadline::class)->secondsLeft(), 1.0, 'The deadline the calls keep to is this one.');
     }

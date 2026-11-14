@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\Support\FrontendWiring;
+use App\Support\LocalPath;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
@@ -45,21 +46,11 @@ final readonly class OpenSecurityPage
     public function __invoke(Request $request): RedirectResponse
     {
         $returnTo = $request->query('returnTo');
-        $this->session->put(self::RETURN_KEY, is_string($returnTo) && self::isLocalPath($returnTo) ? $returnTo : '/');
+        $this->session->put(self::RETURN_KEY, is_string($returnTo) ? LocalPath::orHome($returnTo) : '/');
 
         return new RedirectResponse($this->wiring->signInUrl().self::SERVER_PATH.'?'.http_build_query([
             'client' => $this->wiring->clientId(),
             'returnAddress' => $this->urls->route('freshProof.return'),
         ], '', '&', PHP_QUERY_RFC3986), 303);
-    }
-
-    /**
-     * Whether an address is a path on the frontend, and not one that leads to another host.
-     *
-     * @param  string  $address  The address.
-     */
-    private static function isLocalPath(string $address): bool
-    {
-        return str_starts_with($address, '/') && ! str_starts_with($address, '//') && ! str_contains($address, '\\') && preg_match('/[\x00-\x1f]/', $address) !== 1;
     }
 }

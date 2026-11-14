@@ -20,6 +20,9 @@ final class DependenciesCommandTest extends TestCase
 {
     private string $frontend;
 
+    /** A report of npm audit over twelve packages that finds nothing. */
+    private const string NPM_CLEAN = '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0},"dependencies":{"prod":0,"dev":12,"total":12}}}';
+
     /** The PHP advisory the project has accepted, as Composer reports it. */
     private const string ACCEPTED_REPORT = '{"advisories":{"phpseclib/phpseclib":[{"advisoryId":"PKSA-h7cz-q7zq-mdkt","packageName":"phpseclib/phpseclib","title":"phpseclib unbounded PBKDF iteration count","cve":null,"link":"https://github.com/phpseclib/phpseclib/security/advisories/GHSA-w3p9-g4p2-h3rr"}]},"abandoned":[]}';
 
@@ -55,7 +58,7 @@ final class DependenciesCommandTest extends TestCase
     {
         Process::fake([
             ...self::clean(),
-            '*npm*audit*' => Process::result(output: '{"vulnerabilities":{"sample-module":{"via":["another-module",{"title":"Same id, other package","url":"https://github.com/advisories/GHSA-w3p9-g4p2-h3rr"}]}}}', exitCode: 1),
+            '*npm*audit*' => Process::result(output: '{"auditReportVersion":2,"vulnerabilities":{"sample-module":{"via":["another-module",{"title":"Same id, other package","url":"https://github.com/advisories/GHSA-w3p9-g4p2-h3rr"}]}},"metadata":{"dependencies":{"total":12}}}', exitCode: 1),
         ]);
 
         [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
@@ -92,10 +95,10 @@ final class DependenciesCommandTest extends TestCase
     {
         Process::fake(['*npm*' => Process::result(exitCode: 127), ...self::clean()]);
         $report = $this->frontend.'/npmAudit.json';
-        file_put_contents($report, '{"vulnerabilities":{"sample-module":{"via":[{"title":"A reported flaw","url":"https://github.com/advisories/GHSA-2222-3333-4444"}]}}}');
+        file_put_contents($report, '{"auditReportVersion":2,"vulnerabilities":{"sample-module":{"via":[{"title":"A reported flaw","url":"https://github.com/advisories/GHSA-2222-3333-4444"}]}},"metadata":{"dependencies":{"total":12}}}');
 
         [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $report]);
-        file_put_contents($report, '{"auditReportVersion":2,"vulnerabilities":{}}');
+        file_put_contents($report, self::NPM_CLEAN);
         [$cleanExit, $clean] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $report]);
         [$missingExit, $missing] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $this->frontend.'/none.json']);
         unlink($report);
@@ -107,6 +110,26 @@ final class DependenciesCommandTest extends TestCase
         $this->assertSame(1, $missingExit);
         $this->assertStringContainsString('could not be read', $missing);
         Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'npm');
+    }
+
+    public function test_a_report_of_npm_audit_that_covers_no_packages_fails_and_says_they_were_not_checked(): void
+    {
+        $empty = [
+            'no packages' => '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0},"dependencies":{"prod":0,"dev":0,"total":0}}}',
+            'no version' => '{"vulnerabilities":{},"metadata":{"dependencies":{"total":12}}}',
+            'no metadata' => '{"vulnerabilities":{}}',
+        ];
+        $report = $this->frontend.'/npmAudit.json';
+        Process::fake(['*npm*' => Process::result(exitCode: 127), ...self::clean()]);
+
+        foreach ($empty as $case => $text) {
+            file_put_contents($report, $text);
+            [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies', ['--npm-report' => $report]);
+
+            $this->assertSame(1, $exitCode, $case);
+            $this->assertStringContainsString("The browser tests: the dependencies could not be checked: npm audit gave a report that covers no packages (a report handed over): it names no audit report version or no packages it checked, so the browser tests' packages were not checked.", $printed, $case);
+        }
+        unlink($report);
     }
 
     public function test_a_frontend_with_no_composer_json_fails_and_is_never_skipped_in_silence(): void
@@ -166,7 +189,7 @@ final class DependenciesCommandTest extends TestCase
     {
         return [
             '*composer*audit*' => Process::result(output: '{"advisories":[],"abandoned":[]}'),
-            '*npm*audit*' => Process::result(output: '{"auditReportVersion":2,"vulnerabilities":{}}'),
+            '*npm*audit*' => Process::result(output: self::NPM_CLEAN),
             '*' => Process::result(),
         ];
     }

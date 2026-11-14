@@ -12,6 +12,15 @@ use Tests\Support\FakeApiTransport;
 
 final class OrganizationTimeTest extends TestCase
 {
+    /** Half an hour after New York's clocks went back an hour, at 02:00 there, which is 06:00Z. */
+    private const string NEW_YORK_BACK = '2026-11-01T06:30:00Z';
+
+    /** When New York's clocks went forward an hour, at 02:00 there, which is 07:00Z. */
+    private const string NEW_YORK_FORWARD = '2027-03-14T07:00:00Z';
+
+    /** An evening in Los Angeles that is already the next day in UTC. */
+    private const string LOS_ANGELES_EVENING = '2026-07-15 20:15:00';
+
     public function test_the_zone_is_the_organizations_read_once(): void
     {
         $transport = new FakeApiTransport([[200, self::organization('America/Chicago')]]);
@@ -127,9 +136,9 @@ final class OrganizationTimeTest extends TestCase
     public function test_an_end_in_the_repeated_hour_sent_back_unchanged_keeps_its_moment_and_a_typed_one_is_the_first(): void
     {
         $time = new OrganizationTime(new ApiClient(new FakeApiTransport([[200, self::organization('America/New_York')]])));
-        [$back] = self::nextChanges('America/New_York');
-        // The second 01:30 of the day the clocks go back: half an hour after they do.
-        $second = $back->modify('+30 minutes');
+        // The second 01:30 of a day the clocks go back: half an hour after they do, at 06:00Z.
+        $second = new \DateTimeImmutable(self::NEW_YORK_BACK);
+        $this->assertSame($time->forField($second), $time->forField($second->modify('-1 hour')), '05:30Z and 06:30Z are both 01:30 there.');
         $shown = $time->forField($second);
         $this->assertSame('01:30', substr($shown, -5));
 
@@ -150,7 +159,7 @@ final class OrganizationTimeTest extends TestCase
     public function test_a_time_in_the_hour_the_clocks_skip_is_refused_and_never_moved_on(): void
     {
         $time = new OrganizationTime(new ApiClient(new FakeApiTransport([[200, self::organization('America/New_York')]])));
-        [, $forward] = self::nextChanges('America/New_York');
+        $forward = new \DateTimeImmutable(self::NEW_YORK_FORWARD);
         $skipped = $forward->setTimezone(new \DateTimeZone('America/New_York'))->format('Y-m-d').'T02:30';
 
         $refused = $time->fromField($skipped, 'endsAt');
@@ -170,7 +179,7 @@ final class OrganizationTimeTest extends TestCase
     public function test_a_moment_whose_day_is_another_in_utc_is_shown_and_read_on_the_organizations_day(): void
     {
         $time = new OrganizationTime(new ApiClient(new FakeApiTransport([[200, self::organization('America/Los_Angeles')]])));
-        $evening = (new \DateTimeImmutable('now', new \DateTimeZone('America/Los_Angeles')))->setTime(20, 15);
+        $evening = new \DateTimeImmutable(self::LOS_ANGELES_EVENING, new \DateTimeZone('America/Los_Angeles'));
         $utc = $evening->setTimezone(new \DateTimeZone('UTC'));
         $this->assertNotSame($evening->format('Y-m-d'), $utc->format('Y-m-d'), 'In UTC it is already the next day.');
 
@@ -178,37 +187,6 @@ final class OrganizationTimeTest extends TestCase
         $read = $time->fromField($evening->format('Y-m-d').'T20:15', 'endsAt');
         $this->assertInstanceOf(\DateTimeImmutable::class, $read);
         $this->assertSame($utc->getTimestamp(), $read->getTimestamp());
-    }
-
-    /**
-     * The next moments a zone's clocks go back and go forward, from now, in UTC.
-     *
-     * @param  string  $zone  The zone.
-     * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable} When they go back, and when they go forward.
-     */
-    private static function nextChanges(string $zone): array
-    {
-        $now = time();
-        $back = null;
-        $forward = null;
-        $transitions = (new \DateTimeZone($zone))->getTransitions($now, $now + 2 * 366 * 86400);
-        foreach (array_slice($transitions, 1) as $index => $transition) {
-            $previous = $transitions[$index] ?? null;
-            if ($previous === null) {
-                continue;
-            }
-            $moment = (new \DateTimeImmutable('@'.$transition['ts']))->setTimezone(new \DateTimeZone('UTC'));
-            if ($transition['offset'] < $previous['offset']) {
-                $back ??= $moment;
-            } else {
-                $forward ??= $moment;
-            }
-        }
-        if ($back === null || $forward === null) {
-            self::fail("{$zone} changes its clocks within two years.");
-        }
-
-        return [$back, $forward];
     }
 
     /**

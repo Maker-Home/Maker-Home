@@ -62,7 +62,7 @@ final class Guardianship extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'guardian_person_id' => AuditReference::toRecord(Person::class),
+            'guardian_person_id' => AuditReference::toOwner(Person::class),
             'person_id' => AuditReference::toRecord(Person::class),
         ];
     }

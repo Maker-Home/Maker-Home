@@ -20,8 +20,12 @@ final readonly class AuditReference
 {
     /**
      * @param  ?class-string<Model&AuditedRecord>  $record  The record model referred to; null when withheld.
+     * @param  bool  $makesItTheirs  Whether the person referred to is one the record belongs to, so it is in
+     *                               their history (AUD-7): a household's payer, a guardian.
+     * @param  bool  $sharesIt  Whether the record referred to belongs to this record's person as well, so
+     *                          their history follows it: a household member's place and its household.
      */
-    private function __construct(public ?string $record) {}
+    private function __construct(public ?string $record, public bool $makesItTheirs = false, public bool $sharesIt = false) {}
 
     /**
      * A reference to a record, kept as its public id.
@@ -31,6 +35,29 @@ final readonly class AuditReference
     public static function toRecord(string $record): self
     {
         return new self($record);
+    }
+
+    /**
+     * A reference to a person the record belongs to, beside the one its `person_id` names: the record is
+     * in that person's history too (AUD-7), such as a household's payer or a guardian.
+     *
+     * @param  class-string<Model&AuditedRecord>  $record  The person's record model.
+     */
+    public static function toOwner(string $record): self
+    {
+        return new self($record, makesItTheirs: true);
+    }
+
+    /**
+     * A reference to a record that belongs to this record's person as well: their history follows it to
+     * that record and to what refers to it, such as a household member's place to the household and its
+     * memberships.
+     *
+     * @param  class-string<Model&AuditedRecord>  $record  The record model referred to.
+     */
+    public static function toShared(string $record): self
+    {
+        return new self($record, sharesIt: true);
     }
 
     /**

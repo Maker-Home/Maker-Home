@@ -18,7 +18,7 @@ final readonly class Permission
      * @param  Area|string  $area  Its area.
      * @param  CatalogueLevel|string  $level  Its level, or that it stands apart, or none.
      * @param  list<Relationship|string>  $relationships  The relationships to a record through which a person holds it for that record.
-     * @param  list<Relationship|string>  $relationshipsUnder18  Those of the relationships that hold only while a person is under 18, and end by themselves on the eighteenth birthday.
+     * @param  list<Relationship|string>  $relationshipsUnder18  Those of the relationships that hold only while a person is not known to be an adult. Each ends by itself on the eighteenth birthday where a date of birth is on record; one whose meaning says it also holds with no date of birth on record, householdUnder18, holds until one is recorded that shows the person is 18 or over.
      * @param  bool  $personOnly  Whether only a person signed in may hold it, never a key alone.
      * @param  bool  $readsPersonalData  Whether holding it lets the holder read personal data.
      * @param  string  $meaning  What it allows.

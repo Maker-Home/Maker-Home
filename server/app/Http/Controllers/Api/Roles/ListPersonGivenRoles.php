@@ -8,7 +8,10 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\GivenRole;
 use App\Http\Resources\Roles\GivenRoleList;
 use App\Models\People\Person;
+use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\Api\Caller;
+use App\Support\Permissions\GivenRoleView;
 use App\Support\Refusal;
 
 /**
@@ -21,9 +24,11 @@ final readonly class ListPersonGivenRoles
 {
     /**
      * @param  RoleGrantService  $grants  The holdings.
+     * @param  HoldingNames  $names  Whose names the caller may see.
      */
     public function __construct(
         private RoleGrantService $grants,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -40,6 +45,8 @@ final readonly class ListPersonGivenRoles
             return $page;
         }
 
-        return new GivenRoleList(array_map(GivenRole::of(...), $page->items), $page->nextCursor);
+        $nameable = $this->names->shownTo(Caller::of($request));
+
+        return new GivenRoleList(array_map(static fn (GivenRoleView $view): GivenRole => GivenRole::of($view, $nameable), $page->items), $page->nextCursor);
     }
 }

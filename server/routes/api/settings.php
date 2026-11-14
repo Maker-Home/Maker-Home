@@ -41,6 +41,7 @@ Route::put('/settings/{settingKey}', [SetSetting::class, '__invoke'])->middlewar
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::KeyedSetting),
 ]);
 Route::patch('/settings/{settingKey}', [PatchSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),

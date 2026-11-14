@@ -224,6 +224,11 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-ownRecords  released true  generated false']],
+            'an operation made to answer a person the caller may not see as not found' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-namesPerson'] = true;
+
+                return $contract;
+            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-namesPerson  released false  generated true']],
             'a webhook removed' => [static function (array $contract): array {
                 unset($contract['webhooks']['noteAdded']);
 

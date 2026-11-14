@@ -13,7 +13,7 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Memberships
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
     public const array OPERATIONS = [
         'assignMembership' => [
             'permission' => 'members.membership.assign',
@@ -21,6 +21,7 @@ final class Memberships
             'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => true,
             'refusals' => ['notFound', 'stillDependedOn', 'unknownReference'],
         ],
@@ -30,6 +31,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['stillDependedOn'],
         ],
@@ -39,6 +41,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -48,6 +51,7 @@ final class Memberships
             'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => true,
             'idempotencyKey' => false,
             'refusals' => ['endOnlyEarlier', 'inChargeElsewhere', 'notAssigned'],
         ],
@@ -57,6 +61,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -66,6 +71,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
+            'namesPerson' => true,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -75,6 +81,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -84,6 +91,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
+            'namesPerson' => true,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -93,6 +101,7 @@ final class Memberships
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],

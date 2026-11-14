@@ -23,6 +23,7 @@ use App\Services\Memberships\StandingService;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Audit\PersonRecordReferences;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
@@ -67,6 +68,7 @@ final class MembershipsServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(Membership::class);
+        $this->app->make(PersonRecordReferences::class)->add(Membership::class);
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

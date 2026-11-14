@@ -45,6 +45,9 @@ final readonly class SessionSignInStore implements SignInStore
     /** The hidden context key that notes a request has asked for a renewal. */
     public const string RENEWAL_TRIED = 'signIn.renewalTried';
 
+    /** The session key of the moment a renewal was last asked for and not answered. */
+    public const string RENEWAL_UNANSWERED = 'signIn.renewalUnansweredAt';
+
     /**
      * @param  Session  $session  The browser's session.
      * @param  Repository  $context  Laravel's context, for the request.
@@ -98,7 +101,7 @@ final readonly class SessionSignInStore implements SignInStore
             }
             $this->session->put($list, []);
         }
-        $this->session->forget(self::OLD_INPUT);
+        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED]);
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
     }
@@ -112,8 +115,31 @@ final readonly class SessionSignInStore implements SignInStore
     public function renew(TokenGrant $grant): void
     {
         $this->session->put(self::GRANT, $grant->toArray());
+        $this->session->forget(self::RENEWAL_UNANSWERED);
         $this->context->addHidden(self::SERVED, true);
         self::writeNow($this->session);
+    }
+
+    /**
+     * Note that a renewal was asked for and not answered.
+     *
+     * @param  int  $at  The moment it was asked, in seconds since the Unix epoch.
+     */
+    #[\Override]
+    public function noteRenewalUnanswered(int $at): void
+    {
+        $this->session->put(self::RENEWAL_UNANSWERED, $at);
+    }
+
+    /**
+     * When a renewal was last asked for and not answered.
+     */
+    #[\Override]
+    public function renewalUnansweredAt(): ?int
+    {
+        $at = $this->session->get(self::RENEWAL_UNANSWERED);
+
+        return is_int($at) ? $at : null;
     }
 
     /**

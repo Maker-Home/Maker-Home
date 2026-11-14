@@ -42,7 +42,9 @@ final readonly class LinkImportedRecord
      * @return ImportedRecordLink|Refusal A refusal: `unknownReference` for a provider that is not an
      *                                    import source in use, a record its latest run did not list as not
      *                                    placed, or a person a record of it is linked to already;
-     *                                    `runInProgress` while a run of the source waits or runs.
+     *                                    `runInProgress` while a run of the source waits or runs;
+     *                                    `unavailable` while the migration that lets a link end is
+     *                                    pending.
      */
     public function __invoke(LinkImportedRecordRequest $request, Person $personId): ImportedRecordLink|Refusal
     {

@@ -17,7 +17,7 @@
  *   on the connector's own listener; a request it does not state came over HTTPS is sent to the https
  *   address (SEC-18). Empty, it is X-Forwarded-Proto.
  *
- * Three numbers of time, in seconds, which are wiring and not the environment's. The web server's limit
+ * Four numbers of time, in seconds, which are wiring and not the environment's. The web server's limit
  * is how long it waits for the frontend's answer (`fastcgi_read_timeout` in dev/site.conf and
  * production/site.conf.template, which the server's tests of those files hold to this number); the lock
  * on a browser's session is reckoned from it (config/session.php). The request's deadline ends every
@@ -27,7 +27,10 @@
  * request run (its `requestTimeLimitSeconds` setting, 30 by default; the server's tests hold this number
  * above that default), so a renewal is always answered with its tokens or with its rollback, never cut
  * off after the server has committed it: a renewal value kept after that would be presented again and
- * read as copied (API-15). A renewal is tried only while the request has that long left.
+ * read as copied (API-15). A renewal is tried only while the request has that long left. A write to
+ * the API (any method but GET) waits as long, for the same reason: it is never cut off by the deadline,
+ * it is made only while the request has its whole wait left, and one sent and not answered is said to
+ * have perhaps gone through, never to be tried again (App\Services\Api\HttpApiTransport).
  */
 
 declare(strict_types=1);
@@ -50,4 +53,5 @@ return [
     'web_server_limit_seconds' => 60,
     'request_deadline_seconds' => 50,
     'token_address_wait_seconds' => 35,
+    'write_wait_seconds' => 35,
 ];

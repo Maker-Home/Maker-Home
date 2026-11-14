@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\ActorContext;
 use App\Contracts\Memberships\Memberships;
-use App\Enums\ActorKind;
-use App\Enums\ActorOrigin;
+use App\Contracts\People\Households;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
@@ -20,8 +17,8 @@ use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
 use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
-use App\Support\Audit\Actor;
 use App\Support\Audit\RecordGone;
+use App\Support\Imports\UndoneLinks;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
@@ -35,33 +32,39 @@ use App\Support\Refusal;
  *   that the newest finished run of the whole source listed as not placed and could read, or one whose
  *   link an admin undid, is linked, and only to a person no record of the same source leads to, so a
  *   link by hand never moves or doubles one a run made.
- * - A link of a person made by mistake is undone: it ends, the person's details stay as they are, the
- *   source is no longer in charge of them, and the record waits to be linked again by hand.
+ * - A link of a person made by mistake is undone: it ends, and so do the links of that person's
+ *   membership records, the person's details stay as they are, the source is no longer in charge of
+ *   them, and the record waits to be linked again by hand. What the records placed stays where it is
+ *   and is answered for an admin to settle: the memberships no record of the source leads to now, and
+ *   the household the source brought that the person is in. Linked again, the next run places the
+ *   records' memberships afresh for the person they are linked to. A record whose undone link led to the
+ *   person is linked to them again beside another record of theirs, as for a person merged from two.
  * - A record linked here that the newest whole run listed as no longer given is settled: its link ends
- *   as settled, so it is listed and counted no more, and a membership's spans can be ended on a day the
- *   admin gives, as the import would correct them, for the admin. A record the source gives again later
- *   is placed as a new one would be.
+ *   as settled, so it is listed and counted no more. A membership's spans can be ended on a day the
+ *   admin gives, corrected as the import would correct them, in the admin's own name through the
+ *   memberships part's writer for a settlement. A person's record takes the person out of a household
+ *   the source brought, and the links of their membership records to its membership end with it; the
+ *   payer of one is refused until someone else pays for it. A record the source gives again later is
+ *   placed as a new one would be.
  *
- * Each is refused while a run of the source waits or runs, since that run could place the same record.
+ * Each is refused while a run of the source waits or runs, since that run could place the same record,
+ * and while the migration that lets a link end is pending.
  */
 final readonly class HandLinks
 {
-    /** The cause a settlement's corrections are recorded under. */
-    private const string SETTLEMENT_CAUSE = 'importSettlement';
-
     /**
      * @param  ImportLinks  $links  Makes and ends the links.
      * @param  ImportRuns  $runs  What the newest run listed, and whether one is under way.
      * @param  StandingPeople  $standing  Holds the person's row, standing, for the write.
      * @param  Memberships  $memberships  Ends a membership's spans on a settlement.
-     * @param  ActorContext  $actors  Records a settlement's corrections as the import's, for the admin.
+     * @param  Households  $households  The household a person settled is taken out of.
      */
     public function __construct(
         private ImportLinks $links,
         private ImportRuns $runs,
         private StandingPeople $standing,
         private Memberships $memberships,
-        private ActorContext $actors,
+        private Households $households,
     ) {}
 
     /**
@@ -71,10 +74,12 @@ final readonly class HandLinks
      * @param  string  $reference  The source's id for the record.
      * @param  Person  $person  The person here.
      * @return ImportLink|Refusal A refusal: `runInProgress` while a run of the source waits or runs;
+     *                            `unavailable` while the migration that lets a link end is pending;
      *                            `unknownReference` naming `sourceReference` for a record the newest
      *                            finished run of the whole source did not list as not placed and readable,
      *                            whose link was not undone, or that is linked since, or naming `personId`
-     *                            for a person a record of the source is linked to.
+     *                            for a person a record of the source is linked to, unless the record's
+     *                            undone link led to that person.
      *
      * @throws RecordGone When the person was merged into another.
      * @throws \LogicException When the source is not one installed with a record.
@@ -83,14 +88,18 @@ final readonly class HandLinks
     {
         $providerId = self::providerOf($source);
         $this->standing->hold($person);
-        if ($this->runs->underWay($providerId)) {
-            return ImportRuns::inProgress($source);
+        $refusal = $this->refusal($source, $providerId);
+        if ($refusal !== null) {
+            return $refusal;
         }
-        $undone = $this->links->ended($providerId, ImportLinkKind::Person, $reference)?->end_kind === ImportLinkEnd::Undone;
+        $ended = $this->links->ended($providerId, ImportLinkKind::Person, $reference);
+        $undone = $ended?->end_kind === ImportLinkEnd::Undone;
         if ($this->links->find($providerId, ImportLinkKind::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($providerId, ImportKind::People, $reference))) {
             return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run could not place.', 'Only a person\'s record the newest finished run of the whole source listed as linkable, or one whose link was undone, and not linked since, is linked by hand.', ['sourceReference' => 'Not a record waiting to be placed.']);
         }
-        if ($this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
+        // A person merged from two records whose links were undone takes each of them back (R253, MEM-14).
+        $wasTheirs = $undone && $ended->person_id === $person->id;
+        if (! $wasTheirs && $this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
             return new Refusal(RefusalCode::UnknownReference, 'A record of that source is linked to this person already.', 'A person is linked by hand only from a source no record of which leads to them.', ['personId' => 'Linked from that source already.']);
         }
 
@@ -99,30 +108,49 @@ final readonly class HandLinks
 
     /**
      * Undo the link of every record of a source that leads to a person, inside the caller's transaction:
-     * each ends as undone, and the person's details stay as they stand.
+     * each ends as undone, and so does each live link of those records' memberships (R253), so nothing
+     * the records placed is written from them for this person again. The person's details, their
+     * memberships and their place in a household stay as they stand, for an admin to settle.
      *
      * @param  InstalledProvider  $source  The import source, in use.
      * @param  Person  $person  The person here.
-     * @return list<ImportLink>|Refusal The links undone; a refusal: `runInProgress` while a run of the
-     *                                  source waits or runs; `notFound` when no record of it leads to
-     *                                  the person.
+     * @return UndoneLinks|Refusal What was undone, and what the records placed; a refusal:
+     *                             `runInProgress` while a run of the source waits or runs; `unavailable`
+     *                             while the migration that lets a link end is pending; `notFound` when no
+     *                             record of it leads to the person.
      *
      * @throws RecordGone When the person was merged into another.
      * @throws \LogicException When the source is not one installed with a record.
      */
-    public function unlinkPerson(InstalledProvider $source, Person $person): array|Refusal
+    public function unlinkPerson(InstalledProvider $source, Person $person): UndoneLinks|Refusal
     {
         $providerId = self::providerOf($source);
         $this->standing->hold($person);
-        if ($this->runs->underWay($providerId)) {
-            return ImportRuns::inProgress($source);
+        $refusal = $this->refusal($source, $providerId);
+        if ($refusal !== null) {
+            return $refusal;
         }
         $undone = [];
         while (($link = $this->links->to($providerId, ImportLinkKind::Person, $person->id)) !== null) {
             $undone[] = $this->links->end($link, ImportLinkEnd::Undone);
         }
+        if ($undone === []) {
+            return StandardRefusals::notFound();
+        }
+        $memberships = [];
+        foreach ($this->links->ofPersonRecords($providerId, array_map(static fn (ImportLink $link): string => $link->source_reference, $undone)) as $link) {
+            $memberships[] = $this->links->end($link, ImportLinkEnd::Undone);
+        }
+        $leftOver = [];
+        foreach (array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->localId(), $memberships))) as $membershipId) {
+            if ($this->links->toMemberships($providerId, [$membershipId]) === []) {
+                $leftOver[] = Membership::query()->whereKey($membershipId)->firstOrFail();
+            }
+        }
+        $household = $this->households->of($person);
+        $brought = $household !== null && $this->links->isLinked($providerId, ImportLinkKind::Household, $household->id);
 
-        return $undone === [] ? StandardRefusals::notFound() : $undone;
+        return new UndoneLinks($undone, $memberships, $leftOver, $brought ? $household : null);
     }
 
     /**
@@ -135,19 +163,23 @@ final readonly class HandLinks
      * @param  string  $reference  The source's id for the record.
      * @param  ?string  $endsOn  The membership's last day, `Y-m-d`; null to end nothing.
      * @return ImportLink|Refusal The link, ended; a refusal: `runInProgress` while a run of the source
-     *                            waits or runs; `unknownReference` naming `sourceReference` for a record
-     *                            the newest finished run of the whole source did not list as no longer
-     *                            given, or settled since; `malformed` naming `endsOn` for a day given for
-     *                            a record that is not a membership's; `inChargeElsewhere` for a day given
-     *                            for a membership this system bills, which it ends itself.
+     *                            waits or runs; `unavailable` while the migration that lets a link end is
+     *                            pending; `unknownReference` naming `sourceReference` for a record the
+     *                            newest finished run of the whole source did not list as no longer given,
+     *                            or settled since; `malformed` naming `endsOn` for a day given for a
+     *                            record that is not a membership's; `inChargeElsewhere` for a day given
+     *                            for a membership this system bills, which it ends itself;
+     *                            `stillDependedOn` for a person's record whose person pays for a household
+     *                            the source brought, until someone else pays for it.
      *
      * @throws \LogicException When the source is not one installed with a record.
      */
     public function settleGone(InstalledProvider $source, string $kind, string $reference, ?string $endsOn): ImportLink|Refusal
     {
         $providerId = self::providerOf($source);
-        if ($this->runs->underWay($providerId)) {
-            return ImportRuns::inProgress($source);
+        $refusal = $this->refusal($source, $providerId);
+        if ($refusal !== null) {
+            return $refusal;
         }
         $linkKind = ImportRuns::linkKindOf($kind);
         $link = $linkKind === null ? null : $this->links->find($providerId, $linkKind, $reference);
@@ -167,45 +199,81 @@ final readonly class HandLinks
                 return $refusal;
             }
         }
+        if ($linkKind === ImportLinkKind::Person) {
+            $refusal = $this->leaveHousehold($providerId, $link);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+        }
 
         return $this->links->end($link, ImportLinkEnd::Settled);
     }
 
     /**
+     * Take the person of a gone record out of a household the source brought, and end the links of
+     * their membership records to its membership, in the admin's name (R117, R251).
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  ImportLink  $link  The live link of the person's record.
+     * @return ?Refusal A refusal with code `stillDependedOn` for the household's payer; null once done,
+     *                  or where they are in no household the source brought.
+     */
+    private function leaveHousehold(int $providerId, ImportLink $link): ?Refusal
+    {
+        $person = Person::query()->whereKey($link->localId())->first();
+        $household = $person === null ? null : $this->households->of($person);
+        if ($person === null || $household === null || ! $this->links->isLinked($providerId, ImportLinkKind::Household, $household->id)) {
+            return null;
+        }
+        $removed = $this->households->remove($household, $person);
+        if ($removed instanceof Refusal) {
+            return $removed;
+        }
+        $this->links->leaveHousehold($providerId, $household->id, $this->links->personReferences($providerId, [$person->id]));
+
+        return null;
+    }
+
+    /**
+     * Why a hand settlement cannot be made now, if it cannot.
+     *
+     * @param  InstalledProvider  $source  The import source.
+     * @param  int  $providerId  Its provider record.
+     * @return ?Refusal A refusal: `runInProgress` while a run of the source waits or runs; `unavailable`
+     *                  while the migration that lets a link end is pending.
+     */
+    private function refusal(InstalledProvider $source, int $providerId): ?Refusal
+    {
+        if (! $this->links->canEnd()) {
+            return new Refusal(RefusalCode::Unavailable, 'Records cannot be linked or settled by hand until the server\'s upgrade has finished.', 'The migration that lets an import link end is pending.');
+        }
+
+        return $this->runs->underWay($providerId) ? ImportRuns::inProgress($source) : null;
+    }
+
+    /**
      * Correct each span of a membership the import source bills that reads later than a day, as the
-     * import corrects one, recorded for the admin acting.
+     * import corrects one, in the name of the admin acting, through the writer the biller guard allows a
+     * settlement (MIG-25, AUD-1).
      *
      * @param  Membership  $membership  The membership.
      * @param  string  $endsOn  The last day, `Y-m-d`.
      */
     private function endSpans(Membership $membership, string $endsOn): ?Refusal
     {
-        $current = $this->actors->current();
-        // The import's writer is the only one of a membership the source bills: the system as the import, for the admin.
-        $actor = new Actor(
-            origin: ActorOrigin::Import,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
-            requestId: $current?->requestId,
-            forPersonId: $current === null ? null : ($current->personId ?? $current->forPersonId),
-            cause: self::SETTLEMENT_CAUSE,
-        );
-
-        return $this->actors->actingAs($actor, function () use ($membership, $endsOn): ?Refusal {
-            foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
-                $end = $this->memberships->paidThrough($period);
-                $target = max($endsOn, $period->starts_on);
-                if ($end !== null && $target >= $end) {
-                    continue;
-                }
-                $corrected = $this->memberships->correctPeriod($period, $target, MembershipWriter::Import);
-                if ($corrected instanceof Refusal) {
-                    return $corrected;
-                }
+        foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
+            $end = $this->memberships->paidThrough($period);
+            $target = max($endsOn, $period->starts_on);
+            if ($end !== null && $target >= $end) {
+                continue;
             }
+            $corrected = $this->memberships->correctPeriod($period, $target, MembershipWriter::Settlement);
+            if ($corrected instanceof Refusal) {
+                return $corrected;
+            }
+        }
 
-            return null;
-        });
+        return null;
     }
 
     /**

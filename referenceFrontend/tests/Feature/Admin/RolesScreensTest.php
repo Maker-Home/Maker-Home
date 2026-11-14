@@ -694,7 +694,7 @@ final class RolesScreensTest extends AdminScreenTestCase
      */
     private static function shellSetting(array $ids): array
     {
-        return ['key' => 'shellAccessPersonIds', 'secret' => false, 'isSet' => $ids !== [], 'type' => 'structured', 'value' => (object) array_fill_keys($ids, true), 'updatedAt' => A::MOMENT, 'default' => new \stdClass];
+        return ['key' => 'shellAccessPersonIds', 'secret' => false, 'isSet' => $ids !== [], 'type' => 'structured', 'keyed' => true, 'value' => (object) array_fill_keys($ids, true), 'updatedAt' => A::MOMENT, 'default' => new \stdClass];
     }
 
     public function test_the_age_bands_are_shown_with_the_permissions_a_relationship_under_18_gives(): void
@@ -706,7 +706,7 @@ final class RolesScreensTest extends AdminScreenTestCase
             [...A::permission('messages.record.view', 'messages', 'view', 'Read the messages sent to a person.'), 'relationships' => ['own', 'child', 'householdUnder18'], 'relationshipsUnder18' => ['child', 'householdUnder18']],
         ];
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list($catalogue));
-        $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+        $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
 
         $page = $this->get('/admin/roles/ageBands');
 

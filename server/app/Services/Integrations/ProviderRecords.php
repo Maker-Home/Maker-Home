@@ -75,6 +75,29 @@ final readonly class ProviderRecords
     }
 
     /**
+     * The state a provider's record holds now, read from the table, not from what a caller read before.
+     *
+     * @param  int  $recordId  The record's row key.
+     * @return ?ProviderState Null when there is no such record.
+     */
+    public function stateNow(int $recordId): ?ProviderState
+    {
+        return ProviderRecord::query()->whereKey($recordId)->first()?->state;
+    }
+
+    /**
+     * The moment a provider's record last changed, which each acceptance of its folder and each change of
+     * its state or settings moves, read from the table.
+     *
+     * @param  int  $recordId  The record's row key.
+     * @return ?string The moment in ISO 8601, UTC; null when there is no such record.
+     */
+    public function changedAt(int $recordId): ?string
+    {
+        return ProviderRecord::query()->whereKey($recordId)->first()?->updated_at->utc()->toIso8601ZuluString('microsecond');
+    }
+
+    /**
      * The provider's record, made off if it has none. The caller is inside the operation's transaction,
      * with its actor set.
      *

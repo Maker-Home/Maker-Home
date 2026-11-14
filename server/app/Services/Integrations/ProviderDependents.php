@@ -27,8 +27,10 @@ use App\Support\Refusal;
  *
  * A change to in use strands nothing and asks neither. A provider that does not fit is handed to nothing
  * in any state, so nothing depends on it: neither kind is asked, and an admin always has a way out of a
- * broken provider, its waiting calls included, which nothing would work. Each check names what still
- * depends, in words for an admin, or answers null.
+ * broken provider, its waiting calls included, which nothing would work. The exception is a provider
+ * that does not fit only because an update waits: closing or history only accepts its folder, so it
+ * fits once changed and is asked as any other. Each check names what still depends, in words for an
+ * admin, or answers null.
  */
 final class ProviderDependents
 {
@@ -37,6 +39,9 @@ final class ProviderDependents
 
     /** @var list<\Closure(InstalledProvider): ?string> The work a setting sends to it, asked whenever it is to take on no new work. */
     private array $chosen = [];
+
+    /** @var array<string, \Closure(string): ?string> The settings that send work to the provider they name, each with what is wrong with a value. */
+    private array $choosing = [];
 
     /**
      * Both are found when a check runs, not when the parts boot and add their checks, so a check reads
@@ -105,6 +110,40 @@ final class ProviderDependents
     }
 
     /**
+     * Declare a text setting that sends work to the provider it names, with the check its part makes of
+     * a value as it is saved (INT-13, INT-15): a value that names a provider that takes on no new work is
+     * refused there, and a value already stored that does is listed by {@see strandedSettings()}.
+     *
+     * @param  string  $setting  The setting's name.
+     * @param  \Closure(string): ?string  $problem  What is wrong with a value, in words for an admin; null
+     *                                              when the work it names a provider for still goes.
+     */
+    public function choosingSetting(string $setting, \Closure $problem): void
+    {
+        $this->choosing[$setting] = $problem;
+    }
+
+    /**
+     * Each declared setting whose stored value sends its work to a provider that cannot take it now,
+     * with why, so the work stops with nothing else saying so (`mh providers waiting`, R220).
+     *
+     * @return array<string, string> Why, by the setting's name, in name order.
+     */
+    public function strandedSettings(): array
+    {
+        $stranded = [];
+        foreach ($this->choosing as $setting => $problem) {
+            $why = $problem(($this->settings)()->text($setting));
+            if ($why !== null) {
+                $stranded[$setting] = $why;
+            }
+        }
+        ksort($stranded, SORT_STRING);
+
+        return $stranded;
+    }
+
+    /**
      * Whether nothing still depends on a provider that is to be given a state.
      *
      * @param  InstalledProvider  $provider  The provider, as it is now.
@@ -113,7 +152,7 @@ final class ProviderDependents
      */
     public function nothingDependsOn(InstalledProvider $provider, ProviderState $state): true|Refusal
     {
-        if ($state->takesOnNew() || $state === $provider->state || $provider->unfit !== null) {
+        if ($state->takesOnNew() || $state === $provider->state || ! self::fitsAfter($provider, $state)) {
             return true;
         }
         $checks = $state === ProviderState::Off ? [...$this->chosen, ...$this->served] : $this->chosen;
@@ -139,5 +178,18 @@ final class ProviderDependents
                 "The {$provider->name()} provider cannot be wound down yet, because it would take on no new work: ".implode(' ', $reasons),
                 'Work a setting sends to the provider would stop; the message names the setting to change first.',
             );
+    }
+
+    /**
+     * Whether a provider fits once it has the state: it fits now, or the one reason it does not is an
+     * update waiting, which giving it a state it is handed in accepts (SEC-25), so the change itself
+     * makes it fit and hands it work again.
+     *
+     * @param  InstalledProvider  $provider  The provider, as it is now.
+     * @param  ProviderState  $state  The state it is to be given.
+     */
+    private static function fitsAfter(InstalledProvider $provider, ProviderState $state): bool
+    {
+        return $provider->unfit === null || ($provider->updateWaiting && $state->isHanded());
     }
 }

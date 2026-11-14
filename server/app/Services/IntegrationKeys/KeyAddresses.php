@@ -13,6 +13,7 @@ use App\Services\RateLimits\SecurityEvents;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\RateLimits\IpAddress;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
@@ -34,9 +35,10 @@ use Psr\Log\LoggerInterface;
  * afterwards, by a key that has called before, is a call from a new address. It counts as seen only where
  * the key's newest earlier row for it is within those days. Each new address is written to the log at
  * warning, with the key's public id and the address. Rows older than those days are purged by the day
- * they count, but for two that are never purged: a key's newest rows, so a key quiet for longer than the
- * setting keeps rows is still one that called before, and its rows of the first day it called, with the
- * history it has (R231). The same rows give the calls of each key and day that {@see KeyVolumes}
+ * they count, but for two that are never purged: a key's newest rows before the days the alert on volume
+ * still judges, so a key quiet for longer than the setting keeps rows is still one that called before and
+ * its next run is judged against its last, and its rows of the first day it called, with the history it
+ * has (R231). The same rows give the calls of each key and day that {@see KeyVolumes}
  * judges, which keeps them longer where it reads them.
  */
 final readonly class KeyAddresses
@@ -53,6 +55,7 @@ final readonly class KeyAddresses
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How many days an address is remembered.
      * @param  LoggerInterface  $log  Where a new address is written.
+     * @param  ConnectionInterface  $database  The one transaction of a new address's row and its event.
      */
     public function __construct(
         private WorkingStore $store,
@@ -60,11 +63,14 @@ final readonly class KeyAddresses
         private ClockInterface $clock,
         private SettingsReader $settings,
         private LoggerInterface $log,
+        private ConnectionInterface $database,
     ) {}
 
     /**
      * Count a call of a key from an address, and raise the security event when the key has called
-     * before and not from there within the days an address is remembered.
+     * before and not from there within the days an address is remembered. The row of a new address and
+     * its event are one transaction, so an address is never seen without its event counted: where the
+     * event cannot be counted the row goes with it, and the next call from there raises it.
      *
      * @param  IntegrationKey  $key  The live key that called.
      * @param  string  $calledFrom  The address it called from, as the API layer read the connection.
@@ -77,21 +83,33 @@ final readonly class KeyAddresses
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $day = $now->format('Y-m-d');
         $at = $now->format(self::MOMENT_FORMAT);
+        $remembered = $now->startOfDay()->subDays(max(1, $this->settings->integer(IntegrationKeySettings::ADDRESS_KEEP_DAYS)))->format('Y-m-d');
         try {
-            if ($this->addOne($key, $address, $day, $at)) {
-                return;
-            }
-            $made = $this->store->statement(
-                WorkingTable::KeyAddresses,
-                'INSERT INTO key_addresses (integration_key_id, address, day, calls, first_at, last_at) VALUES (?, ?, ?, 1, ?, ?) '
-                .'ON CONFLICT (integration_key_id, address, day) DO NOTHING',
-                [$key->id, $address, $day, $at, $at],
-            );
-            if ($made === 0) {
-                $this->addOne($key, $address, $day, $at);
+            $isNew = $this->database->transaction(function () use ($key, $address, $day, $at, $remembered): bool {
+                if ($this->addOne($key, $address, $day, $at)) {
+                    return false;
+                }
+                $made = $this->store->statement(
+                    WorkingTable::KeyAddresses,
+                    'INSERT INTO key_addresses (integration_key_id, address, day, calls, first_at, last_at) VALUES (?, ?, ?, 1, ?, ?) '
+                    .'ON CONFLICT (integration_key_id, address, day) DO NOTHING',
+                    [$key->id, $address, $day, $at, $at],
+                );
+                if ($made === 0) {
+                    $this->addOne($key, $address, $day, $at);
 
-                return;
-            }
+                    return false;
+                }
+                $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);
+                $seenHereLately = (clone $rows)->where('address', $address)->where('day', '<>', $day)->where('day', '>=', $remembered)->exists();
+                $calledBefore = (clone $rows)->where(static fn (Builder $other): Builder => $other->where('address', '<>', $address)->orWhere('day', '<>', $day))->exists();
+                if ($seenHereLately || ! $calledBefore) {
+                    return false;
+                }
+                $this->events->countRefusal(SecurityEventKind::KeyNewAddress, $key->public_id.' '.$address);
+
+                return true;
+            });
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return;
@@ -99,12 +117,7 @@ final readonly class KeyAddresses
 
             throw $exception;
         }
-        $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);
-        $remembered = $now->startOfDay()->subDays(max(1, $this->settings->integer(IntegrationKeySettings::ADDRESS_KEEP_DAYS)))->format('Y-m-d');
-        $seenHereLately = (clone $rows)->where('address', $address)->where('day', '<>', $day)->where('day', '>=', $remembered)->exists();
-        $calledBefore = (clone $rows)->where(static fn (Builder $other): Builder => $other->where('address', '<>', $address)->orWhere('day', '<>', $day))->exists();
-        if (! $seenHereLately && $calledBefore) {
-            $this->events->countRefusal(SecurityEventKind::KeyNewAddress, $key->public_id.' '.$address);
+        if ($isNew) {
             $this->log->warning('An integration key called from a new address', ['integrationKeyId' => $key->public_id, 'address' => $address]);
         }
     }
@@ -179,9 +192,12 @@ final readonly class KeyAddresses
     }
 
     /**
-     * Remove the rows of days more than some days before today (UTC), but for a key's rows of the newest
-     * day it called and of the first, which are kept for as long as the key is.
-     * Running it again removes nothing more.
+     * Remove the rows of days more than some days before today (UTC), but for a key's rows of its first
+     * day and of its newest day before the days the alert on volume still judges
+     * ({@see KeyVolumes::CATCH_UP_DAYS}), which are kept for as long as the key is: so the last run of a
+     * key quiet for longer than the keep days is still there when its next run is judged, whichever of
+     * the two jobs comes first and however many runs of the alert are missed. Running it again removes
+     * nothing more.
      *
      * @param  int  $keepDays  How many days a row is kept; at least one.
      * @return int How many rows went.
@@ -193,13 +209,16 @@ final readonly class KeyAddresses
         if ($keepDays < 1) {
             throw new \InvalidArgumentException('A key\'s addresses are kept for a day at least.');
         }
-        $before = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay()->subDays($keepDays)->format('Y-m-d');
+        $today = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay();
+        $before = $today->subDays($keepDays)->format('Y-m-d');
+        $judgedFrom = $today->subDays(KeyVolumes::CATCH_UP_DAYS)->format('Y-m-d');
 
         $table = WorkingTable::KeyAddresses->value;
 
         return $this->store->write(WorkingTable::KeyAddresses, static fn (Builder $rows): int => $rows->where('day', '<', $before)
             ->whereExists(static fn (Builder $later): Builder => $later->selectRaw('1')->from($table.' AS later')
-                ->whereColumn('later.integration_key_id', $table.'.integration_key_id')->whereColumn('later.day', '>', $table.'.day'))
+                ->whereColumn('later.integration_key_id', $table.'.integration_key_id')->whereColumn('later.day', '>', $table.'.day')
+                ->where('later.day', '<', $judgedFrom))
             ->whereExists(static fn (Builder $earlier): Builder => $earlier->selectRaw('1')->from($table.' AS earlier')
                 ->whereColumn('earlier.integration_key_id', $table.'.integration_key_id')->whereColumn('earlier.day', '<', $table.'.day'))
             ->delete());

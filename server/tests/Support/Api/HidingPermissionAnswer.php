@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Api;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Caller;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The real permission function, with classes of some people's fields hidden from every caller: for a test
+ * of a caller who may do something to a person and may not see what an answer would need of them, which
+ * the catalogue's levels never give together today. Every other question is the real function's answer.
+ */
+final class HidingPermissionAnswer implements PermissionAnswer
+{
+    /** @var array<string, list<VisibilityClass>> A person's id to the classes hidden of them. */
+    private array $hidden = [];
+
+    /**
+     * @param  PermissionAnswer  $inner  The real permission function.
+     */
+    public function __construct(private readonly PermissionAnswer $inner) {}
+
+    /**
+     * Hide classes of a person's fields from every caller.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  VisibilityClass  ...$classes  The classes hidden.
+     */
+    public function hide(PublicId $personId, VisibilityClass ...$classes): void
+    {
+        $this->hidden[$personId->value] = array_values([...$this->hidden[$personId->value] ?? [], ...$classes]);
+    }
+
+    /**
+     * The real answer.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->inner->forOperation($caller, $permission);
+    }
+
+    /**
+     * The real answer.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    {
+        return $this->inner->forRecord($caller, $permission, $record);
+    }
+
+    /**
+     * The real answer.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->inner->holdsForEveryRecord($caller, $permission);
+    }
+
+    /**
+     * The real answer, without the classes hidden of the person.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        $hidden = $this->hidden[$personId->value] ?? [];
+
+        return array_values(array_filter($this->inner->visibleClasses($caller, $personId), static fn (VisibilityClass $class): bool => ! in_array($class, $hidden, true)));
+    }
+}

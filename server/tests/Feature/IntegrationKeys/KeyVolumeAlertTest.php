@@ -15,15 +15,22 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
+use App\Services\IntegrationKeys\KeyUnusualUses;
 use App\Services\IntegrationKeys\KeyVolumes;
 use App\Services\RateLimits\SecurityAlerts;
+use App\Services\RateLimits\SecurityEvents;
+use App\Support\Api\CursorPager;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueFact;
 use App\Support\SettingDeclarations;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Tests\Support\IntegrationKeys\FailingRandomSource;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
@@ -35,9 +42,11 @@ use Tests\Support\StaticSettings;
  * run is judged by the next run; the norm is the key's days that had a call, so a key that runs once a
  * fortnight is held to its own runs; a key with too few days of history, and a day within the factor,
  * raise nothing; an address the key has not called from within the keep days is new again, and named in
- * the log; the key's answer gives its recent unusual uses; and the rows older than the setting keeps them
- * are purged, but never a key's newest day, its first day, or a row the alert still reads, a second purge
- * removing nothing more.
+ * the log, and an address whose event could not be counted is not seen, so its next call alerts; the
+ * key's answer gives its newest twenty unusual uses, cut where they are read; and the rows older than the
+ * setting keeps them are purged, but never a key's newest day before the days the alert still judges, its
+ * first day, or a row the alert still reads, a second purge removing nothing more, so a key back after a
+ * long quiet is judged against its last run with the two jobs in the order the schedule runs them.
  * Both jobs are scheduled daily by the part's service provider.
  */
 final class KeyVolumeAlertTest extends IntegrationKeysTestCase
@@ -280,6 +289,37 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->assertSame(['203.0.113.40', '198.51.100.80'], $named, 'Each new address is in the log with the key.');
     }
 
+    public function test_a_new_address_whose_event_fails_to_be_counted_is_not_seen_and_its_next_call_alerts(): void
+    {
+        $key = $this->key();
+        $this->calls($key, 1);
+        $failingEvents = new SecurityEvents(
+            $this->app->make(WorkingStore::class),
+            $this->app->make(ClockInterface::class),
+            $this->app->make(CursorPager::class),
+            new PublicIdGenerator(new FailingRandomSource),
+        );
+        $failing = new KeyAddresses(
+            $this->app->make(WorkingStore::class),
+            $failingEvents,
+            $this->app->make(ClockInterface::class),
+            $this->app->make(SettingsReader::class),
+            $this->app->make(LoggerInterface::class),
+            $this->app->make(ConnectionInterface::class),
+        );
+
+        try {
+            $failing->count($key, '198.51.100.90');
+            $this->fail('The event\'s write was to fail.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('The random source failed.', $exception->getMessage());
+        }
+
+        $this->assertSame(0, DB::table('key_addresses')->where('integration_key_id', $key->id)->where('address', '198.51.100.90')->count(), 'The address is not seen without its event.');
+        $this->calls($key, 1, '198.51.100.90');
+        $this->assertSame(1, $this->newAddressEvents($key, '198.51.100.90'), 'The next call from there alerts.');
+    }
+
     public function test_a_keys_answer_gives_its_recent_unusual_uses(): void
     {
         $start = now()->utc()->startOfDay()->subDays(30);
@@ -312,6 +352,33 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->assertSame(['198.51.100.82'], array_column($byId[$other->public_id], 'address'), 'Each key is given its own.');
     }
 
+    public function test_a_key_counted_from_many_addresses_is_read_and_answered_its_newest_twenty_only(): void
+    {
+        $start = now()->utc()->startOfMinute()->subDays(2);
+        $busy = $this->key();
+        $other = $this->key();
+        $events = $this->app->make(SecurityEvents::class);
+        for ($i = 1; $i <= KeyUnusualUses::MOST + 5; $i++) {
+            $this->travelTo($start->copy()->addMinutes($i));
+            $events->countRefusal(SecurityEventKind::KeyNewAddress, $busy->public_id.' 198.51.100.'.$i);
+        }
+        $this->travelTo($start->copy()->addHours(2));
+        $events->countRefusal(SecurityEventKind::KeyNewAddress, $other->public_id.' 192.0.2.7');
+        $kinds = [SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume];
+
+        $fetched = $events->aboutKeys($kinds, [$busy->public_id, $other->public_id], KeyUnusualUses::MOST);
+
+        $this->assertCount(KeyUnusualUses::MOST + 1, $fetched, 'Twenty of the busy key and one of the other are read, and no more.');
+        $busyRows = array_values(array_filter($fetched, static fn (\stdClass $row): bool => str_starts_with((string) $row->subject, $busy->public_id.' ')));
+        $this->assertSame($busy->public_id.' 198.51.100.'.(KeyUnusualUses::MOST + 5), $busyRows[0]->subject, 'The newest first.');
+        $this->assertSame($busy->public_id.' 198.51.100.6', $busyRows[KeyUnusualUses::MOST - 1]->subject, 'The five oldest are not read.');
+        $answer = $this->callOperation('GET', '/api/v1/integrationKeys/'.$busy->public_id, headers: $this->admin()['headers'])->assertStatus(200);
+        $addresses = array_column($answer->json('unusualUses'), 'address');
+        $this->assertCount(KeyUnusualUses::MOST, $addresses);
+        $this->assertSame('198.51.100.'.(KeyUnusualUses::MOST + 5), $addresses[0]);
+        $this->assertNotContains('192.0.2.7', $addresses);
+    }
+
     public function test_a_short_keep_setting_never_purges_a_row_the_volume_alert_reads(): void
     {
         $settings = $this->staticSettings();
@@ -334,6 +401,28 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
             $today->copy()->subDays($readFor)->format('Y-m-d'),
             $today->copy()->subDays(10)->format('Y-m-d'),
         ], $this->days($key));
+    }
+
+    public function test_a_key_back_after_a_long_quiet_is_judged_against_its_last_run_with_the_jobs_in_their_scheduled_order(): void
+    {
+        $start = now()->utc()->startOfDay()->subDays(230);
+        $this->travelTo($start->copy()->addHours(9));
+        $key = $this->key();
+        $this->calls($key, 1);
+        $this->travelTo($start->copy()->addDays(100)->addHours(9));
+        $this->calls($key, 30);
+        $this->travelTo($start->copy()->addDays(101)->addMinutes(5));
+        $this->runDailyJobs();
+        $this->travelTo($start->copy()->addDays(150)->addMinutes(5));
+        $this->runDailyJobs();
+        $this->travelTo($start->copy()->addDays(200)->addHours(9));
+        $this->calls($key, 30);
+
+        $this->travelTo($start->copy()->addDays(201)->addMinutes(5));
+        $this->runDailyJobs();
+
+        $this->assertSame([], $this->volumeEvents($key, $start->copy()->addDays(200)->format('Y-m-d')), 'Thirty calls, as its last run a hundred days before, and not ten times its first day\'s one.');
+        $this->assertContains($start->copy()->addDays(100)->format('Y-m-d'), $this->days($key), 'Its last run is kept until its next is judged.');
     }
 
     public function test_both_jobs_are_scheduled_daily(): void
@@ -394,6 +483,19 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
     {
         return (int) $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
             ->where('kind', SecurityEventKind::KeyNewAddress->value)->where('subject', $key->public_id.' '.$address)->sum('count');
+    }
+
+    /**
+     * Run the purge and the alert now, in the order the schedule runs them in one tick.
+     */
+    private function runDailyJobs(): void
+    {
+        $jobs = [PurgeKeyAddresses::class => new PurgeKeyAddresses, RaiseUnusualKeyVolumes::class => new RaiseUnusualKeyVolumes];
+        $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => array_key_exists((string) $event->description, $jobs)));
+        $this->assertCount(2, $events);
+        foreach ($events as $event) {
+            $this->app->call([$jobs[(string) $event->description], 'handle']);
+        }
     }
 
     /**

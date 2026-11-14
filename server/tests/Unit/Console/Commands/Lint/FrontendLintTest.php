@@ -93,7 +93,7 @@ final class FrontendLintTest extends TestCase
         unlink($this->frontend.'/composer.json');
         Process::fake([
             '*composer*audit*' => Process::result(output: '{"advisories":[],"abandoned":[]}'),
-            '*npm*audit*' => Process::result(output: '{"vulnerabilities":{}}'),
+            '*npm*audit*' => Process::result(output: '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"dependencies":{"total":12}}}'),
             '*' => Process::result(),
         ]);
 

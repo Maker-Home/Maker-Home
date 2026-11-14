@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use Database\Fixtures\MembershipFixture;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
@@ -35,6 +36,21 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
         $this->assertNull($list->json('nextCursor'), 'No page is left for memberships whose holders the key may not name.');
         $this->assertSame($missing->getContent(), $one->getContent());
         $this->assertSame(0, $this->exports($key['id']), 'Nobody left, so nobody was exported.');
+    }
+
+    public function test_a_key_that_may_not_name_holders_is_answered_an_empty_page_without_reading_who_holds_them(): void
+    {
+        $this->app->make(MembershipFixture::class)->inGoodStanding();
+        $key = $this->key(['members.membership.list', 'members.membership.view']);
+        $read = [];
+        DB::listen(static function (QueryExecuted $query) use (&$read): void {
+            $read[] = $query->sql;
+        });
+
+        $list = $this->callOperation('GET', '/api/v1/memberships', headers: $this->withKey($key['key']))->assertStatus(200);
+
+        $this->assertSame([], $list->json('items'));
+        $this->assertSame([], array_values(array_filter($read, static fn (string $sql): bool => str_contains($sql, 'from "people"') && str_contains($sql, '"memberships"'))), 'No relationship reaches a key, so no holder is read to be judged.');
     }
 
     public function test_a_key_that_may_read_households_and_not_names_finds_none(): void
@@ -69,15 +85,12 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
     {
         $key = $this->key(['members.person.create', 'members.person.view']);
         $name = 'Made '.$this->ids->next()->value;
-        $this->callOperation('POST', '/api/v1/people', ['name' => $name], $this->withKey($key['key']))->assertStatus(201);
+        $email = 'made-'.strtolower($this->ids->next()->value).'@example.org';
+        $first = $this->callOperation('POST', '/api/v1/people', ['name' => $name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
 
-        $again = $this->callOperation('POST', '/api/v1/people', ['name' => $name], $this->withKey($key['key']))->assertStatus(201);
+        $again = $this->callOperation('POST', '/api/v1/people', ['name' => 'Another '.$name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
 
-        $this->assertSame($name, $again->json('person.name'));
-        foreach ((array) $again->json('possibleDuplicates') as $duplicate) {
-            $this->assertIsArray($duplicate);
-            $this->assertContains('name', array_keys($duplicate));
-        }
+        $this->assertSame([['id' => $first->json('person.id'), 'name' => $name]], $again->json('possibleDuplicates'), 'The person with the same address is listed whole.');
     }
 
     /**

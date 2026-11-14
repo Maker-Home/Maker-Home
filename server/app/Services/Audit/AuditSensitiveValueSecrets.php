@@ -28,8 +28,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * The lock is held until the caller's transaction ends, one for each record whose value it encrypts
  * again, so the caller commits a bounded number at a time: the database's table of locks is shared by
- * every connection and holds a few thousand. It is first asked for without waiting, which costs no
- * savepoint, and waited for only when another holds it.
+ * every connection and holds a few thousand. Each value names its lock, and the caller takes a batch's
+ * in the order of their names, as a removal of several records' values does, so neither holds a lock the
+ * other waits for. It is first asked for without waiting, and waited for only when another holds it.
  */
 final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
 {
@@ -58,7 +59,7 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
 
     /**
      * The kept-apart values under keys other than the current ones, by public id, read a chunk of rows at
-     * a time.
+     * a time, each naming the lock on its record's kept-apart values.
      *
      * @return \Generator<int, StoredSecret>
      *
@@ -67,11 +68,11 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     #[\Override]
     public function underOldKeys(): \Generator
     {
-        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->select(['public_id', 'encrypted_values'])->lazyById(self::CHUNK, 'public_id');
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->select(['public_id', 'record_kind', 'record_public_id', 'encrypted_values'])->lazyById(self::CHUNK, 'public_id');
         foreach ($rows as $row) {
-            /** @var object{public_id: string, encrypted_values: string} $row */
+            /** @var object{public_id: string, record_kind: string, record_public_id: string, encrypted_values: string} $row */
             if ($this->keyring->needsReencryption(AuditChainWriter::sensitiveValuePurpose(), $row->encrypted_values)) {
-                yield new StoredSecret($row->public_id, StoredSecret::keysOf($row->encrypted_values));
+                yield new StoredSecret($row->public_id, StoredSecret::keysOf($row->encrypted_values), AuditPath::keptApartValuesLock($row->record_kind, $row->record_public_id));
             }
         }
     }
@@ -93,6 +94,27 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     #[\Override]
     public function canReencrypt(): bool
     {
+        return true;
+    }
+
+    /**
+     * Whether one kept-apart value decrypts with the keys this process holds.
+     *
+     * @param  string  $valueId  The value's public id.
+     * @return ?bool Null when there is no such value.
+     */
+    public function decrypts(string $valueId): ?bool
+    {
+        $stored = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->value('encrypted_values');
+        if (! is_string($stored)) {
+            return null;
+        }
+        try {
+            $this->keyring->decrypt(AuditChainWriter::sensitiveValuePurpose(), $stored);
+        } catch (UnreadableSecret) {
+            return false;
+        }
+
         return true;
     }
 

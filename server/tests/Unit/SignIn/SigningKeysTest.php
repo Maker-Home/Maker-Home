@@ -53,7 +53,7 @@ final class SigningKeysTest extends TestCase
         $this->assertSame($made->privateKey, $keys->load()?->privateKey);
         $this->assertStringContainsString('BEGIN PUBLIC KEY', $made->publicKey);
         $this->assertStringNotContainsString('PRIVATE', print_r($made, true));
-        $this->assertSame(['pair'], array_map('basename', glob($this->folder.'/*') ?: []), 'Nothing half written is left beside it.');
+        $this->assertSame(['pair', 'pair.lock'], array_map('basename', glob($this->folder.'/*') ?: []), 'Nothing half written is left beside it, only the lock every writer takes.');
     }
 
     public function test_another_master_key_cannot_open_it_and_a_retired_one_can_until_it_is_sealed_again(): void
@@ -82,6 +82,37 @@ final class SigningKeysTest extends TestCase
 
         $this->assertNotSame($first->publicKey, $second->publicKey);
         $this->assertSame($second->publicKey, $keys->load()?->publicKey);
+    }
+
+    public function test_sealing_again_and_making_wait_for_the_lock_another_writer_holds_and_write_nothing_past_it(): void
+    {
+        $old = '1:'.str_repeat('11', 32);
+        $made = (new SigningKeys($this->keyring($old), $this->folder.'/pair'))->make();
+        $rotated = new SigningKeys($this->keyring('2:'.str_repeat('33', 32), $old), $this->folder.'/pair', 0.0);
+        $replacing = fopen($this->folder.'/pair.lock', 'c');
+        $this->assertIsResource($replacing);
+        $this->assertTrue(flock($replacing, LOCK_EX), 'A replacement holds the lock while it writes.');
+
+        $resealRefused = null;
+        $makeRefused = null;
+        try {
+            $rotated->reseal();
+        } catch (\RuntimeException $refused) {
+            $resealRefused = $refused->getMessage();
+        }
+        try {
+            $rotated->make();
+        } catch (\RuntimeException $refused) {
+            $makeRefused = $refused->getMessage();
+        }
+        flock($replacing, LOCK_UN);
+        fclose($replacing);
+        $rotated->reseal();
+
+        $this->assertStringContainsString('being written by another process', (string) $resealRefused);
+        $this->assertStringContainsString('being written by another process', (string) $makeRefused);
+        $this->assertSame($made->publicKey, $rotated->load()?->publicKey, 'Nothing was written while the lock was held.');
+        $this->assertStringStartsWith('{enc:2.', (string) file_get_contents($this->folder.'/pair'));
     }
 
     /**

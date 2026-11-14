@@ -296,6 +296,33 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame(['standing' => 'good', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', '/api/v1/memberships')[0]['query']);
     }
 
+    public function test_the_assign_form_is_sent_once_with_one_idempotency_key_through_the_proof_and_a_sending_again(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
+        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/x', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/memberships', 503, self::refusal('unavailable', 'The system cannot answer just now.'));
+        $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
+
+        $form = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key the page drew.');
+        $key = $found[1] ?? '';
+        $entered = ['planId' => self::PLAN, 'kind' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $key];
+        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303)->assertRedirectContains('/freshProof/prove?state=');
+        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
+        $again = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
+        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
+        $fresh = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
+
+        $form->assertSee('data-mh-send-once', false)->assertSee('/assets/sendOnce.js', false);
+        $again->assertSee('name="idempotencyKey" value="'.$key.'"', false);
+        $fresh->assertDontSee('value="'.$key.'"', false);
+        $keys = array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/memberships'));
+        $this->assertSame([$key, $key, $key], $keys, 'One key, from the first sending through the proof to the sending again after an answer that did not arrive.');
+    }
+
     public function test_a_kind_not_in_the_list_is_marked_and_a_refused_person_is_the_apis_refusal(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);

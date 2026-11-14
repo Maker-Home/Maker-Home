@@ -92,7 +92,7 @@ Route::get('/people/{personId}/givenRoles', [ListPersonGivenRoles::class, '__inv
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
+    CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
@@ -100,7 +100,7 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     AnswerStatus::using(201),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
+    CheckPermission::using(Permission::SystemGlobalAdmin),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),

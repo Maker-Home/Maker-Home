@@ -20,12 +20,15 @@ use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Audit\PersonRecordReferences;
 use App\Support\Refusal;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\UnreadableSecret;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
+use Psr\Log\LoggerInterface;
 
 /**
  * Reads the audit trail (docs/design.md AUD-7, AUD-9): one record's history, one person's, a span of
@@ -43,8 +46,10 @@ use Illuminate\Database\Query\Expression;
  *
  * What is about a person is their own record, what they did, what was done for them, and every record
  * of theirs: one whose `personId` named them at any entry (a contact point, a membership, a role given,
- * a suspension, a second factor), and one that refers to a record of theirs, followed a few steps down
- * (a membership's paid period and pause, a period's correction). An entry keeps a reference as the
+ * a suspension, a second factor), or another field its model declares names a person it belongs to (a
+ * household or a membership they pay for, a guardianship of theirs as guardian), one their household
+ * member's place names (the household), and one that refers to a record of theirs, followed a few steps
+ * down (the household's memberships, a membership's paid period and pause, a period's correction). An entry keeps a reference as the
  * referred record's public id and keeps no other value that is one, so a record refers to another when
  * one of its entries holds that id as a field's before or after. The person's records are found first,
  * through the index on what entries changed, and the page is then read from each kind of their records,
@@ -67,15 +72,25 @@ final readonly class AuditReader
     /** How many values one search of the entries' changes looks for. */
     private const int SEARCH_CHUNK = 500;
 
+    /** How many of a person's records one call follows to the records that refer to them, by default. */
+    public const int RECORD_CEILING = 10_000;
+
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  Keyring  $keyring  Decrypts the values kept apart.
      * @param  PersonFieldRecords  $personFields  Which kept-apart values are a person's, and whose.
+     * @param  LoggerInterface  $log  Where a kept-apart value that does not decrypt is reported.
+     * @param  PersonRecordReferences  $references  Which references make a record a person's, beside `personId`.
+     * @param  int  $recordCeiling  How many of a person's records one call follows to the records that refer
+     *                              to them; past it the search stops, and a warning says so.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Keyring $keyring,
         private PersonFieldRecords $personFields,
+        private LoggerInterface $log,
+        private PersonRecordReferences $references,
+        private int $recordCeiling = self::RECORD_CEILING,
     ) {}
 
     /**
@@ -149,7 +164,6 @@ final readonly class AuditReader
      * @param  int  $limit  The most entries, 1 to 200.
      * @return AuditPage|Refusal A refusal with code `malformed` when the limit or the position is out of range.
      *
-     * @throws \RuntimeException When a kept-apart value does not decrypt.
      * @throws \JsonException When an entry's changes are not JSON, or a filter cannot be written as JSON.
      */
     public function read(AuditFilter $filter, AuditReadAllowance $allowance, ?int $before = null, int $limit = self::DEFAULT_LIMIT): AuditPage|Refusal
@@ -236,8 +250,12 @@ final readonly class AuditReader
     }
 
     /**
-     * The person's records, by kind: their own record, every record whose `personId` named them at any
-     * entry, and every record that refers to one of those, followed {@see REFERENCE_STEPS} steps down.
+     * The person's records, by kind: their own record, every record whose `personId`, or a field its
+     * model declares names a person it belongs to ({@see PersonRecordReferences::ownerFields()}), named
+     * them at any entry, every record one of those names as shared (a household member's place names its
+     * household), and every record that refers to one of those, followed {@see REFERENCE_STEPS} steps
+     * down. Once more records are found than the ceiling, no further step is searched, and a warning is
+     * logged: each step searches the index twice for every record found, so the ceiling bounds one call.
      *
      * @param  list<string>  $ids  The person's ids: theirs and those of the records merged into theirs.
      * @param  string  $personRecordKind  The kind of a person's own record.
@@ -250,22 +268,41 @@ final readonly class AuditReader
         $found = [$personRecordKind => array_fill_keys($ids, true)];
         $named = [];
         foreach ($ids as $id) {
-            foreach (['after', 'before'] as $side) {
-                $named[] = [['field' => self::PERSON_FIELD, $side => $id]];
+            foreach ([self::PERSON_FIELD, ...$this->references->ownerFields()] as $field) {
+                foreach (['after', 'before'] as $side) {
+                    $named[] = [['field' => $field, $side => $id]];
+                }
             }
         }
         $step = $this->recordsMatching($named);
         for ($steps = 0; $step !== []; $steps++) {
             $new = [];
+            $newByKind = [];
             foreach ($step as $kind => $recordIds) {
                 foreach (array_keys($recordIds) as $recordId) {
                     if (! isset($found[$kind][$recordId])) {
                         $found[$kind][$recordId] = true;
                         $new[] = (string) $recordId;
+                        $newByKind[$kind][] = (string) $recordId;
+                    }
+                }
+            }
+            foreach ($this->sharedRecords($newByKind) as $kind => $recordIds) {
+                foreach ($recordIds as $recordId) {
+                    if (! isset($found[$kind][$recordId])) {
+                        $found[$kind][$recordId] = true;
+                        $new[] = $recordId;
                     }
                 }
             }
             if ($new === [] || $steps === self::REFERENCE_STEPS) {
+                break;
+            }
+            $followed = array_sum(array_map('count', $found));
+            if ($followed > $this->recordCeiling) {
+                // What one call costs grows with every record a person ever had; past the ceiling the deeper records are left out.
+                $this->log->warning('A person\'s history reached the ceiling of records followed', ['personId' => $ids[0], 'records' => $followed, 'ceiling' => $this->recordCeiling]);
+
                 break;
             }
             $referring = [];
@@ -278,6 +315,41 @@ final readonly class AuditReader
         }
 
         return array_map(static fn (array $recordIds): array => array_map('strval', array_keys($recordIds)), $found);
+    }
+
+    /**
+     * The records that records of a sharing kind named, at any entry, in a field declared shared: a
+     * household member's place names its household.
+     *
+     * @param  array<string, list<string>>  $byKind  Record ids by kind.
+     * @return array<string, list<string>> The records named, by their kind.
+     */
+    private function sharedRecords(array $byKind): array
+    {
+        $named = [];
+        foreach ($byKind as $kind => $recordIds) {
+            $fields = $this->references->sharedFields($kind);
+            if ($fields === []) {
+                continue;
+            }
+            $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+                ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
+                ->where('record_kind', $kind)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)])
+                ->whereIn(new Expression("change->>'field'"), array_keys($fields))
+                ->distinct()->selectRaw("change->>'field' AS field, change->>'before' AS before, change->>'after' AS after")
+                ->get();
+            foreach ($rows as $row) {
+                /** @var object{field: string, before: ?string, after: ?string} $row */
+                $sides = [$row->before, $row->after];
+                foreach ($sides as $value) {
+                    if (is_string($value) && $value !== '') {
+                        $named[$fields[$row->field]][$value] = true;
+                    }
+                }
+            }
+        }
+
+        return array_map(static fn (array $recordIds): array => array_map('strval', array_keys($recordIds)), $named);
     }
 
     /**
@@ -370,13 +442,13 @@ final readonly class AuditReader
      * The kept-apart values of a page's entries that the caller may see, decrypted, by value id: those of
      * a field that is a person's, where the caller may see every visibility class the field is answered
      * under, as the record stood at that entry, on each person it belonged to then. No other value is
-     * decrypted.
+     * decrypted. One that does not decrypt is logged as an error by its id and left out, so its change is
+     * shown without values, as a removed one is, and the person is not named as shown.
      *
      * @param  list<object>  $rows  The page's entries.
      * @param  AuditReadAllowance  $allowance  What the caller may see.
      * @return array{0: array<string, array<string, string|int|bool|null>>, 1: array<string, list<VisibilityClass>>} Value id to its `before` and `after`, and the people whose values those are with the classes shown of each.
      *
-     * @throws \RuntimeException When a value does not decrypt.
      * @throws \JsonException When a decrypted value or an entry's changes are not JSON.
      */
     private function keptApartValues(array $rows, AuditReadAllowance $allowance): array
@@ -410,7 +482,14 @@ final readonly class AuditReader
                     }
                 }
             }
-            $plain = $this->keyring->decrypt(AuditChainWriter::sensitiveValuePurpose(), $value->encrypted_values);
+            try {
+                $plain = $this->keyring->decrypt(AuditChainWriter::sensitiveValuePurpose(), $value->encrypted_values);
+            } catch (UnreadableSecret $unreadable) {
+                // Shown without values, as a removed one is; the trail stays readable and the error raises the alert.
+                $this->log->error('A kept-apart value of the audit trail does not decrypt', ['valueId' => $value->public_id, 'reason' => $unreadable->getMessage()]);
+
+                continue;
+            }
             /** @var array<string, string|int|bool|null> $decoded */
             $decoded = json_decode($plain, true, 4, JSON_THROW_ON_ERROR);
             $values[$value->public_id] = $decoded;

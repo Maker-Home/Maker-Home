@@ -12,10 +12,12 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Refusal;
 
 /**
- * Give up a stored incoming webhook that failed (docs/design.md OPS-13, INT-15, R213): it is marked
- * refused, so it holds the later calls about its record no more and they go on, and a provider whose
- * failed calls will never succeed can be switched off. A proven call given up can still be replayed. The
- * answer is the call as it now is, without its body.
+ * Give up a stored incoming webhook that failed, or one that waits for a provider that is off or does not
+ * fit, which nothing would work (docs/design.md OPS-13, INT-15, R213): it is marked refused, so it holds
+ * the later calls about its record no more and they go on, and a provider whose failed calls will never
+ * succeed can be switched off. It keeps its body, its last error names who gave it up, and it is kept for
+ * the days of the setting from the moment it was given up, so a proven call given up can still be
+ * replayed. The answer is the call as it now is, without its body.
  */
 final readonly class RefuseIncomingWebhook
 {
@@ -32,8 +34,9 @@ final readonly class RefuseIncomingWebhook
      * Give it up.
      *
      * @param  IncomingWebhookRow  $incomingWebhookId  The call the path named.
-     * @return IncomingWebhook|Refusal A refusal with code `notFailed` for a call that has not failed, or
-     *                                 `notFound` when its provider's record is gone.
+     * @return IncomingWebhook|Refusal A refusal with code `notFailed` for a call that has not failed and
+     *                                 is not left waiting by its provider, or `notFound` when its
+     *                                 provider's record is gone.
      */
     public function __invoke(IncomingWebhookRow $incomingWebhookId): IncomingWebhook|Refusal
     {

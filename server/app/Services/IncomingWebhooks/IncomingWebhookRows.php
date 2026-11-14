@@ -35,7 +35,7 @@ use Psr\Clock\ClockInterface;
  * reads one, unique for the provider, so a second arrival of it is known; while the migration of that
  * column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body and no
  * headers: only one call read, and the worker, read them. Calls that are done with, refused or
- * processed, are purged by age.
+ * processed, are purged by age, from the moment they were done with.
  */
 final readonly class IncomingWebhookRows
 {
@@ -265,22 +265,28 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Mark a failed call refused because an admin gave it up, so it holds its record's later calls no
-     * more and is purged by age like any refused call (R213). Its body is kept only as a refused call
-     * keeps it, and what it last failed with stays after the words that say it was given up.
+     * Mark a call refused because an admin gave it up, so it holds its record's later calls no more and
+     * is purged by age like any refused call, counted from the moment it was given up (R213). It is a
+     * failed call, or, where the caller says so, a waiting one whose provider has no address now and so
+     * would never be worked. Its body is kept whole, since it was stored as a proven call or one to be
+     * proven, and a replay needs it; the words that say who gave it up go before what it last failed with.
      *
      * @param  IncomingWebhookRow  $row  The call.
-     * @return bool Whether it was failed, and so is given up now.
+     * @param  string  $byWhom  Who gave it up, in words that follow "Given up by": "the admin <id>".
+     * @param  bool  $waitingToo  Whether a waiting call may be given up too.
+     * @return bool Whether it was failed, or waiting where that may be given up, and so is given up now.
      */
-    public function giveUp(IncomingWebhookRow $row): bool
+    public function giveUp(IncomingWebhookRow $row, string $byWhom, bool $waitingToo): bool
     {
-        $columns = ['state' => IncomingWebhookState::Refused->value, 'last_error' => mb_substr('Given up by an admin. '.($row->lastError ?? ''), 0, self::ERROR_MAX_LENGTH)];
-        if ($row->bodyBytes > $this->refusedBodyBytes()) {
-            $columns['body_base64'] = null;
-        }
+        $columns = [
+            'state' => IncomingWebhookState::Refused->value,
+            'last_error' => mb_substr("Given up by {$byWhom}. ".($row->lastError ?? ''), 0, self::ERROR_MAX_LENGTH),
+            'processed_at' => $this->stamp(),
+        ];
+        $from = $waitingToo ? [IncomingWebhookState::Failed->value, IncomingWebhookState::Waiting->value] : [IncomingWebhookState::Failed->value];
 
         return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
-            ->where('id', $row->id)->where('state', IncomingWebhookState::Failed->value)->update($columns)) === 1;
+            ->where('id', $row->id)->whereIn('state', $from)->update($columns)) === 1;
     }
 
     /**
@@ -299,8 +305,10 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Remove the calls that are done with, refused or processed, that arrived longer ago than the days
-     * given. A call that waits or has failed is never removed: it is still to be worked.
+     * Remove the calls that are done with, refused or processed, whose last moment is longer ago than the
+     * days given: the moment it was processed or given up, or, for one refused as it was proven, the
+     * moment it arrived. So a call that failed long ago and is given up today is kept the days given from
+     * today. A call that waits or has failed is never removed: it is still to be worked.
      *
      * @param  int  $keepDays  How many days a call is kept, 1 or more.
      * @return int How many were removed.
@@ -311,7 +319,9 @@ final readonly class IncomingWebhookRows
 
         return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
             ->whereIn('state', [IncomingWebhookState::Refused->value, IncomingWebhookState::Processed->value])
-            ->where('received_at', '<', $before)->delete());
+            ->where('received_at', '<', $before)
+            ->where(static fn (Builder $done): Builder => $done->whereNull('processed_at')->orWhere('processed_at', '<', $before))
+            ->delete());
     }
 
     /**

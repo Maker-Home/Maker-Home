@@ -11,6 +11,7 @@ use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\Api\Caller;
+use App\Support\Permissions\GivenRoleView;
 use App\Support\Refusal;
 
 /**
@@ -47,11 +48,12 @@ final readonly class ListGivenRoles
         if ($roleId !== null && $role === null) {
             return new GivenRoleList([], null);
         }
-        $page = $this->grants->page($request->page(), $role, null, $this->names->shownTo(Caller::of($request)));
+        $nameable = $this->names->shownTo(Caller::of($request));
+        $page = $this->grants->page($request->page(), $role, null, $nameable);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new GivenRoleList(array_map(GivenRole::of(...), $page->items), $page->nextCursor);
+        return new GivenRoleList(array_map(static fn (GivenRoleView $view): GivenRole => GivenRole::of($view, $nameable), $page->items), $page->nextCursor);
     }
 }

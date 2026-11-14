@@ -31,7 +31,8 @@ use Illuminate\Database\Eloquent\Builder;
  * every row's standing at once. Everything is read as it held on the day asked about, past or now: the
  * plan's grace that applied on that day, from its grace periods with the day each began; the people of
  * a household a family membership covers, from each place's first and last day; and whether the person
- * was suspended, which the people part's {@see Suspensions} answers by its one rule. A membership that
+ * was suspended, which the people part's {@see Suspensions} answers by its one rule. A membership read by
+ * itself is suspended by the person it belongs to now, its holder or its household's payer. A membership that
  * covers a household counts for a person through their place in the household alone (R207). A span is
  * read by its latest correction ({@see PeriodCorrections}), and by its own day while the corrections'
  * migration is pending.
@@ -192,7 +193,10 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
-     * The standing of each of some memberships at one moment, by their row keys.
+     * The standing of each of some memberships at one moment, by their row keys: suspended where the
+     * person it is answered as was suspended then, who is the one {@see Membership::personKey()} names,
+     * its holder or the payer now of the household it covers (R207, MEM-10), and never its first holder
+     * once they are not that person.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -201,14 +205,38 @@ final readonly class StandingService implements MembershipStandings
     public function standingsAt(array $memberships, \DateTimeImmutable $at): array
     {
         $facts = $this->factsOf($memberships);
-        $suspended = $this->suspendedAt(array_map(static fn (Membership $membership): int => $membership->person_id, $memberships), $at);
+        $answeredAs = $this->answeredAs($memberships);
+        $suspended = $this->suspendedAt(array_values($answeredAs), $at);
         $day = $this->days->dayOf($at);
         $standings = [];
         foreach ($memberships as $membership) {
-            $standings[$membership->id] = $facts[$membership->id]->standingOn($day, $suspended[$membership->person_id]);
+            $standings[$membership->id] = $facts[$membership->id]->standingOn($day, $suspended[$answeredAs[$membership->id]]);
         }
 
         return $standings;
+    }
+
+    /**
+     * The person each of some memberships is answered as, by the memberships' row keys: what
+     * {@see Membership::personKey()} decides, with the households they cover read together and handed to
+     * each membership, so a page reads them once.
+     *
+     * @param  list<Membership>  $memberships  The memberships; each is given its household.
+     * @return array<int, int> The people's row keys.
+     */
+    public function answeredAs(array $memberships): array
+    {
+        $householdIds = array_values(array_unique(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships))));
+        $households = $householdIds === [] ? [] : Household::query()->whereKey($householdIds)->get()->keyBy('id')->all();
+        $people = [];
+        foreach ($memberships as $membership) {
+            if ($membership->household_id !== null && ! $membership->relationLoaded('household')) {
+                $membership->setRelation('household', $households[$membership->household_id] ?? null);
+            }
+            $people[$membership->id] = $membership->personKey();
+        }
+
+        return $people;
     }
 
     /**

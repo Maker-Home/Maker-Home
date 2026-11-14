@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\System;
 
 use App\Contracts\SettingsReader;
+use App\Jobs\Imports\RunImport;
+use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\Scheduling\SchedulerRuns;
 use App\Services\System\Health;
@@ -119,7 +121,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'A claim older than its job\'s limit is no live worker.');
     }
 
-    public function test_a_worker_killed_while_holding_a_job_stops_its_queue_once_the_jobs_limit_has_passed(): void
+    public function test_a_worker_killed_while_holding_a_job_stops_its_queue_once_the_queue_would_have_handed_the_job_on(): void
     {
         AuditTestTables::ensure();
         $this->beforeEverything();
@@ -129,12 +131,59 @@ final class ReadHealthTest extends SystemTestCase
         $this->tick();
         $this->callOperation('GET', '/api/v1/health')->assertExactJson(['status' => 'ok']);
 
-        $this->travel(JobQueueItems::WORKER_TIMEOUT_SECONDS + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 120)->seconds();
+        $this->travel($this->handOnSeconds() + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
         $this->tick();
 
         $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'failing']);
-        $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'Long before the queue would hand the job on, its claim counts for nothing.');
-        $this->assertLessThan((int) config('queue.connections.database.retry_after'), JobQueueItems::WORKER_TIMEOUT_SECONDS + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 120);
+        $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'Handed on and taken by nobody, its queue has no worker.');
+    }
+
+    public function test_a_worker_killed_while_holding_a_job_and_started_again_is_never_a_queue_with_no_worker(): void
+    {
+        AuditTestTables::ensure();
+        $this->beforeEverything();
+        $queue = 'health-'.$this->ids->next()->value;
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('restarted-'.$queue))->onQueue($queue)));
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection()->pop($queue), 'A worker takes the job and is killed holding it.');
+
+        $this->travel(JobQueueItems::WORKER_TIMEOUT_SECONDS + 60)->seconds();
+        $this->tick();
+        $pastItsLimit = $this->callOperation('GET', '/api/v1/health')->json('status');
+        $this->travel($this->handOnSeconds())->seconds();
+        $takenAgain = $this->app->make(QueueFactory::class)->connection()->pop($queue);
+        $this->travel(SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS)->seconds();
+        $this->tick();
+        $atWork = $this->callOperation('GET', '/api/v1/health')->json('status');
+
+        $this->assertSame('ok', $pastItsLimit, 'Its claim lapsed, and no worker could take the job yet: the stuck job watch\'s matter, not a queue with no worker.');
+        $this->assertNotNull($takenAgain, 'The started worker takes the job once the queue hands it on.');
+        $this->assertSame('ok', $atWork);
+        $this->assertLessThan(JobQueueItems::WORKER_TIMEOUT_SECONDS + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS, $this->handOnSeconds(), 'The queue hands a job on before the health address would call its queue unworked.');
+        $this->assertGreaterThan(WorkIncomingWebhooks::TIMEOUT_SECONDS + 30, $this->handOnSeconds(), 'And never while a job may still run.');
+    }
+
+    public function test_a_claim_on_a_job_with_a_limit_of_its_own_is_a_live_worker_until_that_limit_and_lapses_after(): void
+    {
+        AuditTestTables::ensure();
+        $this->beforeEverything();
+        $queue = 'health-'.$this->ids->next()->value;
+        $limit = 1800;
+        DB::transaction(function () use ($queue, $limit): void {
+            $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJp', $limit))->onQueue($queue));
+            $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJq', $limit))->onQueue($queue));
+        });
+        $this->travel(SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection(RunImport::CONNECTION)->pop($queue), 'A worker takes the first run and is still at it.');
+
+        $this->travel(JobQueueItems::WORKER_TIMEOUT_SECONDS + 60)->seconds();
+        $this->tick();
+        $pastTheWorkersLimit = $this->callOperation('GET', '/api/v1/health')->json('status');
+        $this->travel($limit)->seconds();
+        $this->tick();
+        $pastItsOwn = $this->callOperation('GET', '/api/v1/health')->json('status');
+
+        $this->assertSame('ok', $pastTheWorkersLimit, 'A run is given its own limit, so its worker is alive past the sixty seconds of one that names none.');
+        $this->assertSame('failing', $pastItsOwn, 'Past its own limit no worker holds it, and the run behind it waits for none.');
     }
 
     public function test_the_workers_leave_the_time_limit_of_a_job_as_queue_work_has_it(): void
@@ -190,6 +239,14 @@ final class ReadHealthTest extends SystemTestCase
         $response->assertStatus(200)->assertExactJson(['status' => 'failing']);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get('MH-Request-Id'));
+    }
+
+    /**
+     * The seconds after which the default connection hands a claimed job to another worker.
+     */
+    private function handOnSeconds(): int
+    {
+        return (int) config('queue.connections.database.retry_after');
     }
 
     /**

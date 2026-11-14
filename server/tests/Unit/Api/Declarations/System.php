@@ -13,7 +13,7 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class System
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
     public const array OPERATIONS = [
         'readBackupStatus' => [
             'permission' => 'system.backup.view',
@@ -21,6 +21,7 @@ final class System
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -30,6 +31,7 @@ final class System
             'freshProof' => 'none',
             'scopes' => [],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -39,6 +41,7 @@ final class System
             'freshProof' => 'none',
             'scopes' => [],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -48,6 +51,7 @@ final class System
             'freshProof' => 'none',
             'scopes' => [],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],

@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Imports;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Imports\UndoneLinks;
+use App\Support\PublicId;
+
+/**
+ * What undoing the links of a person's records ended, and what those records placed that stays as it is
+ * for an admin to settle (docs/design.md MIG-3, R253), as the API gives it: fields of the person's
+ * account, which only a caller who may see the account reads.
+ */
+final readonly class UndoneImportLinks implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $personId  The person whose links were undone.
+     * @param  list<string>  $sourceReferences  The source's own ids for the person's records whose links were undone. Each waits to be linked again by hand.
+     * @param  list<PublicId>  $membershipIds  The memberships those records placed that no record of the source leads to now. The source no longer writes them, and nothing of them changed: each still reads as its spans say until an admin settles it.
+     * @param  ?PublicId  $householdId  The household the source brought that the person still has a place in, which the undoing leaves as it is. Null for none.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
+        #[Visibility(VisibilityClass::Account)] public array $sourceReferences,
+        #[Visibility(VisibilityClass::Account)] public array $membershipIds,
+        #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,
+    ) {}
+
+    /**
+     * The answer for an undoing.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  UndoneLinks  $undone  What was undone.
+     */
+    public static function of(PublicId $personId, UndoneLinks $undone): self
+    {
+        return new self(
+            $personId,
+            array_map(static fn (ImportLink $link): string => $link->source_reference, $undone->people),
+            array_map(static fn (Membership $membership): PublicId => $membership->publicId(), $undone->leftOver),
+            $undone->household?->publicId(),
+        );
+    }
+
+    /**
+     * The person whose fields these are.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
+}

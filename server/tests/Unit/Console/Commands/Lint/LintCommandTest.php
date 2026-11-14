@@ -51,7 +51,7 @@ final class LintCommandTest extends TestCase
     {
         Process::fake(['*npm*' => Process::result(exitCode: 127), ...self::cleanAudits()]);
         $report = $this->frontend.'/npmAudit.json';
-        file_put_contents($report, '{"auditReportVersion":2,"vulnerabilities":{}}');
+        file_put_contents($report, '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"dependencies":{"total":12}}}');
 
         [$exitCode, $printed] = $this->runCommand('mh:lint', ['--npm-report' => $report]);
         unlink($report);
@@ -81,7 +81,7 @@ final class LintCommandTest extends TestCase
     {
         return [
             '*composer*audit*' => Process::result(output: '{"advisories":[],"abandoned":[]}'),
-            '*npm*audit*' => Process::result(output: '{"auditReportVersion":2,"vulnerabilities":{}}'),
+            '*npm*audit*' => Process::result(output: '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"dependencies":{"total":12}}}'),
             '*' => Process::result(),
         ];
     }

@@ -56,12 +56,17 @@ final readonly class JobQueueItems
      * @param  SectionPager  $pager  Pages the two tables as one list.
      * @param  QueueFactory  $queues  Pushes a job back.
      * @param  FailedJobProviderInterface  $failed  Laravel's store of failed jobs.
+     * @param  int  $handOnSeconds  The default connection's `retry_after`: the seconds after which it hands
+     *                              a claimed job to another worker.
+     * @param  array<string, int>  $handOnByQueue  The same for each queue of another connection, by its name.
      */
     public function __construct(
         private WorkingStore $store,
         private SectionPager $pager,
         private QueueFactory $queues,
         private FailedJobProviderInterface $failed,
+        private int $handOnSeconds,
+        private array $handOnByQueue,
     ) {}
 
     /**
@@ -70,9 +75,11 @@ final readonly class JobQueueItems
      * judged by the job's own time limit, the one its payload names or else the worker's: within it, and
      * a short grace while the worker stops a job that ran over, a worker holds the job, and its queue has a
      * worker at it that is behind and has not stopped. Past it no worker holds the job, since a worker
-     * ends a job at its limit, so a worker killed while holding one leaves a claim that counts for
-     * nothing: the job is due from the moment its claim ran out, and a queue with only such claims has no
-     * worker. Null when no such job waits.
+     * ends a job at its limit, so a worker killed while holding one leaves a claim that marks no queue as
+     * worked. Its job is due from the moment its connection hands it to another worker (`retry_after`),
+     * which a restarted worker then takes: until then no worker could take it, and the stuck job watch
+     * reports it, so a worker killed and restarted is never a queue with no worker. Null when no such job
+     * waits.
      *
      * @param  CarbonImmutable  $now  The time now.
      */
@@ -84,10 +91,11 @@ final readonly class JobQueueItems
             $payload = json_decode((string) $claim->payload, true);
             $limit = is_array($payload) && is_int($payload['timeout'] ?? null) && $payload['timeout'] > 0 ? $payload['timeout'] : self::WORKER_TIMEOUT_SECONDS;
             $endsAt = (int) $claim->reserved_at + $limit + self::CLAIM_GRACE_SECONDS;
+            $handedOnAt = (int) $claim->reserved_at + ($this->handOnByQueue[(string) $claim->queue] ?? $this->handOnSeconds);
             if ($endsAt > $now->getTimestamp()) {
                 $worked[(string) $claim->queue] = true;
-            } else {
-                $lapsed[] = ['queue' => (string) $claim->queue, 'since' => $endsAt];
+            } elseif ($handedOnAt <= $now->getTimestamp()) {
+                $lapsed[] = ['queue' => (string) $claim->queue, 'since' => $handedOnAt];
             }
         }
         $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->whereNotIn('queue', array_keys($worked))->min('available_at');

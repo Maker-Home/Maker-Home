@@ -188,6 +188,22 @@ services:
             - serverStorage:/var/lib/makerhome/storage
         logging: *journal
 
+    # The worker for import runs alone, on their own queue connection, so a run's long claim neither holds
+    # up the job queue nor slows how soon it hands on a job a killed worker held (MIG-3, R86). Same limits,
+    # same restart.
+    # Depends on: mh-db and the installed tables.
+    mh-import-worker:
+        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
+        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "imports", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=imports"]
+        env_file: /etc/makerhome/server.env
+        networks:
+            - server
+        working_dir: /srv/makerhome
+        volumes:
+            - .:/srv/makerhome:ro
+            - serverStorage:/var/lib/makerhome/storage
+        logging: *journal
+
     # PostgreSQL 17, its data in the named volume, no port published. The superuser is postgres, its
     # password from database.env, read only when the data folder is first made.
     # Trips a newcomer: the server's own account is made by hand at install, as a login that may create

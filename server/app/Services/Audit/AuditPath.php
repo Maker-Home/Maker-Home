@@ -294,7 +294,9 @@ final readonly class AuditPath
      * their chain is unbroken, since no kept-apart value is in a fingerprint. The removal is itself an
      * entry on the record, naming the fields, and is written at commit like any other. It takes the lock
      * on the record's kept-apart values first ({@see keptApartValuesLock()}), so a value being encrypted
-     * again is removed as it is put back, never skipped.
+     * again is removed as it is put back, never skipped. A caller removing the values of several records in
+     * one transaction removes them in the order of their locks' names, as the re-encryption takes a
+     * batch's, so neither holds a lock the other waits for.
      *
      * @param  string  $recordKind  The kind of record.
      * @param  string  $recordPublicId  The record's public id.
@@ -349,6 +351,64 @@ final readonly class AuditPath
         ));
 
         return count($removedRows);
+    }
+
+    /**
+     * Remove one value kept apart from an entry, by its id: for a value that no key decrypts, which is
+     * mended no other way (SEC-64). The entry stays and its chain is unbroken, as for
+     * {@see removeSensitiveValues()}, and the removal is itself an entry on the record, naming the field.
+     * It takes the lock on the record's kept-apart values first.
+     *
+     * @param  string  $valueId  The value's public id, as its entry holds it.
+     * @return bool Whether it was removed: false when there is no such value.
+     *
+     * @throws AuditPathViolation Outside a transaction or with nobody acting.
+     * @throws \RuntimeException When the lock is not taken in the time a removal waits for it.
+     * @throws \LogicException When no entry names the value's record.
+     */
+    public function removeSensitiveValue(string $valueId): bool
+    {
+        $connection = $this->connections->connection();
+        if (! $connection instanceof AuditedConnection) {
+            throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
+        }
+        $actor = $this->requireContext($connection);
+        /** @var ?object{record_kind: string, record_public_id: string} $named */
+        $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->first(['record_kind', 'record_public_id']);
+        if ($named === null) {
+            return false;
+        }
+        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($named->record_kind, $named->record_public_id), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+            throw new \RuntimeException('The kept-apart values of the record are being encrypted again for longer than a removal waits. Nothing was removed; try again.');
+        }
+        $recordTable = $connection->table(WriteGuard::AUDIT_ENTRIES)
+            ->where('record_kind', $named->record_kind)->where('record_public_id', $named->record_public_id)
+            ->orderByDesc('sequence')->value('record_table');
+        if (! is_string($recordTable)) {
+            throw new \LogicException('A kept-apart value whose record no entry names cannot be removed with an entry. Nothing was removed.');
+        }
+        $removed = $connection->writeGuard()->asAuditTrail(static fn (): array => $connection->select(
+            'DELETE FROM '.WriteGuard::AUDIT_SENSITIVE_VALUES.' WHERE public_id = ? RETURNING field',
+            [$valueId],
+            false,
+        ));
+        if ($removed === []) {
+            return false;
+        }
+        /** @var object{field: string} $row */
+        $row = $removed[0];
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryKind::Change,
+            AuditAction::SensitiveValuesRemoved,
+            $actor,
+            $this->now(),
+            $named->record_kind,
+            $named->record_public_id,
+            $recordTable,
+            [new PendingChange($row->field, AuditClass::Sensitive, false, null, false, null)],
+        ));
+
+        return true;
     }
 
     /**

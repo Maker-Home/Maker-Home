@@ -19,9 +19,11 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
+use App\Models\People\Guardianship;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Memberships\MembershipService;
+use App\Services\People\HouseholdService;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
 use App\Support\People\DetailsChange;
@@ -161,6 +163,77 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertContains($pause->auditRecordKind().' '.$pause->public_id, $records, 'A pause names the membership, made by someone else.');
     }
 
+    public function test_a_households_membership_its_pause_and_a_change_of_payer_are_in_the_history_of_a_member_who_does_not_hold_it(): void
+    {
+        $memberships = $this->app->make(MembershipFixture::class);
+        ['membership' => $membership, 'household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $memberships->family());
+        $someoneElse = FakeActorContext::person($this->ids->next()->value);
+        $pause = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPause|Refusal => $this->app->make(MembershipService::class)->pause($membership, $memberships->day(1), null, 'Away for a while.', null));
+        $this->assertInstanceOf(MembershipPause::class, $pause);
+        $changed = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(HouseholdService::class)->changePayer($household, $adult)));
+        $this->assertTrue($changed);
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+
+        $adultsHistory = $this->recordsAbout($adult, $reader);
+        $payersHistory = $this->recordsAbout($payer, $reader);
+
+        $this->assertNotSame($adult->id, $membership->person_id, 'The adult is a member of the household and does not hold its membership.');
+        $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $adultsHistory, 'The household\'s membership is in the history of each of its members.');
+        $this->assertContains($pause->auditRecordKind().' '.$pause->public_id, $adultsHistory, 'So is its pause.');
+        $this->assertContains($household->auditRecordKind().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
+        $this->assertContains($household->auditRecordKind().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
+    }
+
+    public function test_a_persons_history_paged_two_at_a_time_across_kinds_of_record_holds_every_entry_once_newest_first(): void
+    {
+        $memberships = $this->app->make(MembershipFixture::class);
+        $holder = $this->person(36);
+        $membership = $this->asSomeone(fn (): Membership => $memberships->inGoodStanding(null, $holder));
+        $this->changedBySomeoneElse($holder, '+15550111'.random_int(10, 99));
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+        $as = $this->signedIn($reader);
+        // Changes alone: each read records a reading on the person, which would be the next page's newest entry.
+        $whole = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&kind=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
+        /** @var list<array{id: string, at: string, record: array{kind: string}}> $all */
+        $all = (array) $whole->json('items');
+
+        $paged = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=2&kind=change&aboutPersonId='.$holder->public_id.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            /** @var list<array{id: string}> $items */
+            $items = (array) $response->json('items');
+            array_push($paged, ...array_map(static fn (array $entry): string => $entry['id'], $items));
+            $cursor = $response->json('nextCursor');
+            $pages++;
+        } while (is_string($cursor) && $pages < 100);
+
+        $kinds = array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['kind'], $all)));
+        $this->assertGreaterThanOrEqual(3, count($kinds), 'The history holds entries of the person, their contact point and their membership and its period.');
+        $this->assertContains($membership->auditRecordKind(), $kinds);
+        $this->assertSame(array_map(static fn (array $entry): string => $entry['id'], $all), $paged, 'Paged two at a time, every entry comes once, in the same order as one page.');
+        $this->assertSame((int) ceil(count($all) / 2), $pages);
+        $times = array_map(static fn (array $entry): string => $entry['at'], $all);
+        $sorted = $times;
+        rsort($sorted);
+        $this->assertSame($sorted, $times, 'Newest first.');
+    }
+
+    public function test_a_guardianship_is_in_the_history_of_the_guardian_as_well_as_the_child(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(9));
+        $guardianship = $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->where('person_id', $minor->id)->firstOrFail();
+        $this->assertInstanceOf(Guardianship::class, $guardianship);
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+
+        $this->assertContains($guardianship->auditRecordKind().' '.$guardianship->public_id, $this->recordsAbout($guardian, $reader));
+        $this->assertContains($guardianship->auditRecordKind().' '.$guardianship->public_id, $this->recordsAbout($minor, $reader));
+    }
+
     public function test_a_merged_records_entries_are_the_kept_persons_and_are_read_as_theirs(): void
     {
         $kept = $this->person(33);
@@ -203,6 +276,22 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->app->forgetInstance(ListAuditEntriesRequest::class);
 
         return $response;
+    }
+
+    /**
+     * The records of every entry about a person, as kind and id, read by a reader of the trail.
+     *
+     * @param  Person  $about  The person.
+     * @param  Person  $reader  Who reads.
+     * @return list<string>
+     */
+    private function recordsAbout(Person $about, Person $reader): array
+    {
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$about->public_id, headers: $this->signedIn($reader))->assertStatus(200);
+        /** @var list<array{record: array{kind: string, id: string}}> $items */
+        $items = (array) $response->json('items');
+
+        return array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['kind'].' '.$entry['record']['id'], $items)));
     }
 
     /**

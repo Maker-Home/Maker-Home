@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
+use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ProviderState;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
+use App\Services\IncomingWebhooks\IncomingWebhookDoor;
 use App\Services\IncomingWebhooks\IncomingWebhookLocks;
 use App\Support\IncomingWebhooks\IncomingWebhookSettings;
+use App\Support\Refusal;
 use App\Support\SettingDeclarations;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +26,8 @@ use Tests\Support\StaticSettings;
 /**
  * The door of the webhook queue against a caller who proves nothing (docs/design.md SEC-26, OPS-13, INT-9,
  * API-3): what it keeps of a refused call, how large a call it takes, what it tells the caller when the
- * provider cannot tell, the arrival lock that numbers a record's calls in the order they commit, the
- * headers a provider keeps, and the daily purge of the calls that are done with.
+ * provider cannot tell, the arrival lock that numbers a record's calls in the order they commit, a call
+ * never stored for a provider switched off around it, the headers a provider keeps, and the daily purge of the calls that are done with.
  */
 final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 {
@@ -85,6 +91,23 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $other->assertStatus(204);
         $after->assertStatus(204);
         $this->assertSame(['free', 'contended'], array_map(static fn (\stdClass $row): ?string => $row->record_key, $this->rows($provider)), 'A call that cannot take its record\'s arrival lock is not stored.');
+    }
+
+    public function test_a_call_whose_provider_is_switched_off_as_it_arrives_is_not_stored_waiting(): void
+    {
+        $provider = $this->receiver();
+        // Another transport in use carries email, so email does not depend on this one (INT-13).
+        $this->enable($this->placeProvider());
+        $this->enable($provider->name(), ProviderState::Off);
+        $body = (string) json_encode(['record' => 'late', 'id' => 'late']);
+        $call = new IncomingCall($body, 'application/json', [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET)], CarbonImmutable::now());
+
+        // The provider as the door read it before the change committed: still in use.
+        $answer = DB::transaction(fn (): mixed => $this->app->make(IncomingWebhookDoor::class)->receive($provider, $call, '2001:db8:2:9::1'));
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame(RefusalCode::NotFound, $answer->code);
+        $this->assertSame([], $this->rows($provider), 'Nothing waits for a provider that is off, where nothing would work it.');
     }
 
     public function test_a_stored_call_is_handed_the_headers_its_manifest_keeps_and_its_own_id_as_its_key(): void

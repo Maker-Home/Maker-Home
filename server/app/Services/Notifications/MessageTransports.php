@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\MessageTransport;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
+use App\Enums\Integrations\ProviderWork;
 use App\Enums\Notifications\Channel;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Integrations\InstalledProvider;
@@ -94,12 +95,14 @@ final readonly class MessageTransports
 
     /**
      * What is wrong with the value of a setting that names the transport one channel goes by (INT-13,
-     * LOG-5): it is empty, or the id of an installed message transport that declares it carries the
-     * channel, on or not, since a transport is set before it is put in use.
+     * LOG-5, INT-15): it is empty, or the id of a message transport in use, fitting, that declares it
+     * carries the channel. One that is off, wound down or does not fit takes on no new work, so naming it
+     * would stop every message the setting sends with nothing to say so: a transport is put in use
+     * first and named after, and two in use at once is normal.
      *
      * @param  string  $value  The setting's value, already of an id's shape or empty.
      * @param  Channel  $channel  The channel the setting sends on.
-     * @return ?string Null when the value may be stored.
+     * @return ?string Null when the value may be stored, or is stored and still sends.
      */
     public function settingProblem(string $value, Channel $channel): ?string
     {
@@ -108,9 +111,15 @@ final readonly class MessageTransports
         }
         $providerId = PublicId::fromText($value);
         $provider = $providerId instanceof PublicId ? $this->installed($providerId) : null;
+        if ($provider === null || ! self::carries($provider, $channel)) {
+            return 'No installed message transport with this id '.($channel->isShared() ? 'posts to a shared place' : 'carries '.$channel->value).'.';
+        }
+        if ($provider->unfit !== null) {
+            return "The transport {$provider->name()} does not fit, so it takes on nothing: {$provider->unfit}";
+        }
 
-        return $provider !== null && self::carries($provider, $channel)
-            ? null : 'No installed message transport with this id '.($channel->isShared() ? 'posts to a shared place' : 'carries '.$channel->value).'.';
+        return ProviderWork::New->allowedIn($provider->state)
+            ? null : "The transport {$provider->name()} is {$provider->state->value}, so it takes on nothing new; put it in use first, then name it.";
     }
 
     /**

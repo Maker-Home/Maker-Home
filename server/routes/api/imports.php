@@ -71,7 +71,7 @@ Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__inv
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::Unavailable),
     AnswerStatus::using(201),
 ]);
 Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
@@ -85,12 +85,12 @@ Route::delete('/people/{personId}/importLinks/{providerId}', [UnlinkImportedReco
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RunInProgress),
+    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::Unavailable),
 ]);
 Route::post('/importSettlements', [SettleGoneImportRecord::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::InChargeElsewhere, RefusalCode::StillDependedOn, RefusalCode::Unavailable),
 ]);

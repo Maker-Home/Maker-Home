@@ -291,6 +291,20 @@ final class SignInRoundTripTest extends TestCase
         $this->get('/portal')->assertRedirect();
     }
 
+    public function test_a_sign_out_the_api_cannot_answer_says_so_and_leads_to_the_sign_in_pages_own_sign_out(): void
+    {
+        Http::fake(['https://api.mh.test/*' => Http::response(['error' => ['code' => 'unavailable', 'message' => 'Not now.', 'devMessage' => 'Down.', 'fields' => new \stdClass]], 503)]);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
+
+        $this->post('/signOut')->assertRedirect('http://localhost/signOut/notFinished');
+
+        $this->assertNull(session(SessionSignInStore::GRANT));
+        $page = $this->get('/signOut/notFinished');
+        $page->assertOk()->assertSee('data-testid="signOutNotFinished"', false);
+        $page->assertSee('href="https://signin.mh.test/signIn/signOut"', false);
+        $page->assertSee('may still be signed in');
+    }
+
     /**
      * Answer a renewal with a new token, once, and the health call; and give the frontend a page that
      * calls the API and shows the token it was sent with.

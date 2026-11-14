@@ -211,10 +211,12 @@ final readonly class ImportEngine
      * @param  InstalledProvider  $provider  Its source, as installed.
      * @param  int  $providerId  Its source's provider record.
      * @param  ImportSource  $source  Its source, guarded.
-     * @return array{0: ?string, 1: list<ImportedRecord>, 2: list<ImportedRecord>} The source's id of the
-     *                                                                             one person, or null for
-     *                                                                             a whole run; the people;
-     *                                                                             the memberships.
+     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>} The source's ids of
+     *                                                                                   the one person's
+     *                                                                                   records, or null for
+     *                                                                                   a whole run; the
+     *                                                                                   people; the
+     *                                                                                   memberships.
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      */
@@ -223,16 +225,17 @@ final readonly class ImportEngine
         $only = null;
         if ($run->personId !== null) {
             $person = $this->runs->personOf($run);
-            $link = $person === null ? null : $this->links->to($providerId, ImportLinkKind::Person, $person->id);
-            if ($link === null) {
+            // Every record of the source live-linked to the person, so one merged from two records is read from both (MIG-29).
+            $only = $person === null ? [] : $this->links->personReferences($providerId, [$person->id]);
+            if ($only === []) {
                 throw new SourceRefused(new Refusal(RefusalCode::NotFound, 'This person did not come from this source.', 'No link from the source names the person.'));
             }
-            $only = $link->source_reference;
         }
         $wanted = $only === null ? null : $this->refreshedReferences($providerId, $only);
         $people = [];
         if ($provider->can(ImportKind::People->ability())) {
-            $people = array_values(array_filter($this->every($source, ImportKind::People, $only === null ? null : [$only]), static fn (ImportedRecord $record): bool => $only === null || $record->outsideId === $only));
+            $mine = $only === null ? null : array_fill_keys($only, true);
+            $people = array_values(array_filter($this->every($source, ImportKind::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
         }
         $memberships = [];
         if ($provider->can(ImportKind::Memberships->ability())) {
@@ -250,20 +253,20 @@ final readonly class ImportEngine
      * records its membership's dates come from.
      *
      * @param  int  $providerId  The source's provider record.
-     * @param  string  $personReference  The source's id for the person refreshed.
+     * @param  list<string>  $personReferences  The source's ids for the records of the person refreshed.
      * @return list<string>
      */
-    private function refreshedReferences(int $providerId, string $personReference): array
+    private function refreshedReferences(int $providerId, array $personReferences): array
     {
-        $link = $this->links->find($providerId, ImportLinkKind::Person, $personReference);
+        $link = $this->links->find($providerId, ImportLinkKind::Person, $personReferences[0]);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
-            return [$personReference];
+            return $personReferences;
         }
         $household = $this->households->of($person);
         $people = $household === null ? [$person->id] : array_values(array_unique([$person->id, $household->payer_person_id]));
 
-        return array_values(array_unique([$personReference, ...$this->links->personReferences($providerId, $people)]));
+        return array_values(array_unique([...$personReferences, ...$this->links->personReferences($providerId, $people)]));
     }
 
     /**
@@ -288,44 +291,25 @@ final readonly class ImportEngine
     }
 
     /**
-     * The source's ids of each person's membership records, by the source's id for the person.
-     *
-     * @param  list<ImportedRecord>  $memberships  The memberships read.
-     * @return array<string, list<string>>
-     */
-    private static function recordsOf(array $memberships): array
-    {
-        $records = [];
-        foreach ($memberships as $record) {
-            $person = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
-            if ($person !== null) {
-                $records[$person][] = $record->outsideId;
-            }
-        }
-
-        return $records;
-    }
-
-    /**
      * Place what was read, then compare.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  InstalledProvider  $provider  Its source, as installed.
      * @param  int  $providerId  Its source's provider record.
-     * @param  ?string  $only  The source's id of the one person of a refresh; null for a whole run.
+     * @param  ?list<string>  $only  The source's ids of the records of the one person of a refresh; null for a whole run.
      * @param  list<ImportedRecord>  $people  The people read.
      * @param  list<ImportedRecord>  $memberships  The memberships read.
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison.
      */
-    private function place(ImportRunRecord $run, InstalledProvider $provider, int $providerId, ?string $only, array $people, array $memberships, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledProvider $provider, int $providerId, ?array $only, array $people, array $memberships, ImportTally $tally): array
     {
         if ($provider->can(ImportKind::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($provider->name());
             foreach ($people as $record) {
                 $this->people->place($providerId, $record, $tally, $chatTransport);
             }
-            $this->people->placeHouseholds($providerId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships), self::recordsOf($memberships));
+            $this->people->placeHouseholds($providerId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
         }
         if ($provider->can(ImportKind::Memberships->ability())) {
             $this->memberships->placeAll($providerId, $memberships, $this->memberships->planMap($provider->name()), $tally);

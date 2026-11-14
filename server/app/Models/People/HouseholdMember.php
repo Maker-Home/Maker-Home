@@ -66,7 +66,7 @@ final class HouseholdMember extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'household_id' => AuditReference::toRecord(Household::class),
+            'household_id' => AuditReference::toShared(Household::class),
             'person_id' => AuditReference::toRecord(Person::class),
         ];
     }

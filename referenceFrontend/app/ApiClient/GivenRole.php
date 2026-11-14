@@ -17,7 +17,7 @@ final readonly class GivenRole
      * @param  string  $id  The holding's id.
      * @param  PersonSummary  $person  Who holds it.
      * @param  RoleSummary  $role  The role.
-     * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31).
+     * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), and where the caller may not see the name of the person who gave it.
      * @param  \DateTimeImmutable  $givenAt  When it was given.
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).

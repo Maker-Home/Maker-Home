@@ -156,6 +156,21 @@ final class SessionSignInStoreTest extends TestCase
         $this->assertFalse($this->session->has(SessionSignInStore::RENEWAL_TRIED));
     }
 
+    public function test_an_unanswered_renewal_is_kept_for_the_next_request_until_a_renewal_or_a_new_sign_in(): void
+    {
+        $store = new SessionSignInStore($this->session, $this->context);
+        $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
+
+        $store->noteRenewalUnanswered(1000);
+
+        $this->assertSame(1000, (new SessionSignInStore($this->session, new Repository(new Dispatcher)))->renewalUnansweredAt());
+        $store->renew(new TokenGrant('access2', 'refresh2', time() + 600));
+        $this->assertNull($store->renewalUnansweredAt());
+        $store->noteRenewalUnanswered(2000);
+        $store->signIn(new TokenGrant('access3', 'refresh3', time() + 600));
+        $this->assertNull($store->renewalUnansweredAt());
+    }
+
     #[\Override]
     protected function setUp(): void
     {

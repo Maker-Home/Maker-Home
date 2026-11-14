@@ -6,6 +6,7 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderSettingType;
@@ -24,6 +25,13 @@ use Psr\Log\LoggerInterface;
  * update placed in its folder is used only once an admin has done so, and lets the work that waited for
  * it go on ({@see ProviderResumption}).
  *
+ * Changes of state go one after another, under one named lock released with the transaction: each reads
+ * what depends on the other providers after the change before it has committed, so two admins winding
+ * down the two transports that carry email at one moment cannot each see the other in use. A change of
+ * a provider that has a record also holds that provider's lock on storing calls, which the door takes
+ * before it stores one ({@see storingCallsLock()}), so a call is never stored waiting for a provider
+ * that was switched off around it.
+ *
  * Each change is announced as `provider.changed` in the same transaction (SEC-59, D127, NTF-5): the
  * provider's id, its capability and state now, whether this change made its record (it was installed),
  * and whether a secret setting, its keys at the outside system, was given, changed or taken away. A
@@ -34,6 +42,12 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ProviderAdministration
 {
+    /** The lock every change of a provider's state holds until its transaction ends. */
+    private const string STATE_LOCK = 'providers.state';
+
+    /** How long a change of state waits for another to commit, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * @param  ProviderRegistry  $registry  The installed providers.
      * @param  ProviderRecords  $records  Their records.
@@ -43,6 +57,7 @@ final readonly class ProviderAdministration
      * @param  ProviderResumption  $resumption  What goes on once a provider is handed out again.
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  LoggerInterface  $log  The log.
+     * @param  NamedLock  $locks  Puts changes of state one after another.
      */
     public function __construct(
         private ProviderRegistry $registry,
@@ -53,7 +68,18 @@ final readonly class ProviderAdministration
         private ProviderResumption $resumption,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
+        private NamedLock $locks,
     ) {}
+
+    /**
+     * The lock held while a call to a provider is stored, and while the provider's state changes.
+     *
+     * @param  int  $providerRecordId  The provider's record.
+     */
+    public static function storingCallsLock(int $providerRecordId): string
+    {
+        return 'providers.storingCalls:'.$providerRecordId;
+    }
 
     /**
      * Give some of a provider's settings new values; a null takes a value away.
@@ -115,10 +141,15 @@ final readonly class ProviderAdministration
      *                                   `interfaceVersionMismatch` or `realSystemInDevelopment` for one
      *                                   that does not fit and is given in use, `stillDependedOn` for one
      *                                   given a state that takes on no new work while something depends on
-     *                                   it, `unavailable` when another first change of it is being made.
+     *                                   it, `unavailable` when another first change of it, or another
+     *                                   change of state, is being made past the wait.
      */
     public function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
     {
+        if (! $this->locks->takeForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
+            || ($provider->recordId !== null && ! $this->locks->takeForTransaction(self::storingCallsLock($provider->recordId), self::LOCK_WAIT_SECONDS))) {
+            return new Refusal(RefusalCode::Unavailable, "Another change of a provider's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
+        }
         if ($state->takesOnNew()) {
             $fits = $provider->fits();
             if ($fits instanceof Refusal && ! $provider->updateWaiting) {

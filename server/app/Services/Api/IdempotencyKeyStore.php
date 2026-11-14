@@ -21,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * A row is working state, not a record: it is written here, through the working store, and nowhere else. An answer's body can carry
  * a secret shown once, so it is kept encrypted under its own derived key. A key is answered from its row
- * for `idempotencyKeyHours`; after that the key is free, and its next use writes its row again.
+ * for `idempotencyKeyHours`; after that the key is free, its next use writes its row again, and the
+ * daily purge removes the row ({@see purge()}).
  */
 final readonly class IdempotencyKeyStore
 {
@@ -98,6 +99,19 @@ final readonly class IdempotencyKeyStore
             ['caller', 'operation_id', 'key'],
             ['request_fingerprint', 'status', 'content_type', 'body', 'created_at'],
         ));
+    }
+
+    /**
+     * Remove the kept answers no repeat is answered from any more: those kept `idempotencyKeyHours` ago or
+     * longer. A kept answer can carry a secret shown once, so it is kept no longer than it serves (SEC-64).
+     *
+     * @return int How many went.
+     */
+    public function purge(): int
+    {
+        $oldest = $this->oldestKept()->format('Y-m-d H:i:s.uP');
+
+        return $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->where('created_at', '<=', $oldest)->delete());
     }
 
     /**

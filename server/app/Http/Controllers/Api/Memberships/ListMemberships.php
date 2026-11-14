@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
+use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
@@ -26,6 +27,10 @@ use App\Support\Refusal;
  * count, and the count of a filtered page, tell the caller what the rows do not. The refusal is counted
  * as a security event, as the API layer's permission step counts its own (SEC-28), once the operation's
  * transaction has ended, so its rollback does not take the count.
+ *
+ * A membership names its holder whole, so a caller who may not see every name is given only the
+ * memberships of the people they may name: none for a key, which no relationship reaches, and for a
+ * person only those of the people related to them, asked of each of those alone (R129, SEC-48).
  */
 final readonly class ListMemberships
 {
@@ -34,12 +39,14 @@ final readonly class ListMemberships
      * @param  PermissionAnswer  $permissions  Whether the caller may see the account class for everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  PersonRelationships  $relationships  The only people a caller who may not name everyone may name.
      */
     public function __construct(
         private MembershipService $memberships,
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private PersonRelationships $relationships,
     ) {}
 
     /**
@@ -63,9 +70,15 @@ final readonly class ListMemberships
             return $everyone;
         }
         // A membership names its holder whole, so one whose holder the caller may not name is in no page (R129).
-        $holderShown = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) === true ? null
-            : fn (Person $holder): bool => in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $holder->publicId()), true);
-        $page = $this->memberships->page($request->filter(), $request->page(), $holderShown);
+        $shown = null;
+        if ($this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) !== true) {
+            if ($caller->personId === null) {
+                return new Page([], null);
+            }
+            $shown = array_values(array_filter($this->relationships->near($caller->personId),
+                fn (Person $holder): bool => in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $holder->publicId()), true)));
+        }
+        $page = $this->memberships->page($request->filter(), $request->page(), $shown);
         if ($page instanceof Refusal) {
             return $page;
         }

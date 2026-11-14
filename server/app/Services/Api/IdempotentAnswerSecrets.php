@@ -18,8 +18,9 @@ use Illuminate\Database\Query\Builder;
  * under the current keys so that a retired master key can leave the environment. Each is named by its
  * row's key; the table is working state, written through the working store, so no audit entry is made.
  *
- * Every kept answer is encrypted again, also one older than `idempotencyKeyHours` that no repeat is
- * answered from any more, since the retired key would still be needed to read it.
+ * A kept answer is removed by the daily purge once no repeat is answered from it, so the walk meets only
+ * live answers and those of the last day; every one it meets is encrypted again, since the retired key
+ * would still be needed to read it.
  */
 final readonly class IdempotentAnswerSecrets implements ReencryptableStore
 {
@@ -80,6 +81,40 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
     public function canReencrypt(): bool
     {
         return true;
+    }
+
+    /**
+     * Whether one kept answer decrypts with the keys this process holds.
+     *
+     * @param  string  $id  The row, as {@see underOldKeys()} names it.
+     * @return ?bool Null when there is no such row.
+     */
+    public function decrypts(string $id): ?bool
+    {
+        $body = $this->working->table(WorkingTable::IdempotencyKeys)->where('id', (int) $id)->value('body');
+        if (! is_string($body)) {
+            return null;
+        }
+        try {
+            $this->keyring->decrypt(IdempotencyKeyStore::purpose(), $body);
+        } catch (UnreadableSecret) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Remove one kept answer: its key is then free, as one past `idempotencyKeyHours` is.
+     *
+     * @param  string  $id  The row, as {@see underOldKeys()} names it.
+     * @return bool Whether it was there.
+     */
+    public function remove(string $id): bool
+    {
+        $row = (int) $id;
+
+        return $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->where('id', $row)->delete()) > 0;
     }
 
     /**

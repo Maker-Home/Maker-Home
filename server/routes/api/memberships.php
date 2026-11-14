@@ -68,7 +68,8 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A caller who may assign and not see the holder's name is answered not found, and nothing is kept (R129).
+    // A person whose name or account the caller may not see is unknownReference, as one not on file, before
+    // anything is written (R129); notFound is the answer writer's, for an answer it may not give.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NotFound),
     KeepIdempotency::class,
     AnswerStatus::using(201),
@@ -86,8 +87,9 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotAssigned, RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
 ]);
+// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipView),
+    CheckPermission::namingPerson(Permission::MembersMembershipView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),

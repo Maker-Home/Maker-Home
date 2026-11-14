@@ -24,10 +24,11 @@ use Tests\TestCase;
  * What each operation declares is held to a table written by hand, one file for each tag under
  * `Declarations/`, so that a declaration made looser or stricter on a route fails here by name until
  * its row is changed on purpose: the permission (or `public`), the rate limit class, the fresh proof,
- * the scopes, whether it acts on the caller's own records alone, whether it takes an `Idempotency-Key`,
+ * the scopes, whether it acts on the caller's own records alone, whether it answers a person its path
+ * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
  * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}
  */
 final class RouteWalkTest extends TestCase
 {
@@ -124,7 +125,7 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $tables = self::tables();
         unset($tables['giveRole']);
-        $tables['readNothing'] = ['table' => 'Roles', 'permission' => 'public', 'rateLimitClass' => 'admin', 'freshProof' => 'none', 'scopes' => [], 'ownRecords' => false, 'idempotencyKey' => false, 'refusals' => []];
+        $tables['readNothing'] = ['table' => 'Roles', 'permission' => 'public', 'rateLimitClass' => 'admin', 'freshProof' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
 
         $this->assertSame(
             ['giveRole: has no row in tests/Unit/Api/Declarations/Roles.php', 'readNothing: has a row in tests/Unit/Api/Declarations/Roles.php and no operation'],
@@ -212,7 +213,7 @@ final class RouteWalkTest extends TestCase
      * What an operation declares, as its row writes it.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}
+     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}
      */
     private static function facts(OperationDeclaration $declared): array
     {
@@ -227,6 +228,7 @@ final class RouteWalkTest extends TestCase
             'freshProof' => $declared->freshProof->value,
             'scopes' => $scopes,
             'ownRecords' => $declared->ownRecordsOnly,
+            'namesPerson' => $declared->namesPathPerson,
             'idempotencyKey' => $declared->takesIdempotencyKey,
             'refusals' => $refusals,
         ];

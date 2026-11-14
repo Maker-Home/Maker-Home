@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 
 /**
  * What one operation declares on its route (docs/design.md API-10, API-4), read back by
@@ -33,6 +34,8 @@ final readonly class OperationDeclaration
      *                                no record is not asked about every record.
      * @param  bool  $namesPathPerson  Whether its answer is about the person its path names, so a caller
      *                                 who may not see that person's name is answered not found (R129).
+     * @param  list<VisibilityClass>  $pathPersonClasses  What a caller must see of that person to be
+     *                                                    answered at all; none where it names no person.
      */
     public function __construct(
         public string $operationId,
@@ -48,6 +51,7 @@ final readonly class OperationDeclaration
         public ?int $answerStatus,
         public bool $ownRecordsOnly = false,
         public bool $namesPathPerson = false,
+        public array $pathPersonClasses = [],
     ) {}
 
     /**

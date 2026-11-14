@@ -43,12 +43,12 @@ final readonly class KeyUnusualUses
             $byPublicId[$key->public_id] = $key->id;
         }
         $kinds = array_map(static fn (UnusualKeyUse $use): SecurityEventKind => $use->eventKind(), UnusualKeyUse::cases());
-        foreach ($this->events->aboutKeys($kinds, array_keys($byPublicId)) as $row) {
+        foreach ($this->events->aboutKeys($kinds, array_map(strval(...), array_keys($byPublicId)), self::MOST) as $row) {
             [$keyId, $counted] = array_pad(explode(' ', (string) $row->subject, 2), 2, '');
             $kind = SecurityEventKind::tryFrom((string) $row->kind);
             $use = $kind === null ? null : UnusualKeyUse::counted($kind);
             $rowId = $byPublicId[$keyId] ?? null;
-            if ($use === null || $rowId === null || count($uses[$rowId]) >= self::MOST) {
+            if ($use === null || $rowId === null) {
                 continue;
             }
             $uses[$rowId][] = new KeyUnusualUse(

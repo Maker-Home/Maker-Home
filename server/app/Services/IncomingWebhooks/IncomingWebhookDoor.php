@@ -12,7 +12,10 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\ProviderRecords;
 use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\UnfitProviderReports;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -27,14 +30,18 @@ use Psr\Log\LoggerInterface;
  * system calls, the provider proves the call, the call is stored, and the caller is answered at once.
  *
  * Only a provider that receives calls, fits and is not off has a door; for any other the answer is not
- * found, as for one that does not exist. A body larger than the setting allows is refused as too large
+ * found, as for one that does not exist, and one an admin left in a state it is handed in that does not
+ * fit is reported as a fault, so its calls are not dropped unseen ({@see UnfitProviderReports}). A body larger than the setting allows is refused as too large
  * before the provider sees it. The provider proves every other call first (SEC-26, SEC-63): a sender's
  * address is shared by all its customers, and anyone can point a sender of their own at this address,
  * so a count of unproven calls from that address never stops a call that proves itself. A proven call
  * is stored as waiting, with the headers its manifest keeps and the sender's own id for it where the
  * provider reads one, under the arrival lock of its record, so the calls about one record are numbered
  * in the order they commit, and a job that names the record is pushed in the same transaction, with the
- * address it came from. A proven call whose sender's id is stored already arrived before, as a sender's
+ * address it came from. It is stored under its provider's lock on storing calls too, which a change of
+ * the provider's state holds ({@see ProviderAdministration::storingCallsLock()}), and only when the
+ * provider is still not off once that lock is held, so a call is never left waiting for a provider that
+ * was switched off around it. A proven call whose sender's id is stored already arrived before, as a sender's
  * retry or a call played again: it is answered as taken, and is neither stored nor worked again. A call
  * to be proven by asking its sender back is stored as waiting the same way, unproven. A call that is not
  * proven, refused or to be asked back with no signature that verified, from an address past its number
@@ -63,6 +70,9 @@ final readonly class IncomingWebhookDoor
      * @param  SettingsReader  $settings  How large a call the door takes.
      * @param  LoggerInterface  $log  The log.
      * @param  RefusedCredentialLimit  $refusedCredentials  Counts an unproven call against its address.
+     * @param  ProviderRecords  $records  The provider's state once its lock on storing calls is held.
+     * @param  UnfitProviderReports  $unfit  Reports a provider an admin left in a state it is handed in
+     *                                       that does not fit, whose calls the door cannot take.
      */
     public function __construct(
         private ProviderRegistry $registry,
@@ -72,6 +82,8 @@ final readonly class IncomingWebhookDoor
         private SettingsReader $settings,
         private LoggerInterface $log,
         private RefusedCredentialLimit $refusedCredentials,
+        private ProviderRecords $records,
+        private UnfitProviderReports $unfit,
     ) {}
 
     /**
@@ -91,6 +103,10 @@ final readonly class IncomingWebhookDoor
     public function receive(InstalledProvider $provider, IncomingCall $call, string $callerAddress): true|CallAnswer|Refusal|RefusalResponse
     {
         if (! $provider->hasAddress() || $provider->recordId === null) {
+            if ($provider->receivesCalls() && $provider->unfit !== null && $provider->state->isHanded()) {
+                $this->unfit->report($provider);
+            }
+
             return StandardRefusals::notFound();
         }
         $countedAt = SourceLimiter::countedAs($callerAddress);
@@ -122,6 +138,14 @@ final readonly class IncomingWebhookDoor
 
             return $this->refusedCredentials->refusedCredential($callerAddress)
                 ?? new Refusal(RefusalCode::NoCredential, 'The call could not be proven.', 'The provider did not find a valid signature and a recent timestamp on the call.');
+        }
+        if (! $this->locks->takeForTransaction(ProviderAdministration::storingCallsLock($provider->recordId), self::ARRIVAL_WAIT_SECONDS)) {
+            return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'The provider\'s state was still being changed.');
+        }
+        if ($this->records->stateNow($provider->recordId)?->isHanded() !== true) {
+            $this->log->info('Incoming call not stored: its provider was switched off as it arrived', ['provider' => $provider->name()]);
+
+            return StandardRefusals::notFound();
         }
         if (! $this->locks->takeForTransaction(IncomingWebhookLocks::arrival($provider->recordId, $proof->recordKey), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'Another call about the same record was still being stored.');

@@ -14,7 +14,9 @@ use App\Support\Refusal;
 /**
  * Read a run that brought one person up to date (docs/design.md MIG-29), under the permission that
  * starts one, so whoever asked for a refresh can see whether it finished or failed, and why. A run that
- * was not a refresh of that person is answered as not found.
+ * waits or runs while nobody works it, its worker gone or never come, reads as failed, saying which, as
+ * the next start of its source would record it. A run that was not a refresh of that person is answered
+ * as not found.
  */
 final readonly class ReadPersonImportRefresh
 {
@@ -36,6 +38,6 @@ final readonly class ReadPersonImportRefresh
             return StandardRefusals::notFound();
         }
 
-        return ImportRun::of($this->runs->views([$importRunId])[0]);
+        return ImportRun::of($this->runs->views([$this->runs->asNow($importRunId)])[0]);
     }
 }

@@ -15,6 +15,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\UnfitProviderReports;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
@@ -77,6 +78,7 @@ final readonly class IncomingWebhookWorker
      * @param  LoggerInterface  $log  The log.
      * @param  RefusedCredentialLimit  $refusedCredentials  Counts a call refused unproven against its address.
      * @param  PaymentReportHandOver  $reports  Gives the core what a payment provider's processed call reports.
+     * @param  UnfitProviderReports  $unfit  Reports a provider in a state it is handed in that does not fit.
      */
     public function __construct(
         private ProviderRegistry $registry,
@@ -88,6 +90,7 @@ final readonly class IncomingWebhookWorker
         private LoggerInterface $log,
         private RefusedCredentialLimit $refusedCredentials,
         private PaymentReportHandOver $reports,
+        private UnfitProviderReports $unfit,
     ) {}
 
     /**
@@ -111,6 +114,9 @@ final readonly class IncomingWebhookWorker
         }
         if (! $provider->hasAddress()) {
             $this->log->info('Incoming calls wait until their provider is handed out again', ['provider' => $provider->name()]);
+            if ($provider->unfit !== null && $provider->state->isHanded()) {
+                $this->unfit->report($provider);
+            }
 
             return null;
         }

@@ -10,6 +10,7 @@ use App\Contracts\People\Households;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\Memberships\MembershipBiller;
@@ -325,6 +326,9 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2']);
         $gone = $this->importFrom($source);
+        $ended = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'p3:fam')->sole();
+        $this->assertNotNull($ended->ended_at, 'The leaver\'s link ends in the run they leave, though their record of it did not come in that run.');
+        $this->assertSame([ImportLinkEnd::LeftHousehold, $shared->id], [$ended->end_kind, $ended->membership_id]);
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2', 'p3']);
         $this->importFrom($source);
 

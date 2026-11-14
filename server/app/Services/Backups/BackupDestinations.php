@@ -52,6 +52,29 @@ final readonly class BackupDestinations
     }
 
     /**
+     * What is wrong with a value of the setting that names the destination (OPS-34, INT-15): it is empty,
+     * or the name of a backup destination the registry hands new work, in use and fitting. One that is
+     * off, wound down or does not fit takes no backup, so naming it would stop every backup.
+     *
+     * @param  string  $value  The setting's value.
+     * @return ?string Null when the value may be stored, or is stored and backups still go.
+     */
+    public function settingProblem(string $value): ?string
+    {
+        $named = trim($value);
+        if ($named === '') {
+            return null;
+        }
+        foreach ($this->registry->ofCapability(Capability::BackupDestination) as $provider) {
+            if ($provider->name() === $named) {
+                return null;
+            }
+        }
+
+        return "No backup destination named {$named} is in use, so no backup would be made; put it in use first, then name it.";
+    }
+
+    /**
      * The destination backups go to now.
      *
      * @return ChosenDestination|Refusal A refusal with code `unavailable` when none is set, the one named is

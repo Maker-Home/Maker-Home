@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The import source.', field: 'providerId')]
 #[Describes('The kind of record, as the run\'s line names it.', field: 'kind')]
 #[Describes('The source\'s own id for the record, as the run listed it.', field: 'sourceReference')]
-#[Describes('For a membership the import source bills, its last day: each of its spans that reads later is corrected to it. Left out, nothing of the membership changes.', field: 'endsOn')]
+#[Describes('For a membership the import source bills, its last day: each of its spans that reads later is corrected to it. The membership then stands as any whose paid days have run out: in grace, and so still a member, for its plan\'s grace days after that day, then lapsed; it does not read ended. Left out, nothing of the membership changes.', field: 'endsOn')]
 final class SettleGoneImportRecordRequest extends ApiRequest
 {
     /**

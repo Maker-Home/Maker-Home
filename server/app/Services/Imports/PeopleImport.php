@@ -202,28 +202,24 @@ final readonly class PeopleImport
      * what had to wait on another household is done in a second round, and is refused only if it still
      * cannot be; what the first round did is kept and counted, and the step refused is listed beside it.
      * A person whose record puts them in a household that cannot be placed stays where they are, and is
-     * listed with it. A person who leaves a household has the links of their membership records that led
-     * to its membership ended in the same change (R251), so the household's membership is not theirs to
-     * lose and a record of theirs read later is placed afresh. A refresh of one person changes no payer.
+     * listed with it. A person who leaves a household has every live link of their membership records
+     * that leads to its membership ended in the same change (R251), whether or not those records came in
+     * the run, so the household's membership is not theirs to lose and a record of theirs read later is
+     * placed afresh. A refresh of one person changes no payer.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  bool  $unattended  Whether the run is one on a schedule, which nobody started.
      * @param  array<string, string>  $firstDays  The earliest first day of each person's membership records, `Y-m-d`, by the source's id for the person.
-     * @param  array<string, list<string>>  $membershipRecords  The source's ids of the membership records read of each person, by the source's id for the person.
      */
-    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = [], array $membershipRecords = []): void
+    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
     {
         $placed = array_values(array_filter($tally->placedPeople(), static fn (array $entry): bool => $entry['given']));
         if ($wholeRun && $unattended && $placed !== [] && array_filter($placed, static fn (array $entry): bool => $entry['householdRef'] !== null) === [] && $this->links->countNotAmong($providerId, ImportLinkKind::Household, []) > 0) {
             $tally->difference(ImportTally::HOUSEHOLD_KIND, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.');
 
             return;
-        }
-        $membershipRefs = [];
-        foreach ($placed as $entry) {
-            $membershipRefs[$entry['personId']] = [...($membershipRefs[$entry['personId']] ?? []), ...($membershipRecords[$entry['outsideId']] ?? [])];
         }
         $named = [];
         foreach ($placed as $entry) {
@@ -294,7 +290,7 @@ final readonly class PeopleImport
                     continue;
                 }
                 try {
-                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound, $membershipRefs));
+                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound));
                 } catch (RecordRefused $refused) {
                     // What the first round kept stays kept and counted; the step refused now is listed beside it.
                     $outcomes[$reference] = ['outcome' => $outcomes[$reference]['outcome'] ?? ImportOutcome::Unchanged, 'waits' => false, 'why' => $refused->refusal->message];
@@ -362,12 +358,11 @@ final readonly class PeopleImport
      * @param  string  $reference  The source's id for the household.
      * @param  array{members: list<int>, payer: ?int, leavers: list<int>, since: array<int, ?string>, firstDay: ?string}  $plan  The people the source puts in it, by row key, the one who pays where it is changed, the people who leave it, the first day the source gives for each person, and the first day of its membership.
      * @param  bool  $lastRound  Whether nothing can wait any more.
-     * @param  array<int, list<string>>  $membershipRefs  The source's ids of the membership records read of each person, by the person's row key here.
      * @return array{0: ImportOutcome, 1: bool} What came of it, and whether a step waits.
      *
      * @throws RecordRefused When the people part refuses a step, or a step that waited still cannot be made.
      */
-    private function settleHousehold(int $providerId, string $reference, array $plan, bool $lastRound, array $membershipRefs): array
+    private function settleHousehold(int $providerId, string $reference, array $plan, bool $lastRound): array
     {
         $outcome = ImportOutcome::Unchanged;
         $waits = false;
@@ -433,7 +428,7 @@ final readonly class PeopleImport
             if ($removed instanceof Refusal) {
                 throw new RecordRefused($removed);
             }
-            $this->endMembershipLinks($providerId, $household, $membershipRefs[$personId] ?? []);
+            $this->links->leaveHousehold($providerId, $household->id, $this->links->personReferences($providerId, [$person->id]));
             $outcome = self::stronger($outcome, ImportOutcome::Changed);
         }
         if ($payerLeaves) {
@@ -445,24 +440,6 @@ final readonly class PeopleImport
         }
 
         return [$outcome, $waits];
-    }
-
-    /**
-     * End the links of a leaver's membership records that lead to a household's membership, inside the
-     * transaction that takes them out of it.
-     *
-     * @param  int  $providerId  The source's provider record.
-     * @param  Household  $household  The household they leave.
-     * @param  list<string>  $references  The source's ids of their membership records.
-     */
-    private function endMembershipLinks(int $providerId, Household $household, array $references): void
-    {
-        foreach ($references as $reference) {
-            $link = $this->links->find($providerId, ImportLinkKind::Membership, $reference);
-            if ($link !== null && Membership::query()->whereKey($link->localId())->value('household_id') === $household->id) {
-                $this->links->end($link, ImportLinkEnd::LeftHousehold);
-            }
-        }
     }
 
     /**

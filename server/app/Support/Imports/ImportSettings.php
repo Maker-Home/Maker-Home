@@ -52,15 +52,16 @@ final readonly class ImportSettings
     public const int DEFAULT_KEEP_DAYS = 90;
 
     /**
-     * The declarations: the maps are empty until someone fills them.
+     * The declarations: the maps are empty until someone fills them, and each is an object by source
+     * name, empty or not, so it is changed in place by a patch (OPS-16).
      *
      * @return list<SettingDeclaration>
      */
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::PLAN_MAP, SettingType::Structured, []),
-            new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, []),
+            new SettingDeclaration(self::PLAN_MAP, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::RUN_SECONDS, SettingType::Integer, self::DEFAULT_RUN_SECONDS),
             new SettingDeclaration(self::KEEP_DAYS, SettingType::Integer, self::DEFAULT_KEEP_DAYS),
         ];

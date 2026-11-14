@@ -10,6 +10,7 @@ use App\Enums\Imports\ImportLinkKind;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
+use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
@@ -154,6 +155,41 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->assertSame($this->households->of($this->person($source, 'p3'))?->id, $this->households->of($this->person($source, 'p1'))?->id, 'Its payer is free to join the next group.');
         $this->assertSame([], $this->notPlacedOf($next));
         $this->assertSame(0, $next->refusedCount);
+    }
+
+    public function test_a_step_still_waiting_in_the_last_round_is_refused_beside_what_the_first_round_kept(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['a1' => ['ga', true], 'a2' => ['ga', false], 'b1' => ['gb', true], 'b2' => ['gb', false], 'c1' => ['gc', true], 'c2' => ['gc', false]]);
+        $this->importFrom($source);
+        $first = $this->households->of($this->person($source, 'a1'));
+        $second = $this->households->of($this->person($source, 'b1'));
+        $third = $this->households->of($this->person($source, 'c1'));
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $this->assertNotNull($third);
+
+        // b1, who pays for the second group, moves to the first, and c2, still in the third, is to pay for the second; n1 is new to the first.
+        $this->hold($source, ['a1' => ['ga', true], 'a2' => ['ga', false], 'b1' => ['ga', false], 'n1' => ['ga', false], 'b2' => ['gb', false], 'c2' => ['gb', true], 'c1' => ['gc', true]]);
+        $run = $this->importFrom($source);
+
+        $this->assertSame([1, 3, 6, 1], [$run->madeCount, $run->changedCount, $run->unchangedCount, $run->refusedCount], 'The newcomer made; the three households changed; the first counted refused as well, for its step refused.');
+        $this->assertSame([
+            [ImportTally::HOUSEHOLD_KIND, 'ga', 'That person is already paid for in another household.', null],
+            [ImportTally::HOUSEHOLD_KIND, 'ga', 'It was changed here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_KIND, 'gb', 'It was changed here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_KIND, 'gc', 'It was changed here to follow the source.', null],
+        ], $this->differencesOf($run), 'The step refused is listed beside the change the first round kept.');
+        $this->assertSame($first->id, $this->households->of($this->person($source, 'n1'))?->id, 'The newcomer the first round added is kept.');
+        $this->assertNull($this->households->of($this->person($source, 'b1')), 'The payer moving left the second group once it had its new payer, and could not join the first in the same run.');
+        $this->assertSame([$second->id, $this->person($source, 'c2')->id], [$this->households->of($this->person($source, 'c2'))?->id, $this->stored(Household::class)->whereKey($second->id)->sole()->payer_person_id]);
+        $this->assertSame($third->id, $this->households->of($this->person($source, 'c1'))?->id);
+
+        $next = $this->importFrom($source);
+
+        $this->assertSame($first->id, $this->households->of($this->person($source, 'b1'))?->id, 'The next run makes the step that was refused.');
+        $this->assertSame([1, 0], [$next->changedCount, $next->refusedCount], 'Only the first household changes, and nothing is refused.');
+        $this->assertSame([[ImportTally::HOUSEHOLD_KIND, 'ga', 'It was changed here to follow the source.', null]], $this->differencesOf($next));
     }
 
     /**

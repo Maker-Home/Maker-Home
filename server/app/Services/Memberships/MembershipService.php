@@ -50,8 +50,9 @@ use Illuminate\Pagination\Cursor;
  * membership only the import writes its dates, and the import never writes one this system bills.
  * Whether a write is the import's is decided from the actor, whose origin only an import run sets:
  * whatever writer a caller names, a write made by an import run is the import's, and a writer that
- * claims to be the import outside one is a bug. The guard sits on the unattended path and has no
- * override. A merge moving a membership to the person kept changes no date and does not pass it.
+ * claims to be the import outside one is a bug. An admin settling a record the source no longer gives
+ * writes as a settlement, in their own name, and is held to the import's side of the guard. The guard
+ * sits on the unattended path and has no override. A merge moving a membership to the person kept changes no date and does not pass it.
  *
  * A membership keeps the day its present biller took charge of it, written when it is made and when it
  * is handed over (R66); nothing dated before that day is announced. A pause is refused on a plan that
@@ -441,15 +442,10 @@ final readonly class MembershipService implements Memberships
         $facts = $this->standings->factsOf($memberships);
         $standings = $this->standings->standingsAt($memberships, $now);
         $brought = $this->freshness->lastBroughtAt($memberships);
-        $householdIds = array_values(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $id): bool => $id !== null));
-        $households = Household::query()->whereIn('id', $householdIds)->get()->keyBy('id');
-        $personIds = [];
+        // A household's membership belongs to the household, and is answered as its payer's now (R207): the one answer standing reads too.
+        $answeredAs = $this->standings->answeredAs($memberships);
+        $personIds = array_values($answeredAs);
         foreach ($memberships as $membership) {
-            $personIds[] = $membership->person_id;
-            $household = $membership->household_id === null ? null : ($households[$membership->household_id] ?? null);
-            if ($household instanceof Household) {
-                $personIds[] = $household->payer_person_id;
-            }
             if ($membership->assigned_by_person_id !== null) {
                 $personIds[] = $membership->assigned_by_person_id;
             }
@@ -459,11 +455,10 @@ final readonly class MembershipService implements Memberships
 
         $views = [];
         foreach ($memberships as $membership) {
-            /** @var ?Household $household */
-            $household = $membership->household_id === null ? null : $households[$membership->household_id];
-            // A household's membership belongs to the household, and is answered as its payer's now (R207).
+            $household = $membership->household_id === null ? null : $membership->household;
+            $household = $household instanceof Household ? $household : null;
             /** @var Person $holder */
-            $holder = $people[$household === null ? $membership->person_id : $household->payer_person_id];
+            $holder = $people[$answeredAs[$membership->id]];
             /** @var Plan $plan */
             $plan = $plans[$membership->plan_id];
             /** @var ?Person $assigner */
@@ -490,19 +485,16 @@ final readonly class MembershipService implements Memberships
      *
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?\Closure(Person): bool  $holderShown  Whether the person a row is answered as, its holder or a household's payer, is one the caller may name; null for every one.
+     * @param  ?list<Person>  $shownHolders  The people the caller may name, the only ones a row may be answered as, its holder or a household's payer; null for every one.
      * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(MembershipFilter $filter, PageRequest $page, ?\Closure $holderShown = null): Page|Refusal
+    public function page(MembershipFilter $filter, PageRequest $page, ?array $shownHolders = null): Page|Refusal
     {
         $inner = $this->ordered();
-        if ($holderShown !== null) {
+        if ($shownHolders !== null) {
             // The person a row is answered as: its holder, or for a household's membership the household's
             // payer now (R207), so the row is kept to the person it names.
-            $answeredAs = Person::query()->whereIn('id', Membership::query()->select('person_id')->whereNull('household_id'))
-                ->orWhereIn('id', Household::query()->select('payer_person_id')->whereIn('id', Membership::query()->select('household_id')->whereNotNull('household_id')))
-                ->get()->all();
-            $shown = array_map(static fn (Person $person): int => $person->id, array_values(array_filter($answeredAs, $holderShown)));
+            $shown = array_map(static fn (Person $person): int => $person->id, $shownHolders);
             $inner->where(static function (Builder $named) use ($shown): void {
                 $named->where(static fn (Builder $own): Builder => $own->whereNull('memberships.household_id')->whereIn('memberships.person_id', $shown))
                     ->orWhereIn('memberships.household_id', Household::query()->select('id')->whereIn('payer_person_id', $shown));
@@ -682,7 +674,8 @@ final readonly class MembershipService implements Memberships
 
     /**
      * The biller guard (MIG-14, MIG-25): whether a writer may write a membership's dates. While the
-     * import source bills it only the import does; while this system bills it the import never does.
+     * import source bills it only the import does, and an admin's settlement of a record the source no
+     * longer gives; while this system bills it neither ever does.
      *
      * @param  Membership  $membership  The membership as stored, read under a lock in the write's transaction.
      * @param  MembershipWriter  $writer  What writes, as {@see writerOf()} decided it.
@@ -690,11 +683,12 @@ final readonly class MembershipService implements Memberships
      */
     private function guard(Membership $membership, MembershipWriter $writer): ?Refusal
     {
+        $sourceWriter = $writer === MembershipWriter::Import || $writer === MembershipWriter::Settlement;
         if ($membership->isInChargeElsewhere()) {
-            return $writer === MembershipWriter::Import ? null : $this->inChargeElsewhere(false);
+            return $sourceWriter ? null : $this->inChargeElsewhere(false);
         }
 
-        return $writer === MembershipWriter::Import ? $this->inChargeElsewhere(true) : null;
+        return $sourceWriter ? $this->inChargeElsewhere(true) : null;
     }
 
     /**

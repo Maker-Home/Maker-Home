@@ -200,6 +200,24 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['source-4713', 'Linked by hand', 'source-4714', 'Settle it', 'source-4715', 'Settled']);
     }
 
+    public function test_a_record_no_longer_given_whose_link_ended_another_way_says_how_and_is_not_offered_the_settling(): void
+    {
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
+            self::line(['sourceReference' => 'source-4722', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true, 'linkEnd' => 'settled']),
+            self::line(['sourceReference' => 'source-4723', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'undone']),
+            self::line(['kind' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'leftHousehold']),
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/imports/'.self::RUN_ID);
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSeeInOrder(['source-4722', 'Settled', 'source-4723', 'its link was undone by hand', 'source-4724', 'its link ended when its person left the household']);
+        $response->assertDontSee('data-testid="settleForm"', false);
+    }
+
     public function test_a_person_who_may_only_look_is_not_offered_the_link(): void
     {
         $this->holding(PermissionKey::SystemImportView);
@@ -331,7 +349,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['unlinkImportedRecord', ['personId' => self::LINKED_ID, 'providerId' => self::SOURCE_ID]], [$body['operationId'], $body['pathParameters']]);
-        $this->api->answer('DELETE', $path, 204);
+        $this->api->answer('DELETE', $path, 200, ['personId' => self::LINKED_ID, 'sourceReferences' => ['source-4713'], 'membershipIds' => [], 'householdId' => null]);
 
         $this->sendAgainAfterTheProof('DELETE', $action)
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
@@ -480,6 +498,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'settled' => false,
             'linkable' => false,
             'gone' => false,
+            'linkEnd' => null,
         ], ...$overrides];
     }
 

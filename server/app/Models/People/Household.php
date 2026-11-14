@@ -59,7 +59,7 @@ final class Household extends Model implements AuditedRecord
     #[\Override]
     public static function auditReferences(): array
     {
-        return ['payer_person_id' => AuditReference::toRecord(Person::class)];
+        return ['payer_person_id' => AuditReference::toOwner(Person::class)];
     }
 
     /**

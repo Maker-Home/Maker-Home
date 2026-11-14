@@ -21,6 +21,9 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Models\People\ContactPoint;
+use App\Models\People\Guardianship;
+use App\Models\People\Household;
+use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
@@ -40,6 +43,7 @@ use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\Queues\Facts\GuardianMissing;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Audit\PersonRecordReferences;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
@@ -104,6 +108,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 
         $this->app->make(PersonFieldRecords::class)->add(Person::class, ContactPoint::class);
+        $this->app->make(PersonRecordReferences::class)->add(Household::class, Guardianship::class, HouseholdMember::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));
 

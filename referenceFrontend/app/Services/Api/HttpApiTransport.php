@@ -11,6 +11,7 @@ use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
 use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -35,11 +36,21 @@ use Psr\Log\LoggerInterface;
  * token reach only the API's own address (SEC-65): it is answered as `unexpected`, with its status in
  * the log.
  *
- * Every call keeps to the request's one deadline ({@see RequestDeadline}): its wait is cut to the time
- * left, and once too little is left it is answered as `unavailable` without being made, so a slow API
- * cannot keep a request running past the web server's limit and past the lock on the browser's session.
+ * Every call keeps to the request's one deadline ({@see RequestDeadline}), so a slow API cannot keep a
+ * request running past the web server's limit and past the lock on the browser's session. A read's wait
+ * is cut to the time left, and once too little is left it is answered as `unavailable` without being
+ * made. A write (any method but GET) is never cut short: it waits its whole wait, which is longer than
+ * the server lets a request run (config/frontend.php), and it is made only while the request has that
+ * long left, and otherwise answered as `unavailable` without being made. A write that was sent and not
+ * answered (cut off after it left, or answered by a web server's error page in place of the API's) may
+ * have been done, so it is never answered as `unavailable`, whose words say to try again: it is answered
+ * as `unexpected`, status 504, in words that say it may have gone through and to look before sending it
+ * again (API-4, R128). Only a failure to connect at all proves a write was never sent.
+ *
  * A person signed in whose token cannot be sent now (it has ended and cannot be renewed yet) is answered
- * `unavailable` the same way, never sent as nobody.
+ * `unavailable` the same way, never sent as nobody; and once their sign-in has ended during this
+ * request, every later call of the request is answered `noCredential` without being made, so nothing
+ * they sent reaches the API as nobody (SEC-21, API-17).
  *
  * An answer of `noCredential` to a call made with a token ends nothing by itself: the API gives it for a
  * token the server has ended and also for the frontend's own key refused. A renewal is asked for
@@ -52,8 +63,11 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class HttpApiTransport implements ApiTransport
 {
-    /** How long a call may take at most, in seconds, before the request's deadline cuts it shorter. */
+    /** How long a read may take at most, in seconds, before the request's deadline cuts it shorter. */
     public const int TIMEOUT = 15;
+
+    /** The only method that is not a write. */
+    private const string READ_METHOD = 'GET';
 
     /** The header the frontend's key travels in. */
     public const string KEY_HEADER = 'MH-Integration-Key';
@@ -70,6 +84,8 @@ final readonly class HttpApiTransport implements ApiTransport
      * @param  Repository  $context  Laravel's context, which holds the request's id.
      * @param  LoggerInterface  $log  Where a failed call is told.
      * @param  RequestDeadline  $deadline  The deadline of the request's calls.
+     * @param  int  $writeWait  How long a write waits for its answer, in seconds: longer than the server
+     *                          lets a request run.
      */
     public function __construct(
         private Factory $http,
@@ -80,6 +96,7 @@ final readonly class HttpApiTransport implements ApiTransport
         private Repository $context,
         private LoggerInterface $log,
         private RequestDeadline $deadline,
+        private int $writeWait,
     ) {}
 
     /**
@@ -97,6 +114,11 @@ final readonly class HttpApiTransport implements ApiTransport
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
         $token = $this->tokens->current();
+        if ($token === SignInRefusal::Refused) {
+            $this->log->info('The sign-in ended earlier in this request, so the call is not made as nobody', ['method' => $method, 'path' => $path]);
+
+            return self::envelope(401, RefusalCode::NoCredential, SignInRefusal::Refused->message());
+        }
         if ($token instanceof SignInRefusal) {
             $this->log->warning('No token can be sent for the person signed in until it is renewed, so the call is not made', ['method' => $method, 'path' => $path]);
 
@@ -136,11 +158,21 @@ final readonly class HttpApiTransport implements ApiTransport
      */
     private function attempt(string $method, string $path, array $query, array|string|null $body, array $headers, ?string $token): Response
     {
-        $wait = $this->deadline->waitFor(self::TIMEOUT);
-        if ($wait === null) {
-            $this->log->warning('The request has no time left for a call to the API, so it is not made', ['method' => $method, 'path' => $path]);
+        $write = $method !== self::READ_METHOD;
+        if ($write) {
+            if (! $this->deadline->hasRoomFor($this->writeWait)) {
+                $this->log->warning('The request has no time left for a write to the API to be answered, so it is not made', ['method' => $method, 'path' => $path]);
 
-            return self::unavailable();
+                return self::unavailable();
+            }
+            $wait = (float) $this->writeWait;
+        } else {
+            $wait = $this->deadline->waitFor(self::TIMEOUT);
+            if ($wait === null) {
+                $this->log->warning('The request has no time left for a call to the API, so it is not made', ['method' => $method, 'path' => $path]);
+
+                return self::unavailable();
+            }
         }
         $url = $this->wiring->apiUrl().$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
         $pending = $this->http->timeout($wait)
@@ -156,6 +188,11 @@ final readonly class HttpApiTransport implements ApiTransport
         try {
             $response = $pending->send($method, $url);
         } catch (ConnectionException $failure) {
+            if ($write && ! self::neverSent($failure)) {
+                $this->log->warning('A write to the API was sent and not answered, so whether it was done is not known', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
+
+                return self::mayHaveGoneThrough();
+            }
             $this->log->warning('The API could not be reached', ['method' => $method, 'path' => $path, 'reason' => $failure->getMessage()]);
 
             return self::unavailable();
@@ -170,6 +207,9 @@ final readonly class HttpApiTransport implements ApiTransport
         }
         if (self::envelopeCode($response) === null) {
             $this->log->warning('The API answered a failure that is not its envelope', ['method' => $method, 'path' => $path, 'status' => $response->status()]);
+            if ($write && $response->serverError()) {
+                return self::mayHaveGoneThrough();
+            }
 
             return self::envelope(502, RefusalCode::Unexpected, 'The member system gave an answer this page cannot read. Try again in a minute.');
         }
@@ -183,6 +223,27 @@ final readonly class HttpApiTransport implements ApiTransport
     private static function unavailable(): Response
     {
         return self::envelope(503, RefusalCode::Unavailable, 'The member system could not be reached just now. Try again in a minute.');
+    }
+
+    /**
+     * The answer for a write that was sent and not answered: it may have been done, so it is never
+     * offered again as though it had not.
+     */
+    private static function mayHaveGoneThrough(): Response
+    {
+        return self::envelope(504, RefusalCode::Unexpected, 'The member system did not answer in time, so this may have gone through. Look at what it shows now before you send it again.');
+    }
+
+    /**
+     * Whether a failed call failed before anything was sent: Guzzle says so with its connection failure
+     * (the API's name not found, no connection made, or its security refused, in time or not). Any other
+     * failure, a timeout after the connection was made among them, may have come after the API acted.
+     *
+     * @param  ConnectionException  $failure  The failure.
+     */
+    private static function neverSent(ConnectionException $failure): bool
+    {
+        return $failure->getPrevious() instanceof ConnectException;
     }
 
     /**

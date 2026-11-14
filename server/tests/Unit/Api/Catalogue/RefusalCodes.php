@@ -68,6 +68,7 @@ final class RefusalCodes
         'chatTransportWindingDown' => 422,
         'undoPending' => 409,
         'wordingDropsParameter' => 422,
+        'keyedSetting' => 422,
         'checkoutPaused' => 503,
         'challengeNeeded' => 422,
         'priceUnavailable' => 503,

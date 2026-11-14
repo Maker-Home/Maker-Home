@@ -29,6 +29,9 @@ final class MemorySignInStore implements SignInStore
     /** Whether this request has asked for a renewal. */
     private bool $renewalTried = false;
 
+    /** When a renewal was last asked for and not answered, kept across requests as the session keeps it. */
+    private ?int $renewalUnansweredAt = null;
+
     /**
      * @param  ?TokenGrant  $grant  The token held from the start; null for nobody signed in.
      * @param  ?PendingSignIn  $pending  A sign-in started before the test; null for none.
@@ -80,6 +83,7 @@ final class MemorySignInStore implements SignInStore
         $this->signIns++;
         $this->grant = $grant;
         $this->held = true;
+        $this->renewalUnansweredAt = null;
     }
 
     /**
@@ -93,6 +97,27 @@ final class MemorySignInStore implements SignInStore
         $this->renewals++;
         $this->grant = $grant;
         $this->held = true;
+        $this->renewalUnansweredAt = null;
+    }
+
+    /**
+     * Note that a renewal was asked for and not answered.
+     *
+     * @param  int  $at  The moment, in seconds since the Unix epoch.
+     */
+    #[\Override]
+    public function noteRenewalUnanswered(int $at): void
+    {
+        $this->renewalUnansweredAt = $at;
+    }
+
+    /**
+     * When a renewal was last asked for and not answered.
+     */
+    #[\Override]
+    public function renewalUnansweredAt(): ?int
+    {
+        return $this->renewalUnansweredAt;
     }
 
     /**
@@ -142,6 +167,7 @@ final class MemorySignInStore implements SignInStore
         $this->signOuts++;
         $this->grant = null;
         $this->pending = null;
+        $this->renewalUnansweredAt = null;
     }
 
     /**

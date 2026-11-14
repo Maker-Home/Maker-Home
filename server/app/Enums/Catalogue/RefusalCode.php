@@ -206,6 +206,9 @@ enum RefusalCode: string
      */
     case WordingDropsParameter = 'wordingDropsParameter';
 
+    /** The setting is kept by key, one entry at a time, so it is changed in place with patchSetting and never replaced whole (R244). */
+    case KeyedSetting = 'keyedSetting';
+
     // The checkout guard part.
 
     /** Checkout is paused for now, while too many attempts are failing. Try again later (SEC-12). */
@@ -396,7 +399,8 @@ enum RefusalCode: string
             self::NotAssigned,
             self::EndOnlyEarlier,
             self::ChatTransportWindingDown,
-            self::WordingDropsParameter => RefusalKind::Rule,
+            self::WordingDropsParameter,
+            self::KeyedSetting => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,

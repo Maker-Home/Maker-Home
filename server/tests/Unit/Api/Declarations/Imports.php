@@ -13,7 +13,7 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Imports
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
     public const array OPERATIONS = [
         'linkImportedRecord' => [
             'permission' => 'system.import.run',
@@ -21,8 +21,9 @@ final class Imports
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['runInProgress', 'unknownReference'],
+            'refusals' => ['runInProgress', 'unavailable', 'unknownReference'],
         ],
         'listImportRuns' => [
             'permission' => 'system.import.view',
@@ -30,6 +31,7 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -39,6 +41,7 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -48,6 +51,7 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -57,6 +61,7 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -66,6 +71,7 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['runInProgress'],
         ],
@@ -75,8 +81,9 @@ final class Imports
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['inChargeElsewhere', 'runInProgress', 'unknownReference'],
+            'refusals' => ['inChargeElsewhere', 'runInProgress', 'stillDependedOn', 'unavailable', 'unknownReference'],
         ],
         'startImportRun' => [
             'permission' => 'system.import.run',
@@ -84,6 +91,7 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['runInProgress', 'unknownReference'],
         ],
@@ -93,8 +101,9 @@ final class Imports
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
+            'namesPerson' => true,
             'idempotencyKey' => false,
-            'refusals' => ['runInProgress'],
+            'refusals' => ['runInProgress', 'unavailable'],
         ],
     ];
 }

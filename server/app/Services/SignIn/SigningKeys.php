@@ -27,7 +27,9 @@ use App\Support\SignIn\SigningKeyPair;
  * token against one public key; sign-in sessions go on, and a client renews and carries on.
  *
  * It is one of the stores `mh oneoff reencrypt-secrets` walks: a pair sealed under a retired master key
- * is counted, and sealed again as it is, so no token stops and the retired key can be taken out.
+ * is counted, and sealed again as it is, so no token stops and the retired key can be taken out. Making
+ * a pair and sealing one again each hold a lock on a file beside it, the one sealing again from before it
+ * reads the pair until it has written it, so a pair replaced while it is sealed again is never put back.
  */
 final readonly class SigningKeys implements ReencryptableStore
 {
@@ -37,13 +39,18 @@ final readonly class SigningKeys implements ReencryptableStore
     /** How many bits the RSA key has. */
     private const int BITS = 4096;
 
+    /** How long, in microseconds, a writer waits between asks for the lock. */
+    private const int LOCK_ASK_MICROSECONDS = 50_000;
+
     /**
      * @param  Keyring  $keyring  Seals and opens the file.
      * @param  string  $path  Where the sealed file is kept.
+     * @param  float  $lockWaitSeconds  How long a writer waits for another to let go of the pair's lock.
      */
     public function __construct(
         private Keyring $keyring,
         private string $path,
+        private float $lockWaitSeconds = 30.0,
     ) {}
 
     /**
@@ -89,9 +96,10 @@ final readonly class SigningKeys implements ReencryptableStore
     }
 
     /**
-     * Make a new pair and put it in place, replacing any there.
+     * Make a new pair and put it in place, replacing any there, under the pair's lock.
      *
-     * @throws \RuntimeException When the key cannot be made or the file cannot be written.
+     * @throws \RuntimeException When the key cannot be made, the lock is not taken in time, or the file
+     *                           cannot be written.
      */
     public function make(): SigningKeyPair
     {
@@ -105,7 +113,7 @@ final readonly class SigningKeys implements ReencryptableStore
         }
         /** @var string $private The key OpenSSL wrote out. */
         $pair = new SigningKeyPair($private, $details['key']);
-        $this->write($pair);
+        $this->underLock(fn (): bool => $this->write($pair));
 
         return $pair;
     }
@@ -129,14 +137,53 @@ final readonly class SigningKeys implements ReencryptableStore
     }
 
     /**
-     * Seal the pair in place again under the current master key, as it is.
+     * Seal the pair in place again under the current master key, as it is, read and written under the
+     * pair's lock.
      *
-     * @throws \RuntimeException When there is none, or it cannot be read or written.
+     * @throws \RuntimeException When there is none, the lock is not taken in time, or it cannot be read or
+     *                           written.
      */
     public function reseal(): void
     {
-        $pair = $this->load() ?? throw new \RuntimeException('No token signing key pair is in place to seal again.');
-        $this->write($pair);
+        $this->underLock(function (): bool {
+            $pair = $this->load() ?? throw new \RuntimeException('No token signing key pair is in place to seal again.');
+
+            return $this->write($pair);
+        });
+    }
+
+    /**
+     * Run a write while holding the lock on the file beside the pair, which every writer of the pair
+     * takes.
+     *
+     * @param  \Closure(): bool  $write  The write.
+     *
+     * @throws \RuntimeException When the lock file cannot be opened, or another writer holds the lock for
+     *                           longer than the wait.
+     */
+    private function underLock(\Closure $write): void
+    {
+        $this->folder();
+        $handle = fopen($this->path.'.lock', 'c');
+        if ($handle === false) {
+            throw new \RuntimeException('The lock on the token signing key pair could not be opened.');
+        }
+        try {
+            $until = microtime(true) + $this->lockWaitSeconds;
+            while (! flock($handle, LOCK_EX | LOCK_NB)) {
+                if (microtime(true) >= $until) {
+                    throw new \RuntimeException('The token signing key pair is being written by another process for longer than the wait. Nothing was written; try again.');
+                }
+                usleep(self::LOCK_ASK_MICROSECONDS);
+            }
+            try {
+                $write();
+            } finally {
+                flock($handle, LOCK_UN);
+            }
+        } finally {
+            fclose($handle);
+        }
     }
 
     /**
@@ -206,18 +253,29 @@ final readonly class SigningKeys implements ReencryptableStore
     }
 
     /**
-     * Write a pair, sealed, whole, readable by its owner alone.
+     * Make the pair's folder when it is not there.
      *
-     * @param  SigningKeyPair  $pair  The pair.
-     *
-     * @throws \RuntimeException When the file cannot be written.
+     * @throws \RuntimeException When it cannot be made.
      */
-    private function write(SigningKeyPair $pair): void
+    private function folder(): void
     {
         $folder = dirname($this->path);
         if (! is_dir($folder) && ! mkdir($folder, 0700, true) && ! is_dir($folder)) {
             throw new \RuntimeException('The folder for the token signing key pair could not be made.');
         }
+    }
+
+    /**
+     * Write a pair, sealed, whole, readable by its owner alone. The caller holds the pair's lock.
+     *
+     * @param  SigningKeyPair  $pair  The pair.
+     * @return true It was written.
+     *
+     * @throws \RuntimeException When the file cannot be written.
+     */
+    private function write(SigningKeyPair $pair): true
+    {
+        $this->folder();
         $sealed = $this->keyring->encrypt(self::purpose(), json_encode(['private' => $pair->privateKey, 'public' => $pair->publicKey], JSON_THROW_ON_ERROR));
         $partial = $this->path.'.'.bin2hex(random_bytes(8));
         $previous = umask(0077);
@@ -231,5 +289,7 @@ final readonly class SigningKeys implements ReencryptableStore
                 unlink($partial);
             }
         }
+
+        return true;
     }
 }

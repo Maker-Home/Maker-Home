@@ -17,7 +17,9 @@ use App\Support\Refusal;
 /**
  * List the people a person looks like (docs/design.md MEM-14): people already on record who share their
  * name and date of birth, an email address, a phone number or a postal address, for an admin to review
- * and merge. It decides nothing. A person the caller may not name is left off the page.
+ * and merge. It decides nothing. A person the caller may not name is in no page and no count, and a
+ * caller who may not name the person the path names is answered not found, as for an id that names
+ * nobody (R129).
  */
 final readonly class ListPossibleDuplicates
 {
@@ -39,12 +41,12 @@ final readonly class ListPossibleDuplicates
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $page = $this->listing->duplicates($personId, $request->page());
+        $caller = Caller::of($request);
+        $page = $this->listing->duplicates($personId, $request->page(), fn (Person $candidate): bool => $this->views->mayName($candidate, $caller));
         if ($page instanceof Refusal) {
             return $page;
         }
-        $people = array_map(static fn (PossibleDuplicate $duplicate): Person => $duplicate->person, $page->items);
 
-        return new Page(array_map(PersonSummary::of(...), $this->views->nameable($people, Caller::of($request))), $page->nextCursor);
+        return new Page(array_map(static fn (PossibleDuplicate $duplicate): PersonSummary => PersonSummary::of($duplicate->person), $page->items), $page->nextCursor);
     }
 }

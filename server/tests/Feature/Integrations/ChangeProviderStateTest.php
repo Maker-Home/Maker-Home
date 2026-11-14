@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderState;
 use App\Services\Integrations\ProviderAdministration;
 use App\Services\Integrations\ProviderDependents;
+use App\Support\Database\PostgresNamedLock;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Refusal;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakeSettingDependency;
 use Tests\Support\Integrations\ScriptedProvider;
+use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\StaticSettings;
 
 /**
@@ -26,7 +29,7 @@ use Tests\Support\StaticSettings;
  * wound down and switched off; one that does not fit is refused in use and nothing else, whatever waits on
  * it, since it is handed to nothing; one a part's setting names for its work is neither wound down nor
  * switched off; one that still serves what it has is wound down and not switched off; enabling one is in
- * the audit trail.
+ * the audit trail; and two changes of state go one after the other.
  */
 final class ChangeProviderStateTest extends IntegrationsTestCase
 {
@@ -106,6 +109,51 @@ final class ChangeProviderStateTest extends IntegrationsTestCase
 
         $this->enable($this->placeProvider());
         $this->callOperation('PUT', '/api/v1/providers/'.$only->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('state', 'closing');
+    }
+
+    public function test_the_only_transport_email_goes_by_with_an_update_waiting_is_not_wound_down_by_the_change_that_accepts_it(): void
+    {
+        $this->settingDependency();
+        $only = $this->enable($this->placeProvider());
+        $manifest = $this->folders->root.'/'.$only->name().'/manifest.json';
+        file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
+        $this->placeProvider(['abilities' => ['carriesText']]);
+        $this->assertTrue($this->provider($only->name())->updateWaiting);
+
+        $closing = $this->changeState($only->name(), ProviderState::Closing);
+        $historyOnly = $this->changeState($only->name(), ProviderState::HistoryOnly);
+        $off = $this->changeState($only->name(), ProviderState::Off);
+
+        foreach ([$closing, $historyOnly] as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused, 'Closing and history only accept the folder, so it would fit and take no email.');
+            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+            $this->assertStringContainsString('the setting '.NotificationSettings::EMAIL_TRANSPORT.' is empty', $refused->message);
+        }
+        $this->assertInstanceOf(InstalledProvider::class, $off, 'Off accepts nothing, so the way out of a broken provider stays.');
+        $this->assertSame(ProviderState::Off, $off->state);
+    }
+
+    public function test_a_change_of_state_waits_for_another_change_of_state_to_commit_and_is_refused_past_the_wait(): void
+    {
+        $provider = $this->enable($this->placeProvider());
+        $this->enable($this->placeProvider());
+        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(PostgresNamedLock::class)));
+        $this->app->forgetInstance(ProviderAdministration::class);
+        config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
+        $other = DB::connection('otherChange');
+        $other->beginTransaction();
+        try {
+            $this->assertTrue($this->app->make(PostgresNamedLock::class)->takeForTransaction('providers.state', 0.0, $other));
+            $waited = $this->changeState($provider->name(), ProviderState::Closing);
+        } finally {
+            $other->rollBack();
+        }
+        $after = $this->changeState($provider->name(), ProviderState::Closing);
+
+        $this->assertInstanceOf(Refusal::class, $waited, 'Another change of state had not committed, so what it changes is not known yet.');
+        $this->assertSame(RefusalCode::Unavailable, $waited->code);
+        $this->assertInstanceOf(InstalledProvider::class, $after);
+        $this->assertSame(ProviderState::Closing, $after->state);
     }
 
     public function test_a_provider_a_setting_names_for_its_work_is_not_wound_down_and_one_that_still_serves_is_wound_down_but_not_switched_off(): void

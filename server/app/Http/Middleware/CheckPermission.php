@@ -32,10 +32,12 @@ use Symfony\Component\HttpFoundation\Response;
  * Only a permission that the relationship `own` gives may be declared so, or one that `queueRole` gives,
  * for a list of the records given to the caller's roles, which asks the permission function of each.
  *
- * An operation whose answer is about the person its path names, and so names that person whole, such as
- * the roles a person holds, says so: `CheckPermission::namingPerson(Permission::SystemRoleView)`. The step
- * for records then answers a person whose name the caller may not see exactly as one that does not exist,
- * before the input or a fresh proof is looked at (R129, SEC-10).
+ * An operation whose answer is one person's record is about the person its path names by its answer's
+ * type, and declares nothing more. One that is about that person and answers with no such record, such as
+ * a list of the roles a person holds or an end of one of them, says so:
+ * `CheckPermission::namingPerson(Permission::SystemRoleView)`. Either way the step for records answers a
+ * person the caller may not see exactly as one that does not exist, before the input or a fresh proof is
+ * looked at (R129, SEC-10).
  */
 final readonly class CheckPermission
 {
@@ -79,8 +81,9 @@ final readonly class CheckPermission
     }
 
     /**
-     * The declaration of the permission a route requires, for an operation whose answer is about the
-     * person its path names, given only to a caller who may see that person's name (R129).
+     * The declaration of the permission a route requires, for an operation about the person its path
+     * names whose answer is not that person's record, given only to a caller who may see that person's
+     * name (R129).
      *
      * @param  Permission  $permission  The permission.
      */

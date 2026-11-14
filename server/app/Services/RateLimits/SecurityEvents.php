@@ -190,38 +190,34 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
-     * The rows about some integration keys: those of the kinds given whose subject is a key's public id,
-     * a space and what was counted, the newest first.
+     * The newest rows about some integration keys: those of the kinds given whose subject is a key's
+     * public id, a space and what was counted, at most some for each key, the newest first. Each key's
+     * rows are numbered and cut in the database, the key matched by the first part of the subject, so a
+     * key counted from many addresses costs no more than its most.
      *
      * @param  list<SecurityEventKind>  $kinds  The kinds, each counted about a key.
      * @param  list<string>  $keyIds  The keys' public ids.
+     * @param  int  $most  The most rows given for one key, from 1.
      * @return list<\stdClass> Each row with `kind`, `subject` and `first_at`.
+     *
+     * @throws \InvalidArgumentException When the most is under one.
      */
-    public function aboutKeys(array $kinds, array $keyIds): array
+    public function aboutKeys(array $kinds, array $keyIds, int $most): array
     {
+        if ($most < 1) {
+            throw new \InvalidArgumentException('At least one row is given for a key.');
+        }
         if ($kinds === [] || $keyIds === []) {
             return [];
         }
-        try {
-            $rows = $this->store->table(WorkingTable::SecurityEvents)
-                ->select(['kind', 'subject', 'first_at'])
-                ->whereIn('kind', array_map(static fn (SecurityEventKind $kind): string => $kind->value, $kinds))
-                ->where(static function (Builder $query) use ($keyIds): void {
-                    foreach ($keyIds as $keyId) {
-                        $query->orWhere('subject', 'like', $keyId.' %');
-                    }
-                })
-                ->orderByDesc('id')->get();
-        } catch (QueryException $exception) {
-            if (! in_array($exception->getCode(), self::PENDING, true)) {
-                throw $exception;
-            }
+        $kindValues = array_map(static fn (SecurityEventKind $kind): string => $kind->value, $kinds);
+        $sql = 'SELECT kind, subject, first_at FROM ('
+            ."SELECT id, kind, subject, first_at, row_number() OVER (PARTITION BY split_part(subject, ' ', 1) ORDER BY id DESC) AS newest "
+            .'FROM security_events WHERE kind IN ('.implode(', ', array_fill(0, count($kindValues), '?')).') '
+            ."AND split_part(subject, ' ', 1) IN (".implode(', ', array_fill(0, count($keyIds), '?')).')'
+            .') numbered WHERE newest <= ? ORDER BY id DESC';
 
-            return [];
-        }
-
-        /** @var list<\stdClass> */
-        return array_values($rows->all());
+        return $this->select($sql, [...$kindValues, ...$keyIds, $most]);
     }
 
     /**

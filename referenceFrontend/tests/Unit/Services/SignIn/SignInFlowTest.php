@@ -103,7 +103,7 @@ final class SignInFlowTest extends TestCase
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
         $transport = new FakeApiTransport([[200, $this->currentToken('Session000000000000001')], [204, '']]);
 
-        $this->flow(new FakeAuthorizationServer, $transport)->signOut();
+        $this->assertTrue($this->flow(new FakeAuthorizationServer, $transport)->signOut());
 
         $this->assertSame([
             ['method' => 'GET', 'path' => '/api/v1/tokens/current'],
@@ -112,12 +112,12 @@ final class SignInFlowTest extends TestCase
         $this->assertSame(1, $this->store->signOuts);
     }
 
-    public function test_a_session_that_cannot_be_ended_has_its_token_revoked_and_still_signs_out(): void
+    public function test_a_session_that_cannot_be_ended_has_its_token_revoked_signs_out_here_and_says_the_session_lives_on(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
         $transport = new FakeApiTransport([[200, $this->currentToken('Session000000000000001')], [404, $this->refusal('notFound')], [204, '']]);
 
-        $this->flow(new FakeAuthorizationServer, $transport)->signOut();
+        $this->assertFalse($this->flow(new FakeAuthorizationServer, $transport)->signOut());
 
         $this->assertSame([
             ['method' => 'GET', 'path' => '/api/v1/tokens/current'],
@@ -128,23 +128,23 @@ final class SignInFlowTest extends TestCase
         $this->assertTrue($this->log->has('info', 'The sign-in session was not ended at sign-out'));
     }
 
-    public function test_a_refused_revocation_still_signs_out(): void
+    public function test_a_refused_revocation_still_signs_out_here_and_says_the_session_lives_on(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
         $transport = new FakeApiTransport([[401, $this->refusal('noCredential')], [401, $this->refusal('noCredential')]]);
 
-        $this->flow(new FakeAuthorizationServer, $transport)->signOut();
+        $this->assertFalse($this->flow(new FakeAuthorizationServer, $transport)->signOut());
 
         $this->assertSame(1, $this->store->signOuts);
         $this->assertTrue($this->log->has('info', 'The token was not read at sign-out'));
         $this->assertTrue($this->log->has('info', 'The token was not revoked at sign-out'));
     }
 
-    public function test_an_unreadable_answer_still_signs_out(): void
+    public function test_an_unreadable_answer_still_signs_out_here_and_says_the_session_lives_on(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
 
-        $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[401, '{}']]))->signOut();
+        $this->assertFalse($this->flow(new FakeAuthorizationServer, new FakeApiTransport([[401, '{}']]))->signOut());
 
         $this->assertSame(1, $this->store->signOuts);
         $this->assertTrue($this->log->has('warning', 'The API answered the sign-out with something unexpected'));
@@ -154,10 +154,21 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport;
 
-        $this->flow(new FakeAuthorizationServer, $transport)->signOut();
+        $this->assertTrue($this->flow(new FakeAuthorizationServer, $transport)->signOut());
 
         $this->assertSame([], $transport->calls);
         $this->assertSame(1, $this->store->signOuts);
+    }
+
+    public function test_a_sign_out_while_the_api_is_unavailable_forgets_this_browser_and_says_the_session_lives_on(): void
+    {
+        $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
+        $transport = new FakeApiTransport([[503, $this->refusal('unavailable')], [503, $this->refusal('unavailable')]]);
+
+        $this->assertFalse($this->flow(new FakeAuthorizationServer, $transport)->signOut());
+
+        $this->assertSame(1, $this->store->signOuts);
+        $this->assertNull($this->store->grant());
     }
 
     #[\Override]

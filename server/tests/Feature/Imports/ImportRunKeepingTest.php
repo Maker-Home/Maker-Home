@@ -66,6 +66,11 @@ final class ImportRunKeepingTest extends ImportsTestCase
 
     public function test_the_queue_never_hands_a_run_within_its_limit_to_a_second_worker(): void
     {
-        $this->assertGreaterThan(ImportSettings::MOST_RUN_SECONDS, (int) config('queue.connections.database.retry_after'));
+        $job = new RunImport('h4Tq9ZsLw2RxK7nVb5McJp', ImportSettings::MOST_RUN_SECONDS);
+
+        $this->assertSame([RunImport::CONNECTION, RunImport::CONNECTION], [$job->connection, $job->queue], 'A run goes by a connection and a queue of its own.');
+        $this->assertSame(RunImport::CONNECTION, config('queue.connections.'.RunImport::CONNECTION.'.queue'));
+        $this->assertGreaterThan(ImportSettings::MOST_RUN_SECONDS, (int) config('queue.connections.'.RunImport::CONNECTION.'.retry_after'));
+        $this->assertLessThan(ImportSettings::MOST_RUN_SECONDS, (int) config('queue.connections.database.retry_after'), 'The default connection hands a job a killed worker held on within minutes.');
     }
 }

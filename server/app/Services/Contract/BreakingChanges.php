@@ -19,8 +19,9 @@ use App\Support\Contract\BreakingChange;
  * required; a field every answer carried made optional; a value removed from a list of allowed values,
  * or a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a queue
  * and the rest), which callers send and switch on; the permission, a scope, the fresh proof, the
- * credentials taken or a field's visibility made stricter, and an operation that acted on the caller's
- * own records alone (`x-ownRecords`) no longer doing so; a status no longer answered.
+ * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
+ * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
+ * not see as not found (`x-namesPerson`); a status no longer answered.
  *
  * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
  * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
@@ -539,6 +540,10 @@ final readonly class BreakingChanges
         // An operation for own records alone answers a caller who holds its permission by a relationship; without the mark it refuses one.
         if ($was['x-ownRecords'] === true && $is['x-ownRecords'] !== true && ! $public) {
             $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-ownRecords', true, false);
+        }
+        // An operation about the person its path names answers a caller who may not see them as not found.
+        if ($was['x-namesPerson'] !== true && $is['x-namesPerson'] === true && ! $public) {
+            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-namesPerson', false, true);
         }
         $proof = self::proofRank($is['x-freshProof']);
         $wasProof = self::proofRank($was['x-freshProof']);

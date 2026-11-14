@@ -19,9 +19,11 @@ interface AccessTokens
      *
      * @return string|SignInRefusal|null The token; Unavailable while a person is signed in and no token
      *                                   can be sent now (it has ended and its renewal cannot be made now),
-     *                                   so the call is answered as unavailable without being made; null
-     *                                   when nobody is signed in, or the renewal was refused and the
-     *                                   sign-in ended.
+     *                                   so the call is answered as unavailable without being made;
+     *                                   Refused when the sign-in ended earlier in this request (a renewal
+     *                                   refused, the person's own session ended, a sign-out), so the call
+     *                                   is not made as nobody; null when nobody is signed in through this
+     *                                   browser.
      */
     public function current(): string|SignInRefusal|null;
 

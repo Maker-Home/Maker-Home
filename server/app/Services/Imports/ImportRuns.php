@@ -8,6 +8,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
@@ -90,6 +91,7 @@ final readonly class ImportRuns
      * @param  SettingsReader  $settings  A run's time limit.
      * @param  ClockInterface  $clock  When a run starts and ends.
      * @param  PersonRecords  $people  The person kept for one who started a run and was merged since.
+     * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -102,6 +104,7 @@ final readonly class ImportRuns
         private SettingsReader $settings,
         private ClockInterface $clock,
         private PersonRecords $people,
+        private ImportLinkColumns $columns,
     ) {}
 
     /**
@@ -186,7 +189,7 @@ final readonly class ImportRuns
      */
     public function failStale(int $providerId): void
     {
-        $waitedSince = CarbonImmutable::instance($this->clock->now())->utc()->subSeconds($this->runSeconds())->format(self::MOMENT_FORMAT);
+        $waitedSince = $this->waitedSince()->format(self::MOMENT_FORMAT);
         $stale = fn (Builder $runs): Builder => $runs->where('provider_id', $providerId)->where(static fn (Builder $either): Builder => $either
             ->where('state', ImportRunState::Running->value)
             ->orWhere(static fn (Builder $waiting): Builder => $waiting->where('state', ImportRunState::Waiting->value)->where('created_at', '<', $waitedSince)));
@@ -206,6 +209,55 @@ final readonly class ImportRuns
         } finally {
             $this->locks->releaseSession(self::RUN_LOCK.$providerId);
         }
+    }
+
+    /**
+     * A run as it stands now, derived and never written (MIG-29): one that waits or runs and that
+     * {@see failStale()} would fail, because nobody holds its source's run lock and it is left running or
+     * has waited past its time limit, reads as failed, with the words failStale() writes, so whoever
+     * asked for it does not see it under way after its worker is gone. Any other run reads as stored.
+     *
+     * @param  ImportRunRecord  $run  The run as stored.
+     */
+    public function asNow(ImportRunRecord $run): ImportRunRecord
+    {
+        $why = match ($run->state) {
+            ImportRunState::Running => self::STOPPED,
+            ImportRunState::Waiting => $run->createdAt < $this->waitedSince() ? self::NEVER_WORKED : null,
+            default => null,
+        };
+        if ($why === null || ! $this->locks->takeForSession(self::RUN_LOCK.$run->providerId, 0.0)) {
+            return $run;
+        }
+        $this->locks->releaseSession(self::RUN_LOCK.$run->providerId);
+
+        return new ImportRunRecord(
+            $run->id,
+            $run->publicId,
+            $run->providerId,
+            $run->personId,
+            $run->startedByPerson,
+            $run->dryRun,
+            ImportRunState::Failed,
+            $run->madeCount,
+            $run->changedCount,
+            $run->unchangedCount,
+            $run->unplacedCount,
+            $run->refusedCount,
+            $run->possibleDuplicateCount,
+            $why,
+            $run->createdAt,
+            $run->startedAt,
+            $run->finishedAt,
+        );
+    }
+
+    /**
+     * The moment before which a run still waiting has waited past its time limit.
+     */
+    private function waitedSince(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc()->subSeconds($this->runSeconds());
     }
 
     /**
@@ -432,11 +484,13 @@ final readonly class ImportRuns
         $rows = $found->items;
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (object $row): ?int => $row->person_id === null ? null : (int) $row->person_id, $rows))))->get()->keyBy('id');
         $references = array_map(static fn (object $row): string => $row->source_reference, $rows);
-        $linked = array_fill_keys(ImportLink::query()->whereNull('ended_at')->where('provider_id', $run->providerId)->where('kind', ImportLinkKind::Person->value)
+        $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('provider_id', $run->providerId)->where('kind', ImportLinkKind::Person->value)
             ->whereIn('source_reference', $references)->pluck('source_reference')->all(), true);
         $ended = [];
-        foreach (ImportLink::query()->whereNotNull('ended_at')->where('provider_id', $run->providerId)->whereIn('source_reference', $references)->get() as $link) {
-            $ended[$link->kind->value.':'.$link->source_reference] = true;
+        if ($this->columns->ends()) {
+            foreach (ImportLink::query()->whereNotNull('ended_at')->where('provider_id', $run->providerId)->whereIn('source_reference', $references)->get() as $link) {
+                $ended[$link->kind->value.':'.$link->source_reference] = $link->end_kind;
+            }
         }
         $entries = [];
         foreach ($rows as $row) {
@@ -445,10 +499,13 @@ final readonly class ImportRuns
             $linkable = $row->not_placed && $row->kind === ImportKind::People->value && ($row->linkable ?? true);
             $settled = $linkable && isset($linked[$row->source_reference]);
             $gone = (bool) $row->gone;
+            $linkEnd = null;
             if ($gone) {
-                $settled = isset($ended[self::linkKindOf($row->kind)?->value.':'.$row->source_reference]);
+                // Settled only by a settlement: a link undone, or ended when its person left a household, says so apart (R117).
+                $linkEnd = $ended[self::linkKindOf($row->kind)?->value.':'.$row->source_reference] ?? null;
+                $settled = $linkEnd === ImportLinkEnd::Settled;
             }
-            $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason, $person?->publicId(), $settled, $linkable && ! $settled, $gone);
+            $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason, $person?->publicId(), $settled, $linkable && ! $settled, $gone, $linkEnd);
         }
 
         return new Page($entries, $found->nextCursor);
@@ -507,8 +564,8 @@ final readonly class ImportRuns
         $counts = $this->store->table(WorkingTable::ImportUnplacedRecords)->join('import_runs', 'import_runs.id', '=', 'import_unplaced_records.import_run_id')
             ->whereIn('import_unplaced_records.import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))
             ->where('import_unplaced_records.not_placed', true)->where('import_unplaced_records.kind', ImportKind::People->value)
-            ->whereExists(static fn (Builder $links): Builder => $links->selectRaw('1')->from('import_links')->whereColumn('import_links.provider_id', 'import_runs.provider_id')
-                ->where('import_links.kind', ImportLinkKind::Person->value)->whereNull('import_links.ended_at')->whereColumn('import_links.source_reference', 'import_unplaced_records.source_reference'))
+            ->whereExists(fn (Builder $links): Builder => $this->columns->live($links->selectRaw('1')->from('import_links')->whereColumn('import_links.provider_id', 'import_runs.provider_id')
+                ->where('import_links.kind', ImportLinkKind::Person->value)->whereColumn('import_links.source_reference', 'import_unplaced_records.source_reference')))
             ->groupBy('import_unplaced_records.import_run_id')->selectRaw('import_unplaced_records.import_run_id as run_id, count(*) as settled')->get();
         foreach ($counts as $count) {
             /** @var object{run_id: int|string, settled: int|string} $count */

@@ -10,7 +10,9 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * `POST /signOut`: end the person's sign-in session and forget this browser's session, then go to the
- * public home page. It is a form, so the forgery check stands in front of it.
+ * public home page. It is a form, so the forgery check stands in front of it. Where the sign-in session
+ * could not be ended, the browser goes instead to the page that says so and leads to the sign-in pages'
+ * own sign-out ({@see ShowSignOutNotFinished}), since the browser is still signed in there (SEC-21).
  */
 final readonly class SignOut
 {
@@ -28,7 +30,9 @@ final readonly class SignOut
      */
     public function __invoke(): RedirectResponse
     {
-        $this->signIn->signOut();
+        if (! $this->signIn->signOut()) {
+            return new RedirectResponse($this->urls->route('signOut.notFinished'), 303);
+        }
 
         return new RedirectResponse($this->urls->route('public.home'));
     }

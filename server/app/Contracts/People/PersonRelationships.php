@@ -41,4 +41,16 @@ interface PersonRelationships
      * @return array<int, list<Relationship>> By each person's row key, in the catalogue's order.
      */
     public function betweenMany(PublicId $callerPersonId, array $subjects): array;
+
+    /**
+     * The people a relationship may hold to from the caller's person: the person themself, the people on
+     * a household with them now, its payer among them, the people they are the guardian of on record and
+     * their own guardians. It is more than {@see self::between()} answers, which says which hold; it is
+     * read once, so a list that may name only the people related to the caller asks of those alone and
+     * never of everyone on record (SEC-48).
+     *
+     * @param  PublicId  $callerPersonId  The caller's person.
+     * @return list<Person> None for a person not on file or merged into another.
+     */
+    public function near(PublicId $callerPersonId): array;
 }

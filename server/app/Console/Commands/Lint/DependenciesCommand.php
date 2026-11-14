@@ -193,7 +193,8 @@ final class DependenciesCommand extends Command
     }
 
     /**
-     * The advisories in what `npm audit --json` wrote.
+     * The advisories in what `npm audit --json` wrote: a report that names its version and says it checked
+     * at least one package, `metadata.dependencies.total`; any other is no report.
      *
      * @param  string  $output  What it wrote.
      * @param  string  $how  How it ended, for the reason it could not be read.
@@ -207,6 +208,11 @@ final class DependenciesCommand extends Command
             $error = is_array($report) && is_array($report['error'] ?? null) && is_string($report['error']['summary'] ?? null) ? $report['error']['summary'] : $otherwise;
 
             return "npm audit gave no report ({$how}): ".$error;
+        }
+        $total = is_array($report['metadata'] ?? null) && is_array($report['metadata']['dependencies'] ?? null) ? ($report['metadata']['dependencies']['total'] ?? null) : null;
+        if (! is_int($report['auditReportVersion'] ?? null) || ! is_int($total) || $total < 1) {
+            // A report over an empty tree, or something shaped like one, says nothing about the browser tests' packages.
+            return "npm audit gave a report that covers no packages ({$how}): it names no audit report version or no packages it checked, so the browser tests' packages were not checked.";
         }
         $found = [];
         foreach ($report['vulnerabilities'] as $package => $vulnerability) {

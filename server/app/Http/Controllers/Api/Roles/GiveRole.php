@@ -9,8 +9,10 @@ use App\Http\Requests\Roles\GiveRoleRequest;
 use App\Http\Resources\Roles\GivenRole;
 use App\Models\People\Person;
 use App\Services\Permissions\ActingPerson;
+use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -29,11 +31,13 @@ final readonly class GiveRole
      * @param  RoleService  $roles  Finds the role.
      * @param  RoleGrantService  $grants  Gives it.
      * @param  ActingPerson  $acting  The person giving it.
+     * @param  HoldingNames  $names  Whose names the caller may see.
      */
     public function __construct(
         private RoleService $roles,
         private RoleGrantService $grants,
         private ActingPerson $acting,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -56,6 +60,6 @@ final readonly class GiveRole
             return $grant;
         }
 
-        return GivenRole::of($this->grants->views([$grant])[0]);
+        return GivenRole::of($this->grants->views([$grant])[0], $this->names->shownTo(Caller::of($request)));
     }
 }

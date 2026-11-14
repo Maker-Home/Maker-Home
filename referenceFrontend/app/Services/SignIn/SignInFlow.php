@@ -11,6 +11,7 @@ use App\Contracts\AuthorizationServer;
 use App\Contracts\RandomSource;
 use App\Contracts\SignInStore;
 use App\Enums\SignInRefusal;
+use App\Support\LocalPath;
 use App\Support\SignIn\PendingSignIn;
 use Psr\Log\LoggerInterface;
 
@@ -23,10 +24,11 @@ use Psr\Log\LoggerInterface;
  * address with a code and the same state: the state must be the one kept, which is taken so it is used
  * once, and the code is exchanged at the token address with the secret. The token and its renewal value
  * go into the session store under a new session id and never to the browser. Signing out ends the
- * token's sign-in session at the API and forgets the session.
+ * token's sign-in session at the API and forgets the session, and says whether that session was ended:
+ * where it was not, the browser is still signed in at the sign-in pages, and the person is told so.
  *
- * The page to go back to is always a path on the frontend, so a sign-in cannot be made to send a
- * person to another site.
+ * The page to go back to is always a path on the frontend ({@see LocalPath}), so a sign-in cannot be
+ * made to send a person to another site.
  */
 final readonly class SignInFlow
 {
@@ -55,7 +57,7 @@ final readonly class SignInFlow
      */
     public function start(string $redirectUri, string $returnTo): string
     {
-        $pending = PendingSignIn::start($this->random, self::localPath($returnTo));
+        $pending = PendingSignIn::start($this->random, LocalPath::orHome($returnTo));
         $this->store->keepPending($pending);
 
         return $this->server->authorizationAddress($pending, $redirectUri);
@@ -103,12 +105,21 @@ final readonly class SignInFlow
      * the API said. Ending the session ends its token and renewal value too, and signs the browser out of
      * the sign-in pages, so the next sign-in asks for the person again (SEC-21). Where the session cannot
      * be read or ended, the token alone is revoked.
+     *
+     * @return bool Whether nothing of the sign-in is left at the server: true when its session was ended
+     *              or nobody was signed in here; false when the session could not be ended (the API
+     *              unavailable, over a limit or past the request's deadline, or the token ended and not
+     *              renewable now), so the browser is still signed in at the sign-in pages until it signs
+     *              out there.
      */
-    public function signOut(): void
+    public function signOut(): bool
     {
+        $ended = true;
         if ($this->store->grant() !== null) {
+            $ended = false;
             try {
-                if (! $this->endSession()) {
+                $ended = $this->endSession();
+                if (! $ended) {
                     $revoked = $this->api->revokeCurrentToken();
                     if ($revoked instanceof Refusal) {
                         $this->log->info('The token was not revoked at sign-out', ['code' => $revoked->error->code]);
@@ -119,6 +130,8 @@ final readonly class SignInFlow
             }
         }
         $this->store->signOut();
+
+        return $ended;
     }
 
     /**
@@ -147,19 +160,5 @@ final readonly class SignInFlow
         }
 
         return true;
-    }
-
-    /**
-     * A path on the frontend, or its home page for anything else.
-     *
-     * @param  string  $path  What was asked for.
-     */
-    private static function localPath(string $path): string
-    {
-        if (! str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\') || preg_match('/[\x00-\x1f]/', $path) === 1) {
-            return '/';
-        }
-
-        return $path;
     }
 }

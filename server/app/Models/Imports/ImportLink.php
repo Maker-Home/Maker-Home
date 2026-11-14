@@ -40,11 +40,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $ended_at When it ended; null while it leads to its record.
  * @property ?ImportLinkEnd $end_kind Why it ended; null while it leads to its record.
  * @property ?string $tied_chat_account The chat account the import last tied the person of a person's record to; null for none.
+ * @property ?string $person_reference For a membership's record, the source's id for the record of the person it is of; null otherwise, or where no run has placed it since the column came.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('import_links')]
-#[Fillable(['provider_id', 'kind', 'source_reference', 'person_id', 'household_id', 'membership_id', 'tied_chat_account', 'ended_at', 'end_kind'])]
+#[Fillable(['provider_id', 'kind', 'source_reference', 'person_id', 'household_id', 'membership_id', 'tied_chat_account', 'ended_at', 'end_kind', 'person_reference'])]
 final class ImportLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -71,6 +72,7 @@ final class ImportLink extends Model implements AuditedRecord
             'tied_chat_account' => AuditClass::Sensitive,
             'ended_at' => AuditClass::Ordinary,
             'end_kind' => AuditClass::Ordinary,
+            'person_reference' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

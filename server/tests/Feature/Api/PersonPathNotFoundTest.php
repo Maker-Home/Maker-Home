@@ -1,0 +1,293 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Api;
+
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Person;
+use App\Services\Permissions\PermissionFunction;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\People\NewPerson;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
+use Database\Fixtures\MembershipFixture;
+use Database\Fixtures\PersonFixture;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
+use Tests\Support\Api\HidingPermissionAnswer;
+
+/**
+ * An operation about the person its path names answers a caller who may not see what its answer needs
+ * of that person exactly as it answers an id that names nobody (docs/design.md R129, SEC-10, SEC-28):
+ * the same bytes, before the input, the fresh proof or the operation's own refusals are reached, and
+ * with nothing written, announced or kept behind it; with the role's powers live or not; and with the
+ * same count of refusals against the caller. Each caller holds the operation's own permission and not
+ * the view of names.
+ */
+final class PersonPathNotFoundTest extends IntegrationKeysTestCase
+{
+    private PersonFixture $people;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->people = $this->app->make(PersonFixture::class);
+    }
+
+    public function test_the_corrections_of_a_person_answer_a_hidden_person_as_an_unknown_id_and_change_nothing(): void
+    {
+        $key = $this->key(['members.person.update', 'members.person.correct', 'members.person.merge']);
+        $hidden = $this->people->person();
+        $other = $this->people->person();
+        $calls = [
+            'updatePersonDetails' => ['PATCH', '', ['phone' => '+1 555 010 0000']],
+            'changePersonName' => ['PUT', '/name', ['name' => 'Changed Name']],
+            'changePersonDateOfBirth' => ['PUT', '/dateOfBirth', ['dateOfBirth' => '1990-01-01']],
+            'mergePeople' => ['POST', '/merges', ['mergedPersonId' => $other->public_id]],
+        ];
+        foreach ($calls as $operation => [$method, $tail, $body]) {
+            $entries = $this->entriesAbout($hidden);
+
+            $badInput = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, ['undeclared' => true], $this->withKey($key['key']));
+            $written = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, $this->withKey($key['key']));
+            $unknown = $this->callOperation($method, '/api/v1/people/'.$this->ids->next()->value.$tail, ['undeclared' => true], $this->withKey($key['key']));
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
+            $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a write about a hidden person as for nobody.");
+            $this->assertSame($entries, $this->entriesAbout($hidden), "{$operation} writes no entry about the hidden person.");
+        }
+        $this->assertSame($hidden->name, $this->stored($hidden)->name);
+        $this->assertNull($this->stored($other)->merged_into_person_id, 'Nobody was merged into the hidden person.');
+    }
+
+    public function test_a_suspension_asked_without_a_proof_answers_a_hidden_person_as_an_unknown_id(): void
+    {
+        $as = $this->person([Permission::MembersPersonSuspend]);
+        $hidden = $this->people->person();
+        $announced = count($this->hooks->announced);
+        $this->proofs->given = false;
+
+        $noProof = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
+        $unknown = $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/suspension', ['reason' => 'A reason.'], $as);
+        $this->proofs->given = true;
+        $proven = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
+
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent());
+        $this->assertSame($unknown->getContent(), $proven->getContent());
+        $this->assertSame(0, DB::table('suspensions')->where('person_id', $hidden->id)->count(), 'Nothing was written about the hidden person.');
+        $this->assertCount($announced, $this->hooks->announced, 'Nothing was announced.');
+    }
+
+    public function test_ending_a_membership_answers_one_whose_holder_is_hidden_as_an_unknown_id(): void
+    {
+        $assigner = $this->people->person();
+        $membership = $this->app->make(MembershipFixture::class)->assigned($assigner);
+        $holder = $this->app->make(PersonRecords::class)->find((string) DB::table('people')->where('id', $membership->person_id)->value('public_id'));
+        $this->assertInstanceOf(Person::class, $holder);
+        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $this->hiding()->hide($holder->publicId(), VisibilityClass::Account);
+        $this->proofs->given = false;
+
+        $noProof = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['undeclared' => true], $as);
+        $unknown = $this->callOperation('PUT', '/api/v1/memberships/'.$this->ids->next()->value.'/end', ['undeclared' => true], $as);
+        $this->proofs->given = true;
+        $ended = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'A reason.'], $as);
+
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent());
+        $this->assertSame($unknown->getContent(), $ended->getContent());
+        $this->assertNull(DB::table('memberships')->where('id', $membership->id)->value('ends_on'), 'The membership was not ended.');
+    }
+
+    public function test_assigning_a_membership_to_a_hidden_person_is_answered_as_for_nobody_and_nothing_is_kept(): void
+    {
+        $plan = $this->app->make(MembershipFixture::class)->plan();
+        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $hidden = $this->people->person();
+        $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
+        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'kind' => 'sponsored', 'reason' => 'A reason.'];
+        $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
+        $entries = $this->entriesAbout($hidden);
+
+        $first = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, ...$retry]);
+        $again = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, ...$retry]);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), $as);
+
+        $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
+        $this->assertSame($nobody->getContent(), $first->getContent());
+        $this->assertSame($nobody->getContent(), $again->getContent(), 'A refusal is not kept, so the retry is tried afresh and answered the same.');
+        $this->assertSame(0, DB::table('memberships')->where('person_id', $hidden->id)->count());
+        $this->assertSame($entries, $this->entriesAbout($hidden));
+        $this->assertSame([], $this->announced(HookName::MembershipStarted));
+        $this->assertSame(0, DB::table('idempotency_keys')->where('key', $retry['Idempotency-Key'])->count());
+    }
+
+    public function test_a_persons_memberships_and_possible_duplicates_answer_a_hidden_person_as_an_unknown_id(): void
+    {
+        $memberships = $this->key(['members.membership.view']);
+        $list = $this->key(['members.person.list']);
+        $holder = $this->people->person();
+        $this->app->make(MembershipFixture::class)->inGoodStanding(null, $holder);
+
+        foreach ([[$memberships, '/memberships?limit=1'], [$list, '/possibleDuplicates?limit=1']] as [$key, $tail]) {
+            $hidden = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.$tail, headers: $this->withKey($key['key']));
+            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $this->withKey($key['key']));
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+        }
+    }
+
+    public function test_a_persons_possible_duplicates_leave_out_the_people_the_caller_may_not_name_before_the_page_is_cut(): void
+    {
+        $person = $this->people->person();
+        $email = $this->app->make(PersonRecords::class)->email($person)?->value;
+        $this->assertIsString($email);
+        $hiding = $this->hiding();
+        foreach (['First Look-alike', 'Second Look-alike'] as $name) {
+            $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(name: $name, email: $email))->publicId(), VisibilityClass::Name);
+        }
+        $as = $this->person([], [Area::Members->value => Level::View]);
+
+        $page = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/possibleDuplicates?limit=1', headers: $as)->assertStatus(200);
+
+        $this->assertSame([], $page->json('items'));
+        $this->assertNull($page->json('nextCursor'), 'No page is left for the people the caller may not name.');
+    }
+
+    public function test_a_holder_of_the_role_view_whose_powers_lapsed_is_answered_as_for_an_unknown_id(): void
+    {
+        $lapsed = $this->person([], [Area::System->value => Level::View], false);
+        $naming = $this->person([], [Area::System->value => Level::View, Area::Members->value => Level::View], false);
+        $somebody = $this->people->person();
+
+        foreach (['/givenRoles', '/permissions'] as $tail) {
+            $hidden = $this->callOperation('GET', '/api/v1/people/'.$somebody->public_id.$tail, headers: $lapsed);
+            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $lapsed);
+            $wouldSee = $this->callOperation('GET', '/api/v1/people/'.$somebody->public_id.$tail, headers: $naming);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+            $this->assertSame('secondFactorNeeded', $wouldSee->json('error.code'), 'Only a caller whose roles would show the person is told to give the second factor.');
+        }
+    }
+
+    public function test_a_hidden_person_and_an_unknown_id_each_count_one_refusal_against_the_caller(): void
+    {
+        $key = $this->key(['members.person.correct']);
+        $hidden = $this->people->person();
+        $subject = 'integrationKey:'.$key['id'];
+
+        $before = $this->refusals($subject);
+        $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/name', ['name' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
+        $afterHidden = $this->refusals($subject);
+        $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/name', ['name' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
+
+        $this->assertSame($before + 1, $afterHidden);
+        $this->assertSame($afterHidden + 1, $this->refusals($subject), 'An id that names nobody is counted as a hidden one is.');
+    }
+
+    public function test_a_guardian_reads_their_child_without_the_childs_other_guardian_they_may_not_name(): void
+    {
+        $guardian = $this->people->withSignIn(42);
+        $other = $this->people->person(45);
+        $child = $this->people->person(12);
+        $guardianships = $this->app->make(Guardianships::class);
+        $this->assertTrue($guardianships->add($guardian, $child));
+        $this->assertTrue($guardianships->add($other, $child));
+        $as = $this->callers->signedIn($guardian)['headers'];
+
+        $read = $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $as)->assertStatus(200);
+
+        $this->assertSame([$guardian->public_id], array_column((array) $read->json('guardians'), 'id'), 'The other guardian is left out.');
+        $this->assertSame([$child->public_id, $child->name], [$read->json('id'), $read->json('name')]);
+        $this->assertNotNull($read->json('email'), 'The rest of the record is answered.');
+    }
+
+    /**
+     * A key given these permissions, made by an admin who holds them.
+     *
+     * @param  list<string>  $permissions  The permission keys.
+     * @return array{id: string, key: string}
+     */
+    private function key(array $permissions): array
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+
+        return $this->makeKey($admin['headers'], $permissions, ['endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
+    }
+
+    /**
+     * The real permission function with some people's fields hidden, bound for the rest of the test.
+     */
+    private function hiding(): HidingPermissionAnswer
+    {
+        $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
+        $this->app->instance(PermissionAnswer::class, $hiding);
+
+        return $hiding;
+    }
+
+    /**
+     * A person signed in, holding a role with these permissions apart and these levels, every other area
+     * at none.
+     *
+     * @param  list<Permission>  $apart  The role's permissions apart.
+     * @param  array<string, Level>  $levels  Area value to level.
+     * @param  bool  $live  Whether the role's powers are live in the session.
+     * @param  ?Person  $person  Who signs in; a new person when null.
+     * @return array<string, string> The headers that carry their token.
+     */
+    private function person(array $apart, array $levels = [], bool $live = true, ?Person $person = null): array
+    {
+        $person ??= $this->people->withSignIn();
+        $all = [];
+        foreach (Area::cases() as $area) {
+            $all[$area->value] = $levels[$area->value] ?? Level::None;
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
+        $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
+
+        return $this->callers->signedIn($person, null, $live)['headers'];
+    }
+
+    /**
+     * How many audit entries name a person as their record.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function entriesAbout(Person $person): int
+    {
+        return DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->count();
+    }
+
+    /**
+     * A person as stored now.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function stored(Person $person): Person
+    {
+        $stored = $this->app->make(PersonRecords::class)->find($person->public_id);
+        $this->assertInstanceOf(Person::class, $stored);
+
+        return $stored;
+    }
+
+    /**
+     * How many refusals of a permission are counted against a caller.
+     *
+     * @param  string  $subject  The caller as the log names it.
+     */
+    private function refusals(string $subject): int
+    {
+        return (int) DB::table('security_events')->where('kind', 'permissionRefused')->where('subject', $subject)->sum('count');
+    }
+}

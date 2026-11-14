@@ -9,7 +9,7 @@ Entrypoints and service configuration for the development containers. How the se
 | `xdebug.ini` | The debugger's settings, in the development stage only. It starts on request and calls the host on port 9103 |
 | `serverEntrypoint.sh` | `mh-server`: installs both `vendor/` folders on a fresh checkout, then runs PHP-FPM |
 | `schedulerEntrypoint.sh` | `mh-scheduler`: runs Laravel's scheduler, `artisan schedule:work` |
-| `workerEntrypoint.sh` | `mh-worker` and `mh-webhook-worker`: runs a queue worker, `artisan queue:work`, with the arguments it is given |
+| `workerEntrypoint.sh` | `mh-worker`, `mh-webhook-worker` and `mh-import-worker`: runs a queue worker, `artisan queue:work`, with the arguments it is given |
 | `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage on the service's own volume, then runs its command |
 | `waitForServer.sh` | The scheduler and the worker: wait, saying so once, for `server/vendor/` and the tables they need |
 | `site.conf` | The web server's site file: each app on an HTTPS port of its own (and by name over HTTP), served from its app's `public/` folder, and the connector's own listeners |

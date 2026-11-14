@@ -130,6 +130,31 @@ final readonly class PersonRelationshipReader implements PersonRelationships
     }
 
     /**
+     * The people a relationship may hold to from the caller's person.
+     *
+     * @param  PublicId  $callerPersonId  The caller's person.
+     * @return list<Person>
+     */
+    #[\Override]
+    public function near(PublicId $callerPersonId): array
+    {
+        $caller = $this->people->find($callerPersonId->value);
+        if ($caller === null || $caller->isMerged()) {
+            return [];
+        }
+        $households = HouseholdMember::query()->where('person_id', $caller->id)->whereNull('last_day')->pluck('household_id')->all();
+        $keys = [
+            $caller->id,
+            ...HouseholdMember::query()->whereIn('household_id', $households)->whereNull('last_day')->pluck('person_id')->all(),
+            ...Household::query()->whereIn('id', $households)->pluck('payer_person_id')->all(),
+            ...Guardianship::query()->where('guardian_person_id', $caller->id)->pluck('person_id')->all(),
+            ...Guardianship::query()->where('person_id', $caller->id)->pluck('guardian_person_id')->all(),
+        ];
+
+        return array_values(Person::query()->whereIn('id', array_values(array_unique($keys)))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+    }
+
+    /**
      * The household both people are in, if they share one.
      *
      * @param  Person  $caller  The caller's person.

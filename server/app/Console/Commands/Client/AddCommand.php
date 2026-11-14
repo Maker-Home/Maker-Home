@@ -86,6 +86,9 @@ final class AddCommand extends Command
     /** How long a run waits for another run to let go of the lock, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 
+    /** What revoking a frontend's key does, said before it is done and again after. */
+    private const string REVOKED_STOPS = 'Every call made with a revoked key is refused from that moment, so a frontend still using one serves nothing until it is given the new key.';
+
     /**
      * Register the client and print its id and secret, and make and print the frontend's key when asked.
      *
@@ -177,6 +180,9 @@ final class AddCommand extends Command
         foreach ($revoked as $key) {
             $this->info("Revoked the frontend's key {$key->short_code}.");
         }
+        if ($revoked !== []) {
+            $this->warn(self::REVOKED_STOPS);
+        }
         $this->info("Registered the client {$name}.");
         $this->line('Client id: '.$registered->client->public_id);
         $this->line('Client secret: '.$registered->secret);
@@ -247,7 +253,7 @@ final class AddCommand extends Command
             return false;
         }
 
-        return $this->confirm('Revoke the frontend\'s keys of this name ('.implode(', ', array_map(static fn (IntegrationKey $key): string => $key->short_code, $sameName)).') in the same step? Their holders then state no address.', false);
+        return $this->confirm('Revoke the frontend\'s keys of this name ('.implode(', ', array_map(static fn (IntegrationKey $key): string => $key->short_code, $sameName)).') in the same step? '.self::REVOKED_STOPS, false);
     }
 
     /**

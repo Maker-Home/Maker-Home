@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
+use App\Contracts\People\Households;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\Memberships\Standing;
@@ -11,6 +12,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
+use App\Models\People\Person;
 use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportTally;
 use Psr\Clock\ClockInterface;
@@ -24,7 +26,9 @@ use Psr\Clock\ClockInterface;
  * here; for a whole run, also how many linked here the source no longer gave. Where its people carry
  * chat accounts, how many did against how many of those people are tied to theirs here. For memberships, the same
  * by each plan the source's plans map to, and, where the source gives a standing, the memberships of
- * each plan and standing at the source against those here whose standing, derived now, is the same. A
+ * each plan and standing at the source against those here whose standing, derived now, is the same; a
+ * refresh of one person counts by kind alone, since by plan and by standing its lines would give that
+ * one person's plan and standing beside their id, which are fields of their account (SEC-10). A
  * line whose two figures differ is a difference that matters; the records the run could not place are
  * listed apart. So that a line that differs names its records, each membership whose standing here is
  * not the one the source gives, and each record linked here that a whole run did not find at the source,
@@ -39,11 +43,13 @@ final readonly class ImportComparison
      * @param  ImportLinks  $links  The links.
      * @param  StandingService  $standings  Each membership's standing now.
      * @param  ClockInterface  $clock  The time now.
+     * @param  Households  $households  The household a gone person is still in.
      */
     public function __construct(
         private ImportLinks $links,
         private StandingService $standings,
         private ClockInterface $clock,
+        private Households $households,
     ) {}
 
     /**
@@ -70,7 +76,7 @@ final readonly class ImportComparison
                     $gone = $this->stillLedTo($providerId, $gone, $read);
                 }
                 $rows[] = ['measure' => self::kindName($linkKind).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
-                $this->listGone($linkKind, $gone, $tally);
+                $this->listGone($providerId, $linkKind, $gone, $tally);
             }
         }
 
@@ -79,7 +85,8 @@ final readonly class ImportComparison
             $rows[] = ['measure' => 'chat accounts', 'source' => $chat['read'], 'here' => $chat['tied']];
         }
 
-        return [...$rows, ...$this->byPlan($providerId, $tally)];
+        // A refresh counts one person, so its lines by plan and by standing would say that person's plan and standing (SEC-10).
+        return $wholeRun ? [...$rows, ...$this->byPlan($providerId, $tally)] : $rows;
     }
 
     /**
@@ -195,11 +202,12 @@ final readonly class ImportComparison
      * pays for it now. A membership the run ended because its holder moved to another plan at the source
      * is listed where it was ended, not again here.
      *
+     * @param  int  $providerId  The source's provider record.
      * @param  ImportLinkKind  $kind  The kind.
      * @param  list<ImportLink>  $gone  The links the source no longer gave, and no record read leads to.
      * @param  ImportTally  $tally  What the run did.
      */
-    private function listGone(ImportLinkKind $kind, array $gone, ImportTally $tally): void
+    private function listGone(int $providerId, ImportLinkKind $kind, array $gone, ImportTally $tally): void
     {
         $listedAs = match ($kind) {
             ImportLinkKind::Person => ImportKind::People->value,
@@ -219,8 +227,28 @@ final readonly class ImportComparison
                 ImportLinkKind::Household => $payers[$link->localId()] ?? null,
                 ImportLinkKind::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
             };
-            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', is_int($personId) ? $personId : null);
+            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($kind === ImportLinkKind::Person ? $this->householdWords($providerId, $link) : ''), is_int($personId) ? $personId : null);
         }
+    }
+
+    /**
+     * What a gone person's line adds where they are still in a household the source brought, which
+     * settling their record takes them out of, unless they pay for it (R117).
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  ImportLink  $link  The link of the person's record.
+     */
+    private function householdWords(int $providerId, ImportLink $link): string
+    {
+        $person = Person::query()->whereKey($link->localId())->first();
+        $household = $person === null ? null : $this->households->of($person);
+        if ($person === null || $household === null || ! $this->links->isLinked($providerId, ImportLinkKind::Household, $household->id)) {
+            return '';
+        }
+
+        return $household->payer_person_id === $person->id
+            ? ' They still pay for a household the source brought, so their record is settled once someone else pays for it.'
+            : ' They are still in a household the source brought, and settling their record takes them out of it.';
     }
 
     /**

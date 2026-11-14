@@ -50,9 +50,56 @@ final class SignedInSessionTest extends TestCase
         $store = new MemorySignInStore($this->grant('old', 10));
         $session = new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::Refused]), $this->clock);
 
-        $this->assertNull($session->current());
+        $this->assertSame(SignInRefusal::Refused, $session->current());
         $this->assertSame(1, $store->signOuts);
         $this->assertFalse($session->isSignedIn());
+    }
+
+    public function test_after_a_refused_renewal_the_rest_of_the_request_has_no_token_and_is_never_nobody(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 10));
+        $session = new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::Refused]), $this->clock);
+
+        $session->current();
+
+        $this->assertSame(SignInRefusal::Refused, $session->current());
+        $store->nextRequest();
+        $this->assertNull($session->current(), 'The next request is nobody signed in, as it is.');
+    }
+
+    public function test_a_renewal_that_went_unanswered_is_not_asked_again_by_the_next_request_while_the_token_lasts(): void
+    {
+        $now = $this->clock->now()->getTimestamp();
+        $store = new MemorySignInStore(new TokenGrant('old', 'refresh', $now + 600, $now + 300));
+        $server = new FakeAuthorizationServer([SignInRefusal::Unavailable, $this->grant('new', 900)]);
+        $session = new SignedInSession($store, $server, $this->clock);
+        $this->clock->advance(300);
+
+        $this->assertSame('old', $session->current());
+        $store->nextRequest();
+        $this->clock->advance(SignedInSession::RENEWAL_REST_SECONDS - 1);
+        $this->assertSame('old', $session->current(), 'The second request sends its call at once.');
+        $this->assertCount(1, $server->calls);
+
+        $store->nextRequest();
+        $this->clock->advance(1);
+        $this->assertSame('new', $session->current());
+        $this->assertCount(2, $server->calls);
+        $this->assertNull($store->renewalUnansweredAt());
+    }
+
+    public function test_a_token_that_ended_after_an_unanswered_renewal_is_renewed_at_once(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 10));
+        $server = new FakeAuthorizationServer([SignInRefusal::Unavailable, $this->grant('new', 600)]);
+        $session = new SignedInSession($store, $server, $this->clock);
+
+        $this->assertSame('old', $session->current());
+        $store->nextRequest();
+        $this->clock->advance(11);
+
+        $this->assertSame('new', $session->current());
+        $this->assertCount(2, $server->calls);
     }
 
     public function test_a_server_that_cannot_renew_leaves_the_token_while_it_lasts_and_then_no_token_can_be_sent_and_nothing_ends(): void

@@ -157,6 +157,31 @@ final class Keyring
     }
 
     /**
+     * Whether this process holds the master key a stored value names, current or retired: one it does not
+     * hold cannot be read here, and saying so is the caller's.
+     *
+     * @param  string  $stored  The stored form, or its keys alone (`{enc:M.P}`).
+     *
+     * @throws UnreadableSecret When the value is not in the stored form.
+     */
+    public function holdsMasterKeyOf(string $stored): bool
+    {
+        return isset($this->masterKeys[$this->masterVersionOf($stored)]);
+    }
+
+    /**
+     * The version of the master key a stored value names.
+     *
+     * @param  string  $stored  The stored form, or its keys alone (`{enc:M.P}`).
+     *
+     * @throws UnreadableSecret When the value is not in the stored form.
+     */
+    public function masterVersionOf(string $stored): int
+    {
+        return $this->parse($stored)[0];
+    }
+
+    /**
      * The derived key itself, for a purpose that signs or authenticates its own payloads rather than
      * storing an encrypted value.
      *

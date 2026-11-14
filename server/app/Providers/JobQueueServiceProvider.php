@@ -46,6 +46,19 @@ final class JobQueueServiceProvider extends ServiceProvider
     {
         $this->app->singleton(QueuePayloads::class);
         $this->app->singleton(JobQueueItems::class);
+        // When each connection hands a claimed job to another worker, which judges a claim a killed worker left.
+        $connections = config('queue.connections');
+        $default = config('queue.default');
+        $handOn = static fn (mixed $connection): int => is_array($connection) && is_int($connection['retry_after'] ?? null) ? $connection['retry_after'] : 0;
+        $byQueue = [];
+        foreach (is_array($connections) ? $connections : [] as $name => $connection) {
+            if ($name !== $default && is_array($connection) && is_string($connection['queue'] ?? null)) {
+                $byQueue[$connection['queue']] = $handOn($connection);
+            }
+        }
+        $defaultHandOn = is_array($connections) && is_string($default) ? $handOn($connections[$default] ?? null) : 0;
+        $this->app->when(JobQueueItems::class)->needs('$handOnSeconds')->give(static fn (): int => $defaultHandOn);
+        $this->app->when(JobQueueItems::class)->needs('$handOnByQueue')->give(static fn (): array => $byQueue);
         $this->app->singleton(StuckJobWatch::class);
         $this->app->singleton(ActAsQueuedJob::class);
         $this->app->extend('queue.failer', static function (FailedJobProviderInterface $store): FailedJobProviderInterface {

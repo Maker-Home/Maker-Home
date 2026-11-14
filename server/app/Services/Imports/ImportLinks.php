@@ -7,6 +7,7 @@ namespace App\Services\Imports;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
@@ -17,7 +18,9 @@ use Psr\Clock\ClockInterface;
  * local record, so a record and its link are written together or not at all. It is changed afterwards in
  * two ways only, each audited: a merge moves it to the person kept, and {@see repoint()} moves a
  * membership's link to the membership the record now belongs to, as when its person moved to another
- * household. A person's link also keeps the chat account the import last tied its person to.
+ * household. A person's link also keeps the chat account the import last tied its person to, and a
+ * membership record's link the source's id for the record of the person it is of, so what the record
+ * placed follows that person ({@see ofPersonRecords()}).
  *
  * A link ends, audited, in three ways ({@see end()}, {@see ImportLinkEnd}), and an ended link leads
  * nowhere: every read here answers live links alone, so its record matches anew or is listed as not
@@ -28,8 +31,9 @@ final readonly class ImportLinks
 {
     /**
      * @param  ClockInterface  $clock  When a link ends.
+     * @param  ImportLinkColumns  $columns  Which of the later columns are there, while their migration may be pending.
      */
-    public function __construct(private ClockInterface $clock) {}
+    public function __construct(private ClockInterface $clock, private ImportLinkColumns $columns) {}
 
     /**
      * The link of one source's record, if there is one.
@@ -40,11 +44,12 @@ final readonly class ImportLinks
      */
     public function find(int $providerId, ImportLinkKind $kind, string $outsideId): ?ImportLink
     {
-        return self::live()->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->first();
+        return $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->first();
     }
 
     /**
-     * The link of one source's record that has ended, if its record's link ended and is not live again.
+     * The link of one source's record that has ended, if its record's link ended and is not live again;
+     * none while the end of a link cannot be read.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  ImportLinkKind  $kind  The kind.
@@ -52,6 +57,10 @@ final readonly class ImportLinks
      */
     public function ended(int $providerId, ImportLinkKind $kind, string $outsideId): ?ImportLink
     {
+        if (! $this->columns->ends()) {
+            return null;
+        }
+
         return ImportLink::query()->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->whereNotNull('ended_at')->first();
     }
 
@@ -70,7 +79,7 @@ final readonly class ImportLinks
             return [];
         }
 
-        return array_values(array_map(strval(...), self::live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Person->value)
+        return array_values(array_map(strval(...), $this->live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Person->value)
             ->whereIn('person_id', $personIds)->orderBy('id')->pluck('source_reference')->all()));
     }
 
@@ -80,10 +89,13 @@ final readonly class ImportLinks
      * @param  ImportLink  $link  The link, live.
      * @param  ImportLinkEnd  $why  Why it ends.
      *
-     * @throws \LogicException When it has ended already.
+     * @throws \LogicException When it has ended already, or while a link's end cannot be written.
      */
     public function end(ImportLink $link, ImportLinkEnd $why): ImportLink
     {
+        if (! $this->canEnd()) {
+            throw new \LogicException('A link ends only once the column of its end is there.');
+        }
         if (! $link->isLive()) {
             throw new \LogicException('A link ends once.');
         }
@@ -92,6 +104,67 @@ final readonly class ImportLinks
         $link->save();
 
         return $link;
+    }
+
+    /**
+     * Whether a link can be ended, which it cannot while the migration that adds its end is pending.
+     */
+    public function canEnd(): bool
+    {
+        return $this->columns->ends();
+    }
+
+    /**
+     * The live links of the membership records of some of a source's people, by the source's ids for the
+     * people's records, in the order they were made; none while a link keeps no person.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  list<string>  $personReferences  The source's ids for the people's records.
+     * @return list<ImportLink>
+     */
+    public function ofPersonRecords(int $providerId, array $personReferences): array
+    {
+        if ($personReferences === [] || ! $this->columns->keepsPerson()) {
+            return [];
+        }
+
+        return array_values($this->live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->whereIn('person_reference', $personReferences)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * End, as left the household, every live link of a person's membership records that leads to a
+     * membership covering a household they leave, inside the transaction that takes them out (R251):
+     * whether or not those records came in the run, so the household's membership is theirs no more.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  int  $householdId  The household's row key.
+     * @param  list<string>  $personReferences  The source's ids for the person's records.
+     * @return list<ImportLink> The links ended.
+     */
+    public function leaveHousehold(int $providerId, int $householdId, array $personReferences): array
+    {
+        if (! $this->canEnd()) {
+            return [];
+        }
+        $covering = array_fill_keys(Membership::query()->where('household_id', $householdId)->pluck('id')->all(), true);
+        $ended = [];
+        foreach ($this->ofPersonRecords($providerId, $personReferences) as $link) {
+            if (isset($covering[$link->localId()])) {
+                $ended[] = $this->end($link, ImportLinkEnd::LeftHousehold);
+            }
+        }
+
+        return $ended;
+    }
+
+    /**
+     * The source's id for the person whose record a membership record's link is of; null for none known.
+     *
+     * @param  ImportLink  $link  The link, of a membership.
+     */
+    public function personReferenceOf(ImportLink $link): ?string
+    {
+        return $this->columns->keepsPerson() ? $link->person_reference : null;
     }
 
     /**
@@ -107,7 +180,7 @@ final readonly class ImportLinks
             return [];
         }
 
-        return array_values(self::live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->whereIn('membership_id', $membershipIds)->orderBy('id')->get()->all());
+        return array_values($this->live()->where('provider_id', $providerId)->where('kind', ImportLinkKind::Membership->value)->whereIn('membership_id', $membershipIds)->orderBy('id')->get()->all());
     }
 
     /**
@@ -119,7 +192,7 @@ final readonly class ImportLinks
      */
     public function to(int $providerId, ImportLinkKind $kind, int $localId): ?ImportLink
     {
-        return self::live()->where('provider_id', $providerId)->where('kind', $kind->value)->where($kind->column(), $localId)->orderBy('id')->first();
+        return $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->where($kind->column(), $localId)->orderBy('id')->first();
     }
 
     /**
@@ -141,8 +214,9 @@ final readonly class ImportLinks
      * @param  ImportLinkKind  $kind  The kind.
      * @param  string  $outsideId  The source's id for the record.
      * @param  int  $localId  The local record's row key.
+     * @param  ?string  $personReference  For a membership's record, the source's id for its person's record; null otherwise.
      */
-    public function link(int $providerId, ImportLinkKind $kind, string $outsideId, int $localId): ImportLink
+    public function link(int $providerId, ImportLinkKind $kind, string $outsideId, int $localId, ?string $personReference = null): ImportLink
     {
         $ended = $this->ended($providerId, $kind, $outsideId);
         if ($ended !== null) {
@@ -151,6 +225,7 @@ final readonly class ImportLinks
             $ended->ended_at = null;
             $ended->end_kind = null;
             $ended->tied_chat_account = null;
+            $this->keepPerson($ended, $personReference);
             $ended->save();
 
             return $ended;
@@ -164,9 +239,23 @@ final readonly class ImportLinks
             'membership_id' => $kind === ImportLinkKind::Membership ? $localId : null,
             'tied_chat_account' => null,
         ]);
+        $this->keepPerson($link, $personReference);
         $link->save();
 
         return $link;
+    }
+
+    /**
+     * Name the person of a membership record's link, where the column is there.
+     *
+     * @param  ImportLink  $link  The link, not yet saved.
+     * @param  ?string  $personReference  The source's id for the person's record; null for none.
+     */
+    private function keepPerson(ImportLink $link, ?string $personReference): void
+    {
+        if ($this->columns->keepsPerson() && $link->kind === ImportLinkKind::Membership) {
+            $link->person_reference = $personReference;
+        }
     }
 
     /**
@@ -194,12 +283,19 @@ final readonly class ImportLinks
      * @param  int  $providerId  The source's provider record.
      * @param  string  $outsideId  The source's id for the record.
      * @param  int  $membershipId  The membership's row key.
+     * @param  string  $personReference  The source's id for the record of the person the record is of, which the link keeps.
      */
-    public function linkMembership(int $providerId, string $outsideId, int $membershipId): ImportLink
+    public function linkMembership(int $providerId, string $outsideId, int $membershipId, string $personReference): ImportLink
     {
         $link = $this->find($providerId, ImportLinkKind::Membership, $outsideId);
         if ($link === null) {
-            return $this->link($providerId, ImportLinkKind::Membership, $outsideId, $membershipId);
+            return $this->link($providerId, ImportLinkKind::Membership, $outsideId, $membershipId, $personReference);
+        }
+        if ($this->columns->keepsPerson() && $link->person_reference !== $personReference) {
+            $link->person_reference = $personReference;
+            if ($link->membership_id === $membershipId) {
+                $link->save();
+            }
         }
 
         return $link->membership_id === $membershipId ? $link : $this->repoint($link, $membershipId);
@@ -218,7 +314,7 @@ final readonly class ImportLinks
     {
         $given = array_fill_keys($outsideIds, true);
         $gone = [];
-        foreach (self::live()->where('provider_id', $providerId)->where('kind', $kind->value)->lazyById(1000) as $link) {
+        foreach ($this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->lazyById(1000) as $link) {
             if (! isset($given[$link->source_reference])) {
                 $gone[] = $link;
             }
@@ -238,7 +334,7 @@ final readonly class ImportLinks
     {
         $linked = 0;
         foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
-            $linked += self::live()->where('provider_id', $providerId)->where('kind', $kind->value)->whereIn('source_reference', $chunk)->count();
+            $linked += $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->whereIn('source_reference', $chunk)->count();
         }
 
         return $linked;
@@ -253,7 +349,7 @@ final readonly class ImportLinks
      */
     public function countNotAmong(int $providerId, ImportLinkKind $kind, array $outsideIds): int
     {
-        $all = self::live()->where('provider_id', $providerId)->where('kind', $kind->value)->count();
+        $all = $this->live()->where('provider_id', $providerId)->where('kind', $kind->value)->count();
 
         return $all - $this->countLinked($providerId, $kind, $outsideIds);
     }
@@ -263,8 +359,8 @@ final readonly class ImportLinks
      *
      * @return Builder<ImportLink>
      */
-    private static function live(): Builder
+    private function live(): Builder
     {
-        return ImportLink::query()->whereNull('ended_at');
+        return $this->columns->live(ImportLink::query());
     }
 }

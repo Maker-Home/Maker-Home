@@ -6,6 +6,7 @@ namespace App\Http\Resources\Roles;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Permissions\GivenRoleView;
@@ -14,7 +15,8 @@ use App\Support\PublicId;
 /**
  * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
  * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
- * sees everyone's.
+ * sees everyone's. Who gave it is a person beside the holding's subject, so it is named only to a caller
+ * who may see that person's name, and is null for any other (R129).
  */
 final readonly class GivenRole implements PersonRecordAnswer
 {
@@ -22,7 +24,8 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  PublicId  $id  The holding's id.
      * @param  PersonSummary  $person  Who holds it.
      * @param  RoleSummary  $role  The role.
-     * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31).
+     * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), and
+     *                                      where the caller may not see the name of the person who gave it.
      * @param  \DateTimeInterface  $givenAt  When it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
@@ -41,14 +44,18 @@ final readonly class GivenRole implements PersonRecordAnswer
      * The answer for a holding, with when its role last allowed the holder something; null when never.
      *
      * @param  GivenRoleView  $view  The holding with its role, its holder and who gave it.
+     * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name, which decides
+     *                                            whether the person who gave it is named.
      */
-    public static function of(GivenRoleView $view): self
+    public static function of(GivenRoleView $view, \Closure $nameable): self
     {
+        $givenBy = $view->givenBy;
+
         return new self(
             $view->grant->publicId(),
             PersonSummary::of($view->person),
             RoleSummary::of($view->role),
-            $view->givenBy?->publicId(),
+            $givenBy !== null && $nameable($givenBy) ? $givenBy->publicId() : null,
             $view->grant->created_at,
             $view->grant->ends_at,
             $view->lastUsedAt,

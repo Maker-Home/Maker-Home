@@ -38,6 +38,9 @@ use Illuminate\Routing\Route;
  *   status whose one code is a shared answer's refers to it ({@see ContractFrame::SHARED_REFUSALS}).
  * - Headers. Every answer carries its request id; every answer that is not public carries no-store.
  * - Own records. A permission the route declares for the caller's own records alone is `x-ownRecords`.
+ * - The person a path names. An operation about the person its path names, which answers a caller who
+ *   may not see what it needs of that person as not found ({@see OperationDeclaration::$namesPathPerson}),
+ *   is `x-namesPerson`.
  *
  * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
  * list whose request has no page fields, and an answer that may not be given, so is not found, where the
@@ -172,6 +175,8 @@ final readonly class OperationDescriber
             'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
             // A permission held through a relationship reaches the caller's own records alone.
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
+            // A person the caller may not see is answered as not found, as an id that names nobody (R129).
+            ...($declared->namesPathPerson ? ['x-namesPerson' => true] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];

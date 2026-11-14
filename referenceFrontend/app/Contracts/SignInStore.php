@@ -55,6 +55,22 @@ interface SignInStore
     public function noteRenewalTried(): void;
 
     /**
+     * Note that a renewal was asked for and not answered (the token address could not be reached, or
+     * answered something that is not a token), so the browser's next requests do not each wait for it
+     * again while the token lasts. Kept with the sign-in, and forgotten when a renewal is kept.
+     *
+     * @param  int  $at  The moment it was asked, in seconds since the Unix epoch.
+     */
+    public function noteRenewalUnanswered(int $at): void;
+
+    /**
+     * When a renewal was last asked for and not answered, since the last renewal kept.
+     *
+     * @return ?int The moment in seconds since the Unix epoch; null when none was.
+     */
+    public function renewalUnansweredAt(): ?int;
+
+    /**
      * The signed-in person's token.
      *
      * @return ?TokenGrant Null when nobody is signed in.

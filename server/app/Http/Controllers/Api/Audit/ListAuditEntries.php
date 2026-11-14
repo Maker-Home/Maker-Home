@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Audit;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
 use App\Models\People\Person;
-use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
+use App\Services\Audit\SensitiveReads;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
@@ -58,16 +56,14 @@ final readonly class ListAuditEntries
      * @param  CursorPager  $pager  Seals and opens the cursor.
      * @param  PersonRecords  $people  The person a merged record's id leads to, and the records merged into a person.
      * @param  PermissionAnswer  $permissions  Which of a person's fields the caller may see.
-     * @param  PersonRelationships  $relationships  How the caller is related to a person whose values the page shows.
-     * @param  AuditPath  $audit  Records the sensitive reads.
+     * @param  SensitiveReads  $readings  Whether showing a person's values is a reading recorded, and records it.
      */
     public function __construct(
         private AuditReader $reader,
         private CursorPager $pager,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
-        private PersonRelationships $relationships,
-        private AuditPath $audit,
+        private SensitiveReads $readings,
     ) {}
 
     /**
@@ -119,10 +115,9 @@ final readonly class ListAuditEntries
     }
 
     /**
-     * Record a sensitive read on each person whose kept-apart values the page shows to a caller who
-     * reaches any of them by a role or a key's grant (AUD-2): unless every class the page showed of that
-     * person is one a relationship of the caller's to them shows, and never on the caller themselves.
-     * Once a person, under the person kept where the trail names a record merged since.
+     * Record a sensitive read on each person whose kept-apart values the page shows, where the one decider
+     * says the reading is recorded ({@see SensitiveReads}). Once a person, under the person kept where the
+     * trail names a record merged since.
      *
      * @param  Caller  $caller  Who read the page.
      * @param  array<string, list<VisibilityClass>>  $shownFor  The people whose values the page shows, as the trail names them, with the classes shown.
@@ -146,17 +141,7 @@ final readonly class ListAuditEntries
             }
         }
         foreach ($people as $publicId => $person) {
-            $relationships = $caller->personId === null ? [] : $this->relationships->between($caller->personId, $person);
-            if (in_array(Relationship::Own, $relationships, true)) {
-                continue;
-            }
-            foreach ($classes[$publicId] ?? [] as $class) {
-                if (array_intersect(array_map(static fn (Relationship $through): string => $through->value, $class->seenThrough()), array_map(static fn (Relationship $held): string => $held->value, $relationships)) === []) {
-                    $this->audit->recordSensitiveRead($person);
-
-                    break;
-                }
-            }
+            $this->readings->record($caller, $person, array_values($classes[$publicId] ?? []));
         }
     }
 }

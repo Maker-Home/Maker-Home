@@ -9,6 +9,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
@@ -25,6 +26,7 @@ use App\Services\Permissions\RolePathResolver;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
 use App\Services\Permissions\RoleUses;
+use App\Services\Permissions\ShellAccessReferenceHolder;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
@@ -81,6 +83,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(PermissionAnswer::class, PermissionFunction::class);
         $this->app->singleton(FieldsShownByRole::class, PermissionFunction::class);
         $this->app->singleton(VisibleClassesOfMany::class, PermissionFunction::class);
+        $this->app->singleton(PathPersons::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
         // The gate answers from the caller the API layer identified, never from Laravel's signed-in user.
         $this->app->extend(GateContract::class, static fn (GateContract $gate): GateContract => $gate->forUser(null));
@@ -119,6 +122,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RolesReferenceHolder::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ShellAccessReferenceHolder::class));
 
         foreach (ShellAccessSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);

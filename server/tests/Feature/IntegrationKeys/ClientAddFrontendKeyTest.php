@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\SystemAdmins;
@@ -20,6 +21,7 @@ use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FixedOperatorFacts;
+use Tests\Support\IntegrationKeys\WorkBeforeLock;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -33,8 +35,9 @@ use Tests\Support\MemoryLogger;
  * suspended, gets neither client nor key; a key that fails leaves no client; every live frontend's key is
  * named, whatever it is called; a name a client or a live frontend's key has already is refused off a
  * terminal and asked about on one, where the live frontend's keys of that name are revoked in the same
- * step when the person says so. Without the option only the client is made, with only the addresses
- * given.
+ * step when the person says so, saying that a frontend still using a revoked key then stops; a key of
+ * the name made after the check and before the lock stops the run with nothing made. Without the
+ * option only the client is made, with only the addresses given.
  */
 final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 {
@@ -210,12 +213,34 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString("Revoked the frontend's key {$lostKey->short_code}.", $output);
+        $this->assertSame(2, substr_count($output, 'Every call made with a revoked key is refused from that moment, so a frontend still using one serves nothing until it is given the new key.'), 'Said in the question and again once revoked.');
         $this->assertNull($keys->liveKeyOf($lost), 'The lost host\'s key is revoked.');
         $this->assertInstanceOf(IntegrationKey::class, $keys->liveKeyOf($this->printed('Frontend key', $output)));
         $entry = DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $lostKey->public_id)->where('action', 'updated')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['commandLine', $admin->public_id], [$entry->actor_kind, $entry->for_person_id]);
         $this->assertSame([['integrationKeyId' => $lostKey->public_id, 'madeByPersonId' => $admin->public_id]], $this->announced(HookName::IntegrationKeyRevoked));
+    }
+
+    public function test_a_frontends_key_of_the_name_made_after_the_check_stops_the_run_and_nothing_is_made(): void
+    {
+        $admin = $this->app->make(PersonFixture::class)->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $name = 'Frontend '.$this->ids->next()->value;
+        $options = [...$this->commandOptions($admin->public_id), '--name' => $name, '--frontend-key' => true];
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $this->app->instance(NamedLock::class, new WorkBeforeLock($this->app->make(NamedLock::class), static function () use ($keys, $name, $admin): void {
+            $keys->make($name, [Permission::SystemCallerAddressState], null, null, $admin->publicId());
+        }));
+        $before = $this->counts();
+
+        [$exit, $output] = $this->runCommand('mh:client:add', $options);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('What has the name '.$name.' changed while this ran, or another run held it: run it again. Nothing was done.', $output);
+        $this->assertSame(0, DB::table('oauth_clients')->where('name', $name)->count(), 'No client of the name is registered.');
+        $this->assertCount(1, $keys->liveFrontendKeysNamed($name), 'The key made meanwhile is the only one, and is not revoked.');
+        $this->assertSame([$before[0], $before[1] + 1], $this->counts());
     }
 
     public function test_every_live_frontends_key_is_named_whatever_it_is_called(): void

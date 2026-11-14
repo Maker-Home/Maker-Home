@@ -1930,7 +1930,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Give up a stored incoming webhook that failed.
+     * Give up a stored incoming webhook that failed, or one that waits for a provider that is off or does not fit, which nothing would work.
      *
      * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refusals`, permission system.incomingWebhook.replay.
      *
@@ -2852,14 +2852,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function unlinkImportedRecord(string $personId, string $providerId): true|Refusal
+    public function unlinkImportedRecord(string $personId, string $providerId): UndoneImportLinks|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/importLinks/{providerId}', ['{personId}' => rawurlencode((string) $personId), '{providerId}' => rawurlencode((string) $providerId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return UndoneImportLinks::fromArray(Decode::asObject($response->object()));
     }
 
     /**

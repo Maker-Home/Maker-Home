@@ -94,6 +94,9 @@ enum WorkingTable: string
     // The queues part.
     case QueueItemsCounted = 'queue_items_counted';
 
+    // The settings part: what replacing the master key needs.
+    case ProcessMasterKeys = 'process_master_keys';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -158,6 +161,8 @@ enum WorkingTable: string
             self::UnmatchedPaymentReports => 'A payment company\'s report that matched no charge yet, in the system\'s terms and never the call\'s body (INT-16).',
             // The queues part.
             self::QueueItemsCounted => 'Which items of a queue a place was told of by a line that counted them, or that were waiting when it began to be posted each item, so none is posted twice or never (QUE-4).',
+            // The settings part.
+            self::ProcessMasterKeys => 'Which master key each running worker and scheduler encrypts under, heard from as it runs, so a retired key is not said free to leave while one still writes under it (SEC-64).',
         };
     }
 

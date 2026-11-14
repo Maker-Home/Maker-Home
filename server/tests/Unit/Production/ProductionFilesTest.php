@@ -24,10 +24,10 @@ final class ProductionFilesTest extends TestCase
     private const array SECRET_ENDINGS = ['_KEY', '_PASSWORD', '_SECRET', '_TOKEN'];
 
     /** The services production runs, whose PHP starts through production's entrypoint. */
-    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-composer'];
+    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker', 'mh-composer'];
 
     /** The server's services, which share one storage volume and get the server's block. */
-    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker'];
+    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-import-worker'];
 
     public function test_no_template_of_the_environment_holds_a_secret(): void
     {
@@ -92,6 +92,8 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
         $this->assertStringNotContainsString('--queue=', $services['mh-worker']);
         $this->assertStringContainsString('"--queue=webhookDeliveries"', $services['mh-webhook-worker']);
+        $this->assertStringContainsString('"queue:work", "imports"', $services['mh-import-worker'], 'Import runs have a connection of their own.');
+        $this->assertStringContainsString('"--queue=imports"', $services['mh-import-worker']);
         $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');
         $this->assertStringContainsString('target: composer', $services[Workplace::COMPOSER_SERVICE]);
         $this->assertStringContainsString('FROM base AS composer', (string) file_get_contents(self::root().'/dev/Dockerfile'));

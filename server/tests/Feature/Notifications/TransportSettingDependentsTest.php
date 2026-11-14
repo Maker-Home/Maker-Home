@@ -18,24 +18,30 @@ use Tests\Support\FakeActorContext;
 /**
  * The transports that email and alerts go by still depend on being there (docs/design.md INT-13, INT-15,
  * LOG-5): the one a setting names is not switched off while the setting names it, nor the one transport in
- * use that carries email while no setting names one; and the alert's setting takes only an installed
- * transport that posts to a shared place.
+ * use that carries email while no setting names one, nor wound down, since closing and history only take
+ * on no new work either; each setting takes only a transport in use, fitting, that carries its channel;
+ * and a stored value that names one not in use is named by the check of waiting providers.
  */
 final class TransportSettingDependentsTest extends NotificationsTestCase
 {
-    public function test_the_transport_the_email_setting_names_is_not_switched_off_until_the_setting_changes(): void
+    /** @var list<ProviderState> The states that take on no new work, each asked of a setting's dependent. */
+    private const array WINDING_DOWN = [ProviderState::Closing, ProviderState::HistoryOnly, ProviderState::Off];
+
+    public function test_the_transport_the_email_setting_names_is_neither_wound_down_nor_switched_off_until_the_setting_changes(): void
     {
         $named = $this->transport(['carriesEmail']);
         $this->transport(['carriesEmail']);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $named->id->value);
 
-        $refused = $this->switchOff($named);
+        $refusals = array_map(fn (ProviderState $state): InstalledProvider|Refusal => $this->changeState($named, $state), self::WINDING_DOWN);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');
-        $switched = $this->switchOff($this->provider($named->name()));
+        $switched = $this->changeState($this->provider($named->name()), ProviderState::Off);
 
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-        $this->assertStringContainsString(NotificationSettings::EMAIL_TRANSPORT, $refused->message);
+        foreach ($refusals as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+            $this->assertStringContainsString(NotificationSettings::EMAIL_TRANSPORT, $refused->message);
+        }
         $this->assertInstanceOf(InstalledProvider::class, $switched);
         $this->assertSame(ProviderState::Off, $switched->state);
     }
@@ -46,27 +52,30 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $this->transport(['carriesChat']);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');
 
-        $refused = $this->switchOff($only);
+        $refused = $this->changeState($only, ProviderState::Off);
         $this->transport(['carriesEmail']);
-        $switched = $this->switchOff($this->provider($only->name()));
+        $switched = $this->changeState($this->provider($only->name()), ProviderState::Off);
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertStringContainsString('the only provider in use that carries email', $refused->message);
         $this->assertInstanceOf(InstalledProvider::class, $switched, 'With another in use that carries email, it may go.');
     }
 
-    public function test_the_transport_alerts_are_posted_at_is_not_switched_off_until_the_setting_changes(): void
+    public function test_the_transport_alerts_are_posted_at_is_neither_wound_down_nor_switched_off_until_the_setting_changes(): void
     {
         $this->transport(['carriesEmail']);
         $posting = $this->transport(['carriesChat', 'toSharedPlace']);
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
 
-        $refused = $this->switchOff($posting);
+        $refusals = array_map(fn (ProviderState $state): InstalledProvider|Refusal => $this->changeState($posting, $state), self::WINDING_DOWN);
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, '');
-        $switched = $this->switchOff($this->provider($posting->name()));
+        $switched = $this->changeState($this->provider($posting->name()), ProviderState::Off);
 
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertStringContainsString(SystemSettings::ALERT_TRANSPORT, $refused->message);
+        foreach ($refusals as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+            $this->assertStringContainsString(SystemSettings::ALERT_TRANSPORT, $refused->message);
+        }
         $this->assertInstanceOf(InstalledProvider::class, $switched);
     }
 
@@ -82,15 +91,53 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $this->assertNotNull($checks->problem(SystemSettings::ALERT_TRANSPORT, $this->ids->next()->value), 'An id no transport has.');
     }
 
+    public function test_neither_setting_takes_a_transport_that_is_off_wound_down_or_waiting_for_an_update(): void
+    {
+        $checks = $this->app->make(SettingChecks::class);
+        $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace'];
+        $notInUse = array_map(fn (ProviderState $state): InstalledProvider => $this->transport($abilities, $state), self::WINDING_DOWN);
+        $waiting = $this->transport($abilities);
+        $manifest = $this->folders->root.'/'.$waiting->name().'/manifest.json';
+        file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
+        $this->transport(['carriesText']);
+        $notInUse[] = $this->provider($waiting->name());
+        $inUse = $this->transport($abilities);
+
+        foreach ([NotificationSettings::EMAIL_TRANSPORT, SystemSettings::ALERT_TRANSPORT] as $setting) {
+            foreach ($notInUse as $provider) {
+                $this->assertNotNull($checks->problem($setting, $provider->id->value), "{$setting} names a transport that is {$provider->state->value}.");
+            }
+            $this->assertNull($checks->problem($setting, $inUse->id->value), 'Enabled first, then named.');
+        }
+        $this->assertStringContainsString('put it in use first', (string) $checks->problem(NotificationSettings::EMAIL_TRANSPORT, $notInUse[1]->id->value));
+        $this->assertStringContainsString('does not fit', (string) $checks->problem(SystemSettings::ALERT_TRANSPORT, $notInUse[3]->id->value));
+    }
+
+    public function test_the_check_of_waiting_providers_names_a_setting_that_already_names_a_transport_not_in_use(): void
+    {
+        $closing = $this->transport(['carriesEmail'], ProviderState::Closing);
+        $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $closing->id->value);
+
+        [$exit, $output] = $this->runCommand('mh:providers:waiting');
+        $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');
+        [$exitAfter, $outputAfter] = $this->runCommand('mh:providers:waiting');
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('The setting '.NotificationSettings::EMAIL_TRANSPORT.": The transport {$closing->name()} is closing", $output);
+        $this->assertSame(0, $exitAfter, $outputAfter);
+        $this->assertStringNotContainsString(NotificationSettings::EMAIL_TRANSPORT, $outputAfter);
+    }
+
     /**
-     * Switch a provider off as an admin would.
+     * Give a provider a state as an admin would.
      *
      * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderState  $state  The state.
      */
-    private function switchOff(InstalledProvider $provider): InstalledProvider|Refusal
+    private function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
     {
         $administration = $this->app->make(ProviderAdministration::class);
 
-        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, ProviderState::Off)));
+        return $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($provider, $state)));
     }
 }

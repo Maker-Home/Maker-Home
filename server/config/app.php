@@ -25,17 +25,25 @@
  *    old one still reads.
  * 3. mh oneoff reencrypt-secrets <new version> first says which master key the process it runs in holds
  *    and refuses to go on when that is not the new version (a process step 2 did not make again). It
- *    lists what is still under the old key; with --dry-run=no and --for=<a system admin's person id> it
- *    encrypts all of it again, in one transaction, through the audit path. Every store of values kept
- *    under the master key is registered with it: settings, the providers' settings and stores,
- *    authenticator secrets, webhook signing secrets, the token signing pair, the audit trail's kept-apart
- *    values and the kept idempotent answers. Run the dry run once more: it must list nothing and say that
- *    the retired version can leave.
+ *    lists every worker and scheduler heard from lately that still encrypts under another key, each
+ *    saying its key as it runs, and fails while one is listed. It lists what is still under the old key;
+ *    with --dry-run=no and --for=<a system admin's person id> it encrypts all of it again through the
+ *    audit path, committing a batch at a time. A failed run keeps the batches it committed and is simply
+ *    run again; a value no key decrypts is listed with its store and id, left as it was, and the run goes
+ *    on past it and fails (put its key back, or remove it with mh oneoff remove-unreadable-value). Every
+ *    store of values kept under the master key is registered with it: settings, the providers' settings
+ *    and stores, authenticator secrets, webhook signing secrets, the token signing pair, the audit trail's
+ *    kept-apart values and the kept idempotent answers. Run the dry run once more: it must list nothing
+ *    and say that the retired version can leave. Only a run that ends saying so counts.
  * 4. Take the old key out of MH_ENCRYPTION_KEY_PREVIOUS and make every server process again, as at step
- *    2 (docker compose up -d --force-recreate). A process that still holds a retired key it no longer
- *    needs is harmless; a process that lacks one a stored value names fails loudly on reading that
- *    value, and nothing falls back.
- * 5. Keep the sealed copy of the old key until no kept backup was made before step 3, since a backup
+ *    2 (docker compose up -d --force-recreate). Then run the dry run, mh oneoff reencrypt-secrets <new
+ *    version>, as the last act of this step: it fails, naming the version, when a value names a master key
+ *    the process no longer holds (written by a process still on the old key after the last walk), and
+ *    while a worker or scheduler still says another key. Until it ends with nothing listed, put the old
+ *    key back and go to step 3. A process that still holds a retired key it no longer needs is harmless;
+ *    a process that lacks one a stored value names fails loudly on reading that value, and nothing falls
+ *    back.
+ * 5. Only once step 4's dry run has passed, keep the sealed copy of the old key until no kept backup was made before step 3, since a backup
  *    holds the database as it was, values under the old key included (after the setting
  *    backupKeepCount's worth of nights, or when the destination lists none). Then destroy it. The
  *    off-server copy of the audit trail holds no kept-apart value and needs no master key.

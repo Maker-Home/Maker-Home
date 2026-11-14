@@ -27,7 +27,7 @@ use Tests\Support\ScriptedPrompter;
  */
 final class BrowserTestsAuditTest extends TestCase
 {
-    private const string REPORT = '{"auditReportVersion":2,"vulnerabilities":{}}';
+    private const string REPORT = '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"dependencies":{"total":12}}}';
 
     private string $checkout;
 

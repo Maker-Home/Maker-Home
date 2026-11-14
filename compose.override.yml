@@ -137,6 +137,12 @@ services:
         volumes:
             - .:/srv/makerhome
 
+    mh-import-worker:
+        image: *developmentImage
+        environment: *serverEnvironment
+        volumes:
+            - .:/srv/makerhome
+
     mh-db:
         environment:
             POSTGRES_USER: makerhome

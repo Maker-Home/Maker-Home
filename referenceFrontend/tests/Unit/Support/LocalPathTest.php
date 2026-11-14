@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support;
+
+use App\Support\LocalPath;
+use PHPUnit\Framework\TestCase;
+
+final class LocalPathTest extends TestCase
+{
+    public function test_a_path_on_the_frontend_is_one(): void
+    {
+        foreach (['/', '/portal', '/admin/people/abc?find=x', '/a/b%5Cc'] as $address) {
+            $this->assertTrue(LocalPath::is($address), $address);
+            $this->assertSame($address, LocalPath::orHome($address));
+        }
+    }
+
+    public function test_anything_that_could_lead_to_another_host_or_end_a_header_is_the_home_page(): void
+    {
+        foreach (['https://elsewhere.example/', '//elsewhere.example/', '/\\elsewhere.example', '/a\\b', 'portal', "/portal\r\nX: y", "/portal\tx", "/portal\x7f", "/portal\x00", ''] as $address) {
+            $this->assertFalse(LocalPath::is($address), $address);
+            $this->assertSame('/', LocalPath::orHome($address));
+        }
+    }
+}

@@ -6,9 +6,12 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Http\Resources\Memberships\Membership;
+use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
@@ -21,11 +24,12 @@ use App\Support\Refusal;
  * second press or a retry after an unsure answer is answered with the first membership and assigns no
  * second one (API-4, R64).
  *
- * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. The
- * operation is for a person only, so the caller always names the admin who assigns. On a family plan the
- * person's household must fit: it is covered only by a plan that covers at least as many people as it
- * holds, and is refused with `stillDependedOn` otherwise. An end before today is refused. A caller who
- * may assign and may not see the person's name is answered not found, and nothing is kept (R129).
+ * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is
+ * a person whose name or account the caller may not see, exactly as one that does not exist, before
+ * anything is written (R129, SEC-10): the answer would hold that person whole. The operation is for a
+ * person only, so the caller always names the admin who assigns. On a family plan the person's household
+ * must fit: it is covered only by a plan that covers at least as many people as it holds, and is refused
+ * with `stillDependedOn` otherwise. An end before today is refused.
  */
 final readonly class AssignMembership
 {
@@ -34,12 +38,14 @@ final readonly class AssignMembership
      * @param  MembershipService  $views  Reads it back for the answer.
      * @param  PersonRecords  $people  The person given it, and the admin.
      * @param  PlanService  $plans  The plan.
+     * @param  PermissionAnswer  $permissions  Whether the caller may see the person given it.
      */
     public function __construct(
         private Memberships $memberships,
         private MembershipService $views,
         private PersonRecords $people,
         private PlanService $plans,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -61,7 +67,11 @@ final readonly class AssignMembership
         if ($by === null) {
             throw new \LogicException('assignMembership is for a person only, and the caller is a person on file.');
         }
+        $caller = Caller::of($request);
         $holder = $this->people->find($request->personId());
+        if ($holder !== null && ! $this->shown($holder, $caller)) {
+            $holder = null;
+        }
         $plan = $this->plans->find($request->planId());
         if ($holder === null || $plan === null) {
             $fields = array_filter(['personId' => $holder === null ? 'No such person.' : null, 'planId' => $plan === null ? 'No such plan.' : null]);
@@ -74,5 +84,18 @@ final readonly class AssignMembership
         }
 
         return Membership::of($this->views->views([$membership])[0]);
+    }
+
+    /**
+     * Whether the caller may be given a membership of the person: they see the person's name and account.
+     *
+     * @param  Person  $holder  The person given it.
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function shown(Person $holder, Caller $caller): bool
+    {
+        $seen = $this->permissions->visibleClasses($caller, $holder->publicId());
+
+        return in_array(VisibilityClass::Name, $seen, true) && in_array(VisibilityClass::Account, $seen, true);
     }
 }

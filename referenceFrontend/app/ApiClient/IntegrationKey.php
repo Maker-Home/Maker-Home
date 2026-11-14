@@ -26,6 +26,7 @@ final readonly class IntegrationKey
      * @param  bool  $quiet  True where the key is expected to call and has not. Derived.
      * @param  \DateTimeImmutable|null  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState|string  $state  Whether the key is accepted now. Derived.
+     * @param  IntegrationKeyKind|string  $kind  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
      * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended (R71). Empty where the key is not working. Derived.
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
@@ -44,6 +45,7 @@ final readonly class IntegrationKey
         public bool $quiet,
         public ?\DateTimeImmutable $revokedAt,
         public IntegrationKeyState|string $state,
+        public IntegrationKeyKind|string $kind,
         public array $permissionsHeld,
         public bool $outlivesMaker,
         public bool $readsPersonalData,
@@ -72,6 +74,7 @@ final readonly class IntegrationKey
             quiet: Decode::asBool(Decode::field($data, 'quiet')),
             revokedAt: (Decode::field($data, 'revokedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'revokedAt')),
             state: Decode::caseOrValue(IntegrationKeyState::class, Decode::asString(Decode::field($data, 'state'))),
+            kind: Decode::caseOrValue(IntegrationKeyKind::class, Decode::asString(Decode::field($data, 'kind'))),
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
             outlivesMaker: Decode::asBool(Decode::field($data, 'outlivesMaker')),
             readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
@@ -99,6 +102,7 @@ final readonly class IntegrationKey
         $fields['quiet'] = $this->quiet;
         $fields['revokedAt'] = $this->revokedAt === null ? null : Decode::moment($this->revokedAt);
         $fields['state'] = ($this->state instanceof IntegrationKeyState ? $this->state->value : $this->state);
+        $fields['kind'] = ($this->kind instanceof IntegrationKeyKind ? $this->kind->value : $this->kind);
         $fields['permissionsHeld'] = $this->permissionsHeld;
         $fields['outlivesMaker'] = $this->outlivesMaker;
         $fields['readsPersonalData'] = $this->readsPersonalData;

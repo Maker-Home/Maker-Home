@@ -12,9 +12,14 @@ use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
 /**
- * Enable a provider, wind it down or switch it off (docs/design.md INT-12, INT-15, SEC-25): a provider
- * built for another version of its interface is refused anything but off, and a provider is switched off
- * only when nothing still depends on it. Its first change makes its record, so enabling it is in the audit
+ * Enable a provider, wind it down or switch it off (docs/design.md INT-12, INT-15, SEC-25, R213). Whether
+ * it fits is asked only of in use: one built for another version of its interface, changed since an admin
+ * accepted it or held back on a developer's machine is refused in use alone. Closing, history only and
+ * off are each refused while a setting still sends work to it, such as the transport email or alerts go
+ * by, and off is also refused while calls for it still wait to be processed or people's chat accounts are
+ * tied at it. A provider that does not fit is handed to nothing, so none of these is asked of it, but for
+ * one that does not fit only because an update waits, which closing and history only accept. Two changes
+ * of state go one after the other. Its first change makes its record, so enabling it is in the audit
  * trail. The operation asks for a fresh proof each time.
  */
 final readonly class ChangeProviderState

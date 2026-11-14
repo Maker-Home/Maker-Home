@@ -73,7 +73,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], null));
 
         $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.callerAddress.state'])
-            ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', false);
+            ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', false)->assertJsonPath('kind', 'frontend');
     }
 
     public function test_the_list_is_filtered_by_reading_personal_data_and_by_having_outlived_the_maker(): void

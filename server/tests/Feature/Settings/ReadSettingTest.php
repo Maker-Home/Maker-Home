@@ -7,6 +7,7 @@ namespace Tests\Feature\Settings;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
+use App\Support\Imports\ImportSettings;
 use Tests\Feature\System\SystemTestCase;
 
 /**
@@ -25,9 +26,26 @@ final class ReadSettingTest extends SystemTestCase
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 8], $as)->assertStatus(200);
         $stored = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
 
-        $default->assertStatus(200)->assertExactJson(['key' => $setting->name, 'secret' => false, 'isSet' => false, 'type' => 'integer', 'value' => 7, 'updatedAt' => null, 'default' => 7]);
+        $default->assertStatus(200)->assertExactJson(['key' => $setting->name, 'secret' => false, 'isSet' => false, 'type' => 'integer', 'keyed' => false, 'value' => 7, 'updatedAt' => null, 'default' => 7]);
         $stored->assertStatus(200)->assertJson(['isSet' => true, 'value' => 8, 'default' => 7]);
         $this->assertSame('no-store', $stored->headers->get('Cache-Control'));
+    }
+
+    public function test_the_imports_maps_answer_an_object_with_nothing_stored(): void
+    {
+        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        foreach ([ImportSettings::PLAN_MAP, ImportSettings::CHAT_TRANSPORT] as $name) {
+            $this->permissions->reachSetting($adminId, $name);
+            $this->callOperation('DELETE', '/api/v1/settings/'.$name, headers: $as)->assertStatus(204);
+
+            $read = $this->callOperation('GET', '/api/v1/settings/'.$name, headers: $as)->assertStatus(200);
+
+            $answer = json_decode((string) $read->getContent());
+            $this->assertInstanceOf(\stdClass::class, $answer);
+            $this->assertEquals(new \stdClass, $answer->value, "{$name} with nothing stored answers an empty object, not a list.");
+            $this->assertEquals(new \stdClass, $answer->default, "{$name}'s default is an empty object.");
+            $this->assertFalse($answer->isSet);
+        }
     }
 
     public function test_a_secret_shows_only_whether_it_is_set(): void

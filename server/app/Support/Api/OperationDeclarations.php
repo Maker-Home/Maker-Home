@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -17,6 +20,8 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Models\People\Person;
+use App\Support\Contract\FieldPresence;
 use Illuminate\Routing\Route;
 
 /**
@@ -30,6 +35,15 @@ use Illuminate\Routing\Route;
  * the caller's own records ({@see CheckPermission::ownRecords()}). This class is the one reader of those
  * declarations: the steps of the layer, the route walk and the contract generator all read a route
  * through it.
+ *
+ * Whether an operation is about the person its path names (R129, SEC-10) is read once here, for the step
+ * for records and the contract alike. An operation whose answer is one person's record
+ * ({@see PersonRecordAnswer}) that is not given to every caller, and whose path names a person or a record
+ * of one person ({@see RecordOfPerson}), as its controller's parameters say, is about that person, and a caller must see what {@see FieldPresence::classesToGive()} says of them to
+ * be answered at all: that is read
+ * from the return type of its controller, and never marked. An operation whose answer is not one
+ * person's record, a list of a person's records or an answer with no body, says so with
+ * {@see CheckPermission::namingPerson()}, and a caller must see the name of the person its path names.
  */
 final readonly class OperationDeclarations
 {
@@ -97,7 +111,8 @@ final readonly class OperationDeclarations
             $found['refusals'],
             $found['answerStatus'],
             $found['ownRecordsOnly'],
-            $found['namesPathPerson'],
+            $found['namesPathPerson'] || $found['pathPersonClasses'] !== [],
+            $found['pathPersonClasses'],
         );
     }
 
@@ -126,11 +141,11 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
      */
     private function parse(Route $route): array
     {
-        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'namesPathPerson' => false, 'rateLimitClass' => null, 'freshProof' => null,
+        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'freshProof' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -156,14 +171,60 @@ final readonly class OperationDeclarations
                 AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
             };
         }
+        $answered = $route->parameterNames() === [] ? [] : $this->personRecordsAnswered($route);
         if ($found['namesPathPerson'] && ! in_array(self::PERSON_PARAMETER, $route->parameterNames(), true)) {
             $found['problems'][] = 'declares that it names the person its path names, and its path names no '.self::PERSON_PARAMETER;
         }
+        $derived = [];
+        foreach ($answered as $class) {
+            foreach (FieldPresence::classesToGive($class) as $needed) {
+                $derived[$needed->value] = $needed;
+            }
+        }
+        if ($found['namesPathPerson'] && $derived !== []) {
+            $found['problems'][] = 'declares that it names the person its path names, which its answer, one person\'s record, says already';
+        }
+        $found['pathPersonClasses'] = $found['namesPathPerson'] ? [VisibilityClass::Name] : array_values($derived);
         if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
 
         return $found;
+    }
+
+    /**
+     * The classes of one person's record that the operation's controller answers with, beside a refusal,
+     * read from the return type of `__invoke`, where the controller is given a person or a record of one
+     * person ({@see RecordOfPerson}) for a parameter of its path; none for any other.
+     *
+     * @param  Route  $route  The route.
+     * @return list<class-string<PersonRecordAnswer>>
+     */
+    private function personRecordsAnswered(Route $route): array
+    {
+        $controller = $route->getControllerClass();
+        if ($controller === null || ! method_exists($controller, '__invoke')) {
+            return [];
+        }
+        $invoke = new \ReflectionMethod($controller, '__invoke');
+        $aboutPerson = false;
+        foreach ($invoke->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            $aboutPerson = $aboutPerson || (in_array($parameter->getName(), $route->parameterNames(), true) && $type instanceof \ReflectionNamedType
+                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true)));
+        }
+        if (! $aboutPerson) {
+            return [];
+        }
+        $type = $invoke->getReturnType();
+        $records = [];
+        foreach ($type instanceof \ReflectionUnionType ? $type->getTypes() : [$type] as $one) {
+            if ($one instanceof \ReflectionNamedType && ! $one->isBuiltin() && is_a($one->getName(), PersonRecordAnswer::class, true)) {
+                $records[] = $one->getName();
+            }
+        }
+
+        return $records;
     }
 
     /**

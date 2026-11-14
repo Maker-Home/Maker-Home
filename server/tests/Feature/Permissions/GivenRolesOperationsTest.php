@@ -93,6 +93,20 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->callOperation('GET', '/api/v1/givenRoles?personId=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
     }
 
+    public function test_a_person_reading_a_role_an_admin_gave_them_is_not_told_who_gave_it(): void
+    {
+        $admin = $this->admin();
+        $person = $this->person();
+        $role = $this->role(['events' => 'work']);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id], $this->signedIn($admin))->assertStatus(201);
+
+        $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/givenRoles', headers: $this->signedIn($person))->assertStatus(200);
+        $byAdmin = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/givenRoles', headers: $this->signedIn($admin))->assertStatus(200);
+
+        $this->assertSame([null], array_column((array) $own->json('items'), 'givenByPersonId'), 'The person may not see the name of the admin who gave it.');
+        $this->assertSame([$admin->public_id], array_column((array) $byAdmin->json('items'), 'givenByPersonId'));
+    }
+
     public function test_a_person_reads_their_own_roles_and_permissions_and_another_person_s_are_not_found(): void
     {
         $person = $this->person();

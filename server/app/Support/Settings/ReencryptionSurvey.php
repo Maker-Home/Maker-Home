@@ -8,7 +8,8 @@ namespace App\Support\Settings;
  * What one walk of the re-encryptable stores found under old keys (docs/design.md SEC-64), held as counts
  * and never as the values: how many each store keeps under each set of keys, split into the values a
  * store can encrypt again and those it can only count, and the first few of each by name, for a table an
- * operator can read. So a walk over any number of values holds a few rows.
+ * operator can read; and how many name a master key the walking process does not hold, by its version,
+ * which nothing in that process can read. So a walk over any number of values holds a few rows.
  */
 final class ReencryptionSurvey
 {
@@ -23,6 +24,9 @@ final class ReencryptionSurvey
 
     /** @var list<list<string>> The first uncovered values, as store, value and keys. */
     private array $uncoveredRows = [];
+
+    /** @var array<int, int> How many values name a master key the process does not hold, by its version. */
+    private array $notHeld = [];
 
     /**
      * @param  int  $listed  How many values of each kind are named one by one; past it they are counted only.
@@ -50,6 +54,30 @@ final class ReencryptionSurvey
         if (count($this->uncoveredRows) < $this->listed) {
             $this->uncoveredRows[] = [$store, $secret->id, $secret->keys];
         }
+    }
+
+    /**
+     * Count one value that names a master key the walking process does not hold. It is counted by
+     * {@see add()} as well.
+     *
+     * @param  int  $masterVersion  The version it names.
+     */
+    public function addNotHeld(int $masterVersion): void
+    {
+        $this->notHeld[$masterVersion] = ($this->notHeld[$masterVersion] ?? 0) + 1;
+    }
+
+    /**
+     * How many values name a master key the process does not hold, by its version, in ascending order.
+     *
+     * @return array<int, int>
+     */
+    public function notHeld(): array
+    {
+        $counts = $this->notHeld;
+        ksort($counts);
+
+        return $counts;
     }
 
     /**

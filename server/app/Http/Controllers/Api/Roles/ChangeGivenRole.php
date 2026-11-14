@@ -9,7 +9,9 @@ use App\Http\Resources\Roles\GivenRole;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\ActingPerson;
+use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -22,10 +24,12 @@ final readonly class ChangeGivenRole
     /**
      * @param  RoleGrantService  $grants  The holdings.
      * @param  ActingPerson  $acting  The person changing it.
+     * @param  HoldingNames  $names  Whose names the caller may see.
      */
     public function __construct(
         private RoleGrantService $grants,
         private ActingPerson $acting,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -43,6 +47,6 @@ final readonly class ChangeGivenRole
             return $changed;
         }
 
-        return GivenRole::of($this->grants->views([$changed])[0]);
+        return GivenRole::of($this->grants->views([$changed])[0], $this->names->shownTo(Caller::of($request)));
     }
 }

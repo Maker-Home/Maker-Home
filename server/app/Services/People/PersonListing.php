@@ -85,16 +85,21 @@ final readonly class PersonListing
     }
 
     /**
-     * One page of the people a person looks like, by name.
+     * One page of the people a person looks like, of those a caller may be given: the others are left
+     * out before the page is cut, so a page is never short for them and no cursor is left for them
+     * (R129, API-5).
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
+     * @param  \Closure(Person): bool  $given  Whether a candidate may be given to the caller.
      * @return Page<PossibleDuplicate>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function duplicates(Person $person, PageRequest $page): Page|Refusal
+    public function duplicates(Person $person, PageRequest $page, \Closure $given): Page|Refusal
     {
+        $candidates = array_values(array_filter($this->duplicates->of($person, self::MOST_DUPLICATES), static fn (PossibleDuplicate $duplicate): bool => $given($duplicate->person)));
+
         /** @var Page<PossibleDuplicate>|Refusal */
-        return $this->sections->page([$this->duplicates->of($person, self::MOST_DUPLICATES)], $page);
+        return $this->sections->page([$candidates], $page);
     }
 
     /**

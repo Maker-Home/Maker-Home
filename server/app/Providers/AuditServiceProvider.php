@@ -18,6 +18,7 @@ use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Audit\PersonRecordReferences;
 use App\Support\Audit\RecordServices;
 use App\Support\PublicIdGenerator;
 use App\Support\Settings\ReencryptableStores;
@@ -55,6 +56,7 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(AuditPath::class);
         $this->app->singleton(AuditChainWriter::class);
         $this->app->singleton(PersonFieldRecords::class);
+        $this->app->singleton(PersonRecordReferences::class);
         $this->app->singleton(OperatorFacts::class, function (): SystemOperatorFacts {
             $host = config('app.operator.host');
             $account = config('app.operator.account');

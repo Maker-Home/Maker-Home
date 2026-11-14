@@ -6,6 +6,7 @@ namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
 use App\Contracts\AuditReadAllowance;
+use App\Contracts\RandomSource;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
@@ -16,7 +17,11 @@ use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Audit\PersonRecordReferences;
 use App\Support\Refusal;
+use App\Support\Secrets\Keyring;
+use App\Support\Secrets\MasterKey;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedNote;
 use Tests\Support\Audit\AuditedThing;
@@ -24,6 +29,7 @@ use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\FixedAuditReadAllowance;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
+use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
@@ -208,6 +214,28 @@ final class AuditReaderTest extends TestCase
         $this->assertSame([AuditAction::SensitiveValuesRemoved, AuditAction::Created], array_map(static fn (AuditEntryView $entry): AuditAction => $entry->action, $entries));
         $this->assertFalse($this->change($entries[1], 'contactEmail')->shown);
         $this->assertSame('forgotten', $this->change($entries[1], 'name')->after);
+    }
+
+    public function test_a_kept_apart_value_that_does_not_decrypt_is_shown_without_values_and_logged_as_an_error_by_its_id(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'unreadable', 'contact_email' => 'unreadable@example.org']));
+        $valueId = (string) DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->value('public_id');
+        $log = new MemoryLogger;
+        $stranger = new Keyring(MasterKey::fromText(($this->app->make(Keyring::class)->currentMasterVersion() + 1).':'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class));
+        $reader = new AuditReader($this->app->make(ConnectionResolverInterface::class), $stranger, $this->app->make(PersonFieldRecords::class), $log, $this->app->make(PersonRecordReferences::class));
+
+        $page = $reader->read(AuditFilter::forRecord('auditedThing', $thing->public_id), new FixedAuditReadAllowance(true));
+
+        $this->assertInstanceOf(AuditPage::class, $page);
+        $email = $this->change($page->entries[0], 'contactEmail');
+        $this->assertFalse($email->shown);
+        $this->assertNull($email->after);
+        $this->assertTrue($this->change($page->entries[0], 'name')->shown);
+        $this->assertSame([], $page->shownFor, 'Nobody is named as shown a value nobody was shown.');
+        $this->assertTrue($log->has('error', 'A kept-apart value of the audit trail does not decrypt'));
+        $this->assertSame($valueId, $log->entries()[0]['context']['valueId'] ?? null);
+        $this->assertStringNotContainsString('unreadable@example.org', json_encode($log->entries(), JSON_THROW_ON_ERROR));
+        DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id));
     }
 
     public function test_a_page_out_of_range_is_refused(): void

@@ -153,6 +153,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             static fn (InstalledProvider $provider): bool => MessageTransports::carries($provider, Channel::Email),
             'that carries email',
         );
+        $this->app->make(ProviderDependents::class)->choosingSetting(NotificationSettings::EMAIL_TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email));
 
         $this->app->booted(function (): void {
             $listeners = $this->app->make(HookListeners::class);

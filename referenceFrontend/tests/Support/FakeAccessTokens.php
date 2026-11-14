@@ -21,7 +21,8 @@ final class FakeAccessTokens implements AccessTokens
 
     /**
      * @param  string|SignInRefusal|null  $token  The token to send; Unavailable for one that cannot be
-     *                                            sent now; null for nobody signed in.
+     *                                            sent now; Refused for a sign-in that ended in this
+     *                                            request; null for nobody signed in.
      * @param  string|SignInRefusal  $renewal  What a renewal after the API did not take the token
      *                                         answers: a new token, or the token address's refusal.
      */
@@ -41,7 +42,7 @@ final class FakeAccessTokens implements AccessTokens
 
     /**
      * The renewal chosen: a new token replaces the old, and a refusal of the renewal value ends the
-     * sign-in.
+     * sign-in for the rest of the request.
      */
     #[\Override]
     public function notTaken(): string|SignInRefusal
@@ -51,19 +52,19 @@ final class FakeAccessTokens implements AccessTokens
             $this->token = $this->renewal;
         } elseif ($this->renewal === SignInRefusal::Refused) {
             $this->wasRefused = true;
-            $this->token = null;
+            $this->token = SignInRefusal::Refused;
         }
 
         return $this->renewal;
     }
 
     /**
-     * Record that the sign-in was ended here, and drop the token.
+     * Record that the sign-in was ended here: the rest of the request has no token to send.
      */
     #[\Override]
     public function refused(): void
     {
         $this->wasRefused = true;
-        $this->token = null;
+        $this->token = SignInRefusal::Refused;
     }
 }

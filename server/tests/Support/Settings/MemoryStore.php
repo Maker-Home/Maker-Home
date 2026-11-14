@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * A re-encryptable store kept in memory, for the one-off's own tests: its values are under an old key
  * until they are encrypted again, and it notes the database transaction each was encrypted again in. It
  * can be told to throw a failure of its own, or to say it encrypted a value again and keep it under the
- * old key, as a store that misses one would.
+ * old key, as a store that misses one would, and names a lock for each value when given them.
  */
 final class MemoryStore implements ReencryptableStore
 {
@@ -22,12 +22,16 @@ final class MemoryStore implements ReencryptableStore
     /** @var list<int> The transaction each value was encrypted again in. */
     public array $transactions = [];
 
+    /** @var list<string> The values encrypted again, in the order they were. */
+    public array $order = [];
+
     /**
      * @param  list<string>  $ids  Its values.
      * @param  ?\Throwable  $failure  What encrypting one again throws; null to succeed.
      * @param  bool  $stuck  Whether a value stays under the old key after it is said to be encrypted again.
+     * @param  array<string, string>  $lockNames  The lock each value names, by its id; none for a value not here.
      */
-    public function __construct(array $ids, private readonly ?\Throwable $failure = null, private readonly bool $stuck = false)
+    public function __construct(array $ids, private readonly ?\Throwable $failure = null, private readonly bool $stuck = false, private readonly array $lockNames = [])
     {
         $this->old = array_fill_keys($ids, true);
     }
@@ -50,7 +54,7 @@ final class MemoryStore implements ReencryptableStore
     public function underOldKeys(): \Generator
     {
         foreach (array_keys($this->old) as $id) {
-            yield new StoredSecret((string) $id, '{enc:7.1}');
+            yield new StoredSecret((string) $id, '{enc:7.1}', $this->lockNames[(string) $id] ?? '');
         }
     }
 
@@ -91,6 +95,7 @@ final class MemoryStore implements ReencryptableStore
             return false;
         }
         $this->transactions[] = (int) DB::selectOne('SELECT txid_current() AS id')->id;
+        $this->order[] = $secret->id;
         if (! $this->stuck) {
             unset($this->old[$secret->id]);
         }

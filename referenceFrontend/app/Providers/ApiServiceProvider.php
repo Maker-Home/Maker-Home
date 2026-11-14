@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
  * The API as the frontend reaches it: the generated client over {@see HttpApiTransport}, and the
  * frontend's own caller-address function with the front's header from the wiring. The transport is
  * made for the request it serves, so it states that request's address and id, and keeps to that
- * request's deadline, which config/frontend.php sets.
+ * request's deadline and gives a write the whole wait config/frontend.php sets for it.
  */
 final class ApiServiceProvider extends ServiceProvider
 {
@@ -28,7 +28,9 @@ final class ApiServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->bind(ApiTransport::class, HttpApiTransport::class);
+        $this->app->bind(ApiTransport::class, static fn (Application $app): HttpApiTransport => $app->make(HttpApiTransport::class, [
+            'writeWait' => self::seconds('frontend.write_wait_seconds'),
+        ]));
         $this->app->singleton(CallerAddress::class, static fn (Application $app): CallerAddress => new CallerAddress(
             $app->make(FrontendWiring::class)->frontAddressHeader,
         ));

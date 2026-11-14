@@ -17,6 +17,7 @@ use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Audit\PersonRecordReferences;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
@@ -37,6 +38,7 @@ use Tests\Support\Audit\NotedNamedLock;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
+use Tests\Support\MemoryLogger;
 use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
@@ -99,7 +101,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
 
         $records = new PersonFieldRecords;
         $records->add(AuditedThing::class);
-        $page = (new AuditReader($this->app->make(ConnectionResolverInterface::class), $alone, $records))
+        $page = (new AuditReader($this->app->make(ConnectionResolverInterface::class), $alone, $records, new MemoryLogger, new PersonRecordReferences))
             ->read(AuditFilter::forRecord('auditedThing', $thing->public_id), new FixedAuditReadAllowance(true));
         $this->assertInstanceOf(AuditPage::class, $page);
         $email = array_values(array_filter($page->entries[0]->changes, static fn (AuditFieldChange $change): bool => $change->field === 'contactEmail'))[0];

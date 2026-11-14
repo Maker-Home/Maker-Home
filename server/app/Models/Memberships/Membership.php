@@ -101,7 +101,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'plan_id' => AuditReference::toRecord(Plan::class),
-            'payer_person_id' => AuditReference::toRecord(Person::class),
+            'payer_person_id' => AuditReference::toOwner(Person::class),
             'household_id' => AuditReference::toRecord(Household::class),
             'assigned_by_person_id' => AuditReference::toRecord(Person::class),
         ];
