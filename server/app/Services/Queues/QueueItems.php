@@ -6,6 +6,7 @@ namespace App\Services\Queues;
 
 use App\Contracts\NamedLock;
 use App\Contracts\People\Suspensions;
+use App\Contracts\Queues\PagedQueueReader;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
@@ -45,8 +46,11 @@ use Psr\Clock\ClockInterface;
  *
  * A caller is given only the items {@see NamesShown::itemsGiven()} says they may see (R106): the others
  * are in neither their list nor their count. The items are in the order their facts began, the oldest
- * first, and paged by a sealed cursor that holds the last item's place in that order. Takes and notes are
- * read for the page shown, and for every item only where the list is filtered by being taken.
+ * first, and paged by a sealed cursor that holds the last item's place in that order. A reader that reads
+ * a page in the database ({@see PagedQueueReader}) is asked for that page alone where nothing else
+ * filters the list; any other list is the reader's whole answer, filtered here. Takes and notes are
+ * read for the items found: those of the page shown, and those of every item only where the list is
+ * filtered by being taken.
  */
 final readonly class QueueItems
 {
@@ -134,15 +138,20 @@ final readonly class QueueItems
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $facts = $this->facts($queue);
-        if ($given !== null) {
-            $facts = array_values(array_filter($facts, $given));
-        }
-        if ($after !== null) {
-            $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
+        $reader = $queue->declaration->reader();
+        if ($reader instanceof PagedQueueReader && $given === null && $taken === null) {
+            $facts = $reader->after($after, $page->limit + 1);
+        } else {
+            $facts = $this->facts($queue);
+            if ($given !== null) {
+                $facts = array_values(array_filter($facts, $given));
+            }
+            if ($after !== null) {
+                $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
+            }
         }
         if ($taken !== null) {
-            $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, null));
+            $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, self::references($facts)));
             $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
         }
         $shown = array_slice($facts, 0, $page->limit);
@@ -259,7 +268,7 @@ final readonly class QueueItems
         if ($facts === []) {
             return [];
         }
-        $references = array_values(array_unique(array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $facts)));
+        $references = self::references($facts);
         $takes = $this->countingTakes($queue, $facts, $this->takesOf($queue, $references));
         $notes = [];
         foreach (QueueItemNote::query()->where('queue_key', $queue->declaration->key->value)->whereIn('record_reference', $references)->orderBy('id')->get() as $note) {
@@ -295,20 +304,30 @@ final readonly class QueueItems
     }
 
     /**
-     * The take rows of a queue, of some records or of all.
+     * The take rows of a queue for some records.
      *
      * @param  QueueInPath  $queue  The queue.
-     * @param  ?list<string>  $references  The records' ids; null for every take of the queue.
+     * @param  list<string>  $references  The records' ids.
      * @return list<QueueItemTake>
      */
-    private function takesOf(QueueInPath $queue, ?array $references): array
+    private function takesOf(QueueInPath $queue, array $references): array
     {
-        $query = QueueItemTake::query()->where('queue_key', $queue->declaration->key->value);
-        if ($references !== null) {
-            $query->whereIn('record_reference', $references);
+        if ($references === []) {
+            return [];
         }
 
-        return array_values($query->get()->all());
+        return array_values(QueueItemTake::query()->where('queue_key', $queue->declaration->key->value)->whereIn('record_reference', $references)->get()->all());
+    }
+
+    /**
+     * The ids of the records some items are about, each once.
+     *
+     * @param  list<QueueFact>  $facts  The items.
+     * @return list<string>
+     */
+    private static function references(array $facts): array
+    {
+        return array_values(array_unique(array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $facts)));
     }
 
     /**

@@ -77,7 +77,15 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertSame([$first->public_id, $second->public_id], array_column($items, 'id'));
         $this->assertNotContains($ended->public_id, array_column($items, 'id'));
         $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$this->ids->next()->value, headers: $as)->assertStatus(200)->assertJsonPath('items', []);
-        $this->assertContains($first->public_id, array_column((array) $this->callOperation('GET', '/api/v1/givenRoles?limit=200', headers: $as)->assertStatus(200)->json('items'), 'id'));
+        // Without a role named, every page is read: the run's database holds the holdings of every test before this one.
+        $listed = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/givenRoles?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $listed = [...$listed, ...array_column((array) $page->json('items'), 'id')];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+        $this->assertContains($first->public_id, $listed);
         $this->callOperation('GET', '/api/v1/givenRoles?personId=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
     }
 

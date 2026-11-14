@@ -22,12 +22,12 @@ use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
 use App\Services\Backups\BackupRuns;
+use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWatch;
 use App\Services\Integrations\ProviderFaults;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Queues\Facts\SystemFaults;
-use App\Services\Scheduling\SchedulerRuns;
 use App\Services\System\StoredLog;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\JobQueue\QueuedJobFacts;
@@ -38,8 +38,14 @@ use App\Support\Queues\QueueSettingNames;
 use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskStarting;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
 use Illuminate\Contracts\Queue\Factory as QueueFactory;
+use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -255,10 +261,14 @@ final class QueueFactsTest extends QueuesTestCase
         $manager = $this->manager();
         $worker = $this->signedIn();
         $this->giveQueue(QueueKey::SystemFaults, [$worker['role']], $manager['headers']);
-        // Far enough ahead that any good backup another test made is long stale, and the watch's memory of it gone.
+        // Far enough ahead that any good backup another test made is long stale. Another test may have
+        // reported this staleness already; the watch then reports nothing more, and its line is the one.
         $this->travelTo(CarbonImmutable::now()->addYears(2)->startOfMinute());
-        $this->assertTrue($this->app->make(BackupWatch::class)->check());
-        $line = (string) DB::table('log_entries')->where('context', 'like', '%"'.SystemFaults::SHOWN_AS.'":"'.SystemFaults::SHOWN_AS_STALE_BACKUP.'"%')->orderByDesc('id')->value('public_id');
+        $this->app->make(BackupWatch::class)->check();
+        $state = $this->app->make(BackupStatus::class)->now();
+        $line = (string) DB::table('log_entries')->where('context', 'like', '%"'.SystemFaults::SHOWN_AS.'":"'.SystemFaults::SHOWN_AS_STALE_BACKUP.'"%')
+            ->where('context', 'like', '%"'.SystemFaults::STALE_BACKUP_OF.'":"'.SystemFaults::staleBackupOf($state).'"%')->orderByDesc('id')->value('public_id');
+        $this->assertNotSame('', $line, 'The staleness is reported in the stored log.');
         $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
         $ids = static fn (): array => array_map(static fn (QueueFact $fact): string => $fact->kind->value.':'.$fact->recordId->value, $reader->items());
@@ -303,25 +313,49 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertNull($after, 'It leaves when its worker lets it go.');
     }
 
-    public function test_a_failed_run_of_a_scheduled_job_is_a_fault_until_a_later_run_succeeds(): void
+    public function test_a_built_in_job_that_throws_is_one_item_its_error_line_and_leads_to_it(): void
     {
         $manager = $this->manager();
         $worker = $this->signedIn();
         $this->giveQueue(QueueKey::SystemFaults, [$worker['role']], $manager['headers']);
-        $runs = $this->app->make(SchedulerRuns::class);
         $job = 'queuesTest.sample'.$this->ids->next()->value;
-        $failed = $runs->start($job);
-        $this->assertTrue($runs->finish($failed, 'The sample job failed.'));
-        $failedId = (string) DB::table('scheduler_runs')->where('id', $failed)->value('public_id');
+        $task = $this->app->make(Schedule::class)->call(static fn (): bool => true)->name($job);
+        $failure = new \RuntimeException('The sample built-in job failed '.$this->ids->next()->value.'.');
+        $events = $this->app->make(EventDispatcher::class);
 
+        // As the scheduler's run does: the run starts, fails, and Laravel's handler reports the failure.
+        $events->dispatch(new ScheduledTaskStarting($task));
+        $events->dispatch(new ScheduledTaskFailed($task, $failure));
+        $this->app->make(ExceptionHandler::class)->report($failure);
         $listed = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
-        $this->travel(1)->minutes();
-        $succeeded = $runs->start($job);
-        $this->assertTrue($runs->finish($succeeded, null));
-        $after = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
 
-        $this->assertSame(['kind' => 'scheduledJobRun', 'id' => $failedId], $listed[$failedId]['record'] ?? null);
-        $this->assertArrayNotHasKey($failedId, $after);
+        $run = (string) DB::table('scheduler_runs')->where('job', $job)->where('status', 'failed')->value('public_id');
+        $line = (string) DB::table('log_entries')->where('message', $failure->getMessage())->where('level', 'error')->value('public_id');
+        $this->assertNotSame('', $run, 'The run is recorded as failed.');
+        $this->assertArrayNotHasKey($run, $listed, 'The run is not a second item.');
+        $this->assertSame(['kind' => 'logEntry', 'id' => $line], $listed[$line]['record'] ?? null, 'The item is the error, which listLogEntries reads by its id.');
+        $this->callOperation('GET', '/api/v1/logEntries?id='.$line, headers: $manager['headers'])->assertStatus(200)->assertJsonPath('items.0.message', $failure->getMessage());
+    }
+
+    public function test_the_report_of_a_queued_jobs_failed_try_is_not_an_item(): void
+    {
+        $queue = 'queuesTest'.$this->ids->next()->value;
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('tried'.$this->ids->next()->value))->onQueue($queue)));
+        $held = $this->app->make(QueueFactory::class)->connection()->pop($queue);
+        $this->assertNotNull($held);
+        $failure = new \RuntimeException('A sample try failed '.$this->ids->next()->value.'.');
+        $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
+        $this->assertNotNull($reader);
+
+        // As the worker does: it announces the try's failure, and Laravel's handler reports it.
+        $this->app->make(EventDispatcher::class)->dispatch(new JobExceptionOccurred('database', $held, $failure));
+        $this->app->make(ExceptionHandler::class)->report($failure);
+        $held->delete();
+
+        $line = (string) DB::table('log_entries')->where('message', $failure->getMessage())->where('level', 'error')->value('public_id');
+        $lineId = PublicId::fromText($line);
+        $this->assertInstanceOf(PublicId::class, $lineId, 'The try is still in the log.');
+        $this->assertNull($reader->find($lineId), 'A try is not an item; the job is, once it fails for good.');
     }
 
     /**

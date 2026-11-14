@@ -108,19 +108,26 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
 
     /**
      * The step's page before a change, for a person who has a second factor and has not just given it in
-     * this browser for this change; nowhere otherwise, the proof kept for the change being used up.
+     * this browser for this change, the change noted for the page to name; nowhere otherwise, the proof
+     * kept for the change being used up.
      *
      * @param  SignInSession  $session  The browser's live sign-in session.
+     * @param  string  $change  The address of the form that makes the change.
      */
     #[\Override]
-    public function forChange(SignInSession $session): ?string
+    public function forChange(SignInSession $session, string $change): ?string
     {
         $person = $session->person;
         if (! $person->isMerged() && ! $this->factors->isSetUp($person)) {
             return null;
         }
+        $browser = $this->browser->driver();
+        if (ChangeProof::take($browser, $session, $change, $this->now())) {
+            return null;
+        }
+        ChangeProof::ask($browser, $session, $change, $this->now());
 
-        return ChangeProof::take($this->browser->driver(), $session, $this->now()) ? null : SecondFactorPagesAddresses::CHANGE_STEP;
+        return SecondFactorPagesAddresses::CHANGE_STEP;
     }
 
     /**
@@ -275,7 +282,8 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * The person of a sign-in in progress, while it waits and they may sign in.
+     * The person of a sign-in in progress, while it waits, they may sign in and they still have a second
+     * factor: one whose factors were reset meanwhile signs in again from the start.
      *
      * @param  SignInInProgress  $signIn  The sign-in in progress.
      * @return Person|Refusal A refusal with code `noCredential` otherwise.
@@ -284,7 +292,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     {
         $found = $this->people->find($signIn->personId->value);
         $person = $found === null ? null : $this->accounts->byKey($found->id);
-        if ($person === null || ! $signIn->provenAt->addSeconds(self::SIGN_IN_WAITS_SECONDS)->greaterThan($this->now())) {
+        if ($person === null || ! $this->factors->isSetUp($person) || ! $signIn->provenAt->addSeconds(self::SIGN_IN_WAITS_SECONDS)->greaterThan($this->now())) {
             return new Refusal(
                 RefusalCode::NoCredential,
                 'That sign-in has run out. Sign in again.',

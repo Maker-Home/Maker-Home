@@ -7,6 +7,7 @@ namespace App\Services\IntegrationKeys;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
+use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use Carbon\CarbonImmutable;
@@ -18,17 +19,21 @@ use Psr\Clock\ClockInterface;
  * The alert on a volume far from a key's norm (docs/design.md SEC-28, PRM-12, D105): the one place a
  * key's calls on a day are judged against its own recent days.
  *
- * The day judged is the UTC day just ended. A key's norm is its calls a day over the days of history
- * before it: as many as the setting says, or fewer when its first counted day is later, days with no
- * call counting as none. A key with fewer than {@see IntegrationKeySettings::LEAST_HISTORY_DAYS} days of
- * history is not judged. Its day is far from its norm when its calls pass the factor the setting gives
- * times the norm, and times one call a day when the norm is less, so a key that is nearly never used
- * does not alert on a handful of calls. Only a volume above the norm alerts: a key that falls silent is
- * the quiet of INT-14.
+ * Each run judges every complete UTC day of the {@see CATCH_UP_DAYS} before today, oldest first, so a day
+ * on which the job did not run, or a run that stopped part way, is judged by the next run. A day is
+ * judged against the days of history before it: as many as the setting says, or fewer when the key's
+ * first counted day is later. A key with fewer than {@see IntegrationKeySettings::LEAST_HISTORY_DAYS} days
+ * of history is not judged. Its norm is its calls on the days of that history that had a call, a day
+ * each, so a key that runs once a fortnight is held to its own runs and not to the empty days between.
+ * Its day is far from its norm when its calls pass the factor the setting gives times the norm, and times
+ * one call a day when the norm is less, so a key that is nearly never used does not alert on a handful of
+ * calls. Only a volume above the norm alerts: a key that falls silent is the quiet of INT-14.
  *
  * Such a day counts a security event of its own kind, `keyUnusualVolume`, subject the key's public id
- * and the day. It is claimed in `key_activity` (`volume_alerted_on`) in the same transaction, so two
- * runs at once, or a run repeated, count it once for that key and day. Revoking the key is a person's
+ * and the day, which the security events queue gives a system admin as an item about that key
+ * ({@see SecurityAlerts}). It is claimed in `key_activity` (`volume_alerted_on`) in the same transaction,
+ * and a claim is taken only for a day later than the last one claimed, so two runs at once, or a run
+ * repeated, or a day judged again, count it once for that key and day. Revoking the key is a person's
  * step. While the claim's migration is pending nothing is raised.
  */
 final readonly class KeyVolumes
@@ -38,6 +43,12 @@ final readonly class KeyVolumes
 
     /** PostgreSQL's code for a column that does not exist. */
     private const string UNDEFINED_COLUMN = '42703';
+
+    /**
+     * How many complete days before today each run judges. The rows those days are judged from are kept
+     * that much longer than the history ({@see daysKept()}).
+     */
+    public const int CATCH_UP_DAYS = 7;
 
     /**
      * @param  ConnectionInterface  $database  The transaction of each alert.
@@ -57,34 +68,42 @@ final readonly class KeyVolumes
     ) {}
 
     /**
-     * Judge every key that called on the UTC day just ended, and count each one far above its norm.
+     * Judge every key that called on each of the complete days before today that a run judges, the oldest
+     * day first, and count each one far above its norm.
      *
      * @param  int  $historyDays  How many days before it make a key's norm; at least the least history.
      * @param  int  $factor  How many times its norm a day's calls must pass; at least two.
-     * @return int How many keys were counted now.
+     * @return list<array{integrationKeyId: string, day: string}> Each key and day counted now, the day as `Y-m-d`.
      *
      * @throws \InvalidArgumentException When the history or the factor is below its least.
      */
-    public function raise(int $historyDays, int $factor): int
+    public function raise(int $historyDays, int $factor): array
     {
         if ($historyDays < IntegrationKeySettings::LEAST_HISTORY_DAYS || $factor < IntegrationKeySettings::LEAST_VOLUME_FACTOR) {
             throw new \InvalidArgumentException('A key\'s volume is judged over '.IntegrationKeySettings::LEAST_HISTORY_DAYS.' days at least, by a factor of '.IntegrationKeySettings::LEAST_VOLUME_FACTOR.' at least.');
         }
-        $day = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay()->subDay();
-        try {
-            $days = $this->addresses->dayWithHistory($day, $historyDays);
-        } catch (QueryException $exception) {
-            if ($exception->getCode() === self::UNDEFINED_TABLE) {
-                return 0;
-            }
+        $today = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay();
+        $raised = [];
+        for ($back = self::CATCH_UP_DAYS; $back >= 1; $back--) {
+            $day = $today->subDays($back);
+            try {
+                $days = $this->addresses->dayWithHistory($day, $historyDays);
+            } catch (QueryException $exception) {
+                if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                    return [];
+                }
 
-            throw $exception;
-        }
-        $raised = 0;
-        foreach ($days as $keyDay) {
-            if (self::isFarAbove($keyDay['calls'], $keyDay['earlierCalls'], self::historyOf($day, CarbonImmutable::parse($keyDay['firstDay'], 'UTC'), $historyDays), $factor)
-                && $this->alert($keyDay['keyRowId'], $day)) {
-                $raised++;
+                throw $exception;
+            }
+            foreach ($days as $keyDay) {
+                $history = self::historyOf($day, CarbonImmutable::parse($keyDay['firstDay'], 'UTC'), $historyDays);
+                if (! self::isFarAbove($keyDay['calls'], $keyDay['earlierCalls'], $keyDay['earlierDays'], $history, $factor)) {
+                    continue;
+                }
+                $counted = $this->alert($keyDay['keyRowId'], $day);
+                if ($counted !== null) {
+                    $raised[] = ['integrationKeyId' => $counted, 'day' => $day->format('Y-m-d')];
+                }
             }
         }
 
@@ -92,20 +111,34 @@ final readonly class KeyVolumes
     }
 
     /**
-     * Whether a day's calls are far above the norm of the days before it.
+     * How many days the rows of a key's calls must be kept for the alert to read every day it judges with
+     * its whole history: the purge keeps at least this many, whatever its own setting says.
+     *
+     * @param  int  $historyDays  The days of history the setting gives.
+     */
+    public static function daysKept(int $historyDays): int
+    {
+        return $historyDays + self::CATCH_UP_DAYS;
+    }
+
+    /**
+     * Whether a day's calls are far above the norm of the days before it: the calls of its days of
+     * history that had a call, a day each.
      *
      * @param  int  $calls  The day's calls.
      * @param  int  $earlierCalls  The calls of the days of history.
+     * @param  int  $earlierDays  How many of the days of history had a call.
      * @param  int  $historyDays  How many days of history the key has.
      * @param  int  $factor  The factor.
      */
-    public static function isFarAbove(int $calls, int $earlierCalls, int $historyDays, int $factor): bool
+    public static function isFarAbove(int $calls, int $earlierCalls, int $earlierDays, int $historyDays, int $factor): bool
     {
         if ($historyDays < IntegrationKeySettings::LEAST_HISTORY_DAYS) {
             return false;
         }
+        $norm = $earlierDays > 0 ? $earlierCalls / $earlierDays : 0.0;
 
-        return $calls > $factor * max($earlierCalls / $historyDays, 1.0);
+        return $calls > $factor * max($norm, 1.0);
     }
 
     /**
@@ -126,18 +159,18 @@ final readonly class KeyVolumes
      *
      * @param  int  $keyRowId  The key's row key.
      * @param  CarbonImmutable  $day  The day judged.
-     * @return bool Whether it was counted now; false when that day was claimed already, the key is gone,
-     *              or the claim's migration is pending.
+     * @return ?string The key's public id when it was counted now; null when that day, or a later one, was
+     *                 claimed already, the key is gone, or the claim's migration is pending.
      */
-    private function alert(int $keyRowId, CarbonImmutable $day): bool
+    private function alert(int $keyRowId, CarbonImmutable $day): ?string
     {
         $key = $this->keys->byRowId($keyRowId);
         if ($key === null) {
-            return false;
+            return null;
         }
         $on = $day->format('Y-m-d');
         try {
-            return $this->database->transaction(function () use ($key, $on): bool {
+            $claimed = $this->database->transaction(function () use ($key, $on): bool {
                 $claimed = $this->store->statement(
                     WorkingTable::KeyActivity,
                     'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at, volume_alerted_on) VALUES (?, NULL, NULL, ?) '
@@ -153,10 +186,12 @@ final readonly class KeyVolumes
             });
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_COLUMN) {
-                return false;
+                return null;
             }
 
             throw $exception;
         }
+
+        return $claimed ? $key->public_id : null;
     }
 }

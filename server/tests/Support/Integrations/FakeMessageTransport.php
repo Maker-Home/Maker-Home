@@ -16,13 +16,14 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A working message transport in memory (docs/design.md INT-5): it carries email, text and chat to a person
- * or a shared place, keeps every message it took, and carries a repeated idempotency key only once. An
+ * or a shared place, and keeps every message it is handed, a repeated idempotency key included, since a
+ * transport keeps no answer of its own (R101): a core that handed one message over twice shows two. An
  * address the test refuses is refused as the outside system would refuse it. It finds the accounts the
  * test names by their email address.
  */
 final class FakeMessageTransport implements MessageTransport
 {
-    /** @var array<string, array{message: OutgoingMessage, sent: SentMessage}> What it carried, by idempotency key. */
+    /** @var list<array{message: OutgoingMessage, sent: SentMessage}> Every message it carried, in order. */
     public array $carried = [];
 
     /** @var list<string> The addresses it refuses. */
@@ -67,21 +68,18 @@ final class FakeMessageTransport implements MessageTransport
     }
 
     /**
-     * Carry one message, once for each idempotency key.
+     * Carry one message, every time it is handed one.
      *
      * @param  OutgoingMessage  $message  The message.
      */
     #[\Override]
     public function send(OutgoingMessage $message): SentMessage|Refusal
     {
-        if (isset($this->carried[$message->idempotencyKey])) {
-            return $this->carried[$message->idempotencyKey]['sent'];
-        }
         if ($message->to->address !== null && in_array($message->to->address, $this->refused, true)) {
             return new Refusal(RefusalCode::NoWorkingChannel, 'That address does not take messages.', 'The fake refuses this address.');
         }
         $sent = new SentMessage('fake-'.(count($this->carried) + 1), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
-        $this->carried[$message->idempotencyKey] = ['message' => $message, 'sent' => $sent];
+        $this->carried[] = ['message' => $message, 'sent' => $sent];
 
         return $sent;
     }

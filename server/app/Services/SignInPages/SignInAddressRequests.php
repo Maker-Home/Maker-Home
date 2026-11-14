@@ -11,14 +11,15 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignInPages\LinkKind;
 use App\Jobs\SignInPages\SendSignInAddressLink;
+use App\Jobs\SignInPages\SendUndoAddressLink;
 use App\Models\People\Person;
+use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\SignInPages\ConfirmedAddress;
 use App\Support\SignInPages\NothingDone;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -37,9 +38,9 @@ use Illuminate\Database\ConnectionInterface;
  * session they asked in, which is kept when their other sessions end, and only while that session is
  * still live and theirs, so a link asked from a session since ended, signed out or ended by a new
  * password changes nothing (SEC-21, SEC-29). A change made either way uses up the person's other unused
- * links in the same transaction (R94). A person's own change that replaced an address makes, in that
- * transaction, the link that undoes it, which goes to the old address once the change is committed
- * (R95). An address another person signs in with is asked and confirmed like any other, and its
+ * links in the same transaction (R94). A person's own change that replaced an address pushes, in that
+ * transaction, the job that makes the link that undoes it and sends it to the old address (R95), so the
+ * undo is sent once the change is committed and tried again until it is. An address another person signs in with is asked and confirmed like any other, and its
  * confirmation changes nothing and is answered as a change, so the answer never tells who else is on
  * file.
  */
@@ -128,12 +129,11 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      *
      * @param  SignInLink  $link  A link of the kind {@see LinkKind::SignInAddress}, still usable.
      * @param  ?Session  $pressedIn  The browser's session of the press.
-     * @return ConfirmedAddress|false False when the link no longer works, was not of that kind, or the
-     *                                change cannot be made any more (the person gone, the check used, the
-     *                                session ended), so nothing changed; what to send once committed when
-     *                                it is confirmed, which a change to an address someone else has is too.
+     * @return bool True once confirmed, which a change to an address someone else has is too; false when
+     *              the link no longer works, was not of that kind, or the change cannot be made any more
+     *              (the person gone, the check used, the session ended), so nothing changed.
      */
-    public function confirm(SignInLink $link, ?Session $pressedIn = null): ConfirmedAddress|false
+    public function confirm(SignInLink $link, ?Session $pressedIn = null): bool
     {
         if ($link->kind !== LinkKind::SignInAddress || $link->new_address === null) {
             return false;
@@ -153,14 +153,14 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SignInLink  $link  The link.
      * @param  string  $address  The new address it confirms.
      * @param  ?Session  $pressedIn  The browser's session of the press.
-     * @return ConfirmedAddress|false False when the link or its session no longer works.
+     * @return bool True once the change is made; false when the link or its session no longer works.
      *
      * @throws NothingDone When the change is refused, so the link stays as it was.
      * @throws RecordGone When the person was merged into another.
      */
-    private function confirmed(SignInLink $link, string $address, ?Session $pressedIn): ConfirmedAddress|false
+    private function confirmed(SignInLink $link, string $address, ?Session $pressedIn): bool
     {
-        return $this->database->transaction(function () use ($link, $address, $pressedIn): ConfirmedAddress|false {
+        return $this->database->transaction(function () use ($link, $address, $pressedIn): bool {
             $person = $this->accounts->byKey($link->person_id);
             $session = $link->sign_in_session_id === null ? null : $this->sessions->findByRowKey($link->sign_in_session_id);
             if ($link->sign_in_address_check_id === null && $link->sign_in_session_id !== null
@@ -180,31 +180,37 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
                     $this->links->useUpUnusedOf($person);
                 }
 
-                return new ConfirmedAddress;
+                return true;
             }
             if ($this->signInAddresses->changeOwn($person, $address, $session?->publicId()) !== SignInAddressOutcome::Changed) {
-                return new ConfirmedAddress;
+                return true;
             }
             $this->links->useUpUnusedOf($person);
             $change = $this->signInAddresses->latestChangeEndingSessions($person);
-            if ($change === null || $change->previous_address === null) {
-                return new ConfirmedAddress;
+            if ($change !== null && $change->previous_address !== null) {
+                $this->jobs->dispatch((new SendUndoAddressLink($change->public_id))->onQueue($this->queue->name));
             }
 
-            return new ConfirmedAddress($person, $change->previous_address, $this->links->issue($person, LinkKind::UndoSignInAddress, change: $change));
+            return true;
         });
     }
 
     /**
-     * Send what a confirmation leaves to send, once it is committed: the undo's link to the old address.
+     * Make and send the link that undoes a person's own change of sign-in address, to the address it
+     * replaced, as the job pushed with the change asks. A change that is gone, or replaced no address,
+     * sends nothing.
      *
-     * @param  ConfirmedAddress  $confirmed  The confirmation.
+     * @param  string  $changeId  The change's public id.
      */
-    public function afterConfirming(ConfirmedAddress $confirmed): void
+    public function sendUndo(string $changeId): void
     {
-        if ($confirmed->person !== null && $confirmed->oldAddress !== null && $confirmed->undo !== null) {
-            $this->messages->sendUndoSignInAddress($confirmed->person, $confirmed->oldAddress, $confirmed->undo);
+        $change = PublicId::fromText($changeId) instanceof Refusal ? null : SignInAddressChange::query()->where('public_id', $changeId)->first();
+        $person = $change === null ? null : $this->accounts->byKey($change->person_id);
+        if ($change === null || $person === null || $change->previous_address === null) {
+            return;
         }
+        $issued = $this->links->issue($person, LinkKind::UndoSignInAddress, change: $change);
+        $this->messages->sendUndoSignInAddress($person, $change->previous_address, $issued);
     }
 
     /**

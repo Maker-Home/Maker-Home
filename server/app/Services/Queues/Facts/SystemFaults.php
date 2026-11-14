@@ -14,6 +14,7 @@ use App\Services\Backups\BackupStatus;
 use App\Services\Hooks\WebhookDeliveries;
 use App\Services\Integrations\ProviderFaults;
 use App\Services\JobQueue\StuckJobWatch;
+use App\Support\Backups\BackupState;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
@@ -31,16 +32,18 @@ use Psr\Clock\ClockInterface;
  * - a job a worker holds longer than the setting allows, while it is held ({@see StuckJobWatch::stuck()});
  * - a delivery of a hook that failed and can still be replayed, as the hooks part answers it: it leaves
  *   when it is replayed, and when its subscription is removed;
- * - a run of a scheduled job that failed, until a later run of the same job succeeds, and by age at the
- *   latest;
- * - a backup gone stale, while {@see BackupStatus} says it is, as the newest line its watch logged.
+ * - a backup gone stale, while {@see BackupStatus} says it is, as the newest line its watch logged about
+ *   that staleness, which the watch logs again when the stored log holds none.
  *
  * A provider's fault and a line of the stored log at error have no fact that changes afterwards, so each
  * leaves by age, after the hours a setting gives (R40). A line of the stored log is
- * its item by the line's own id, which listLogEntries gives and takes as a filter. A line that reports a
- * fault this queue shows by its own record names that fault, so the fault shows once: the error a
- * provider's fault logs ({@see ProviderFaults::LOGGED_FAULT_ID}), and the lines that carry
- * {@see SHOWN_AS}.
+ * its item by the line's own id, which listLogEntries gives and takes as a filter, so the item leads to
+ * the error it is about. A run of a scheduled job that failed is its error line: the one Laravel's
+ * handler writes for a built-in job that threw, the one the scheduler's record writes for a command
+ * that ended with an error, or the runner's for a job a person scheduled. A line that reports a fault
+ * this queue shows by its own record names that fault, so the fault shows once: the error a provider's
+ * fault logs ({@see ProviderFaults::LOGGED_FAULT_ID}), and the lines that carry {@see SHOWN_AS}, the
+ * report of each failed try of a queued job among them, whose item is the job once it fails for good.
  */
 final readonly class SystemFaults implements QueueReader
 {
@@ -53,8 +56,11 @@ final readonly class SystemFaults implements QueueReader
     /** The fault a line reports: a backup gone stale, shown as the newest such line while it is stale. */
     public const string SHOWN_AS_STALE_BACKUP = 'staleBackup';
 
-    /** The fault a line reports: a scheduled job's run that failed, shown as the run. */
-    public const string SHOWN_AS_SCHEDULED_JOB_RUN = 'scheduledJobRun';
+    /** The context field of a stale backup's report that says which staleness it is about. */
+    public const string STALE_BACKUP_OF = 'staleBackupOf';
+
+    /** The fault a line reports: one failed try of a queued job, shown as the job once it fails for good. */
+    public const string SHOWN_AS_FAILED_JOB_TRY = 'failedJobTry';
 
     /**
      * @param  WorkingStore  $store  Reads the working tables the faults are in.
@@ -118,7 +124,6 @@ final readonly class SystemFaults implements QueueReader
             ...$this->failedJobs($only),
             ...$this->stuckJobs($only),
             ...$this->failedDeliveries($only),
-            ...$this->failedRuns($since, $only),
             ...$this->providerFaults($since, $only),
             ...$this->loggedErrors($since, $only),
             ...$this->staleBackup($only),
@@ -189,39 +194,6 @@ final readonly class SystemFaults implements QueueReader
     }
 
     /**
-     * The runs of scheduled jobs that failed since a moment, each while no later run of the same job has
-     * succeeded.
-     *
-     * @param  CarbonImmutable  $since  The oldest a run's end may be.
-     * @param  ?string  $only  The one run id to read; null for every one.
-     * @return list<QueueFact>
-     */
-    private function failedRuns(CarbonImmutable $since, ?string $only): array
-    {
-        $query = $this->store->table(WorkingTable::SchedulerRuns)->where('status', 'failed')
-            ->where('ended_at', '>', $since->format('Y-m-d H:i:s.uP'))
-            ->whereNotExists(static function (Builder $later): void {
-                $later->selectRaw('1')->from('scheduler_runs AS later')
-                    ->whereColumn('later.job', 'scheduler_runs.job')
-                    ->whereRaw('later.scheduled_job_id IS NOT DISTINCT FROM scheduler_runs.scheduled_job_id')
-                    ->where('later.status', 'succeeded')
-                    ->whereColumn('later.started_at', '>', 'scheduler_runs.started_at');
-            });
-        if ($only !== null) {
-            $query->where('public_id', $only);
-        }
-        $facts = [];
-        foreach ($query->orderBy('id')->get(['public_id', 'ended_at']) as $row) {
-            $id = PublicId::fromText((string) $row->public_id);
-            if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::ScheduledJobRun, $id, null, CarbonImmutable::parse((string) $row->ended_at)->toDateTimeImmutable());
-            }
-        }
-
-        return $facts;
-    }
-
-    /**
      * The providers' faults since a moment.
      *
      * @param  CarbonImmutable  $since  The oldest a fault may be.
@@ -272,16 +244,52 @@ final readonly class SystemFaults implements QueueReader
      */
     private function staleBackup(?string $only): array
     {
-        if (! $this->backups->now()->stale) {
+        $state = $this->backups->now();
+        if (! $state->stale) {
             return [];
         }
-        $line = $this->errors()->where('context', 'like', '%"'.self::SHOWN_AS.'":"'.self::SHOWN_AS_STALE_BACKUP.'"%')
-            ->orderByDesc('id')->first(['public_id', 'at']);
+        $line = $this->staleBackupLines($state)->orderByDesc('id')->first(['public_id', 'at']);
         if ($line === null || ($only !== null && $line->public_id !== $only)) {
             return [];
         }
 
         return $this->linesOf([$line]);
+    }
+
+    /**
+     * Whether the stored log holds a line that reports the staleness of the backup as it stands: one the
+     * watch logged naming the same last good backup, or none where there has been none. The watch asks
+     * it before it reports, so a staleness whose line was never stored, or has been purged, is reported
+     * again and is in the queue again.
+     *
+     * @param  BackupState  $state  The backups now, stale.
+     */
+    public function hasStaleBackupLine(BackupState $state): bool
+    {
+        return $this->staleBackupLines($state)->exists();
+    }
+
+    /**
+     * The lines of the stored log that report the staleness of the backup as it stands.
+     *
+     * @param  BackupState  $state  The backups now.
+     */
+    private function staleBackupLines(BackupState $state): Builder
+    {
+        return $this->errors()
+            ->where('context', 'like', '%"'.self::SHOWN_AS.'":"'.self::SHOWN_AS_STALE_BACKUP.'"%')
+            ->where('context', 'like', '%"'.self::STALE_BACKUP_OF.'":"'.self::staleBackupOf($state).'"%');
+    }
+
+    /**
+     * Which staleness a report is about, as its line carries it in {@see STALE_BACKUP_OF}: the moment the
+     * last good backup finished, or `none` where there has been none.
+     *
+     * @param  BackupState  $state  The backups now.
+     */
+    public static function staleBackupOf(BackupState $state): string
+    {
+        return $state->lastGoodBackup === null ? 'none' : CarbonImmutable::instance($state->lastGoodBackup->finishedAt)->utc()->format('Y-m-d\TH:i:s.u\Z');
     }
 
     /**

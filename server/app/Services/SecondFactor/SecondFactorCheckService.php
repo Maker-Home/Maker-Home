@@ -34,10 +34,16 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * undone by a rollback; a check therefore refuses to run inside an open transaction, and opens its own for
  * what it records: the passkey's counter, the recovery code's use, and for a session the proof
  * ({@see SignInSessions::prove()}). One made for a person whose sign-in no session holds yet records no
- * proof.
+ * proof. A passkey's answer to a challenge that no longer waits for it (gone, answered, or replaced by
+ * the page drawn again) is no guess, and is refused before anything is counted, so the page is drawn
+ * again with a new challenge. An answer whose signature the library cannot even read is a wrong answer,
+ * as one it reads and rejects is.
  */
 final readonly class SecondFactorCheckService implements SecondFactorChecks
 {
+    /** What a person is told whose passkey answered a challenge that is gone, used or replaced. */
+    public const string DRAW_AGAIN = 'That took too long, or the page was opened again since. Try your passkey again.';
+
     /**
      * @param  ConnectionInterface  $database  The transaction a check's records are written in.
      * @param  SecondFactorService  $factors  The person's factors.
@@ -133,6 +139,14 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($person instanceof Refusal) {
             return $person;
         }
+        if ($this->database->transactionLevel() > 0) {
+            throw new \LogicException('A passkey answer is checked outside any transaction (R97): check first, then open the transaction.');
+        }
+        if (! $this->ceremonies->waitsFor($challenge, PublicKeyCredentialRequestOptions::class, $person, $answer)) {
+            $this->log->info('Passkey answer to a challenge that no longer waits', ['personId' => $person->public_id]);
+
+            return SecondFactorService::wrongAnswer('passkey', self::DRAW_AGAIN);
+        }
         $guess = $this->wrong->guess($person, $prover instanceof SignInSession ? $prover : null);
         if ($guess instanceof Refusal) {
             return $guess;
@@ -148,7 +162,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
 
                 return $this->proven($prover, $person, SecondFactorKind::PasskeyOrSecurityKey);
             });
-        } catch (InvalidPasskeyException|WebauthnException) {
+        } catch (InvalidPasskeyException|WebauthnException|\InvalidArgumentException) {
             return $this->wrong($person, 'passkey', 'That did not work. Try your passkey again.');
         }
 

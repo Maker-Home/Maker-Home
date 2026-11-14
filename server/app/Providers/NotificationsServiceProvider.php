@@ -17,12 +17,15 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Notifications\Channel;
+use App\Jobs\Notifications\MatchChatAccounts;
+use App\Listeners\Notifications\MatchChatAccountsOnSignInAddress;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Listeners\Notifications\SendInsteadOfBounced;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Notifications\CatalogueNotifier;
+use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountPoints;
 use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\DefaultNotificationPreferences;
@@ -31,6 +34,7 @@ use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationReferenceHolder;
+use App\Services\Notifications\QueuedJobTries;
 use App\Services\Queues\Facts\Unreachable;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
@@ -44,8 +48,15 @@ use App\Support\Notifications\SecurityNotices;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\JobReleasedAfterException;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -62,7 +73,11 @@ use Illuminate\Support\ServiceProvider;
  * chat accounts in place of its stand-in), the cap declared,
  * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
  * once every part has booted, the part's listener registered for every hook a notification names, and
- * the one that sends a bounced notice on the next channel.
+ * the one that sends a bounced notice on the next channel, and the one that finds a person's chat accounts
+ * by a new sign-in address, beside the daily run that finds those of people who have none
+ * ({@see ChatAccountMatches}). Each queued job a worker starts tells
+ * {@see QueuedJobTries} whether it has a try left, so a message it cannot hand over is given up on its
+ * last try.
  */
 final class NotificationsServiceProvider extends ServiceProvider
 {
@@ -79,11 +94,13 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(ChatAccounts::class, ChatAccountService::class);
         $this->app->singleton(PeopleChatAccounts::class, ChatAccountPoints::class);
         $this->app->singleton(DeliveryReports::class, DeliveryReportService::class);
+        $this->app->singleton(QueuedJobTries::class);
     }
 
     /**
-     * Declare the setting, the path parameter and the notices; register the holder of references, the
-     * records' person fields and, once every part has booted, the listener.
+     * Follow the tries of the job a message is sent in; declare the setting, the path parameter and the
+     * notices; register the holder of references, the records' person fields and, once every part has
+     * booted, the listener.
      */
     public function boot(): void
     {
@@ -95,6 +112,14 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(NotificationSettings::UNCONFIRMED_PER_DAY, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, fn (string|int|bool|array $value): ?string => NotificationSettings::emailTransportProblem($value)
             ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email) : null));
+        $settings->declare(ChatAccountMatches::declaration());
+        $this->app->make(SettingChecks::class)->add(ChatAccountMatches::PER_RUN_SETTING, SettingChecks::atLeast(1));
+        $this->app->make(SchedulableJobs::class)->register(MatchChatAccounts::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(MatchChatAccounts::class)->name(MatchChatAccounts::key())->daily();
+        });
+        Event::listen(JobProcessing::class, [QueuedJobTries::class, 'starting']);
+        Event::listen([JobProcessed::class, JobReleasedAfterException::class, JobFailed::class], [QueuedJobTries::class, 'ended']);
 
         $this->app->make(PathRecords::class)->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare(
@@ -132,6 +157,7 @@ final class NotificationsServiceProvider extends ServiceProvider
                 $listeners->listen($hook, SendHookNotifications::class);
             }
             $listeners->listen(HookName::MessageBounced, SendInsteadOfBounced::class);
+            $listeners->listen(MatchChatAccountsOnSignInAddress::HOOK, MatchChatAccountsOnSignInAddress::class);
         });
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Unreachable, 'Unreachable', [QueueKey::Unreachable->startingRole()], fn (): QueueReader => $this->app->make(Unreachable::class)));

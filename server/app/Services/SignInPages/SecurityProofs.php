@@ -48,7 +48,8 @@ final readonly class SecurityProofs
 
     /**
      * Whether the browser has proven for a change: by the link's mark when the form sent no password,
-     * which it uses up, or by the password the form sent.
+     * which it uses up, or by the password the form sent. A form with no password and no mark waiting
+     * is answered wrong at once, and nothing is counted, checked or logged.
      *
      * @param  Request  $request  The form's request, with the browser's session.
      * @param  SignInSession  $session  The browser's live sign-in session.
@@ -59,8 +60,8 @@ final readonly class SecurityProofs
      */
     public function check(Request $request, SignInSession $session, SecurityChange $change, #[\SensitiveParameter] string $password): PasswordCheck
     {
-        if ($password === '' && SecurityLinkMark::take($request->session(), $session, $change, $this->markSince())) {
-            return PasswordCheck::Right;
+        if ($password === '') {
+            return SecurityLinkMark::take($request->session(), $session, $change, $this->markSince()) ? PasswordCheck::Right : PasswordCheck::Wrong;
         }
         $person = $session->person;
         $checked = $this->passwords->check($request, $person, $this->countedAs($person), $password);
@@ -69,6 +70,17 @@ final readonly class SecurityProofs
         }
 
         return $checked;
+    }
+
+    /**
+     * What the page tells a person whose password was held: how long to wait.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  SignInSession  $session  The browser's live sign-in session.
+     */
+    public function heldWords(Request $request, SignInSession $session): string
+    {
+        return $this->passwords->heldWords($request, $this->countedAs($session->person));
     }
 
     /**

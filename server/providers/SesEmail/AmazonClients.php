@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Providers\SesEmail;
 
 use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailSender;
 use Aws\SesV2\SesV2Client;
 use Aws\Sns\SnsClient;
-use Illuminate\Contracts\Mail\Mailer;
 
 /**
  * Amazon's clients, made from the provider's own settings at each call (docs/design.md D157, SEC-65):
@@ -50,7 +50,7 @@ final readonly class AmazonClients
      *
      * @param  SesSettings  $settings  The settings, which a call is possible with.
      */
-    public function mailer(SesSettings $settings): Mailer
+    public function mailer(SesSettings $settings): MailSender
     {
         return $this->mail->build([
             'name' => 'sesEmail',

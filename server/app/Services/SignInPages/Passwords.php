@@ -7,6 +7,7 @@ namespace App\Services\SignInPages;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
+use App\Contracts\SignInPages\BreachedPasswords;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\Password;
@@ -23,7 +24,9 @@ use Illuminate\Database\ConnectionInterface;
  * hash to check against, the password is checked against a stand-in hash made with the same method and
  * parameters, and the answer is no. So the time of an answer does not tell who is on file. A password
  * has a least length, a setting, shorter where the person has a second factor, and no rule about kinds
- * of character; one that is too long to be a password is refused too. A password checked and found
+ * of character; one that is too long to be a password is refused too, and so is one chosen that is
+ * known to have been breached ({@see BreachedPasswords}), which is asked only of a password chosen,
+ * never of one typed to sign in. A password checked and found
  * right whose hash the hasher's parameters have since outgrown is hashed again.
  *
  * The least length is asked again at every check, for the person as they are now (R99): a right
@@ -53,6 +56,7 @@ final readonly class Passwords
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
      * @param  SignInAddresses  $signInAddresses  The person's sign-in address, for the sample admin.
      * @param  SampleAdmin  $sampleAdmin  Whether a short password is the sample admin's on a developer's machine.
+     * @param  BreachedPasswords  $breached  Whether a password chosen is known to have been breached.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -61,6 +65,7 @@ final readonly class Passwords
         private SecondFactorStates $secondFactors,
         private SignInAddresses $signInAddresses,
         private SampleAdmin $sampleAdmin,
+        private BreachedPasswords $breached,
     ) {}
 
     /**
@@ -127,6 +132,9 @@ final readonly class Passwords
         }
         if ($length > self::GREATEST_LENGTH) {
             return 'A password has at most '.self::GREATEST_LENGTH.' characters.';
+        }
+        if ($this->breached->isKnownBreached($password)) {
+            return 'That password is on a list of passwords that have been made public, so it would be easy to guess. Choose another.';
         }
 
         return null;

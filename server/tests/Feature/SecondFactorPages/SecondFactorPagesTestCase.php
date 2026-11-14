@@ -42,8 +42,8 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
 
     protected Google2FA $codes;
 
-    /** How many codes this test has drawn, each for another time step. */
-    private int $codesDrawn = 0;
+    /** @var array<string, list<int>> The time steps each app's codes were drawn for, by secret. */
+    private array $stepsUsed = [];
 
     #[\Override]
     protected function setUp(): void
@@ -73,7 +73,8 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
         $person ??= $this->people->withSignIn();
         $this->givePassword($person);
         $secret = $this->factors->newAuthenticator($person)->secret;
-        $setUp = $this->factors->setUpAuthenticator($person, 'Phone', $secret, $this->codes->getCurrentOtp($secret));
+        $this->stepsUsed[$secret] = [(int) $this->codes->getTimestamp()];
+        $setUp = $this->factors->setUpAuthenticator($person, 'Phone', $secret, $this->codes->oathTotp($secret, $this->stepsUsed[$secret][0]));
         $this->assertInstanceOf(FactorSetUp::class, $setUp);
 
         return ['person' => $person, 'secret' => $secret, 'recoveryCodes' => $setUp->recoveryCodes];
@@ -96,17 +97,25 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
     }
 
     /**
-     * A code the app makes from the secret that no earlier code of this test was: the next step, then the
-     * one before the one now.
+     * A code the app makes from the secret that no earlier code of this test was, for a time step the
+     * checker takes now: the next step, the one before, or the one now, whichever is not used yet. The
+     * steps are counted from the time each code is drawn, so a test that runs across the edge of a step
+     * never draws a code it used before.
      *
      * @param  string  $secret  The app's secret.
      */
     protected function nextCode(string $secret): string
     {
-        $steps = [1, -1];
-        $step = $steps[$this->codesDrawn++] ?? throw new \LogicException('A test draws at most two codes beside the one its set-up used.');
+        $now = (int) $this->codes->getTimestamp();
+        foreach ([$now + 1, $now - 1, $now] as $step) {
+            if (! in_array($step, $this->stepsUsed[$secret] ?? [], true)) {
+                $this->stepsUsed[$secret][] = $step;
 
-        return $this->codes->oathTotp($secret, (int) $this->codes->getTimestamp() + $step);
+                return $this->codes->oathTotp($secret, $step);
+            }
+        }
+
+        throw new \LogicException('A test draws at most two codes beside the one its set-up used, within one time step.');
     }
 
     /**
@@ -139,6 +148,18 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
         $this->assertIsArray($options);
 
         return $options;
+    }
+
+    /**
+     * The set-up a set-up page's form was drawn for, from its hidden field.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    protected function setUpIdOn(TestResponse $page): string
+    {
+        $this->assertSame(1, preg_match('#<input type="hidden" name="setUp" value="([0-9a-f]{32})">#', (string) $page->getContent(), $found), 'The form names its set-up.');
+
+        return $found[1] ?? '';
     }
 
     /**

@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Queues;
+
+use App\Enums\Catalogue\QueueKey;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What one read of a queue costs (docs/design.md QUE-2; the API's rule that every list has a limit on
+ * what one call costs): a page of the gone quiet queue is read in the database, so its queries do not
+ * grow with the queue and its pages go on in the order of the whole list; the guardian missing queue asks
+ * the audit trail once for every young person on it.
+ */
+final class QueueReadCostTest extends QueuesTestCase
+{
+    public function test_a_page_of_quiet_keys_costs_the_same_however_many_keys_are_quiet_and_pages_in_the_lists_order(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->signedIn();
+        $this->giveQueue(QueueKey::GoneQuiet, [$worker['role']], $manager['headers']);
+        $this->travelTo(CarbonImmutable::now()->startOfMinute());
+        $this->quietKeys($manager['headers'], 3);
+        $this->travel(20)->minutes();
+        // The first read stamps the worker's role as used, at most once an hour; it is not what is measured.
+        $this->callOperation('GET', '/api/v1/queues/goneQuiet/items?limit=2', headers: $worker['headers'])->assertStatus(200);
+        $few = $this->queriesOf(fn (): mixed => $this->callOperation('GET', '/api/v1/queues/goneQuiet/items?limit=2', headers: $worker['headers'])->assertStatus(200));
+        $read = $this->queriesOf(fn (): mixed => $this->callOperation('GET', '/api/v1/queues/goneQuiet/items?limit=2', headers: $worker['headers'])->assertStatus(200), 'from "integration_keys" where');
+        $this->quietKeys($manager['headers'], 6);
+        $this->travel(20)->minutes();
+
+        $many = $this->queriesOf(fn (): mixed => $this->callOperation('GET', '/api/v1/queues/goneQuiet/items?limit=2', headers: $worker['headers'])->assertStatus(200));
+        $paged = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/queues/goneQuiet/items?limit=1'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $worker['headers']);
+            $response->assertStatus(200);
+            $this->assertAnswersAsDeclared($response);
+            foreach ((array) $response->json('items') as $item) {
+                $paged[] = (string) ((array) $item)['id'];
+            }
+            $cursor = $response->json('nextCursor');
+        } while (is_string($cursor));
+
+        $this->assertSame(count($few), count($many), 'A page reads no more with more keys quiet.');
+        $this->assertCount(1, array_filter($read, static fn (string $sql): bool => str_ends_with($sql, 'limit 3')), 'The keys are read a page and one more at a time.');
+        $this->assertSame(array_keys($this->itemsOf(QueueKey::GoneQuiet, $worker['headers'])), $paged, 'A page at a time is the whole list in its order.');
+        $this->assertGreaterThanOrEqual(9, count($paged));
+    }
+
+    public function test_the_guardian_missing_queue_asks_the_audit_trail_once_however_many_young_people_are_on_it(): void
+    {
+        $worker = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $this->manager()['headers']);
+        $this->minorWithoutGuardian(13);
+        $read = fn (): mixed => $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=200', headers: $worker['headers'])->assertStatus(200);
+        $few = $this->queriesOf($read, 'audit_entries');
+        foreach (range(1, 3) as $more) {
+            $this->addGuardian($this->minorWithoutGuardian(13));
+            $this->minorWithoutGuardian(13);
+        }
+
+        $many = $this->queriesOf($read, 'audit_entries');
+
+        $this->assertSame(count($few), count($many));
+    }
+
+    /**
+     * Make keys expected to call every ten minutes.
+     *
+     * @param  array<string, string>  $as  A manager's headers.
+     * @param  int  $howMany  How many.
+     */
+    private function quietKeys(array $as, int $howMany): void
+    {
+        foreach (range(1, $howMany) as $made) {
+            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.integrationKey.view'], 'expectedEverySeconds' => 600], $as)->assertStatus(201);
+        }
+    }
+
+    /**
+     * The queries a call makes, all of them or those whose text holds some words.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     * @param  ?string  $naming  Only queries whose text holds this; null for every query.
+     * @return list<string>
+     */
+    private function queriesOf(\Closure $call, ?string $naming = null): array
+    {
+        /** @var \ArrayObject<int, string> $seen */
+        $seen = new \ArrayObject;
+        DB::listen(static function (QueryExecuted $query) use ($seen): void {
+            $seen->append($query->sql);
+        });
+        $before = $seen->count();
+        $call();
+        $made = array_slice($seen->getArrayCopy(), $before);
+        $seen->exchangeArray([]);
+
+        return array_values(array_filter($made, static fn (string $sql): bool => $naming === null || str_contains($sql, $naming)));
+    }
+}

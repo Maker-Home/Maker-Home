@@ -20,6 +20,8 @@ final readonly class DetailsChange
      * @param  ?PostalAddress  $postalAddress  The new address; null removes it.
      * @param  bool  $changesEmergencyContact  Whether the emergency contact is sent.
      * @param  ?EmergencyContact  $emergencyContact  The new contact; null removes it.
+     * @param  bool  $emailConfirmed  Whether a new address counts as confirmed, as one an import brought
+     *                                does; one typed here is confirmed by a link sent to it.
      */
     public function __construct(
         public bool $changesEmail = false,
@@ -30,5 +32,6 @@ final readonly class DetailsChange
         public ?PostalAddress $postalAddress = null,
         public bool $changesEmergencyContact = false,
         public ?EmergencyContact $emergencyContact = null,
+        public bool $emailConfirmed = false,
     ) {}
 }

@@ -9,9 +9,11 @@ use App\Models\Imports\ImportLink;
 
 /**
  * The links from a source's records to the local records they became (docs/design.md MIG-3): the one
- * place a link is made or looked up. A link is made inside the transaction that makes or finds its local
- * record, so a record and its link are written together or not at all; it is never changed afterwards,
- * but by a merge moving it to the person kept.
+ * place a link is made, moved or looked up. A link is made inside the transaction that makes or finds its
+ * local record, so a record and its link are written together or not at all. It is changed afterwards in
+ * two ways only, each audited: a merge moves it to the person kept, and {@see repoint()} moves a
+ * membership's link to the membership the record now belongs to, as when its person moved to another
+ * household. A person's link also keeps the chat account the import last tied its person to.
  */
 final readonly class ImportLinks
 {
@@ -68,10 +70,69 @@ final readonly class ImportLinks
             'person_id' => $kind === ImportLinkKind::Person ? $localId : null,
             'household_id' => $kind === ImportLinkKind::Household ? $localId : null,
             'membership_id' => $kind === ImportLinkKind::Membership ? $localId : null,
+            'tied_chat_account' => null,
         ]);
         $link->save();
 
         return $link;
+    }
+
+    /**
+     * Move a membership's link to another membership, inside the transaction that placed the record anew.
+     *
+     * @param  ImportLink  $link  The link, of a membership.
+     * @param  int  $membershipId  The membership's row key it now names.
+     *
+     * @throws \LogicException When the link is not of a membership.
+     */
+    public function repoint(ImportLink $link, int $membershipId): ImportLink
+    {
+        if ($link->kind !== ImportLinkKind::Membership) {
+            throw new \LogicException('Only a membership\'s link is moved to another record.');
+        }
+        $link->membership_id = $membershipId;
+        $link->save();
+
+        return $link;
+    }
+
+    /**
+     * Link a source's membership record to a membership, moving the link it has where it has one.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  string  $outsideId  The source's id for the record.
+     * @param  int  $membershipId  The membership's row key.
+     */
+    public function linkMembership(int $providerId, string $outsideId, int $membershipId): ImportLink
+    {
+        $link = $this->find($providerId, ImportLinkKind::Membership, $outsideId);
+        if ($link === null) {
+            return $this->link($providerId, ImportLinkKind::Membership, $outsideId, $membershipId);
+        }
+
+        return $link->membership_id === $membershipId ? $link : $this->repoint($link, $membershipId);
+    }
+
+    /**
+     * The links of a kind from a source that name a record the source did not give in a run, in the
+     * order they were made.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  ImportLinkKind  $kind  The kind.
+     * @param  list<string>  $outsideIds  The source's ids it gave.
+     * @return list<ImportLink>
+     */
+    public function notAmong(int $providerId, ImportLinkKind $kind, array $outsideIds): array
+    {
+        $given = array_fill_keys($outsideIds, true);
+        $gone = [];
+        foreach (ImportLink::query()->where('provider_id', $providerId)->where('kind', $kind->value)->lazyById(1000) as $link) {
+            if (! isset($given[$link->source_reference])) {
+                $gone[] = $link;
+            }
+        }
+
+        return $gone;
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
+use App\Http\Requests\Hooks\ListWebhookSubscriptionsRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\Permissions\RoleGrant;
@@ -99,7 +100,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class, MakeIntegrationKeyRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, ListWebhookSubscriptionsRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class, MakeIntegrationKeyRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

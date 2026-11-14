@@ -40,7 +40,7 @@ use App\Support\Imports\ImportFields;
 final readonly class FieldMap
 {
     /** The import's fields that are days, taken as `Y-m-d`. */
-    private const array DAYS = [ImportFields::DATE_OF_BIRTH, ImportFields::STARTS_ON, ImportFields::PAID_THROUGH];
+    private const array DAYS = [ImportFields::DATE_OF_BIRTH, ImportFields::HOUSEHOLD_SINCE, ImportFields::STARTS_ON, ImportFields::PAID_THROUGH];
 
     /**
      * @param  array<string, FieldSource>  $people  Where each field of a person comes from.

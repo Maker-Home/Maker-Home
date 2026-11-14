@@ -32,8 +32,10 @@ use Psr\Log\LoggerInterface;
  * context, a class of that namespace, a value with a default, and a core service its manifest names that
  * is on {@see SERVICES}, the fixed list of what a provider may be given. Its settings, its secrets, other
  * providers' stores and the database are reached through its context, or not at all (SEC-25, INT-6). No
- * service on the list offers a way to the container: one that would, such as Laravel's mail manager, is
- * given only through a narrow contract of the core's own ({@see Mailers}).
+ * service on the list offers a way to the container, and nor does what its public getters hand out: one
+ * that would, such as Laravel's mail manager and the mailer it builds, is given only through a narrow
+ * contract of the core's own ({@see Mailers}), and Laravel's HTTP client is given as one made with no
+ * event dispatcher ({@see ProviderRegistry}).
  */
 final class ProviderFolders
 {

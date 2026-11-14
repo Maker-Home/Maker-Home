@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -142,6 +144,35 @@ final class PagesSessionTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->signInWithPassword($address);
         $this->assertSame(2, $this->newDevicesOf($person));
+    }
+
+    public function test_a_sign_in_whose_new_device_cannot_be_announced_starts_no_session(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        {
+            /**
+             * Fail to announce a new device.
+             *
+             * @param  HookName  $hook  What happened.
+             * @param  array<string, string|int|bool|null>  $about  What it is about.
+             * @param  list<string>  $changedFields  The fields that changed.
+             *
+             * @throws \RuntimeException For a new device.
+             */
+            #[\Override]
+            public function announce(HookName $hook, array $about, array $changedFields = []): void
+            {
+                if ($hook === HookName::SignInNewDevice) {
+                    throw new \RuntimeException('The outbox could not be written.');
+                }
+            }
+        });
+
+        $this->signInWithPassword($this->addressOf($person));
+
+        $this->assertSame(0, (new SignInSession)->newQuery()->where('person_id', $person->id)->count(), 'The session and its announcement are one change.');
     }
 
     /**

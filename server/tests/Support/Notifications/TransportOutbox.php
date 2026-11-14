@@ -7,8 +7,9 @@ namespace Tests\Support\Notifications;
 use App\Contracts\Capabilities\OutgoingMessage;
 
 /**
- * What every {@see RecordingTransport} of one test carried, and the addresses the test makes them
- * refuse, find unavailable for a number of tries, or throw for (docs/design.md INT-5): one per test,
+ * What every {@see RecordingTransport} of one test carried, the addresses the test makes them refuse,
+ * find unavailable for a number of tries, or throw for, and the accounts they find by email address
+ * (docs/design.md INT-5): one per test,
  * bound in the container, since the registry makes a provider afresh for each hand-out.
  */
 final class TransportOutbox
@@ -27,6 +28,15 @@ final class TransportOutbox
 
     /** @var list<string> The addresses for which every transport throws, as an outside system's client can. */
     public array $throwing = [];
+
+    /** @var array<string, string> The accounts a transport that finds accounts finds, by lower-case email address. */
+    public array $accounts = [];
+
+    /** @var list<string> Every email address a transport was asked to find an account for, in order. */
+    public array $lookups = [];
+
+    /** Whether every transport that finds accounts cannot be asked now. */
+    public bool $findingUnavailable = false;
 
     /**
      * The messages carried to an address or a place.

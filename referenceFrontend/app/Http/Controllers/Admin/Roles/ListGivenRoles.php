@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\IntegrationKeyList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
+use App\ApiClient\WebhookSubscriptionList;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -29,11 +31,27 @@ use Illuminate\Http\Response;
  * `shellAccessPersonIds` names them, with those it names who hold it no longer shown apart, and the
  * ticks saved whole by a holder of `system.setting.manage`. A refusal of either read is shown in that
  * card alone.
+ *
+ * Beside them, the other powers that reach past a role (PRM-8, PRM-12): for a person the API says may
+ * read the keys, the keys not revoked that read personal data and those that have outlived their maker
+ * (`listIntegrationKeys` with `readsPersonalData` and with `outlivesMaker`); and for one who may read the
+ * outgoing webhooks, the subscriptions that carry personal data (`listWebhookSubscriptions` with
+ * `carriesPersonalData`). Each list is the API's answer as it gives it, a page at a time under a cursor
+ * of its own, and a refusal of one is shown in its card alone.
  */
 final readonly class ListGivenRoles
 {
     /** The most system admins the shell card lists: the largest page a list gives (SEC-48). */
     private const int MOST_ADMINS = 200;
+
+    /** The query field of the cursor of the keys that read personal data. */
+    public const string READING_KEYS_CURSOR = 'readingKeysCursor';
+
+    /** The query field of the cursor of the keys that have outlived their maker. */
+    public const string OUTLIVING_KEYS_CURSOR = 'outlivingKeysCursor';
+
+    /** The query field of the cursor of the subscriptions that carry personal data. */
+    public const string CARRYING_SUBSCRIPTIONS_CURSOR = 'carryingSubscriptionsCursor';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -67,10 +85,15 @@ final readonly class ListGivenRoles
         }
 
         $shell = $this->person->holds(PermissionKey::SystemSettingView) ? $this->shellAccess() : null;
+        $mayReadKeys = $this->person->holds(PermissionKey::SystemIntegrationKeyView);
 
         return new Response($this->views->make('admin.roles.holdings', [
             'holdings' => $holdings,
             'shell' => $shell,
+            'readingKeys' => $mayReadKeys ? $this->keys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null,
+            'outlivingKeys' => $mayReadKeys ? $this->keys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null,
+            'carryingSubscriptions' => $this->person->holds(PermissionKey::SystemWebhookSubscriptionView)
+                ? $this->subscriptions(FormInput::query($request, self::CARRYING_SUBSCRIPTIONS_CURSOR)) : null,
             'mayChangeShell' => $this->person->holds(PermissionKey::SystemSettingManage),
         ])->render());
     }
@@ -98,5 +121,40 @@ final readonly class ListGivenRoles
         }
 
         return ShellAccess::of($holders->items, $listed->value);
+    }
+
+    /**
+     * One page of the keys not revoked that read personal data, or of those that have outlived their
+     * maker, or the refusal of the read.
+     *
+     * @param  ?bool  $readsPersonalData  True for the keys that read personal data; null for either.
+     * @param  ?bool  $outlivesMaker  True for the keys that have outlived their maker; null for either.
+     * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     */
+    private function keys(?bool $readsPersonalData, ?bool $outlivesMaker, ?string $cursor): IntegrationKeyList|ShownRefusal
+    {
+        try {
+            $keys = $this->api->listIntegrationKeys(revoked: false, readsPersonalData: $readsPersonalData, outlivesMaker: $outlivesMaker, cursor: $cursor);
+        } catch (UnexpectedAnswer $failure) {
+            $keys = UnreadableAnswer::of($failure);
+        }
+
+        return $keys instanceof Refusal ? $this->refusals->forPerson($keys, 'listIntegrationKeys') : $keys;
+    }
+
+    /**
+     * One page of the subscriptions that carry personal data, or the refusal of the read.
+     *
+     * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     */
+    private function subscriptions(?string $cursor): WebhookSubscriptionList|ShownRefusal
+    {
+        try {
+            $subscriptions = $this->api->listWebhookSubscriptions(carriesPersonalData: true, cursor: $cursor);
+        } catch (UnexpectedAnswer $failure) {
+            $subscriptions = UnreadableAnswer::of($failure);
+        }
+
+        return $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'listWebhookSubscriptions') : $subscriptions;
     }
 }

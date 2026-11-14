@@ -15,6 +15,8 @@ use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\People\ContactPointKind;
+use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -52,7 +54,8 @@ use Illuminate\Database\ConnectionInterface;
  * A household is placed after every person is, as {@see placeHouseholds()} says: found by its link, or
  * made with the one person the source names as its payer, given each of its people not yet in it, its
  * payer changed where the source's has, and left by each person the source no longer puts in it. One
- * named by nobody as its payer, or by two, is listed as not placed, and nothing about it changes.
+ * named by nobody as its payer, or by two, is listed as not placed, and nothing about it changes. A
+ * person made who looks like someone on record is listed by the person made (MEM-14).
  *
  * A record that names a chat account ties the person to it, as {@see ImportedChatAccounts} says, unless
  * the person signs in here.
@@ -127,28 +130,33 @@ final readonly class PeopleImport
                         dateOfBirth: self::dayOf($imported->dateOfBirth),
                         email: $imported->email,
                         phone: $imported->phone,
+                        emailConfirmed: true,
                     ));
-                    $this->links->link($providerId, ImportLinkKind::Person, $imported->outsideId, $made->id);
+                    $madeLink = $this->links->link($providerId, ImportLinkKind::Person, $imported->outsideId, $made->id);
                     if ($this->duplicates->of($made, 1) !== []) {
+                        // Listed by the person made, for an admin to compare and merge where they are one (MEM-14).
                         $tally->possibleDuplicates++;
+                        $tally->difference(ImportKind::People->value, $imported->outsideId, 'It was made here and looks like someone already on record.', $made->id);
                     }
                     $this->noteHousehold($imported, $made, $tally);
-                    $this->tieChatAccount($imported, $made, $chatTransport, $tally);
+                    $this->tieChatAccount($imported, $made, $madeLink, $chatTransport, $tally);
 
                     return ImportOutcome::Made;
                 }
                 $this->noteHousehold($imported, $person, $tally);
                 $changed = $link === null;
-                if ($link === null) {
-                    $this->links->link($providerId, ImportLinkKind::Person, $imported->outsideId, $person->id);
-                }
+                $link ??= $this->links->link($providerId, ImportLinkKind::Person, $imported->outsideId, $person->id);
                 if ($this->signIns->of($person) !== null) {
                     // A person who signs in here is in charge of their own details (MIG-25): linked, never overwritten.
+                    if ($changed) {
+                        $tally->matchedWhoSignsIn($person->id);
+                    }
+
                     return ImportOutcome::Refused;
                 }
 
                 $written = $this->bringUpToDate($person, $imported);
-                $tied = $this->tieChatAccount($imported, $person, $chatTransport, $tally);
+                $tied = $this->tieChatAccount($imported, $person, $link, $chatTransport, $tally);
 
                 return $written || $tied || $changed ? ImportOutcome::Changed : ImportOutcome::Unchanged;
             });
@@ -163,10 +171,23 @@ final readonly class PeopleImport
      * households follow the source's (D194): a person the source puts in a household joins it, one it
      * puts in none or in another leaves it, their place closed with its last day, and a change of who
      * pays for it at the source changes its payer here. Only a household the source brought is changed,
-     * and only for the people this run read. A household the source names with nobody to pay for it, or
-     * with two, is listed as not placed and nothing about it changes. One the source names nobody in any
-     * more is left by everyone but its payer, who stays until someone else pays for it, and it is listed
-     * with that difference.
+     * and only for the people this run read whose records say which household they are in: a record that
+     * does not carry the field says nothing, and its person stays where they are. A household the source
+     * names with nobody to pay for it, or with two, is listed as not placed and nothing about it changes.
+     * One the source names nobody in any more is left by everyone, its payer last, and closed (MIG-3).
+     *
+     * A household that a membership this system bills covers is this system's (MIG-25): the import
+     * changes nothing of it, and lists it refused. A household the run made or changed is listed as a
+     * difference for an admin to look at, and the run does not wait for it; one a person who signs in here
+     * joined in the run that first matched them is listed saying so (SEC-10). A run on a schedule changes
+     * no household where the source, having brought households before, names one for nobody, since a field
+     * map that lost the field would read so: it lists why, and a run started by hand follows the source.
+     *
+     * A household made here takes, as each of its people's first day, the day the source gives for that
+     * person, else the first day of the household's membership, which is the earliest first day of its
+     * payer's membership records, so a spouse or child stands on the days before the first import as the
+     * payer does (MEM-17, ruling 9). A person who joins a household already here starts on the day the
+     * source gives, else today.
      *
      * The households are settled twice over where they must be: a person moving from one to another
      * leaves the first only when it is settled, and the payer of one only once its new payer is in it, so
@@ -176,10 +197,17 @@ final readonly class PeopleImport
      * @param  int  $providerId  The source's provider record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
+     * @param  bool  $unattended  Whether the run is one on a schedule, which nobody started.
+     * @param  array<string, string>  $firstDays  The earliest first day of each person's membership records, `Y-m-d`, by the source's id for the person.
      */
-    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true): void
+    public function placeHouseholds(int $providerId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
     {
-        $placed = $tally->placedPeople();
+        $placed = array_values(array_filter($tally->placedPeople(), static fn (array $entry): bool => $entry['given']));
+        if ($wholeRun && $unattended && $placed !== [] && array_filter($placed, static fn (array $entry): bool => $entry['householdRef'] !== null) === [] && $this->links->countNotAmong($providerId, ImportLinkKind::Household, []) > 0) {
+            $tally->difference(ImportTally::HOUSEHOLD_KIND, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.');
+
+            return;
+        }
         $named = [];
         foreach ($placed as $entry) {
             if ($entry['householdRef'] !== null) {
@@ -207,16 +235,28 @@ final readonly class PeopleImport
 
                 continue;
             }
+            if ($known && $this->billedHere($providerId, $reference)) {
+                $tally->refused(ImportTally::HOUSEHOLD_KIND, $reference, 'This system bills the membership that covers it, so the import changes nothing of it.');
+
+                continue;
+            }
             $leavers = [];
             foreach ($placed as $entry) {
                 if (($hereIn[$entry['personId']] ?? null) === $reference && $entry['householdRef'] !== $reference) {
                     $leavers[] = $entry['personId'];
                 }
             }
+            $payer = $payers[0] ?? null;
+            $since = [];
+            foreach ($members as $member) {
+                $since[$member['personId']] = $member['since'];
+            }
             $plans[$reference] = [
                 'members' => array_map(static fn (array $member): int => $member['personId'], $members),
-                'payer' => $wholeRun || ! $known ? ($payers[0]['personId'] ?? null) : null,
+                'payer' => $wholeRun || ! $known ? ($payer['personId'] ?? null) : null,
                 'leavers' => $leavers,
+                'since' => $since,
+                'firstDay' => $payer === null ? null : ($firstDays[$payer['outsideId']] ?? null),
             ];
         }
 
@@ -227,34 +267,74 @@ final readonly class PeopleImport
                 if ($lastRound && ! ($outcomes[$reference]['waits'] ?? false)) {
                     continue;
                 }
-                $payerStays = false;
                 try {
-                    [$outcome, $waits, $payerStays] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound));
-                } catch (RecordRefused) {
-                    [$outcome, $waits] = [ImportOutcome::Refused, false];
+                    [$outcome, $waits] = $this->database->transaction(fn (): array => $this->settleHousehold($providerId, $reference, $plan, $lastRound));
+                } catch (RecordRefused $refused) {
+                    $outcomes[$reference] = ['outcome' => ImportOutcome::Refused, 'waits' => false, 'why' => $refused->refusal->message];
+
+                    continue;
                 }
-                if ($payerStays) {
-                    $tally->difference(ImportTally::HOUSEHOLD_KIND, $reference, 'The source names nobody in it any more, and its payer stays in it here until someone else pays for it.');
-                }
-                $outcomes[$reference] = ['outcome' => self::stronger($outcomes[$reference]['outcome'] ?? ImportOutcome::Unchanged, $outcome), 'waits' => $waits];
+                $outcomes[$reference] = ['outcome' => self::stronger($outcomes[$reference]['outcome'] ?? ImportOutcome::Unchanged, $outcome), 'waits' => $waits, 'why' => null];
             }
         }
-        foreach ($outcomes as $settled) {
+        foreach ($outcomes as $reference => $settled) {
+            $reference = (string) $reference;
+            if ($settled['outcome'] === ImportOutcome::Refused) {
+                $tally->refused(ImportTally::HOUSEHOLD_KIND, $reference, $settled['why'] ?? 'The people part refused a change of it.');
+
+                continue;
+            }
             $tally->count($settled['outcome']);
+            if ($settled['outcome'] === ImportOutcome::Made || $settled['outcome'] === ImportOutcome::Changed) {
+                $this->listChanged($tally, $reference, $settled['outcome'], $plans[$reference]['members']);
+            }
         }
     }
 
     /**
-     * Settle one household, inside a transaction: made with its payer where the source brings it for
-     * the first time, its people given places, its payer changed, its leavers' places closed. A step
-     * that waits on another household is left for the last round, and refused there.
+     * List a household the run made or changed, for an admin to look at, and each person who signs in
+     * here that joined it in the run that first matched them.
+     *
+     * @param  ImportTally  $tally  What the run has done.
+     * @param  string  $reference  The source's id for the household.
+     * @param  ImportOutcome  $outcome  Made or changed.
+     * @param  list<int>  $members  The people the source puts in it, by row key.
+     */
+    private function listChanged(ImportTally $tally, string $reference, ImportOutcome $outcome, array $members): void
+    {
+        $tally->difference(ImportTally::HOUSEHOLD_KIND, $reference, $outcome === ImportOutcome::Made ? 'It was made here to follow the source.' : 'It was changed here to follow the source.');
+        foreach ($members as $personId) {
+            if ($tally->wasMatchedWhoSignsIn($personId)) {
+                $tally->difference(ImportTally::HOUSEHOLD_KIND, $reference, 'A person who signs in here, matched by email address in this run, is in it now: look at whether they belong in it.', $personId);
+            }
+        }
+    }
+
+    /**
+     * Whether a membership this system bills covers the household a source's id names.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  string  $reference  The source's id for the household.
-     * @param  array{members: list<int>, payer: ?int, leavers: list<int>}  $plan  The people the source puts in it, by row key, the one who pays where it is changed, and the people who leave it.
+     */
+    private function billedHere(int $providerId, string $reference): bool
+    {
+        $link = $this->links->find($providerId, ImportLinkKind::Household, $reference);
+
+        return $link !== null && Membership::query()->where('household_id', $link->localId())->get()
+            ->contains(static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere());
+    }
+
+    /**
+     * Settle one household, inside a transaction: made with its payer where the source brings it for
+     * the first time, its people given places, its payer changed, its leavers' places closed, and closed
+     * where the source names nobody in it any more. A step that waits on another household is left for
+     * the last round, and refused there.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  string  $reference  The source's id for the household.
+     * @param  array{members: list<int>, payer: ?int, leavers: list<int>, since: array<int, ?string>, firstDay: ?string}  $plan  The people the source puts in it, by row key, the one who pays where it is changed, the people who leave it, the first day the source gives for each person, and the first day of its membership.
      * @param  bool  $lastRound  Whether nothing can wait any more.
-     * @return array{0: ImportOutcome, 1: bool, 2: bool} What came of it, whether a step waits, and whether
-     *                                                   its payer stays though the source names nobody in it.
+     * @return array{0: ImportOutcome, 1: bool} What came of it, and whether a step waits.
      *
      * @throws RecordRefused When the people part refuses a step, or a step that waited still cannot be made.
      */
@@ -262,18 +342,19 @@ final readonly class PeopleImport
     {
         $outcome = ImportOutcome::Unchanged;
         $waits = false;
-        $payerStays = false;
         $link = $this->links->find($providerId, ImportLinkKind::Household, $reference);
         $household = $link === null ? null : Household::query()->whereKey($link->localId())->first();
+        $made = false;
         if ($household === null) {
             if ($plan['payer'] === null) {
-                return [$outcome, false, false];
+                return [$outcome, false];
             }
-            $made = $this->households->create(Person::query()->whereKey($plan['payer'])->firstOrFail());
-            if ($made instanceof Refusal) {
-                return [...$this->waitOrRefuse($made, $lastRound, $outcome), false];
+            $created = $this->households->create(Person::query()->whereKey($plan['payer'])->firstOrFail(), $plan['since'][$plan['payer']] ?? $plan['firstDay']);
+            if ($created instanceof Refusal) {
+                return $this->waitOrRefuse($created, $lastRound, $outcome);
             }
-            $household = $made;
+            $household = $created;
+            $made = true;
             $this->links->link($providerId, ImportLinkKind::Household, $reference, $household->id);
             $outcome = ImportOutcome::Made;
         }
@@ -282,7 +363,7 @@ final readonly class PeopleImport
             if ($this->households->of($person)?->id === $household->id) {
                 continue;
             }
-            $added = $this->households->add($household, $person);
+            $added = $this->households->add($household, $person, $plan['since'][$personId] ?? ($made ? $plan['firstDay'] : null));
             if ($added instanceof Refusal) {
                 [, $waits] = $this->waitOrRefuse($added, $lastRound, $outcome);
 
@@ -300,6 +381,7 @@ final readonly class PeopleImport
                 $outcome = self::stronger($outcome, ImportOutcome::Changed);
             }
         }
+        $payerLeaves = false;
         foreach ($plan['leavers'] as $personId) {
             $person = Person::query()->whereKey($personId)->firstOrFail();
             if ($this->households->of($person)?->id !== $household->id) {
@@ -307,7 +389,8 @@ final readonly class PeopleImport
             }
             if ($household->payer_person_id === $person->id) {
                 if ($plan['members'] === []) {
-                    $payerStays = true;
+                    // The source names nobody in it: everyone else leaves first, and the payer closes it.
+                    $payerLeaves = true;
 
                     continue;
                 }
@@ -323,8 +406,15 @@ final readonly class PeopleImport
             }
             $outcome = self::stronger($outcome, ImportOutcome::Changed);
         }
+        if ($payerLeaves) {
+            $closed = $this->households->close($household);
+            if ($closed instanceof Refusal) {
+                throw new RecordRefused($closed);
+            }
+            $outcome = self::stronger($outcome, ImportOutcome::Changed);
+        }
 
-        return [$outcome, $waits, $payerStays];
+        return [$outcome, $waits];
     }
 
     /**
@@ -390,6 +480,7 @@ final readonly class PeopleImport
                 email: $imported->email,
                 changesPhone: $changesPhone,
                 phone: $imported->phone,
+                emailConfirmed: true,
             ));
             $written = true;
         }
@@ -466,10 +557,11 @@ final readonly class PeopleImport
      *
      * @param  ImportedPerson  $imported  What the source gives.
      * @param  Person  $person  The person here.
+     * @param  ImportLink  $link  The link of the person's record.
      * @param  ?InstalledProvider  $transport  The chat transport; null for none.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function tieChatAccount(ImportedPerson $imported, Person $person, ?InstalledProvider $transport, ImportTally $tally): bool
+    private function tieChatAccount(ImportedPerson $imported, Person $person, ImportLink $link, ?InstalledProvider $transport, ImportTally $tally): bool
     {
         if ($imported->chatAccount === null) {
             return false;
@@ -480,7 +572,7 @@ final readonly class PeopleImport
 
             return false;
         }
-        $tied = $this->chatAccounts->tie($person, $transport, $imported->chatAccount);
+        $tied = $this->chatAccounts->tie($person, $transport, $imported->chatAccount, $link);
         if (is_string($tied)) {
             $tally->chatAccount(false);
             $tally->difference(ImportKind::People->value, $imported->outsideId, $tied);
@@ -502,7 +594,7 @@ final readonly class PeopleImport
      */
     private function noteHousehold(ImportedPerson $imported, Person $person, ImportTally $tally): void
     {
-        $tally->household($imported->householdReference, $imported->outsideId, $person->id, $imported->paysForHousehold);
+        $tally->household($imported->householdReference, $imported->outsideId, $person->id, $imported->paysForHousehold, $imported->householdGiven, $imported->householdSince);
     }
 
     /**

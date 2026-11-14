@@ -131,7 +131,8 @@ final readonly class SecurityPage extends SignInPageController
     }
 
     /**
-     * Change the password.
+     * Change the password. The new password is judged before the proof is taken, so a link's mark is
+     * spent only on a change that is made.
      *
      * @param  ChangePasswordRequest  $form  The password in use and the new one, twice.
      */
@@ -142,14 +143,15 @@ final readonly class SecurityPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $person = $session->person;
-        $refused = $this->proofRefusal($form, $session, SecurityChange::Password, $form->currentPassword(), 'currentPassword');
-        if ($refused !== null) {
-            return $refused;
-        }
         $password = $form->password();
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
             return $this->backTo(SignInPagesAddresses::SECURITY, ['password' => $refusal]);
+        }
+        $refused = $this->proofRefusal($form, $session, SecurityChange::Password, $form->currentPassword(), 'currentPassword')
+            ?? $this->secondFactorRefusal($form, $session);
+        if ($refused !== null) {
+            return $refused;
         }
         $this->changes->change($person, $password, $session);
         $form->session()->flash('status', 'Your password is changed. Every other device you were signed in on is signed out.');
@@ -169,7 +171,8 @@ final readonly class SecurityPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $person = $session->person;
-        $refused = $this->proofRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword');
+        $refused = $this->proofRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword')
+            ?? $this->secondFactorRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
@@ -205,9 +208,10 @@ final readonly class SecurityPage extends SignInPageController
     }
 
     /**
-     * Whether a change may go on: the browser has proven for it, by the password in use or an emailed
-     * link, and the person has no second factor or has just given it for this change. The proof is
-     * checked first, so a mistyped password does not use up the second factor given for the change.
+     * Whether a change may go on as far as its first proof: the browser has proven for it, by the password
+     * in use or an emailed link. It is asked before {@see secondFactorRefusal()}, and so is anything else
+     * that can refuse the change, so a mistyped password or a new one refused does not use up the second
+     * factor given for the change.
      *
      * @param  Request  $request  The form's request.
      * @param  SignInSession  $session  The browser's sign-in session.
@@ -222,10 +226,27 @@ final readonly class SecurityPage extends SignInPageController
         if ($checked === PasswordCheck::TooShort) {
             return $this->tooShort(SignInPagesAddresses::SECURITY, $field);
         }
+        if ($checked === PasswordCheck::Held) {
+            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $this->proofs->heldWords($request, $session)]);
+        }
         if ($checked === PasswordCheck::Wrong) {
             return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $password === '' ? self::NO_PROOF : self::WRONG]);
         }
-        $step = $this->secondFactor->forChange($session);
+
+        return null;
+    }
+
+    /**
+     * Whether a change may go on as far as the second factor: the person has none, or has just given it
+     * for this change, which this uses up; otherwise the step, which names the change.
+     *
+     * @param  Request  $request  The form's request, whose address names the change.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @return ?RedirectResponse Where to send the browser instead; null to go on.
+     */
+    private function secondFactorRefusal(Request $request, SignInSession $session): ?RedirectResponse
+    {
+        $step = $this->secondFactor->forChange($session, '/'.$request->path());
 
         return $step === null ? null : $this->onTo($step);
     }

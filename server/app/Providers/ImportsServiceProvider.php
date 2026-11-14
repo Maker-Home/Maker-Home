@@ -14,6 +14,7 @@ use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportRuns;
 use App\Services\Imports\ImportsReferenceHolder;
 use App\Services\Integrations\ProviderDependents;
+use App\Services\Memberships\PlanService;
 use App\Support\Api\PathRecords;
 use App\Support\Imports\ImportSettings;
 use App\Support\Integrations\InstalledProvider;
@@ -29,7 +30,8 @@ use Illuminate\Support\ServiceProvider;
  * import source, their links, their comparison, and the mirror as a job a person schedules.
  *
  * It binds the people part's answer to whether an import source is in charge of a person's details, in
- * place of its stand-in. It declares its settings, resolves the path parameter `importRunId`, registers
+ * place of its stand-in. It declares its settings, with the checks that refuse a plan map entry that
+ * names no plan here and a run's time limit or keep days out of bounds, resolves the path parameter `importRunId`, registers
  * its holder of references to people for a merge, registers the mirror as a schedulable job, and
  * schedules the daily purge of old runs (R88). It schedules no mirror itself: which source is mirrored,
  * and how often, is a person's choice (OPS-12).
@@ -59,6 +61,7 @@ final class ImportsServiceProvider extends ServiceProvider
             ? null
             : 'This setting is a whole number of seconds from '.ImportSettings::LEAST_RUN_SECONDS.' to '.ImportSettings::MOST_RUN_SECONDS.'.');
         $checks->add(ImportSettings::KEEP_DAYS, SettingChecks::atLeast(1));
+        $checks->add(ImportSettings::PLAN_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::planMapProblem($value, fn (string $planId): bool => $this->app->make(PlanService::class)->find($planId) !== null));
 
         $this->app->make(PathRecords::class)->register('importRunId', fn (): PathRecordResolver => $this->app->make(ImportRunPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));

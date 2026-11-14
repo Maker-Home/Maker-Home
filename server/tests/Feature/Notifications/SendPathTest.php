@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
+use App\Contracts\NamedLock;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\SignInAddresses;
@@ -12,18 +13,25 @@ use App\Enums\Integrations\DeliveryReportKind;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\SignInAddressOutcome;
 use App\Listeners\Notifications\SendInsteadOfBounced;
+use App\Services\JobQueue\QueuePayloads;
+use App\Services\Notifications\MessageRecords;
+use App\Services\Notifications\QueuedJobTries;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Jobs\FakeJob;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Notifications\ChosenPreferences;
+use Tests\Support\Notifications\SentByAnotherRunLock;
 
 /**
  * The send path (docs/design.md NTF-3, NTF-6, NTF-9, SLK-11, P8, INT-7): a transport that cannot take a
  * message now leaves it waiting and the job tries it again under the same idempotency key, falling back
- * only once the queue's tries would be spent; a bounced notice goes on the next channel once; one
+ * only once the queue's tries would be spent, and on a job's last try a message made on that try is given
+ * up too; a bounced notice goes on the next channel once; one
  * recipient that fails holds up nobody after it; nothing is sent inside a transaction; and a notice
  * that cannot be switched off reaches a channel that works when the chosen ones do not.
  */
@@ -73,6 +81,93 @@ final class SendPathTest extends NotificationsTestCase
 
         $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'sent']], $this->channelStates($person));
         $this->assertCount(1, $this->outbox->to($account));
+    }
+
+    public function test_on_the_jobs_last_try_a_fallback_channel_first_recorded_then_fails_and_never_waits(): void
+    {
+        $this->transport();
+        $chat = $this->transport(['carriesChat']);
+        $person = $this->people->person();
+        $account = $this->tieChat($person, $chat);
+        $this->outbox->unavailable[$this->emailOf($person)] = 10;
+        $this->outbox->unavailable[$account] = 10;
+        $hook = $this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]);
+        $try = $this->app->make(QueuedJobTries::class);
+
+        $try->start(2, 5);
+        try {
+            $this->listen($hook);
+            $this->fail('Before the last try the job is to be tried again.');
+        } catch (MessageNotYetSent) {
+        }
+        $waiting = $this->channelStates($person);
+        $try->start(5, 5);
+        $this->listen($hook);
+        $try->ended();
+
+        $this->assertSame([['email', 'waiting']], $waiting);
+        $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'failed']], $this->channelStates($person), 'The fallback recorded on the last try fails there and waits for no retry.');
+    }
+
+    public function test_a_message_first_recorded_on_the_jobs_last_try_is_given_up_and_nothing_is_left_waiting(): void
+    {
+        $this->transport();
+        $chat = $this->transport(['carriesChat']);
+        $person = $this->people->person();
+        $account = $this->tieChat($person, $chat);
+        $this->outbox->unavailable[$this->emailOf($person)] = 10;
+        $this->outbox->unavailable[$account] = 10;
+        $hook = $this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]);
+        $tries = $this->app->make(QueuedJobTries::class);
+        for ($attempt = 1; $attempt < QueuePayloads::TRIES; $attempt++) {
+            $tries->start($attempt, QueuePayloads::TRIES);
+            try {
+                $this->listen($hook);
+                $this->fail('The job is to be tried again.');
+            } catch (MessageNotYetSent) {
+            } finally {
+                $tries->ended();
+            }
+        }
+        $this->assertSame([['email', 'waiting']], $this->channelStates($person));
+
+        $tries->start(QueuePayloads::TRIES, QueuePayloads::TRIES);
+        try {
+            $this->listen($hook);
+        } finally {
+            $tries->ended();
+        }
+
+        $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'failed']], $this->channelStates($person), 'On the last try the message made then is given up too, not left waiting.');
+    }
+
+    public function test_a_message_another_run_sent_while_this_run_waited_for_its_lock_is_not_handed_over_again(): void
+    {
+        $email = $this->transport();
+        $person = $this->people->person();
+        $this->app->instance(NamedLock::class, new SentByAnotherRunLock($this->app->make(NamedLock::class), $this->app->make(MessageRecords::class), (int) $email->recordId));
+
+        $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
+
+        $this->assertSame(0, $this->outbox->attempts, 'Read again under the lock, the message is found sent, and the transport is handed nothing.');
+        $this->assertSame([['email', 'sent']], $this->channelStates($person));
+        $this->assertSame('sent-by-another-run', $this->messagesOf($person)[0]->provider_message_ref);
+    }
+
+    public function test_the_tries_of_a_job_are_read_from_the_job_a_worker_starts(): void
+    {
+        $tries = new QueuedJobTries;
+        $job = new FakeJob;
+        $job->attempts = QueuePayloads::TRIES;
+
+        $tries->starting(new JobProcessing('database', $job));
+        $this->assertFalse($tries->onLastTry(), 'A job that sets no bound has no last try.');
+        $tries->start(QueuePayloads::TRIES - 1, QueuePayloads::TRIES);
+        $this->assertFalse($tries->onLastTry());
+        $tries->start(QueuePayloads::TRIES, QueuePayloads::TRIES);
+        $this->assertTrue($tries->onLastTry());
+        $tries->ended();
+        $this->assertFalse($tries->onLastTry(), 'Outside a job nothing is known.');
     }
 
     public function test_a_bounced_notice_is_sent_on_the_next_channel_once(): void

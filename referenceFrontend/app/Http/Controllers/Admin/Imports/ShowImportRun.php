@@ -27,7 +27,9 @@ use Illuminate\Http\Response;
  * how many records it made, changed, left as they were and was refused writing (worded as what it would
  * do, for a dry run), why it failed, its comparison with the source, counts and totals on both sides,
  * how many people it brought in look like someone already on record, and the records it could not
- * place, by `listUnplacedRecords`, a page at a time.
+ * place, by `listUnplacedRecords`, a page at a time. Each such record not yet settled is offered, to a
+ * person the API says may run imports, the form that links it to a person here by hand
+ * ({@see LinkImportedRecord}); one settled says so.
  *
  * A finished dry run offers the real run of the same source, beside its counts, to a person the API
  * says may run imports, behind a confirm that names the source and says it writes. The source is named
@@ -73,6 +75,7 @@ final readonly class ShowImportRun
         return $this->views->make('admin.imports.show', [
             'run' => $run,
             'sourceName' => $source instanceof Provider ? $source->name : null,
+            'mayLink' => $this->permissions->holds(PermissionKey::SystemImportRun),
             'offerRealRun' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished && $this->permissions->holds(PermissionKey::SystemImportRun),
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),

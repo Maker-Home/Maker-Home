@@ -56,7 +56,8 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->assertSame($this->day(0), $place->last_day, 'Their place is kept, closed with its last day.');
         $this->assertCount(2, $this->households->people($household));
         $this->assertSame(1, $run->changedCount, 'The household is changed, and nobody else.');
-        $this->assertSame([], $this->unplacedOf($run));
+        $this->assertSame([], $this->notPlacedOf($run));
+        $this->assertSame([[ImportTally::HOUSEHOLD_KIND, 'b1', 'It was changed here to follow the source.', null]], $this->differencesOf($run), 'A household the run changed is listed for an admin to look at.');
     }
 
     public function test_a_change_of_who_pays_at_the_source_changes_the_payer_and_whose_record_the_membership_is_read_from(): void
@@ -102,7 +103,7 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->assertSame($second->id, $this->households->of($this->person($source, 'p1'))?->id);
         $this->assertSame($first->id, $this->households->of($this->person($source, 'p2'))?->id);
         $this->assertSame($this->person($source, 'p2')->id, $this->households->payer($first->refresh())->id);
-        $this->assertSame([], $this->unplacedOf($run));
+        $this->assertSame([], $this->notPlacedOf($run));
         $this->assertSame([0, 2], [$run->refusedCount, $run->changedCount], 'Both households are changed and nothing is refused.');
     }
 
@@ -119,17 +120,17 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->hold($source, ['p1' => ['b1', false], 'p2' => ['b1', false], 'p4' => ['b2', false]]);
         $none = $this->importFrom($source);
 
-        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', '2 of its people are named as its payer.')], $this->unplacedOf($two));
+        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', '2 of its people are named as its payer.')], $this->notPlacedOf($two));
         $this->assertEquals([
             new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', 'Nobody in it is named as its payer.'),
             new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b2', 'Nobody in it is named as its payer.'),
-        ], $this->unplacedOf($none));
+        ], $this->notPlacedOf($none));
         $this->assertSame($this->person($source, 'p1')->id, $this->households->payer($household)->id);
         $this->assertCount(2, $this->households->people($household), 'Nobody joined it.');
         $this->assertNull($this->households->of($this->person($source, 'p4')), 'No household is made for a group with nobody to pay.');
     }
 
-    public function test_a_group_the_source_no_longer_names_is_left_by_all_but_its_payer_who_is_listed(): void
+    public function test_a_group_the_source_no_longer_names_is_left_by_everyone_and_closed_so_its_payer_can_join_another(): void
     {
         $source = $this->source();
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]]);
@@ -141,9 +142,18 @@ final class ImportBundlesTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertNull($this->households->of($this->person($source, 'p2')));
-        $this->assertSame($household->id, $this->households->of($this->person($source, 'p1'))?->id, 'The payer stays until someone else pays.');
-        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', 'The source names nobody in it any more, and its payer stays in it here until someone else pays for it.')], $this->unplacedOf($run));
-        $this->assertSame(0, $run->unplacedCount, 'It is a difference in a household placed, not a record not placed.');
+        $this->assertNull($this->households->of($this->person($source, 'p1')), 'Its payer leaves it last, and it is closed.');
+        $place = $this->stored(HouseholdMember::class)->where('person_id', $this->person($source, 'p1')->id)->where('household_id', $household->id)->sole();
+        $this->assertSame($this->day(0), $place->last_day, 'The payer\'s place is kept, closed with its last day.');
+        $this->assertSame([], $this->notPlacedOf($run));
+        $this->assertSame(1, $run->changedCount);
+
+        $this->hold($source, ['p1' => ['b2', false], 'p3' => ['b2', true]]);
+        $next = $this->importFrom($source);
+
+        $this->assertSame($this->households->of($this->person($source, 'p3'))?->id, $this->households->of($this->person($source, 'p1'))?->id, 'Its payer is free to join the next group.');
+        $this->assertSame([], $this->notPlacedOf($next));
+        $this->assertSame(0, $next->refusedCount);
     }
 
     /**

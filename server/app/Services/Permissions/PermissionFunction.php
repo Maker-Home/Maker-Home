@@ -12,6 +12,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
+use App\Contracts\Permissions\TellsOfPerson;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -24,6 +25,7 @@ use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Permissions\PersonHoldings;
+use App\Support\Permissions\ToldClasses;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -47,7 +49,9 @@ use App\Support\Refusal;
  *   else the account holds is reached only through payer and another adult. A guardian of one of its
  *   people who is not on it does not reach it. A record of one person ({@see RecordOfPerson}) is
  *   reached through the relationship to that person; a record given to roles ({@see RoleReachedRecord})
- *   through holding one of them (`queueRole`). A token whose scope reaches nobody else (a personal
+ *   through holding one of them (`queueRole`). A record that tells something of a person
+ *   ({@see TellsOfPerson}), such as a queue's item about them, is reached only by a caller who may see
+ *   all it tells on that person, and is otherwise not found (R106). A token whose scope reaches nobody else (a personal
  *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
  *   of one of its adults, and no other person's record through it.
  * - A key that calls alone holds what it was given ({@see KeyPermissions}), never a permission the
@@ -133,6 +137,24 @@ final readonly class PermissionFunction implements PermissionAnswer
      */
     #[\Override]
     public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    {
+        $reached = $this->reach($caller, $permission, $record);
+        if ($reached !== true || ! $record instanceof TellsOfPerson) {
+            return $reached;
+        }
+        $person = $record->toldOf();
+
+        return $person === null || ToldClasses::allSeen($record->tells(), $this->visibleClasses($caller, $person)) ? true : StandardRefusals::notFound();
+    }
+
+    /**
+     * Whether the caller reaches one record by the permission, before what it tells of a person is asked.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    private function reach(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         $everyRecord = $this->holdsForEveryRecord($caller, $permission);
         if ($everyRecord === true) {
@@ -365,7 +387,7 @@ final readonly class PermissionFunction implements PermissionAnswer
      */
     private static function secondFactorNeeded(Permission $permission): Refusal
     {
-        return new Refusal(RefusalCode::SecondFactorNeeded, 'Prove your second factor again to use this role.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Give your second factor to use this role, or set one up on the security page if you have none.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
     }
 
     /**

@@ -172,10 +172,10 @@ final readonly class PersonListing
                 if (count($kept) === $page->limit) {
                     $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
 
-                    return new Page($kept, $last ? null : $this->pager->seal($paginator->getCursorForItem($person)));
+                    return new Page($kept, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $person)));
                 }
             }
-            $next = $paginator->nextCursor();
+            $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
             if ($next === null) {
                 return new Page($kept, null);
             }

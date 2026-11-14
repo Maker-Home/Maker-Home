@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkKind;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use Database\Fixtures\CallerFixture;
+use Tests\Support\SecondFactorPages\RefusingFinish;
 
 /**
  * The second factor before a set-up or reset link sets a password (docs/design.md SEC-2, SEC-20, SEC-59):
@@ -71,6 +74,24 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));
         $member = $this->people->withSignIn();
         $this->assertNull($this->step()->forLink($links->issue($member, LinkKind::Reset)->link));
+    }
+
+    public function test_a_finish_the_step_refuses_after_the_factor_was_given_sets_no_password_and_leaves_the_link_unused(): void
+    {
+        $made = $this->withAuthenticator();
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
+        $this->cookie = null;
+        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+        $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->nextCode($made['secret'])]);
+        $this->app->instance(SecondFactorStep::class, new RefusingFinish($this->app->make(SecondFactorPagesStep::class)));
+
+        $set = $this->browse('POST', '/signIn/newPassword', ['password' => 'the password after the reset', 'passwordAgain' => 'the password after the reset']);
+
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($set));
+        $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD), 'The new password was rolled back with the refused finish.');
+        $this->assertNull($this->link($issued->link)->used_at);
+        $this->assertSame([], $this->sessionsOf($made['person']));
+        $this->assertSame([], $this->log->messages('error'));
     }
 
     /**

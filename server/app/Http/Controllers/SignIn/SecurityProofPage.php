@@ -75,13 +75,10 @@ final readonly class SecurityProofPage extends SignInPageController
         $session = $form->session();
         $link = $this->ownLink($session);
         $browser = $this->signIns->current();
-        if ($link === null || $link->security_change === null || $browser === null) {
+        if ($link === null || $link->security_change === null || $browser === null || ! $this->links->claim($link, $session)) {
             $again = $this->links->recentPress($session, LinkKind::SecurityProof);
 
             return $this->onTo($again?->security_change === null ? SignInPagesAddresses::LINK_NOT_WORKING : self::changePage($again->security_change));
-        }
-        if (! $this->links->claim($link, $session)) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
         SecurityLinkMark::keep($session, $browser, $link->security_change, CarbonImmutable::instance($this->clock->now())->utc());
         OpenedLink::forget($session);

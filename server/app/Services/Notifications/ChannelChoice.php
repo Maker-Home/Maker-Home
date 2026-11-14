@@ -51,13 +51,15 @@ final readonly class ChannelChoice
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  NotificationTarget  $target  The recipient.
+     * @param  ?string  $origin  What caused it, where it is sent for a cause, so that a message already
+     *                           recorded for it is not held to the day's cap a second time.
      * @return list<Channel>
      */
-    public function allowed(NotificationEntry $entry, NotificationTarget $target): array
+    public function allowed(NotificationEntry $entry, NotificationTarget $target, ?string $origin = null): array
     {
         $recipient = $target->recipient;
         $person = $recipient->person;
-        $works = fn (Channel $channel): bool => $this->works($entry, $channel, $recipient);
+        $works = fn (Channel $channel): bool => $this->works($entry, $channel, $recipient, $origin);
         if ($person === null || $entry->everywhere) {
             $candidates = $entry->channels;
         } elseif ($recipient->email !== null) {
@@ -83,13 +85,16 @@ final readonly class ChannelChoice
      * do-not-send list works only for a link the person asked for on the sign-in pages, and, when it was
      * listed for a complaint, for a notice that goes everywhere; one listed for failing gets nothing else
      * (MSG-6, R79). An email address not known to be the person's works until it has had the day's
-     * number of messages (SEC-14, R80).
+     * number of messages (SEC-14, R80). The cap is applied once, when a message is first recorded: a
+     * message already recorded for the same cause, notification, recipient and channel, waiting to be
+     * tried again, is not counted against itself.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  Channel  $channel  The channel.
      * @param  Recipient  $recipient  The recipient.
+     * @param  ?string  $origin  What caused it, where it is sent for a cause.
      */
-    public function works(NotificationEntry $entry, Channel $channel, Recipient $recipient): bool
+    public function works(NotificationEntry $entry, Channel $channel, Recipient $recipient, ?string $origin = null): bool
     {
         $destination = $this->destinations->for($channel, $recipient);
         if ($destination === null) {
@@ -104,7 +109,11 @@ final readonly class ChannelChoice
             return false;
         }
 
-        return $destination->confirmed || $this->records->toAddressToday($address) < $this->settings->integer(NotificationSettings::UNCONFIRMED_PER_DAY);
+        if ($destination->confirmed || ($origin !== null && $this->records->findByDedupe(MessageDelivery::dedupeKey($origin, $entry->key, $recipient, $channel)) !== null)) {
+            return true;
+        }
+
+        return $this->records->toAddressToday($address) < $this->settings->integer(NotificationSettings::UNCONFIRMED_PER_DAY);
     }
 
     /**

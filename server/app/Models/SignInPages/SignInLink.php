@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * sign-in session in which the person asked for their own; the change on the security page a proof's
  * link allows, with the session that asked; or the change of a sign-in address an undo's link undoes.
  * Once used by a press it keeps the fingerprint of the browser session that pressed and the sign-in
- * session the press started, so a second press from that browser is answered as the first (R96).
+ * session the press started with where it sent the browser, so a second press from that browser is answered as the first (R96).
  *
  * @property int $id
  * @property string $public_id
@@ -51,11 +51,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $sign_in_address_change_id The change of a sign-in address an undo's link undoes.
  * @property ?string $used_by_browser The SHA-256 of the pages' session id of the press that used it.
  * @property ?int $started_sign_in_session_id The sign-in session that press started.
+ * @property ?string $went_to The path and query that press sent the browser on to, signed in.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_links')]
-#[Fillable(['person_id', 'kind', 'fingerprint', 'expires_at', 'used_at', 'fresh_proof_id', 'sign_in_address_check_id', 'sign_in_session_id', 'new_address', 'security_change', 'sign_in_address_change_id', 'used_by_browser', 'started_sign_in_session_id'])]
+#[Fillable(['person_id', 'kind', 'fingerprint', 'expires_at', 'used_at', 'fresh_proof_id', 'sign_in_address_check_id', 'sign_in_session_id', 'new_address', 'security_change', 'sign_in_address_change_id', 'used_by_browser', 'started_sign_in_session_id', 'went_to'])]
 final class SignInLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -85,6 +86,7 @@ final class SignInLink extends Model implements AuditedRecord
             'sign_in_address_change_id' => AuditClass::Ordinary,
             'used_by_browser' => AuditClass::Secret,
             'started_sign_in_session_id' => AuditClass::Ordinary,
+            'went_to' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

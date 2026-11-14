@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
@@ -12,6 +13,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
@@ -23,7 +25,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Who a key's maker is, and what that gives the key (docs/design.md PRM-12, API-22, R71, R72): a key
  * given chosen permissions holds only what its maker's roles still give, and nothing while the maker is
- * suspended, while a frontend's key keeps its shape; a replacement is held to the rules of making the
+ * suspended, while a frontend's key keeps its shape and is still listed as having outlived its maker;
+ * a replacement is held to the rules of making the
  * key, makes the replacer its maker and is announced; the revoked hook names the maker; and revoking,
  * replacing and changing decide from the key read again under their lock, not from a copy read before.
  */
@@ -122,7 +125,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
             ->assertStatus(200)->assertJsonPath('permissions', ['system.integrationKey.view']);
     }
 
-    public function test_a_frontends_key_keeps_its_shape_whatever_its_maker_holds(): void
+    public function test_a_frontends_key_keeps_its_shape_whatever_its_maker_holds_and_is_listed_while_they_do_not_hold_it(): void
     {
         $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state']);
@@ -132,10 +135,31 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $suspensions = $this->app->make(Suspensions::class);
         $by = $this->callers->admin()['person'];
 
+        $this->assertNotContains($made['id'], $this->outliving(), 'Its maker holds what it was given.');
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], null));
         $this->assertSame([Permission::SystemCallerAddressState], $holds->heldBy($id), 'Its maker\'s role ended.');
+        $this->assertContains($made['id'], $this->outliving(), 'It is listed to be replaced once its maker\'s role ended.');
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', $by));
         $this->assertSame([Permission::SystemCallerAddressState], $holds->heldBy($id), 'Its maker suspended.');
+        $this->assertContains($made['id'], $this->outliving(), 'It goes on working, and is listed for a system admin to replace.');
+
+        $this->assertTrue($suspensions->reinstate($maker['person'], $by));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($maker['person'], $maker['role'], null, null));
+        $this->assertNotContains($made['id'], $this->outliving(), 'It leaves the list once its maker holds it all again.');
+    }
+
+    public function test_a_key_whose_maker_was_merged_holds_what_the_person_kept_holds_and_names_them(): void
+    {
+        $maker = $this->admin();
+        $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
+        $kept = $this->callers->admin()['person'];
+
+        $merged = $this->app->make(PersonMerger::class)->merge($kept, $maker['person'], $maker['person']);
+        $this->assertInstanceOf(Person::class, $merged, $merged instanceof Refusal ? $merged->devMessage : '');
+
+        $this->assertKeyReaches($made['key'], true);
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
+            ->assertStatus(200)->assertJsonPath('madeByPersonId', $kept->public_id);
         $this->assertNotContains($made['id'], $this->outliving());
     }
 

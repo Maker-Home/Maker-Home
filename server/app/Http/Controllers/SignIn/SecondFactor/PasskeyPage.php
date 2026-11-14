@@ -29,7 +29,8 @@ use Psr\Clock\ClockInterface;
  * The options are made each time the page is drawn, for the person, leaving out what they have
  * registered already, and kept in the browser's server-side session for their one answer. Once the
  * passkeys library has verified and stored the credential, it counts as the second factor proven in the
- * browser's sign-in session, and the person's new recovery codes are shown, once.
+ * browser's sign-in session, and the person's new recovery codes are shown, once. A form drawn for a
+ * registration that a newer set-up in another tab replaced is sent back, its answer not checked.
  */
 final readonly class PasskeyPage extends SignInPageController
 {
@@ -71,8 +72,9 @@ final readonly class PasskeyPage extends SignInPageController
         KeptInBrowser::keepCeremony($request->session(), self::STEP, $ceremony->kept);
 
         return $this->page('signIn.secondFactor.passkey', [
+            'setUp' => WaitingSetUp::idOf($request->session(), $session, $this->now()),
             'options' => json_encode($ceremony->forBrowser, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
-            'script' => SecondFactorPagesAddresses::PASSKEY_SCRIPT,
+            'script' => SecondFactorPagesAddresses::passkeyScript(),
         ]);
     }
 
@@ -87,8 +89,9 @@ final readonly class PasskeyPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        if (! WaitingSetUp::passkeyWaits($form->session(), $session, $this->now())) {
-            return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+        $replaced = WaitingSetUp::otherThan($form->session(), $session, $form->setUpId(), $this->now());
+        if ($replaced !== null) {
+            return $this->replacedBy($form, $replaced);
         }
         $kept = KeptInBrowser::takeCeremony($form->session(), self::STEP) ?? '';
         $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer(), $session);
@@ -96,9 +99,25 @@ final readonly class PasskeyPage extends SignInPageController
             return $this->backTo(SecondFactorPagesAddresses::PASSKEY, $setUp->fields !== [] ? $setUp->fields : ['passkey' => $setUp->message], ['name' => $form->name()]);
         }
         WaitingSetUp::forget($form->session());
-        KeptInBrowser::keepRecoveryCodes($form->session(), $setUp->recoveryCodes);
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
+    }
+
+    /**
+     * Send a form drawn for a set-up that is not the one waiting to the page of the one that waits,
+     * saying a newer one replaced it, or to the factors page when none waits.
+     *
+     * @param  Request  $form  The form's request, with the browser's session.
+     * @param  string  $address  Where {@see WaitingSetUp::otherThan()} sends it.
+     */
+    private function replacedBy(Request $form, string $address): RedirectResponse
+    {
+        if ($address !== SecondFactorPagesAddresses::FACTORS) {
+            $form->session()->flash('status', WaitingSetUp::REPLACED);
+        }
+
+        return $this->onTo($address);
     }
 
     /**

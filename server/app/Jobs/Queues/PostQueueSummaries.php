@@ -18,7 +18,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Posts each queue's daily summary to the admin channels it is set to (docs/design.md QUE-4, SLK-6). It
  * decides nothing about the items, which are worked out when asked. Safe to run twice: a summary goes
- * to a place once a day. The queues part's service provider schedules it daily; it takes no
+ * to a place once a day, and a summary a place could not take is handed over again by a later run that
+ * day. The queues part's service provider schedules it hourly; it takes no
  * parameters, so a person may also schedule it. It is not a queued job: the scheduler runs it in the
  * tick.
  */

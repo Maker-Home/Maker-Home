@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\Capabilities\Mailers;
 use App\Enums\Integrations\ProviderState;
 use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Mail\MailManager;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Integrations\Services\ServicesGiven;
@@ -18,12 +20,16 @@ use Tests\Support\Integrations\Services\ServiceTaker;
 /**
  * What a provider is given of the core (docs/design.md SEC-25, INT-6): each service on the list, as the
  * registry hands it to a provider that names it, offers no public way to the container, through which
- * every other service, setting and secret would be in reach.
+ * every other service, setting and secret would be in reach, and neither does what its public getters
+ * hand out, one level down, nor the mailer a provider builds.
  */
 final class ProviderServicesTest extends IntegrationsTestCase
 {
-    /** The public methods by which an object hands out, or runs code with, the container it holds. */
-    private const array CONTAINER_WAYS = ['getApplication', 'setApplication', 'getContainer', 'setContainer', 'extend'];
+    /**
+     * The public methods by which an object hands out, or runs code with, the container it holds: an
+     * event dispatcher's way of making a listener from a class name makes any service and calls it.
+     */
+    private const array CONTAINER_WAYS = ['getApplication', 'setApplication', 'getContainer', 'setContainer', 'extend', 'makeListener', 'createClassListener'];
 
     public function test_no_service_a_provider_is_given_has_a_public_way_to_the_container(): void
     {
@@ -37,13 +43,52 @@ final class ProviderServicesTest extends IntegrationsTestCase
         $this->assertSame(ProviderFolders::SERVICES, array_keys($given->services), 'The provider was given every service on the list.');
         foreach ($given->services as $service => $object) {
             $this->assertSame([], $this->containerWays($object), "{$service} is given as ".$object::class.', which reaches the container.');
+            foreach ($this->gotten($object) as $getter => $gotten) {
+                $this->assertSame([], $this->containerWays($gotten), "{$service} hands out ".$gotten::class." by {$getter}(), which reaches the container.");
+            }
+        }
+        $mailers = $given->services[Mailers::class] ?? null;
+        $this->assertInstanceOf(Mailers::class, $mailers);
+        $sender = $mailers->build(['transport' => 'array']);
+        $this->assertSame([], $this->containerWays($sender), 'The mailer a provider builds is given as '.$sender::class.', which reaches the container.');
+        foreach ($this->gotten($sender) as $getter => $gotten) {
+            $this->assertSame([], $this->containerWays($gotten), 'The mailer a provider builds hands out '.$gotten::class." by {$getter}(), which reaches the container.");
         }
     }
 
-    public function test_the_check_finds_the_way_to_the_container_in_the_mail_manager_and_the_log_manager(): void
+    public function test_the_check_finds_the_way_to_the_container_in_the_mail_manager_the_log_manager_and_what_their_neighbours_hand_out(): void
     {
         $this->assertContains('getApplication', $this->containerWays($this->app->make(MailManager::class)));
         $this->assertContains('extend', $this->containerWays($this->app->make(LoggerInterface::class)), 'The log the container gives is not what a provider is given.');
+        $gottenFromHttp = $this->gotten($this->app->make(Factory::class));
+        $this->assertArrayHasKey('getDispatcher', $gottenFromHttp, 'The container\'s HTTP client hands out its event dispatcher.');
+        $this->assertContains('makeListener', $this->containerWays($gottenFromHttp['getDispatcher']));
+        $gottenFromMailer = $this->gotten($this->app->make(MailManager::class)->build(['transport' => 'array']));
+        $this->assertArrayHasKey('getViewFactory', $gottenFromMailer, 'Laravel\'s mailer hands out its view factory.');
+        $this->assertContains('getContainer', $this->containerWays($gottenFromMailer['getViewFactory']));
+    }
+
+    /**
+     * The objects an object's public getters hand out: each public method named `get...` that needs no
+     * argument, called, where it answers an object.
+     *
+     * @param  object  $object  The object.
+     * @return array<string, object> What each getter answered, by the getter's name.
+     */
+    private function gotten(object $object): array
+    {
+        $gotten = [];
+        foreach ((new \ReflectionObject($object))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isStatic() || ! str_starts_with($method->getName(), 'get') || $method->getNumberOfRequiredParameters() > 0) {
+                continue;
+            }
+            $answer = $method->invoke($object);
+            if (is_object($answer)) {
+                $gotten[$method->getName()] = $answer;
+            }
+        }
+
+        return $gotten;
     }
 
     /**

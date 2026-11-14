@@ -44,7 +44,9 @@ final readonly class FormOutcome
 
     /**
      * The API refused the action: back to the page with the refusal beside the form, or, for a fresh
-     * proof the action needs or the second factor again, round the sign-in pages.
+     * proof the action needs or the second factor again, round the sign-in pages. A form sent again after
+     * a round trip and still refused for the same reason is shown the refusal and never sent round for
+     * another (SEC-59).
      *
      * @param  Request  $request  The form's request.
      * @param  Refusal  $refusal  The API's refusal.

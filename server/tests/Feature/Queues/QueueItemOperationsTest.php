@@ -77,6 +77,8 @@ final class QueueItemOperationsTest extends QueuesTestCase
             $this->callOperation('PUT', $item.'/taker', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
             $this->callOperation('DELETE', $item.'/taker', headers: $caller['headers'])->assertStatus(404);
             $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $caller['headers'])->assertStatus(404);
+            $this->callOperation('POST', $item.'/notes', [], $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('PUT', $item.'/taker?unasked=1', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
     }
 
@@ -299,5 +301,26 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertSame(0, DB::table('queue_item_takes')->where('person_id', $merged['person']->id)->count());
         $this->assertSame(0, DB::table('queue_item_notes')->where('person_id', $merged['person']->id)->count());
         $this->callOperation('DELETE', $path.'/taker', headers: $kept['headers'])->assertStatus(204);
+    }
+
+    public function test_the_notes_and_the_take_on_an_item_about_a_merged_person_follow_to_the_kept_persons_item(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
+        $kept = $this->minorWithoutGuardian(14);
+        $merged = $this->minorWithoutGuardian(14);
+        $mergedItem = '/api/v1/queues/guardianMissing/items/'.$merged->public_id;
+        $this->callOperation('PUT', $mergedItem.'/taker', headers: $worker['headers'])->assertStatus(200);
+        $this->callOperation('POST', $mergedItem.'/notes', ['text' => 'Written on the merged record.'], $worker['headers'])->assertStatus(201);
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $items = $this->itemsOf(QueueKey::GuardianMissing, $worker['headers']);
+
+        $this->assertArrayNotHasKey($merged->public_id, $items);
+        $this->assertSame('Written on the merged record.', $items[$kept->public_id]['notes'][0]['text'] ?? null);
+        $this->assertSame($worker['person']->public_id, $items[$kept->public_id]['takenBy']['id'] ?? null);
+        $this->assertSame(0, DB::table('queue_item_notes')->where('record_reference', $merged->public_id)->count());
+        $this->assertSame(0, DB::table('queue_item_takes')->where('record_reference', $merged->public_id)->count());
     }
 }

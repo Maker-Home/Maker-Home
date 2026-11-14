@@ -27,6 +27,8 @@ final readonly class AuditFilter
      * @param  ?string  $aboutPersonId  Only entries about this person: done to their record (of kind `$personRecordKind`), by them, or for them.
      * @param  string  $personRecordKind  The kind of record a person is.
      * @param  list<string>  $mergedPersonIds  The ids of the records merged into that person, whose entries are theirs too (MEM-14, R73).
+     * @param  list<string>  $mergedActorIds  The ids of the records merged into the person `$actorPersonId` names, whose doings are theirs too.
+     * @param  list<string>  $mergedRecordIds  Where the record asked for is a person, the ids of the records merged into theirs, whose history is theirs too.
      */
     public function __construct(
         public ?\DateTimeImmutable $from = null,
@@ -41,6 +43,8 @@ final readonly class AuditFilter
         public ?string $aboutPersonId = null,
         public string $personRecordKind = 'person',
         public array $mergedPersonIds = [],
+        public array $mergedActorIds = [],
+        public array $mergedRecordIds = [],
     ) {}
 
     /**

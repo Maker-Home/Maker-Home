@@ -17,6 +17,7 @@ use Illuminate\Console\Events\ScheduledTaskSkipped;
 use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\ScheduledTaskSkipReason;
+use Psr\Log\LoggerInterface;
 
 /**
  * Writes the scheduler's row for every run from Laravel's scheduled-task events (docs/design.md OPS-12,
@@ -24,7 +25,8 @@ use Illuminate\Console\Scheduling\ScheduledTaskSkipReason;
  *
  * A built-in job's run starts as its event starts and ends as it finishes or fails; one that runs in the
  * background is ended by the process that finishes it. A run that Laravel does not start because the run
- * before still holds its lock is one skipped row. A job a person scheduled writes its own run row, in the
+ * before still holds its lock is one skipped row. A built-in run that ends with an error code is also
+ * reported at error, so the fault reaches the system faults queue. A job a person scheduled writes its own run row, in the
  * process that runs it ({@see ScheduledJobRunner}), so here only its skip is
  * written, and not for a one-off row, whose time comes once: a one-off still running is not due again.
  */
@@ -36,10 +38,12 @@ final class RecordSchedulerRuns
     /**
      * @param  SchedulerRuns  $runs  The run rows.
      * @param  ScheduledJobEvents  $rows  Tells a row's event from a built-in one.
+     * @param  LoggerInterface  $log  Reports a run that ended with an error code.
      */
     public function __construct(
         private readonly SchedulerRuns $runs,
         private readonly ScheduledJobEvents $rows,
+        private readonly LoggerInterface $log,
     ) {
         $this->started = new \WeakMap;
     }
@@ -79,7 +83,7 @@ final class RecordSchedulerRuns
         if ($task->skippedBecauseOverlapping) {
             $this->runs->markSkipped($runId);
         } elseif (! $task->runInBackground) {
-            $this->runs->finish($runId, self::exitError($task));
+            $this->runs->finish($runId, $this->reported($task));
         }
     }
 
@@ -126,7 +130,24 @@ final class RecordSchedulerRuns
         if ($this->rows->rowOf($task) !== null) {
             return;
         }
-        $this->runs->finishInBackground(BuiltInSchedule::keyOf($task), self::exitError($task));
+        $this->runs->finishInBackground(BuiltInSchedule::keyOf($task), $this->reported($task));
+    }
+
+    /**
+     * The error of a built-in run that ended with a code other than 0, reported at error so the system
+     * faults queue holds it as that line (a run that threw is reported by Laravel's handler); null for
+     * a run that succeeded.
+     *
+     * @param  Event  $task  The event.
+     */
+    private function reported(Event $task): ?string
+    {
+        $error = self::exitError($task);
+        if ($error !== null) {
+            $this->log->error('A scheduled job failed', ['job' => BuiltInSchedule::keyOf($task), 'error' => $error]);
+        }
+
+        return $error;
     }
 
     /**

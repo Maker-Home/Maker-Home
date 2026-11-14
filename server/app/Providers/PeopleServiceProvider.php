@@ -15,7 +15,6 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\PersonRelationships;
 use App\Contracts\People\PossibleDuplicates;
-use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
@@ -28,7 +27,6 @@ use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
 use App\Services\People\NoChatAccounts;
 use App\Services\People\NoContactDetailsCharge;
-use App\Services\People\NoSecondFactors;
 use App\Services\People\PeopleReferenceHolder;
 use App\Services\People\PersonAgeService;
 use App\Services\People\PersonMergeService;
@@ -56,7 +54,7 @@ use Illuminate\Support\ServiceProvider;
  * ages, and the relationships the permission function asks about.
  *
  * Each service is bound by the contract later parts call. What the part reads from parts that come later
- * (chat accounts, second factors, the import source's charge, and the confirmation of a new sign-in
+ * (chat accounts, the import source's charge, and the confirmation of a new sign-in
  * address) is a contract here with a stand-in, bound only if that part has not bound its own. The part resolves the path parameters
  * `personId`, `guardianPersonId` and `householdId`, holds the registry every part with a reference to
  * a person adds its holder to, adds its own holder first, and declares the age bands with their check.
@@ -81,7 +79,6 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonReferenceHolders::class);
         // Stand-ins for what other parts keep, each replaced by that part's own binding.
         $this->app->singletonIf(ChatAccounts::class, NoChatAccounts::class);
-        $this->app->singletonIf(SecondFactorStates::class, NoSecondFactors::class);
         $this->app->singletonIf(ContactDetailsCharge::class, NoContactDetailsCharge::class);
         $this->app->singletonIf(SignInAddressConfirmations::class, UnavailableSignInAddressConfirmations::class);
     }

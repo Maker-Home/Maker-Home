@@ -17,9 +17,10 @@ use Psr\Log\LoggerInterface;
  * SEC-20, SEC-28, SEC-63, AUD-3, R97, R99): the sign-in page, the fresh proof's page and the security
  * pages.
  *
- * The guess is counted against the address it is for before it is checked, and held back as the guesses
- * counted so far ask ({@see WrongPasswords}); a right password, and a right one that is too short, are
- * taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
+ * The guess is counted against the address it is for before it is checked ({@see WrongPasswords}); while
+ * a wait after wrong guesses runs it is held, unchecked, and the page answers as it does a wrong
+ * password, with the time left to wait, the same for an address on file and one that is not (R202). A
+ * right password, and a right one that is too short, are taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
  * the address named one and the fingerprint of the address, never the address or the password; and a
  * security event of its own kind against the caller's address, and another against the fingerprint of the
  * address it was typed for, so the watch alerts on many guesses from one source and on many sources guessing
@@ -57,10 +58,12 @@ final readonly class PasswordProofs
      */
     public function check(Request $request, ?Person $person, string $countedAs, #[\SensitiveParameter] string $password): PasswordCheck
     {
-        $this->wrongPasswords->guess($countedAs);
+        if (! $this->wrongPasswords->guess($request, $countedAs)) {
+            return PasswordCheck::Held;
+        }
         $checked = $this->passwords->check($person, $password);
         if ($checked !== PasswordCheck::Wrong) {
-            $this->wrongPasswords->wasRight($countedAs);
+            $this->wrongPasswords->wasRight($request, $countedAs);
 
             return $checked;
         }
@@ -74,5 +77,18 @@ final readonly class PasswordProofs
         $this->events->countRefusal(SecurityEventKind::WrongPasswordForAddress, $fingerprint);
 
         return PasswordCheck::Wrong;
+    }
+
+    /**
+     * What a page tells a person whose password was held: how long to wait before trying again.
+     *
+     * @param  Request  $request  The page's request.
+     * @param  string  $countedAs  What the guess was counted against, as given to {@see check()}.
+     */
+    public function heldWords(Request $request, string $countedAs): string
+    {
+        $seconds = $this->wrongPasswords->secondsLeft($request, $countedAs);
+
+        return 'There have been too many wrong passwords for this address. Wait '.($seconds === 1 ? 'a second' : $seconds.' seconds').', then try again, or get a link by email.';
     }
 }

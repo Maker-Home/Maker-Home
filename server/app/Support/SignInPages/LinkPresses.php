@@ -8,29 +8,55 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The fingerprint a browser's presses of links are known by (docs/design.md SEC-20, R96): the SHA-256 of
- * the pages' session id the browser came with, never the id. It is kept in the browser's session too, so
- * a press made after the first one gave the browser a new session id (a sign-in does) is still known as
- * the same browser's, as is one made with the old id while the first was answered.
+ * the pages' session id a press came with, never the id. Each press that uses a link records the
+ * fingerprint of the id it came with, and keeps it in the browser's session in place of any before. So a
+ * second press is known as the same browser's whether it comes with the session id the first press gave
+ * (a sign-in gives a new one, and carries the kept fingerprint over) or with the id the first came with,
+ * whose session the first press may have ended: that one hashes to the fingerprint recorded.
  */
 final readonly class LinkPresses
 {
-    /** Where the fingerprint is kept in the browser's session. */
+    /** Where the fingerprint of the last press is kept in the browser's session. */
     private const string SESSION_KEY = 'signInPages.pressedAs';
 
     /**
-     * The browser's fingerprint, kept in its session from the first time it is asked.
+     * The fingerprint a press that uses a link records: that of the session id it came with, kept in the
+     * browser's session in place of any before.
      *
      * @param  Session  $session  The browser's session on the sign-in pages.
      */
-    public static function fingerprintOf(Session $session): string
+    public static function pressedAs(Session $session): string
     {
-        $kept = $session->get(self::SESSION_KEY);
-        if (is_string($kept) && preg_match('/^[0-9a-f]{64}$/', $kept) === 1) {
-            return $kept;
-        }
         $fingerprint = hash('sha256', $session->getId());
         $session->put(self::SESSION_KEY, $fingerprint);
 
         return $fingerprint;
+    }
+
+    /**
+     * Keep the fingerprint a press of this browser was found by, so its later presses are known by it
+     * too, whatever session id they come with.
+     *
+     * @param  Session  $session  The browser's session on the sign-in pages.
+     * @param  string  $fingerprint  The fingerprint the press was found by.
+     */
+    public static function keep(Session $session, string $fingerprint): void
+    {
+        $session->put(self::SESSION_KEY, $fingerprint);
+    }
+
+    /**
+     * The fingerprints a press of this browser is known by: the one its last press kept, and that of the
+     * session id this request came with.
+     *
+     * @param  Session  $session  The browser's session on the sign-in pages.
+     * @return list<string>
+     */
+    public static function knownAs(Session $session): array
+    {
+        $current = hash('sha256', $session->getId());
+        $kept = $session->get(self::SESSION_KEY);
+
+        return is_string($kept) && preg_match('/^[0-9a-f]{64}$/', $kept) === 1 && $kept !== $current ? [$kept, $current] : [$current];
     }
 }

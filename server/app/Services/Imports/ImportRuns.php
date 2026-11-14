@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\NamedLock;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\ImportKind;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
+use App\Models\Imports\ImportLink;
 use App\Models\Integrations\ProviderRecord;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
@@ -85,6 +89,7 @@ final readonly class ImportRuns
      * @param  PublicIdGenerator  $ids  Makes each run's id.
      * @param  SettingsReader  $settings  A run's time limit.
      * @param  ClockInterface  $clock  When a run starts and ends.
+     * @param  PersonRecords  $people  The person kept for one who started a run and was merged since.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -96,6 +101,7 @@ final readonly class ImportRuns
         private PublicIdGenerator $ids,
         private SettingsReader $settings,
         private ClockInterface $clock,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -231,11 +237,16 @@ final readonly class ImportRuns
     {
         return $this->database->transaction(function () use ($run, $tally, $comparison, $failure): ImportRunRecord {
             $now = $this->moment();
+            // A dry run's people were undone with its work, so a line names only a person who is stored.
+            $named = array_values(array_unique(array_filter(array_map(static fn (array $one): ?int => $one['personId'], $tally->unplacedRecords()), static fn (?int $id): bool => $id !== null)));
+            $stored = array_fill_keys(Person::query()->whereKey($named)->pluck('id')->all(), true);
             $unplaced = array_map(static fn (array $one): array => [
                 'import_run_id' => $run->id,
                 'kind' => $one['kind'],
                 'source_reference' => $one['reference'],
                 'reason' => $one['reason'],
+                'not_placed' => $one['notPlaced'],
+                'person_id' => $one['personId'] !== null && isset($stored[$one['personId']]) ? $one['personId'] : null,
                 'created_at' => $now,
                 'updated_at' => $now,
             ], $tally->unplacedRecords());
@@ -275,7 +286,8 @@ final readonly class ImportRuns
     }
 
     /**
-     * Move the runs that brought one person up to date to another, for a merge.
+     * Move the runs that brought one person up to date, and the lines of the lists that name one person,
+     * to another, for a merge.
      *
      * @param  int  $from  The row key of the person merged.
      * @param  int  $to  The row key of the person kept.
@@ -284,6 +296,7 @@ final readonly class ImportRuns
     {
         $now = $this->moment();
         $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): int => $runs->where('person_id', $from)->update(['person_id' => $to, 'updated_at' => $now]));
+        $this->store->write(WorkingTable::ImportUnplacedRecords, static fn (Builder $lines): int => $lines->where('person_id', $from)->update(['person_id' => $to, 'updated_at' => $now]));
     }
 
     /**
@@ -398,7 +411,9 @@ final readonly class ImportRuns
     }
 
     /**
-     * One page of what a run could not place, in the order it was met.
+     * One page of what a run could not place, with the differences it listed, in the order it was met:
+     * each with the person here it names, and whether it is a person's record not placed that an admin
+     * has since linked by hand, which is derived when it is read.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  PageRequest  $page  The page asked for.
@@ -411,18 +426,42 @@ final readonly class ImportRuns
         if ($found instanceof Refusal) {
             return $found;
         }
+        /** @var list<object{kind: string, source_reference: string, reason: string, not_placed: bool, person_id: int|string|null}> $rows */
+        $rows = $found->items;
+        $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (object $row): ?int => $row->person_id === null ? null : (int) $row->person_id, $rows))))->get()->keyBy('id');
+        $linked = array_fill_keys(ImportLink::query()->where('provider_id', $run->providerId)->where('kind', ImportLinkKind::Person->value)
+            ->whereIn('source_reference', array_map(static fn (object $row): string => $row->source_reference, $rows))->pluck('source_reference')->all(), true);
         $entries = [];
-        foreach ($found->items as $row) {
-            /** @var object{kind: string, source_reference: string, reason: string} $row */
-            $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason);
+        foreach ($rows as $row) {
+            /** @var ?Person $person */
+            $person = $row->person_id === null ? null : $people[(int) $row->person_id] ?? null;
+            $settled = $row->not_placed && $row->kind === ImportKind::People->value && isset($linked[$row->source_reference]);
+            $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason, $person?->publicId(), $settled);
         }
 
         return new Page($entries, $found->nextCursor);
     }
 
     /**
-     * Everything an answer about some runs names: each with its source's id, its person's, and its
-     * comparison, in their order.
+     * Whether the latest finished run of a source lists a record of a kind as not placed, so an admin may
+     * settle it by hand.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  ImportKind  $kind  The kind.
+     * @param  string  $reference  The source's id for the record.
+     */
+    public function latestListsAsNotPlaced(int $providerId, ImportKind $kind, string $reference): bool
+    {
+        $latest = $this->rows()->where('provider_id', $providerId)->where('state', ImportRunState::Finished->value)->max('id');
+
+        return $latest !== null && $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest)
+            ->where('kind', $kind->value)->where('source_reference', $reference)->where('not_placed', true)->exists();
+    }
+
+    /**
+     * Everything an answer about some runs names: each with its source's id, its person's, its
+     * comparison, in their order, and how many of the people's records it could not place an admin has
+     * since linked by hand.
      *
      * @param  list<ImportRunRecord>  $runs  The runs.
      * @return list<ImportRunView>
@@ -435,6 +474,17 @@ final readonly class ImportRuns
         $providers = ProviderRecord::query()->whereIn('id', array_values(array_unique(array_map(static fn (ImportRunRecord $run): int => $run->providerId, $runs))))->get()->keyBy('id');
         $personIds = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?int => $run->personId, $runs), static fn (?int $id): bool => $id !== null));
         $people = Person::query()->whereIn('id', $personIds)->get()->keyBy('id');
+        $settled = [];
+        $counts = $this->store->table(WorkingTable::ImportUnplacedRecords)->join('import_runs', 'import_runs.id', '=', 'import_unplaced_records.import_run_id')
+            ->whereIn('import_unplaced_records.import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))
+            ->where('import_unplaced_records.not_placed', true)->where('import_unplaced_records.kind', ImportKind::People->value)
+            ->whereExists(static fn (Builder $links): Builder => $links->selectRaw('1')->from('import_links')->whereColumn('import_links.provider_id', 'import_runs.provider_id')
+                ->where('import_links.kind', ImportLinkKind::Person->value)->whereColumn('import_links.source_reference', 'import_unplaced_records.source_reference'))
+            ->groupBy('import_unplaced_records.import_run_id')->selectRaw('import_unplaced_records.import_run_id as run_id, count(*) as settled')->get();
+        foreach ($counts as $count) {
+            /** @var object{run_id: int|string, settled: int|string} $count */
+            $settled[(int) $count->run_id] = (int) $count->settled;
+        }
         $lines = [];
         $rows = $this->store->table(WorkingTable::ImportComparisonRows)->whereIn('import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))->orderBy('position')->get();
         foreach ($rows as $row) {
@@ -442,13 +492,16 @@ final readonly class ImportRuns
             $lines[(int) $row->import_run_id][] = new ImportComparisonLine($row->measure, (int) $row->source_figure, (int) $row->here_figure);
         }
 
+        $keptFor = $this->people->keptFor(array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())));
+
         $views = [];
         foreach ($runs as $run) {
             /** @var ProviderRecord $provider */
             $provider = $providers[$run->providerId];
             /** @var ?Person $person */
             $person = $run->personId === null ? null : $people[$run->personId];
-            $views[] = new ImportRunView($run, $provider->publicId(), $person?->publicId(), $lines[$run->id] ?? []);
+            $startedBy = $person === null ? null : PublicId::fromText($keptFor[$person->public_id] ?? $person->public_id);
+            $views[] = new ImportRunView($run, $provider->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0);
         }
 
         return $views;

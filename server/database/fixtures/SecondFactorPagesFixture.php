@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
+use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
 use App\Enums\SignIn\SignInSessionKind;
 use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
@@ -13,6 +16,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -31,7 +35,8 @@ final readonly class SecondFactorPagesFixture
      * @param  SystemAdmins  $systemAdmins  Makes a system admin.
      * @param  SignInLinks  $links  Makes a set-up link.
      * @param  SignInAccounts  $accounts  Finds the person an address names.
-     * @param  SignInSessions  $sessions  Whether a role's powers are live in a session.
+     * @param  SignInSessions  $sessions  Which of the person's sessions are live.
+     * @param  RolePowers  $rolePowers  Whether a role's powers are live, the one decider.
      */
     public function __construct(
         private SignInPagesFixture $signInPages,
@@ -40,6 +45,7 @@ final readonly class SecondFactorPagesFixture
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private SignInSessions $sessions,
+        private RolePowers $rolePowers,
     ) {}
 
     /**
@@ -96,19 +102,20 @@ final readonly class SecondFactorPagesFixture
 
     /**
      * Whether the roles of the person who signs in with an address are live in their newest browser's
-     * sign-in session that is live.
+     * sign-in session that is live, asked of the one decider ({@see RolePowers}) for a caller who came
+     * with that session's token, as an operation would ask it.
      *
      * @param  string  $address  Their sign-in address.
      */
     public function rolePowersLive(string $address): bool
     {
         $person = $this->accounts->byAddress($address);
-        if ($person === null || ! $this->factors->isSetUp($person)) {
+        if ($person === null) {
             return false;
         }
         foreach ((new SignInSession)->newQuery()->where('person_id', $person->id)->where('kind', SignInSessionKind::Browser->value)->whereNull('ended_at')->orderByDesc('id')->get() as $session) {
             if ($this->sessions->isLive($session)) {
-                return $this->sessions->rolePowersUntil($session) !== null;
+                return $this->rolePowers->areLive(new Caller(CredentialKind::Token, $person->publicId(), $session->publicId(), [TokenScope::Everything]));
             }
         }
 

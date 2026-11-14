@@ -6,6 +6,7 @@ namespace Tests\Unit\SignInPages;
 
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SettingsReader;
+use App\Contracts\SignInPages\BreachedPasswords;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Support\SignInPages\PasswordCost;
@@ -14,6 +15,7 @@ use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Hashing\Argon2IdHasher;
 use Tests\Support\SignInPages\ChosenSecondFactors;
 use Tests\Support\SignInPages\CountingHasher;
+use Tests\Support\SignInPages\KnownBreaches;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
@@ -44,6 +46,24 @@ final class PasswordsTest extends TestCase
         $this->assertNull($passwords->suggestedLength($alone), 'A least length that already asks as much is not topped by a suggestion.');
         $this->assertSame(15, $passwords->suggestedLength($withFactor));
         $this->assertNotNull($passwords->refusalOf($alone, str_repeat('b', Passwords::GREATEST_LENGTH + 1)));
+    }
+
+    public function test_a_password_chosen_that_is_known_breached_is_refused_and_the_stand_in_knows_none(): void
+    {
+        $this->app->instance(SecondFactorStates::class, new ChosenSecondFactors);
+        $this->app->instance(SettingsReader::class, new StaticSettings([SignInPagesSettings::PASSWORD_LEAST_LENGTH => 8, SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => 8]));
+        $person = new Person;
+        $person->id = 3;
+        $this->assertNull($this->app->make(Passwords::class)->refusalOf($person, 'a password made public long ago'), 'The stand-in knows of no breach.');
+
+        $breaches = new KnownBreaches(['a password made public long ago']);
+        $this->app->instance(BreachedPasswords::class, $breaches);
+        $passwords = $this->app->make(Passwords::class);
+
+        $this->assertStringContainsString('made public', (string) $passwords->refusalOf($person, 'a password made public long ago'));
+        $this->assertNull($passwords->refusalOf($person, 'a password nobody has seen'));
+        $this->assertFalse($passwords->matches(null, 'a password made public long ago'));
+        $this->assertSame(2, $breaches->asked, 'Only a password chosen is asked about, never one checked.');
     }
 
     public function test_a_check_for_nobody_is_made_once_against_a_hash_of_the_full_cost_and_says_no(): void

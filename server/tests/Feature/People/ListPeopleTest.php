@@ -179,6 +179,33 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         }
     }
 
+    public function test_people_made_within_one_second_are_paged_without_a_repeat_or_a_gap_where_the_list_is_kept_to_one_standing(): void
+    {
+        $as = $this->signedIn($this->staff(Level::Manage));
+        $word = 'Zs'.$this->unknownId();
+        $this->travelTo(CarbonImmutable::now()->startOfSecond()->addMilliseconds(500));
+        $memberships = $this->app->make(MembershipFixture::class);
+        $made = array_map(fn (string $first): string => $this->asSomeone(function () use ($first, $word, $memberships): Person {
+            $person = $this->fixture->person(30, "{$first} {$word}");
+            $memberships->inGoodStanding(null, $person);
+
+            return $person;
+        })->public_id, ['Cy', 'Ab', 'Bo']);
+        $this->asSomeone(fn (): Person => $this->fixture->person(30, "Dee {$word}"));
+        $search = '/api/v1/people?search='.urlencode($word).'&standing=good&limit=1';
+
+        foreach (['createdAt' => $made, '-createdAt' => array_reverse($made)] as $sort => $expected) {
+            $seen = [];
+            $cursor = null;
+            do {
+                $page = $this->callOperation('GET', $search.'&sort='.$sort.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+                array_push($seen, ...$page->json('items.*.id'));
+                $cursor = $page->json('nextCursor');
+            } while (is_string($cursor) && count($seen) < 10);
+            $this->assertSame($expected, $seen, "Sorted by {$sort}.");
+        }
+    }
+
     public function test_a_blank_sort_standing_or_filter_is_refused_as_malformed(): void
     {
         $as = $this->signedIn($this->staff(Level::Manage));

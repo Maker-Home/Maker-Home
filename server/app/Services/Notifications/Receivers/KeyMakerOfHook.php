@@ -49,7 +49,7 @@ final readonly class KeyMakerOfHook implements NotificationReceivers
             $keyId = $hook->ids['integrationKeyId'] ?? throw new \LogicException("The hook {$hook->name->value} names no key, so the notification {$entry->key} has nobody to tell.");
             $makerId = $this->keys->find($keyId)?->made_by_person;
         }
-        $maker = $makerId === null ? null : $this->people->find($makerId);
+        $maker = $makerId === null ? null : $this->people->find($this->people->keptFor([$makerId])[$makerId] ?? $makerId);
 
         return $maker === null ? [] : $this->person->of($maker, $this->values->of($maker, $hook));
     }

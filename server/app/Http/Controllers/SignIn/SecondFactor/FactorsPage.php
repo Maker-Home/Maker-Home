@@ -14,7 +14,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignIns;
-use App\Support\SecondFactorPages\ChangeProof;
+use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\WaitingSetUp;
@@ -147,23 +147,30 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        KeptInBrowser::keepRecoveryCodes($form->session(), $this->factors->newRecoveryCodes($session->person));
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $this->factors->newRecoveryCodes($session->person), $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
     }
 
     /**
-     * The person's new recovery codes, shown this once.
+     * The person's new recovery codes, shown this once. Where a client sent the person to give their
+     * second factor again and they set one up instead, the page leads back to the client.
      *
      * @param  Request  $request  The request, with the browser's session.
      */
     public function recoveryCodes(Request $request): Response|RedirectResponse
     {
-        if ($this->signIns->current() === null) {
+        $session = $this->signIns->current();
+        if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
 
-        return $this->page('signIn.secondFactor.recoveryCodes', ['codes' => KeptInBrowser::takeRecoveryCodes($request->session())]);
+        $back = $this->factors->isSetUp($session->person) ? AgainReturn::take($request->session(), $session, $this->now()) : null;
+
+        return $this->page('signIn.secondFactor.recoveryCodes', [
+            'codes' => KeptInBrowser::takeRecoveryCodes($request->session(), $session, $this->now()),
+            'done' => $back ?? SecondFactorPagesAddresses::FACTORS,
+        ]);
     }
 
     /**
@@ -243,10 +250,8 @@ final readonly class FactorsPage extends SignInPageController
      */
     private function proofRefusal(ChangeFactorRequest $form, SignInSession $session): ?RedirectResponse
     {
-        $step = $this->step->forChange($session);
+        $step = $this->step->forChange($session, '/'.$form->path());
         if ($step !== null) {
-            ChangeProof::returnTo($form->session(), SecondFactorPagesAddresses::FACTORS);
-
             return $this->onTo($step);
         }
         $person = $session->person;
@@ -256,6 +261,9 @@ final readonly class FactorsPage extends SignInPageController
         $checked = $this->proofs->check($form, $session, SecurityChange::SecondFactor, $form->currentPassword());
         if ($checked === PasswordCheck::TooShort) {
             return $this->tooShort(SecondFactorPagesAddresses::FACTORS, 'currentPassword');
+        }
+        if ($checked === PasswordCheck::Held) {
+            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => $this->proofs->heldWords($form, $session)]);
         }
 
         return $checked === PasswordCheck::Right ? null : $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => self::WRONG]);

@@ -1541,12 +1541,14 @@ final readonly class ApiClient
      *
      * @param  bool|null  $quiet  Only keys that have, or have not, gone quiet.
      * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
+     * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
+     * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?string $cursor = null, ?int $limit = null): IntegrationKeyList|Refusal
+    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null): IntegrationKeyList|Refusal
     {
         $query = [];
         if ($quiet !== null) {
@@ -1554,6 +1556,12 @@ final readonly class ApiClient
         }
         if ($revoked !== null) {
             $query['revoked'] = $revoked ? 'true' : 'false';
+        }
+        if ($readsPersonalData !== null) {
+            $query['readsPersonalData'] = $readsPersonalData ? 'true' : 'false';
+        }
+        if ($outlivesMaker !== null) {
+            $query['outlivesMaker'] = $outlivesMaker ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -1816,14 +1824,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
      *
+     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listWebhookSubscriptions(?string $cursor = null, ?int $limit = null): WebhookSubscriptionList|Refusal
+    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null): WebhookSubscriptionList|Refusal
     {
         $query = [];
+        if ($carriesPersonalData !== null) {
+            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -2710,6 +2722,26 @@ final readonly class ApiClient
         }
 
         return ImportRun::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Link a record an import run could not place to a person.
+     *
+     * `POST /api/v1/people/{personId}/importLinks`, permission system.import.run.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  LinkImportedRecordRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function linkImportedRecord(string $personId, LinkImportedRecordRequest $body): ImportedRecordLink|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/importLinks', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ImportedRecordLink::fromArray(Decode::asObject($response->object()));
     }
 
     /**

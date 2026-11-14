@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Queues\Facts;
 
-use App\Contracts\Queues\QueueReader;
+use App\Contracts\Queues\PagedQueueReader;
 use App\Enums\Queues\QueueRecordKind;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\KeyHealth;
@@ -17,9 +17,9 @@ use Illuminate\Database\Eloquent\Builder;
  * expected to call at least every so often and has not, as {@see KeyHealth} answers it from the keys'
  * stamps. A key leaves the queue when it calls again, when it is no longer expected to call, and when
  * it is revoked or has ended. The hook `integration.quiet` announces the same fact; the item does not
- * come from the hook and is not stored.
+ * come from the hook and is not stored. Its count and a page of it are read in the database.
  */
-final readonly class GoneQuiet implements QueueReader
+final readonly class GoneQuiet implements PagedQueueReader
 {
     /**
      * @param  KeyHealth  $health  Says which keys are quiet, and when each last called.
@@ -56,6 +56,31 @@ final readonly class GoneQuiet implements QueueReader
     public function find(PublicId $recordId): ?QueueFact
     {
         return $this->factsOf(array_values($this->quiet()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+    }
+
+    /**
+     * A page of the quiet keys, in the order of the queue's list, read in the database.
+     *
+     * @param  ?array{0: string, 1: string}  $after  The place of the last item of the page before.
+     * @param  int  $limit  The most items to read.
+     * @return list<QueueFact>
+     */
+    #[\Override]
+    public function after(?array $after, int $limit): array
+    {
+        $since = $this->health->quietSinceSql();
+        $query = $this->quiet();
+        if ($after !== null) {
+            $moment = $after[0].'+00';
+            $query->where(static function (Builder $later) use ($since, $moment, $after): void {
+                $later->whereRaw("{$since} > ?::timestamptz", [$moment])
+                    ->orWhere(static function (Builder $same) use ($since, $moment, $after): void {
+                        $same->whereRaw("{$since} = ?::timestamptz", [$moment])->whereRaw('integration_keys.public_id COLLATE "C" > ?', [$after[1]]);
+                    });
+            });
+        }
+
+        return $this->factsOf(array_values($query->orderByRaw($since)->orderByRaw('integration_keys.public_id COLLATE "C"')->limit($limit)->get()->all()));
     }
 
     /**

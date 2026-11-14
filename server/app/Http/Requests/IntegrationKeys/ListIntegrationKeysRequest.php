@@ -10,7 +10,8 @@ use App\Support\Contract\QueryBoolean;
 
 /**
  * The input of listing the integration keys (docs/design.md INT-14, PRM-8): only keys that have, or have
- * not, gone quiet, only keys that are, or are not, revoked, each if wanted, and the page.
+ * not, gone quiet, only keys that are, or are not, revoked, only keys that do, or do not, read personal
+ * data, only keys that have, or have not, outlived their maker, each if wanted, and the page.
  */
 final class ListIntegrationKeysRequest extends ApiRequest
 {
@@ -27,6 +28,8 @@ final class ListIntegrationKeysRequest extends ApiRequest
         return [
             'quiet' => ['sometimes', new QueryBoolean],
             'revoked' => ['sometimes', new QueryBoolean],
+            'readsPersonalData' => ['sometimes', new QueryBoolean],
+            'outlivesMaker' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
     }
@@ -45,6 +48,22 @@ final class ListIntegrationKeysRequest extends ApiRequest
     public function revoked(): ?bool
     {
         return $this->yesOrNo('revoked');
+    }
+
+    /**
+     * Only keys one of whose permissions does, or none of whose does, read personal data; null for both.
+     */
+    public function readsPersonalData(): ?bool
+    {
+        return $this->yesOrNo('readsPersonalData');
+    }
+
+    /**
+     * Only keys that have, or have not, outlived their maker; null for both.
+     */
+    public function outlivesMaker(): ?bool
+    {
+        return $this->yesOrNo('outlivesMaker');
     }
 
     /**

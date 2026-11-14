@@ -12,9 +12,11 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\DeliveryReportKind;
+use App\Support\Hooks\OutboundAnswer;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Providers\SesEmail\NoticeProof;
+use Providers\SesEmail\SigningCertificates;
 use Psr\Http\Message\RequestInterface;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
@@ -167,6 +169,17 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame('ses-message-1', $reports[0]->providerMessageId);
         $this->assertSame(1800000000 - 30, $reports[0]->at->getTimestamp());
         $this->assertStringNotContainsString('gone@example.org', $processed->summary);
+    }
+
+    /**
+     * A notice is named by Amazon's own id for it, which its notice service sends again unchanged.
+     */
+    public function test_a_notice_is_named_by_amazon_s_own_id_for_it(): void
+    {
+        $proof = $this->harness->transport()->prove($this->genuineCall('ses-message-30', 'notice-30', new \DateTimeImmutable('@1800000000')));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame('notice-30', $proof->senderCallId);
     }
 
     /**
@@ -416,6 +429,99 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
         $this->assertSame([], $this->harness->key->fetched());
+    }
+
+    /**
+     * An answer at the certificate's address that is not a certificate, one too large to be one, or no
+     * answer at all, is a certificate that cannot be had now: the notice waits, and nothing throws.
+     *
+     * @param  OutboundAnswer  $answer  What the address answers.
+     */
+    #[DataProvider('answersThatAreNoCertificate')]
+    public function test_an_answer_that_is_no_certificate_means_the_notice_cannot_be_proven_now(OutboundAnswer $answer): void
+    {
+        $this->harness->outbound->serveAnswer(SigningKey::ADDRESS, $answer);
+
+        $proof = $this->harness->transport()->prove($this->genuineCall('ses-message-21', 'notice-21', new \DateTimeImmutable('@1800000000')));
+
+        $this->assertInstanceOf(Refusal::class, $proof);
+        $this->assertSame(RefusalCode::Unavailable, $proof->code);
+    }
+
+    /**
+     * Answers that are not a certificate.
+     *
+     * @return array<string, array{OutboundAnswer}>
+     */
+    public static function answersThatAreNoCertificate(): array
+    {
+        $pem = "-----BEGIN CERTIFICATE-----\n".str_repeat(base64_encode(random_bytes(48))."\n", 10)."-----END CERTIFICATE-----\n";
+
+        return [
+            'text that is not a certificate' => [new OutboundAnswer(200, null, 'This is not a certificate.')],
+            'a block shaped like one that does not read' => [new OutboundAnswer(200, null, $pem)],
+            'an answer too large' => [new OutboundAnswer(200, null, str_repeat('A', SigningCertificates::MAXIMUM_BYTES + 1))],
+            'no answer' => [new OutboundAnswer(null, 'noAnswer')],
+        ];
+    }
+
+    /**
+     * While the certificate cannot be fetched, a burst of notices makes one call out, not one each, and a
+     * signature that fails then fetches nothing more.
+     */
+    public function test_a_failed_fetch_is_not_repeated_for_every_notice(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $this->harness->outbound->serve(SigningKey::ADDRESS, 'Service unavailable', 503);
+
+        foreach (['f1', 'f2', 'f3'] as $id) {
+            $proof = $this->harness->transport()->prove($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
+            $this->assertInstanceOf(Refusal::class, $proof);
+            $this->assertSame(RefusalCode::Unavailable, $proof->code);
+        }
+
+        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'One call out while the fetch fails.');
+    }
+
+    /**
+     * A fetch made fresh because a signature failed is not repeated for every notice whose signature fails,
+     * even when that fetch fails.
+     */
+    public function test_a_failed_fresh_fetch_is_not_repeated_for_every_failed_signature(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $proof = $this->harness->transport()->prove($this->genuineCall('ses-g1', 'notice-g1', $at));
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->harness->outbound->serve(SigningKey::ADDRESS, 'Service unavailable', 503);
+
+        $this->harness->transport()->prove($this->forgedCall('ses-g2', 'notice-g2', $at));
+        $this->harness->transport()->prove($this->forgedCall('ses-g3', 'notice-g3', $at));
+
+        $this->assertSame([SigningKey::ADDRESS, SigningKey::ADDRESS], $this->harness->key->fetched(), 'The kept one, and one fresh fetch.');
+    }
+
+    /**
+     * A host that names a region of Amazon's form but of any length is not Amazon's, so the address a
+     * notice names is bounded before it is ever logged; Amazon's own regions are.
+     */
+    public function test_only_an_address_with_a_region_of_amazon_s_own_size_is_amazon_s(): void
+    {
+        foreach (['us-east-1', 'eu-central-1', 'ap-southeast-2', 'us-gov-west-1'] as $region) {
+            $this->assertTrue(SigningCertificates::isAmazons("https://sns.{$region}.amazonaws.com/SimpleNotificationService-abc123.pem"), $region);
+        }
+        $this->assertTrue(SigningCertificates::isAmazons('https://sns.cn-north-1.amazonaws.com.cn/SimpleNotificationService-abc123.pem'));
+        $long = 'https://sns.us-'.str_repeat('padding-', 40).'east-1.amazonaws.com/SimpleNotificationService-abc123.pem';
+        $this->assertFalse(SigningCertificates::isAmazons($long));
+        $this->assertFalse(SigningCertificates::isAmazons('https://sns.us-'.str_repeat('a', 300).'-1.amazonaws.com/SimpleNotificationService-abc123.pem'));
+
+        $body = json_decode($this->harness->key->notification('notice-22', SigningKey::bounce('ses-message-22', ['gone@example.org'], 'Permanent', new \DateTimeImmutable('@1800000000')), new \DateTimeImmutable('@1800000000')), true);
+        $this->assertIsArray($body);
+        $body['SigningCertURL'] = $long;
+        $proof = $this->harness->transport()->prove($this->notice((string) json_encode($body), new \DateTimeImmutable('@1800000000')));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertSame([], array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'), 'Nothing of it is logged.');
     }
 
     /**

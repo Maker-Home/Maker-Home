@@ -48,8 +48,12 @@ final class AccountApi
     /** How long before a token runs out a new one is asked for. */
     public const int TOKEN_MARGIN_SECONDS = 60;
 
-    /** The most seconds one request may take, inside the registry's limit on one provider call. */
-    public const int TIMEOUT_SECONDS = 20;
+    /**
+     * The most seconds one request may take. A read of the provider renews its token at most once and
+     * makes one paced call to the list of contacts, so two requests and their waits fit inside the
+     * registry's limit on one provider call.
+     */
+    public const int TIMEOUT_SECONDS = 12;
 
     /** The largest answer taken. */
     public const int MAXIMUM_BYTES = 20_000_000;
@@ -70,14 +74,26 @@ final class AccountApi
     private ?int $tokenAccountId = null;
 
     /**
+     * The addresses, the authorities and the size limit have defaults, so that the registry gives none of
+     * them: only a test, which calls a listener of its own, names them.
+     *
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  ClockInterface  $clock  The time now, for the waits and the token's end.
      * @param  Pause  $pause  Waits between requests.
+     * @param  string  $tokenAddress  Where the key is exchanged for a token; {@see TOKEN_ADDRESS} in use.
+     * @param  string  $apiAddress  The API's address; {@see API_ADDRESS} in use.
+     * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
+     *                                the system's own. A certificate is verified either way.
+     * @param  int  $maximumBytes  The largest answer taken; {@see MAXIMUM_BYTES} in use.
      */
     public function __construct(
         private readonly Factory $http,
         private readonly ClockInterface $clock,
         private readonly Pause $pause,
+        private readonly string $tokenAddress = self::TOKEN_ADDRESS,
+        private readonly string $apiAddress = self::API_ADDRESS,
+        private readonly ?string $authorities = null,
+        private readonly int $maximumBytes = self::MAXIMUM_BYTES,
     ) {}
 
     /**
@@ -185,7 +201,7 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
-        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get(self::API_ADDRESS.'/accounts/'.$account.'/contacts', $query));
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts', $query));
 
         return $this->answerOf($response, $what);
     }
@@ -204,7 +220,7 @@ final class AccountApi
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
         $response = self::sent(fn (): Response => $this->request()->withBasicAuth('APIKEY', $apiKey)->asForm()
-            ->post(self::TOKEN_ADDRESS, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
+            ->post($this->tokenAddress, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
         $answer = $this->answerOf($response, 'the token');
         if ($answer instanceof Refusal) {
             return $answer;
@@ -246,18 +262,19 @@ final class AccountApi
      */
     private function request(): PendingRequest
     {
-        $guard = static function (int|float $expected, int|float $received): void {
-            if ($expected > self::MAXIMUM_BYTES || $received > self::MAXIMUM_BYTES) {
+        $maximum = $this->maximumBytes;
+        $guard = static function (int|float $expected, int|float $received) use ($maximum): void {
+            if ($expected > $maximum || $received > $maximum) {
                 throw new ProviderFailure('The account\'s answer was larger than the provider takes.');
             }
         };
 
         return $this->http->withOptions([
-            'verify' => true,
+            'verify' => $this->authorities ?? true,
             'allow_redirects' => false,
             'timeout' => self::TIMEOUT_SECONDS,
             'connect_timeout' => self::TIMEOUT_SECONDS,
-            'curl' => [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS],
+            'protocols' => ['https'],
             'on_headers' => static function (ResponseInterface $response) use ($guard): void {
                 $length = $response->getHeaderLine('Content-Length');
                 $guard(is_numeric($length) ? (int) $length : 0, 0);
@@ -311,7 +328,7 @@ final class AccountApi
             return self::refused("The account answered {$what} with status {$status}.");
         }
         $body = $response->body();
-        if (strlen($body) > self::MAXIMUM_BYTES) {
+        if (strlen($body) > $this->maximumBytes) {
             return self::refused("The account's answer for {$what} was larger than the provider takes.");
         }
         try {

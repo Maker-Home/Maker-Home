@@ -1,4 +1,4 @@
-{{-- The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), filtered and a page at a time. --}}
+{{-- The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), filtered and a page at a time, each with how it stands. --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Integration keys">
     <div class="page-header d-print-none">
@@ -12,8 +12,8 @@
         <div class="card-header"><h2 class="card-title" id="keyFiltersTitle">Show</h2></div>
         <div class="card-body">
             <form method="get" action="{{ route('admin.keys.index') }}" class="row g-2 align-items-end">
-                @foreach (['quiet' => ['Gone quiet', $quiet], 'revoked' => ['Revoked', $revoked]] as $filter => [$label, $value])
-                    <div class="col-12 col-sm-4">
+                @foreach (['quiet' => ['Gone quiet', $quiet], 'revoked' => ['Revoked', $revoked], 'readsPersonalData' => ['Reads personal data', $readsPersonalData], 'outlivesMaker' => ['Outlived its maker', $outlivesMaker]] as $filter => [$label, $value])
+                    <div class="col-12 col-sm-6 col-lg">
                         <label class="form-label" for="filter-{{ $filter }}">{{ $label }}</label>
                         <select class="form-select" id="filter-{{ $filter }}" name="{{ $filter }}">
                             <option value="" @selected($value === null)>Either</option>
@@ -22,7 +22,7 @@
                         </select>
                     </div>
                 @endforeach
-                <div class="col-12 col-sm-4"><button type="submit" class="btn btn-outline-primary w-100">Show these</button></div>
+                <div class="col-12 col-lg-auto"><button type="submit" class="btn btn-outline-primary w-100">Show these</button></div>
             </form>
         </div>
     </section>
@@ -40,15 +40,7 @@
                             <td><code>{{ $key->publicId }}</code></td>
                             <td>{{ $moments->show($key->lastCalledAt) }}</td>
                             <td>{{ $moments->show($key->endsAt, 'No end') }}</td>
-                            <td>
-                                @if ($key->revokedAt !== null)
-                                    <span class="badge bg-danger-lt">Revoked</span>
-                                @elseif ($key->quiet)
-                                    <span class="badge bg-warning-lt">Gone quiet</span>
-                                @else
-                                    <span class="badge bg-success-lt">Works</span>
-                                @endif
-                            </td>
+                            <td><x-admin.key-state :key="$key" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="5">No keys.</td></tr>

@@ -1,0 +1,222 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Households;
+use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Memberships\Standing;
+use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\People\Household;
+use App\Models\People\HouseholdMember;
+use App\Models\People\Person;
+use App\Services\Audit\MigrationWindow;
+use App\Services\Memberships\StandingService;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportTally;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+
+/**
+ * What the import writes through the other parts, and how it answers when they refuse (docs/design.md
+ * MIG-3, MIG-25, MIG-29, MEM-6, MEM-17, SEC-10): a refused household or membership is listed with the
+ * refusal's words and counted once; a household that a person who signs in here joined in the run that
+ * matched them is listed for an admin to look at; a refresh of a household's member brings the payer's
+ * days; a source that moves both days of a span earlier corrects every span that reads later; standing
+ * survives the corrections' migration pending; and the households' writers the import uses close a
+ * household and hold a place's first day in order.
+ */
+final class ImportWritersTest extends ImportsTestCase
+{
+    private Households $households;
+
+    private string $mail;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->households = $this->app->make(Households::class);
+        $this->mail = $this->tail();
+    }
+
+    public function test_a_membership_the_writer_refuses_is_listed_with_its_words_and_counted_once(): void
+    {
+        $source = $this->source();
+        $this->mapPlans($source, ['pair' => $this->memberships->plan(2)]);
+        $this->held->hold($source->name(), $this->person('r1', 'b1', true), $this->person('r2', 'b1', false), $this->person('r3', 'b1', false), self::membershipRecord('r1:pair', 'r1', 'pair', $this->day(-5), $this->day(25)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertContains(['memberships', 'r1:pair', 'This plan cannot cover that household. The plan covers 2 and the household holds 3.', null], $this->differencesOf($run));
+        $this->assertSame(1, $run->refusedCount, 'Counted once, as refused.');
+    }
+
+    public function test_a_household_the_people_part_refuses_is_listed_with_its_words(): void
+    {
+        $source = $this->source();
+        $signsIn = $this->people->withSignIn();
+        $this->actors->actingAs(FakeActorContext::person(), fn (): Household|Refusal => DB::transaction(fn (): Household|Refusal => $this->households->create($signsIn)));
+        $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
+        $this->held->hold($source->name(), $this->person('c1', 'b1', true), self::personRecord('c2', 'Sample c2', [ImportFields::EMAIL => $email, ImportFields::HOUSEHOLD_REFERENCE => 'b1', ImportFields::HOUSEHOLD_PAYER => false]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertContains([ImportTally::HOUSEHOLD_KIND, 'b1', 'That person is already paid for in another household.', null], $this->differencesOf($run));
+        $this->assertSame(2, $run->refusedCount, 'The person who signs in here, and the household.');
+    }
+
+    public function test_a_household_a_person_who_signs_in_here_joined_in_the_run_that_matched_them_is_listed_by_them(): void
+    {
+        $source = $this->source();
+        $signsIn = $this->people->withSignIn();
+        $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
+        $this->held->hold($source->name(), $this->person('m1', 'b1', true), self::personRecord('m2', 'Sample m2', [ImportFields::EMAIL => $email, ImportFields::HOUSEHOLD_REFERENCE => 'b1', ImportFields::HOUSEHOLD_PAYER => false]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($this->households->of($signsIn)?->id, $this->households->of($this->linked($source, 'm1'))?->id, 'The run places them and does not wait.');
+        $this->assertSame([
+            [ImportTally::HOUSEHOLD_KIND, 'b1', 'It was made here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_KIND, 'b1', 'A person who signs in here, matched by email address in this run, is in it now: look at whether they belong in it.', $signsIn->id],
+        ], $this->differencesOf($run));
+        $later = $this->importFrom($source);
+        $this->assertSame([], $this->differencesOf($later), 'A later run follows the source with nothing to look at.');
+    }
+
+    public function test_a_refresh_of_a_households_member_brings_the_days_of_its_payers_record(): void
+    {
+        $source = $this->source();
+        $this->mapPlans($source, ['fam' => $this->memberships->plan(4)]);
+        $this->held->hold($source->name(), $this->person('f1', 'b1', true), $this->person('f2', 'b1', false), self::membershipRecord('f1:fam', 'f1', 'fam', $this->day(-5), $this->day(25)), self::membershipRecord('f2:fam', 'f2', 'fam', $this->day(-5), $this->day(25)));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->person('f1', 'b1', true), $this->person('f2', 'b1', false), self::membershipRecord('f1:fam', 'f1', 'fam', $this->day(-5), $this->day(55)), self::membershipRecord('f2:fam', 'f2', 'fam', $this->day(-5), $this->day(55)));
+
+        $this->importFrom($source, false, $this->linked($source, 'f2'));
+
+        $standing = $this->app->make(StandingService::class)->personOn($this->linked($source, 'f2'), $this->day(40));
+        $this->assertSame(Standing::Good, $standing->standing, 'The shared membership is brought up to date from the payer\'s record.');
+    }
+
+    public function test_a_source_that_moves_both_days_earlier_corrects_every_span_that_reads_later(): void
+    {
+        $source = $this->source();
+        $this->mapPlans($source, ['one' => $this->memberships->plan()]);
+        $this->held->hold($source->name(), $this->person('e1', null, false), self::membershipRecord('e1:one', 'e1', 'one', $this->day(-10), $this->day(50)));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->person('e1', null, false), self::membershipRecord('e1:one', 'e1', 'one', $this->day(-20), $this->day(5)));
+
+        $this->importFrom($source);
+
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'e1:one')->sole()->localId())->sole();
+        $memberships = $this->app->make(Memberships::class);
+        $read = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all());
+        $this->assertSame([[$this->day(-10), $this->day(5)], [$this->day(-20), $this->day(5)]], array_values($read), 'The span with the old first day is corrected too.');
+        $this->assertNotSame(Standing::Good, $this->app->make(StandingService::class)->personOn($this->linked($source, 'e1'), $this->day(40))->standing);
+    }
+
+    public function test_standing_is_read_by_each_spans_own_day_while_the_corrections_migration_is_pending(): void
+    {
+        $membership = $this->memberships->inGoodStanding();
+        $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
+        $aside = 'membership_period_corrections_aside_'.strtolower($this->ids->next()->value);
+        $window = $this->app->make(MigrationWindow::class);
+        $standings = $this->app->make(StandingService::class);
+        $memberships = $this->app->make(Memberships::class);
+        $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->firstOrFail();
+
+        [$standing, $paidThrough, $listed] = DB::transaction(static function () use ($window, $aside, $standings, $memberships, $holder, $period): array {
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE membership_period_corrections RENAME TO '.$aside));
+            $answer = [$standings->personNow($holder)->standing, $memberships->paidThrough($period), DB::table('people')->where('id', $holder->id)->count()];
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE '.$aside.' RENAME TO membership_period_corrections'));
+
+            return $answer;
+        });
+
+        $this->assertSame(Standing::Good, $standing);
+        $this->assertSame($period->paid_through, $paidThrough);
+        $this->assertSame(1, $listed, 'The transaction around the reads is still usable.');
+    }
+
+    public function test_a_household_is_closed_only_once_its_payer_is_alone_and_a_place_starts_in_order(): void
+    {
+        $payer = $this->people->person();
+        $other = $this->people->person();
+        $household = $this->write(fn (): Household|Refusal => $this->households->create($payer, $this->day(-30)));
+        $this->assertInstanceOf(Household::class, $household);
+        $this->assertTrue($this->write(fn (): true|Refusal => $this->households->add($household, $other, $this->day(5))));
+
+        $refused = $this->write(fn (): true|Refusal => $this->households->close($household));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+        $this->assertSame($this->day(-30), $this->place($payer, $household)->first_day);
+        $this->assertSame($this->day(0), $this->place($other, $household)->first_day, 'A day after today is today.');
+        $this->assertTrue($this->write(fn (): true|Refusal => $this->households->remove($household, $other)));
+        $this->assertTrue($this->write(fn (): true|Refusal => $this->households->close($household)));
+        $this->assertNull($this->households->of($payer));
+        $this->assertSame($this->day(0), $this->place($payer, $household)->last_day);
+
+        $next = $this->write(fn (): Household|Refusal => $this->households->create($other, $this->day(-90)));
+        $this->assertInstanceOf(Household::class, $next);
+        $this->assertSame($this->day(0), $this->place($other, $next)->first_day, 'Never before the last day of their last place.');
+    }
+
+    /**
+     * A person's record in a group or none.
+     *
+     * @param  string  $id  The source's id.
+     * @param  ?string  $group  The group; null for none.
+     * @param  bool  $pays  Whether they pay for it.
+     */
+    private function person(string $id, ?string $group, bool $pays): ImportedRecord
+    {
+        return self::personRecord($id, "Sample {$id}", [ImportFields::EMAIL => "{$id}-{$this->mail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => $group, ImportFields::HOUSEHOLD_PAYER => $pays]);
+    }
+
+    /**
+     * The person a source's record is linked to.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function linked(InstalledProvider $source, string $outsideId): Person
+    {
+        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole()->localId())->sole();
+    }
+
+    /**
+     * A person's latest place in a household.
+     *
+     * @param  Person  $person  The person.
+     * @param  Household  $household  The household.
+     */
+    private function place(Person $person, Household $household): HouseholdMember
+    {
+        return $this->stored(HouseholdMember::class)->where('person_id', $person->id)->where('household_id', $household->id)->orderByDesc('id')->firstOrFail();
+    }
+
+    /**
+     * Run a write of the people part as a person, in a transaction.
+     *
+     * @template TAnswer
+     *
+     * @param  \Closure(): TAnswer  $write  The write.
+     * @return TAnswer
+     */
+    private function write(\Closure $write): mixed
+    {
+        return $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction($write));
+    }
+}

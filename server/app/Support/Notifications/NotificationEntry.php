@@ -55,7 +55,9 @@ final readonly class NotificationEntry
      * @param  array<string, string>  $samples  A made-up value for each parameter, plain and secret.
      * @param  list<string>  $secretParameters  The names of the parameters that are secret.
      * @param  ?class-string<NotificationReason>  $reason  The check that its reason still holds; null when it always does.
-     * @param  list<string>  $roleNames  The names of the starting roles told, for a notification to a role (NTF-5).
+     * @param  list<string>  $startingRoleKeys  The starting keys of the roles told, for a notification to a
+     *                                          role (NTF-5, R108): a role is found by its key, which a
+     *                                          rename does not change.
      * @param  array<string, string>  $typedParameters  The plain parameters whose value a person typed, by
      *                                                  name, each with the neutral text put in its place
      *                                                  for an address nobody confirmed.
@@ -84,7 +86,7 @@ final readonly class NotificationEntry
         public array $samples,
         public array $secretParameters = [],
         public ?string $reason = null,
-        public array $roleNames = [],
+        public array $startingRoleKeys = [],
         public array $typedParameters = [],
         public bool $askedFor = false,
         public array $onlyWhen = [],

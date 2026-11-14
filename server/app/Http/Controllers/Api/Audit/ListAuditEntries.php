@@ -10,6 +10,7 @@ use App\Contracts\PermissionAnswer;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
+use App\Models\People\Person;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
 use App\Support\Api\Caller;
@@ -26,6 +27,8 @@ use Illuminate\Pagination\Cursor;
  * what was done by a person or a key, by time, by kind, by operation and by request, newest first.
  * Everything about one person is asked by `aboutPersonId`: what was done to their record, what they
  * did and what was done for them, under their id and under the id of every record merged into theirs.
+ * What a person did (`actorPersonId`), and a person's own history (`recordKind` person with
+ * `recordId`), are read under the ids of the records merged into theirs as well (MEM-14, R73).
  *
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
  * values only where the field is a person's and the caller may see that field on that person today, by
@@ -84,7 +87,13 @@ final readonly class ListAuditEntries
             $before = (int) $position;
         }
         $about = $request->aboutPersonId();
-        $filter = $request->filter($about === null ? [] : $this->people->mergedInto($about));
+        $actor = $request->actorPersonId();
+        [$recordKind, $recordId] = $request->record();
+        $filter = $request->filter(
+            $about === null ? [] : $this->people->mergedInto($about),
+            $actor === null ? [] : $this->people->mergedInto($actor),
+            $recordId !== null && $recordKind === (new Person)->auditRecordKind() ? $this->people->mergedInto($recordId) : [],
+        );
         $caller = Caller::of($request);
         $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $before, $page->limit);
         if (! $read instanceof AuditPage) {

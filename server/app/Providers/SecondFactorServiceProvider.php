@@ -52,9 +52,10 @@ use PragmaRX\Google2FA\Google2FA;
  * takes its actions, set to read and write this part's own models, with the server's own address as the
  * relying party and the one origin, and its option makers under the part's own options.
  *
- * The part binds {@see RolePowers} and {@see SecondFactorStates} with `singleton()`, over the stand-ins
- * the permissions and people parts bind with `singletonIf()` and so ahead of this provider, which runs
- * after them in name order. It declares its setting and the notice of a reset to every system admin (the
+ * The part binds {@see RolePowers} and {@see SecondFactorStates}, and nothing else does: neither has a
+ * stand-in, so without this provider the container cannot make the sign-in pages, the permission function
+ * or anything else that asks whether a person has a second factor, and nobody is ever answered as having
+ * none because the part is missing. It declares its setting and the notice of a reset to every system admin (the
  * notice to the person, on every channel they have, is declared with the other security notices), and
  * registers its holder for a merge and the apps' secrets for encrypting again under a new key.
  */

@@ -1,5 +1,6 @@
 {{--
-    One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): what it holds, who made it
+    One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): how it stands, what it was
+    given and what it holds now, whether it has outlived its maker or reads personal data, who made it
     ($maker, null where the API does not let the caller read them), the form that changes it, and revoking
     and replacing it behind dialogs that say what happens.
 --}}
@@ -50,12 +51,12 @@
                         </dd>
                         <dt class="col-5">State</dt>
                         <dd class="col-7">
-                            @if ($key->revokedAt !== null)
-                                <span class="badge bg-danger-lt">Revoked {{ $moments->show($key->revokedAt) }}</span>
-                            @elseif ($key->quiet)
-                                <span class="badge bg-warning-lt">Gone quiet</span>
-                            @else
-                                <span class="badge bg-success-lt">Works</span>
+                            <x-admin.key-state :key="$key" :since="true" />
+                            @if ($key->outlivesMaker)
+                                <span class="badge bg-danger-lt" data-testid="keyOutlivesMaker">Outlived its maker</span>
+                            @endif
+                            @if ($key->readsPersonalData)
+                                <span class="badge bg-warning-lt" data-testid="keyReadsPersonalData">Reads personal data</span>
                             @endif
                         </dd>
                         <dt class="col-5">Permissions</dt>
@@ -65,6 +66,18 @@
                                     <li><code>{{ $permission }}</code></li>
                                 @endforeach
                             </ul>
+                        </dd>
+                        <dt class="col-5">Holds now</dt>
+                        <dd class="col-7" data-testid="keyPermissionsHeld">
+                            @if ($key->permissionsHeld === [])
+                                Nothing
+                            @else
+                                <ul class="list-unstyled mb-0">
+                                    @foreach ($key->permissionsHeld as $permission)
+                                        <li><code>{{ $permission }}</code></li>
+                                    @endforeach
+                                </ul>
+                            @endif
                         </dd>
                     </dl>
                 </div>

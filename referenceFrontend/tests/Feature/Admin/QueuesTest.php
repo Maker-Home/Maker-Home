@@ -55,6 +55,19 @@ final class QueuesTest extends AdminTestCase
         $response->assertSee('Left a message.');
     }
 
+    public function test_an_item_taken_by_someone_the_caller_may_not_see_reads_taken_and_offers_no_take(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => null, 'takenAt' => self::at('-2 hours')])]));
+
+        $response = $this->get('/admin/queues/guardianMissing')->assertOk();
+
+        $response->assertSee('Taken, <time', false);
+        $response->assertSee(self::shown('-2 hours'));
+        $response->assertDontSee('Nobody');
+        $response->assertDontSee('Take it');
+    }
+
     public function test_the_taken_filter_is_asked_of_the_api(): void
     {
         $this->holding();

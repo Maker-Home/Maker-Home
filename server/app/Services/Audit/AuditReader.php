@@ -24,6 +24,7 @@ use App\Support\Secrets\Keyring;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Expression;
 
 /**
  * Reads the audit trail (docs/design.md AUD-7, AUD-9): one record's history, one person's, a span of
@@ -66,25 +67,38 @@ final readonly class AuditReader
     ) {}
 
     /**
-     * When a record of one kind that referred to a record by one of its fields was last removed: the
+     * When records of one kind that referred to records by one of their fields were last removed: the
      * history a derived fact reads when the row that held it is gone, such as when a person last lost a
-     * guardian. The reference is matched as the entry keeps it, by the public id of the record referred
-     * to, and only in an ordinary field.
+     * guardian. A reference is matched as the entry keeps it, by the public id of the record referred
+     * to, and only in an ordinary field. One query answers for every record asked, so what it costs does
+     * not grow with how many are asked.
      *
      * @param  string  $recordKind  The kind of the record removed, as entries name it.
      * @param  string  $field  The field that referred, as entries name it (`personId`).
-     * @param  string  $publicId  The public id it referred to.
-     *
-     * @throws \JsonException When the match cannot be written as JSON.
+     * @param  list<string>  $publicIds  The public ids referred to.
+     * @return array<string, CarbonImmutable> When each was last referred to by a record removed, by the
+     *                                        public id; one never referred to so is not there.
      */
-    public function lastRemovalReferring(string $recordKind, string $field, string $publicId): ?CarbonImmutable
+    public function lastRemovalsReferring(string $recordKind, string $field, array $publicIds): array
     {
-        $at = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+        if ($publicIds === []) {
+            return [];
+        }
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
             ->where('record_kind', $recordKind)->where('action', AuditAction::Deleted->value)
-            ->whereRaw('changes @> ?::jsonb', [json_encode([['field' => $field, 'before' => $publicId]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)])
-            ->max('created_at');
+            ->whereRaw("change->>'field' = ?", [$field])
+            ->whereIn(new Expression("change->>'before'"), $publicIds)
+            ->groupByRaw("change->>'before'")
+            ->selectRaw("change->>'before' AS referred, max(".WriteGuard::AUDIT_ENTRIES.'.created_at) AS at')
+            ->get();
+        $last = [];
+        foreach ($rows as $row) {
+            /** @var object{referred: string, at: string} $row */
+            $last[(string) $row->referred] = CarbonImmutable::parse((string) $row->at)->utc();
+        }
 
-        return is_string($at) ? CarbonImmutable::parse($at)->utc() : null;
+        return $last;
     }
 
     /**
@@ -136,11 +150,18 @@ final readonly class AuditReader
      */
     private function applyFilter(Builder $query, AuditFilter $filter): void
     {
+        $among = [
+            'actor_person_id' => $filter->actorPersonId === null ? null : [$filter->actorPersonId, ...$filter->mergedActorIds],
+            'record_public_id' => $filter->recordId === null ? null : [$filter->recordId, ...$filter->mergedRecordIds],
+        ];
+        foreach ($among as $column => $values) {
+            if ($values !== null) {
+                $query->whereIn($column, array_values(array_unique($values)));
+            }
+        }
         $equal = [
-            'actor_person_id' => $filter->actorPersonId,
             'actor_integration_key_id' => $filter->integrationKeyId,
             'record_kind' => $filter->recordKind,
-            'record_public_id' => $filter->recordId,
             'kind' => $filter->kind?->value,
             'operation_id' => $filter->operationId,
             'request_id' => $filter->requestId,

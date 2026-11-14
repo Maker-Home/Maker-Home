@@ -30,6 +30,7 @@ final readonly class ImportRun
      * @param  int  $changedCount  How many records it changed, or a dry run would change.
      * @param  int  $unchangedCount  How many records it found as the source has them.
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
+     * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand.
      */
     public function __construct(
         public PublicId $id,
@@ -48,6 +49,7 @@ final readonly class ImportRun
         public int $changedCount,
         public int $unchangedCount,
         public int $refusedCount,
+        public int $settledCount,
     ) {}
 
     /**
@@ -85,6 +87,7 @@ final readonly class ImportRun
             $run->changedCount,
             $run->unchangedCount,
             $run->refusedCount,
+            $view->settledCount,
         );
     }
 }

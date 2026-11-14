@@ -115,6 +115,6 @@ final class CatalogueNotification extends Notification
      */
     private function allowedChannels(): array
     {
-        return $this->allowed ??= $this->choice->allowed($this->entry, $this->target);
+        return $this->allowed ??= $this->choice->allowed($this->entry, $this->target, $this->origin);
     }
 }

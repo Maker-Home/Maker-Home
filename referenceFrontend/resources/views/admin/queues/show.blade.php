@@ -83,14 +83,16 @@
                                 <dd class="col-7 col-md-9"><x-moment :at="$item->since" /></dd>
                                 <dt class="col-5 col-md-3">Taken by</dt>
                                 <dd class="col-7 col-md-9" data-testid="takenBy">
-                                    @if ($item->takenBy === null)
+                                    @if ($item->takenAt === null)
                                         Nobody
+                                    @elseif ($item->takenBy === null)
+                                        Taken, <x-moment :at="$item->takenAt" />
                                     @else
                                         {{ $item->takenBy->name }}, <x-moment :at="$item->takenAt" />
                                     @endif
                                 </dd>
                             </dl>
-                            @if ($item->takenBy === null)
+                            @if ($item->takenAt === null)
                                 <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" class="mb-3">
                                     @csrf
                                     @include('admin.queues.backTo')

@@ -13,10 +13,10 @@ use App\Support\Settings\SettingChecks;
  * number.
  *
  * Each kind of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up
- * link days, an undo a week. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about kinds of character: one length where the
- * password is the only factor, a shorter one where a second factor is always used (R28). Wrong
- * passwords for one address slow its answers down once there have been more than a set number in a
- * window, and never lock the address out (SEC-63).
+ * link days, an undo and the link that confirms an address for messages a week. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about kinds of character: one length where the
+ * password is the only factor, a shorter one where a second factor is always used (R28). Past a set
+ * number of wrong passwords for one address in a window, each makes the next guess wait a short while,
+ * never longer than a set longest wait, so the address is never locked out (SEC-63, R202).
  */
 final class SignInPagesSettings
 {
@@ -57,8 +57,14 @@ final class SignInPagesSettings
      */
     public const string SIGN_IN_PAGES_SESSION_SECONDS = 'signInPagesSessionSeconds';
 
-    /** How many wrong passwords for one address in the window are answered at full speed. */
+    /** How long the link that confirms an address for messages lives. */
+    public const string MESSAGE_ADDRESS_LINK_SECONDS = 'messageAddressLinkSeconds';
+
+    /** How many wrong passwords for one address in the window are checked with no wait. */
     public const string WRONG_PASSWORDS_BEFORE_SLOWING = 'wrongPasswordsBeforeSlowing';
+
+    /** The longest wait, in seconds, a wrong password past them makes the next guess at the address wait out. */
+    public const string WRONG_PASSWORD_LONGEST_WAIT_SECONDS = 'wrongPasswordLongestWaitSeconds';
 
     /** Each setting's default and its least value. */
     private const array VALUES = [
@@ -68,10 +74,12 @@ final class SignInPagesSettings
         self::FRESH_PROOF_LINK_SECONDS => [600, 60],
         self::SIGN_IN_ADDRESS_LINK_SECONDS => [86_400, 600],
         self::SIGN_IN_ADDRESS_UNDO_SECONDS => [604_800, 600],
+        self::MESSAGE_ADDRESS_LINK_SECONDS => [604_800, 600],
         self::SIGN_IN_PAGES_SESSION_SECONDS => [31_536_000, 3_600],
         self::PASSWORD_LEAST_LENGTH => [8, 8],
         self::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => [8, 8],
         self::WRONG_PASSWORDS_BEFORE_SLOWING => [5, 1],
+        self::WRONG_PASSWORD_LONGEST_WAIT_SECONDS => [30, 1],
     ];
 
     /**

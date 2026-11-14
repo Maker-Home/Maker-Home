@@ -16,7 +16,9 @@ use App\Support\Refusal;
 /**
  * A message transport as the core is handed it (docs/design.md INT-11): every call goes through the
  * guard, and a message on a channel or to a kind of recipient the provider does not declare is refused
- * before the provider is asked. An account is looked up only of a transport that declares it finds one.
+ * before the provider is asked. A message the provider took is answered as sent even when the call ran
+ * past its time, since it would go twice if it were sent again (R101). An account is looked up only of a
+ * transport that declares it finds one.
  */
 final readonly class GuardedMessageTransport implements MessageTransport
 {
@@ -56,7 +58,7 @@ final readonly class GuardedMessageTransport implements MessageTransport
             );
         }
 
-        return $this->guard->refuseActing($this->provider, 'messageTransport.send') ?? $this->guard->call($this->provider, 'messageTransport.send', fn (): SentMessage|Refusal => $this->inner->send($message), static fn (mixed $answer): bool => $answer instanceof SentMessage);
+        return $this->guard->refuseActing($this->provider, 'messageTransport.send') ?? $this->guard->call($this->provider, 'messageTransport.send', fn (): SentMessage|Refusal => $this->inner->send($message), static fn (mixed $answer): bool => $answer instanceof SentMessage, keepLateAnswer: true);
     }
 
     /**

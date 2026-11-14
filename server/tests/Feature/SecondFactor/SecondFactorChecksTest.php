@@ -7,8 +7,12 @@ namespace Tests\Feature\SecondFactor;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Models\SecondFactor\Passkey;
+use App\Services\SecondFactor\PasskeyCeremonies;
+use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
+use App\Support\SecondFactor\SecondFactorSettings;
+use Illuminate\Support\Facades\DB;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
@@ -149,9 +153,51 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $late = $this->factors->beginPasskey($person);
 
         $this->travel(61)->seconds();
+        $kept = $this->checks->beginPasskeyCheck($person);
+        $this->travel(PasskeyCeremonies::PAGE_WAITS_SECONDS - 1)->seconds();
+        $this->assertTrue($this->checks->checkPasskey($this->browserSession($person), $kept->kept, $device->answer($kept->forBrowser)), 'A page left open a while still takes its answer.');
+        $this->travel(2)->seconds();
 
         $this->assertInstanceOf(Refusal::class, $this->checks->checkPasskey($this->browserSession($person), $challenge->kept, $device->answer($challenge->forBrowser)));
         $this->assertInstanceOf(Refusal::class, $this->factors->registerPasskey($person, 'Late', $late->kept, (new SoftwareAuthenticator($this->origin()))->register($late->forBrowser)));
+    }
+
+    public function test_an_answer_to_a_challenge_gone_or_replaced_is_not_counted_and_one_with_an_unreadable_signature_is_a_wrong_answer(): void
+    {
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $person = $this->people->withSignIn();
+        $device = new SoftwareAuthenticator($this->origin());
+        $registration = $this->factors->beginPasskey($person);
+        $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Key', $registration->kept, $device->register($registration->forBrowser)));
+        $session = $this->browserSession($person);
+        $replaced = $this->checks->beginPasskeyCheck($person);
+        $drawnAgain = $this->checks->beginPasskeyCheck($person);
+        $used = $this->checks->beginPasskeyCheck($person);
+        $this->assertTrue($this->checks->checkPasskey($session, $used->kept, $device->answer($used->forBrowser)));
+
+        foreach ([[$drawnAgain->kept, $device->answer($replaced->forBrowser)], [$used->kept, $device->answer($used->forBrowser)]] as [$kept, $answer]) {
+            $refused = $this->checks->checkPasskey($session, $kept, $answer);
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(SecondFactorCheckService::DRAW_AGAIN, $refused->fields['passkey'] ?? null);
+        }
+        $this->assertSame(0, DB::table('security_events')->where('subject', 'like', '%'.$session->public_id)->count(), 'Neither was counted: the free answer is still free.');
+
+        $forged = $this->checks->beginPasskeyCheck($person);
+        $credential = json_decode($device->answer($forged->forBrowser), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($credential);
+        $this->assertIsArray($credential['response']);
+        $credential['response']['signature'] = rtrim(strtr(base64_encode(random_bytes(40)), '+/', '-_'), '=');
+        $wrong = $this->checks->checkPasskey($session, $forged->kept, json_encode($credential, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $this->assertInstanceOf(Refusal::class, $wrong);
+        $this->assertSame('malformed', $wrong->code->value, 'A signature that is not one is a wrong answer, not a failure.');
+        $again = $this->checks->beginPasskeyCheck($person);
+        $credential = json_decode($device->answer($again->forBrowser), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($credential);
+        $this->assertIsArray($credential['response']);
+        $credential['response']['signature'] = 'AAAA';
+        $this->assertSame('malformed', $this->refusalOf($this->checks->checkPasskey($session, $again->kept, json_encode($credential, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)))->code->value);
+        $next = $this->checks->beginPasskeyCheck($person);
+        $this->assertSame('overLimit', $this->refusalOf($this->checks->checkPasskey($session, $next->kept, $device->answer($next->forBrowser)))->code->value, 'The wrong one took a place in the count.');
     }
 
     public function test_a_key_that_does_not_verify_the_person_is_taken_and_one_whose_counter_did_not_move_is_refused(): void
@@ -183,6 +229,18 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($session, '123456'));
         $this->assertInstanceOf(Refusal::class, $this->checks->checkRecoveryCode($session, 'aaaaa-aaaaa-aaaaa-aaaaa'));
         $this->assertNull($this->stored($session)->authenticator_code_proven_at);
+    }
+
+    /**
+     * The refusal a check gave.
+     *
+     * @param  true|Refusal  $answer  What the check answered.
+     */
+    private function refusalOf(true|Refusal $answer): Refusal
+    {
+        $this->assertInstanceOf(Refusal::class, $answer);
+
+        return $answer;
     }
 
     /**

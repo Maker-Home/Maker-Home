@@ -20,6 +20,9 @@ final readonly class ImportedPerson
      * @param  ?string  $householdReference  The source's id for the household they are in.
      * @param  bool  $paysForHousehold  Whether they pay for that household.
      * @param  ?string  $chatAccount  The id of their account at a chat transport, where the source has one.
+     * @param  bool  $householdGiven  Whether the record carried the household's field at all: one that did
+     *                                not says nothing of a household, and is never read as leaving one.
+     * @param  ?string  $householdSince  The first day of their place in the household, `Y-m-d`, where the source gives one.
      */
     public function __construct(
         public string $outsideId,
@@ -30,6 +33,8 @@ final readonly class ImportedPerson
         public ?string $householdReference,
         public bool $paysForHousehold,
         public ?string $chatAccount = null,
+        public bool $householdGiven = true,
+        public ?string $householdSince = null,
     ) {}
 
     /**
@@ -49,6 +54,10 @@ final readonly class ImportedPerson
         if ($dateOfBirth === false) {
             return 'Its day of birth is not a day.';
         }
+        $since = ImportFields::day($fields, ImportFields::HOUSEHOLD_SINCE);
+        if ($since === false) {
+            return 'Its first day in its household is not a day.';
+        }
         $email = ImportFields::text($fields, ImportFields::EMAIL);
         if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             return 'Its email address is not one.';
@@ -63,6 +72,8 @@ final readonly class ImportedPerson
             ImportFields::text($fields, ImportFields::HOUSEHOLD_REFERENCE),
             ($fields[ImportFields::HOUSEHOLD_PAYER] ?? false) === true,
             ImportFields::text($fields, ImportFields::CHAT_ACCOUNT),
+            array_key_exists(ImportFields::HOUSEHOLD_REFERENCE, $fields),
+            $since,
         );
     }
 }

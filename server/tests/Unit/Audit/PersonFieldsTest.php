@@ -32,6 +32,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\SignInPages\SignInLink' => ['new_address' => 'the address a link was sent to confirm, which the contact point carries once confirmed'],
         'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
         'App\Models\Memberships\MembershipPause' => ['reason' => 'why an admin paused a membership, which no answer gives'],
+        'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
     ];
 
     public function test_every_sensitive_column_of_a_record_that_refers_to_a_person_is_declared_or_named_as_read_by_nobody(): void

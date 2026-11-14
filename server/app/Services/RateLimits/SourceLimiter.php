@@ -102,17 +102,21 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      * Count one call against limits its caller worked out, for a call that is not an operation: the token
      * address counts the browser's address a frontend's key states, or the connection's, and the sign-in
      * session of a code or a renewal value as one person's brake. Each count is
-     * kept and refused as {@see Limit()} keeps and refuses its own.
+     * kept and refused as {@see Limit()} keeps and refuses its own. A count kept under a name of its own
+     * is apart from the class's: the token address counts a browser's address apart from the sign-in
+     * pages, so what is spent at one does not stop the other.
      *
-     * @param  RateLimitClass  $class  The class the limits belong to.
+     * @param  RateLimitClass  $class  The class the limits belong to, whose refusals are counted.
      * @param  list<array{0: CountedBy, 1: string, 2: int}>  $counts  What each count is by, its subject, and the most calls a minute.
+     * @param  ?string  $under  The name the counts are kept under; null for the class's own.
      * @return RefusalResponse|Unlimited The refusal when the call is over a limit; otherwise Laravel's sign
      *                                   to go on, the call already counted.
      */
-    public function limitCounts(RateLimitClass $class, array $counts): RefusalResponse|Unlimited
+    public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null): RefusalResponse|Unlimited
     {
+        $limit = $under ?? $class->value;
         foreach ($counts as [$countedBy, $subject, $maximum]) {
-            $key = $this->key($class->value, $countedBy, $subject);
+            $key = $this->key($limit, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {
                 [$endsAt, $wait] = $this->waitOf($key);
                 $this->after->run(function () use ($class, $countedBy, $subject, $endsAt): void {
@@ -122,7 +126,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
                 return self::overLimitAnswer($wait);
             }
         }
-        $keys = array_map(fn (array $count): string => $this->key($class->value, $count[0], $count[1]), $counts);
+        $keys = array_map(fn (array $count): string => $this->key($limit, $count[0], $count[1]), $counts);
         $this->after->run(function () use ($keys): void {
             foreach ($keys as $key) {
                 $this->limiter->hit($key, self::WINDOW_SECONDS);
@@ -130,6 +134,26 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
         });
 
         return Limit::none();
+    }
+
+    /**
+     * Take back one call {@see limitCounts()} counted, written outside any transaction as the count was:
+     * a call that ended well spends nothing of what a stranger at the same address could spend.
+     *
+     * @param  RateLimitClass  $class  The class the limits belong to.
+     * @param  list<array{0: CountedBy, 1: string}>  $counts  What each count is by, and its subject.
+     * @param  ?string  $under  The name the counts are kept under; null for the class's own.
+     */
+    public function takeBack(RateLimitClass $class, array $counts, ?string $under = null): void
+    {
+        $keys = array_map(fn (array $count): string => $this->key($under ?? $class->value, $count[0], $count[1]), $counts);
+        $this->after->run(function () use ($keys): void {
+            foreach ($keys as $key) {
+                if ($this->limiter->attempts($key) > 0) {
+                    $this->limiter->decrement($key, self::WINDOW_SECONDS);
+                }
+            }
+        });
     }
 
     /**

@@ -11,27 +11,39 @@ use App\Enums\Integrations\CallProofVerdict;
  * is about: the key its calls are ordered and held by. The key is the provider's own, such as the id of
  * a subscription at the outside system; a call that is about no one record names itself. A proven call
  * may carry the short text the door answers it with ({@see CallAnswer}); every other is answered with no
- * body.
+ * body. A proven call may also carry the sender's own id for it, such as an event's id, read from the
+ * proven call where its sender gives one: a call that arrives again with that id, the sender's retry or a
+ * recorded call played again inside its window, is answered as taken and is neither stored nor worked
+ * again.
  */
 final readonly class CallProof
 {
     /** The most characters a record's key has. */
     public const int RECORD_KEY_MAX_LENGTH = 200;
 
+    /** The most characters a sender's id for a call has. */
+    public const int SENDER_CALL_ID_MAX_LENGTH = 200;
+
     /**
      * @param  CallProofVerdict  $verdict  What it found.
      * @param  ?string  $recordKey  The record the call is about; given unless the call is refused.
      * @param  ?string  $reason  Why it was refused, in words that carry nothing of the call.
      * @param  ?CallAnswer  $answer  What the door answers a proven call with; null for no body.
+     * @param  ?string  $senderCallId  The sender's own id for a proven call; null where it gives none.
      *
-     * @throws ProviderNonsense When a key is missing, empty or too long, or a refusal gives no reason.
+     * @throws ProviderNonsense When a key is missing, empty or too long, a refusal gives no reason, or a
+     *                          sender's id is empty or too long.
      */
     private function __construct(
         public CallProofVerdict $verdict,
         public ?string $recordKey,
         public ?string $reason,
         public ?CallAnswer $answer = null,
+        public ?string $senderCallId = null,
     ) {
+        if ($senderCallId !== null && (trim($senderCallId) === '' || mb_strlen($senderCallId) > self::SENDER_CALL_ID_MAX_LENGTH)) {
+            throw new ProviderNonsense('A sender\'s id for a call has 1 to '.self::SENDER_CALL_ID_MAX_LENGTH.' characters.');
+        }
         if ($verdict === CallProofVerdict::Refused) {
             if ($reason === null || trim($reason) === '') {
                 throw new ProviderNonsense('A refused call says why.');
@@ -52,12 +64,14 @@ final readonly class CallProof
      *                               answer and the receiver declares that it answers so: 1 to
      *                               {@see CallAnswer::MAX_LENGTH} printable ASCII characters; null for the
      *                               usual answer, with no body.
+     * @param  ?string  $senderCallId  The sender's own id for the call, the same each time it sends that
+     *                                 call, read from the proven call; null where the sender gives none.
      *
-     * @throws ProviderNonsense When the text is not such a text.
+     * @throws ProviderNonsense When the text is not such a text, or the id is empty or too long.
      */
-    public static function proven(string $recordKey, ?string $answerText = null): self
+    public static function proven(string $recordKey, ?string $answerText = null, ?string $senderCallId = null): self
     {
-        return new self(CallProofVerdict::Proven, $recordKey, null, $answerText === null ? null : new CallAnswer($answerText));
+        return new self(CallProofVerdict::Proven, $recordKey, null, $answerText === null ? null : new CallAnswer($answerText), $senderCallId);
     }
 
     /**

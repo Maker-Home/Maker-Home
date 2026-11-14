@@ -8,18 +8,24 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SecondFactorStep;
+use App\Contracts\SignInPages\BreachedPasswords;
+use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
+use App\Services\SignInPages\NoKnownBreaches;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
+use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\SignInSettings;
-use App\Support\SignInPages\Pause;
 use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesQueue;
 use App\Support\SignInPages\SignInPagesSettings;
+use App\Support\System\SystemSettings;
+use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -28,14 +34,20 @@ use Illuminate\Support\ServiceProvider;
  * forgery check. Their routes are `routes/signIn/pages.php`.
  *
  * The part binds the people part's {@see SignInAddressConfirmations} for real, in place of the people
- * part's stand-in, since a new sign-in address is confirmed on these pages. The step after the first
+ * part's stand-in, since a new sign-in address is confirmed on these pages, and binds the source of
+ * breached passwords to its stand-in that knows none, until a source is chosen. The step after the first
  * factor ({@see SecondFactorStep}) is the second factor's pages' to bind. It declares its settings and
- * its notices, and registers its holder of passwords and links for a merge. It sets how long the
+ * its notices, registers its holder of passwords and links for a merge, and listens for an address for
+ * messages typed here, to send it the link that confirms it ({@see ConfirmTypedMessageAddress}). The
+ * pages' layout is given the organization's name from its settings, so no page writes it in (OPS-9). It sets how long the
  * browser's session at the pages lives from its setting, never less than a sign-in session's greatest
  * age, so a browser signed in there stays signed in, and known, as long as its sign-in session (R93).
  */
 final class SignInPagesServiceProvider extends ServiceProvider
 {
+    /** The view every sign-in page is drawn in. */
+    private const string LAYOUT = 'signIn.layout';
+
     /**
      * Bind the part's services and the two contracts it provides.
      */
@@ -45,7 +57,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(SignInAddressConfirmations::class, SignInAddressRequests::class);
         $this->app->singleton(SignInPagesAddresses::class, static fn (): SignInPagesAddresses => new SignInPagesAddresses((string) config('app.url')));
         $this->app->singleton(SignInPagesQueue::class);
-        $this->app->singleton(Pause::class);
+        $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
     }
 
     /**
@@ -67,12 +79,34 @@ final class SignInPagesServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
 
+        $listeners = $this->app->make(HookListeners::class);
+        foreach (ConfirmTypedMessageAddress::HOOKS as $hook) {
+            $listeners->listen($hook, ConfirmTypedMessageAddress::class);
+        }
+
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInPagesReferenceHolder::class));
+
+        $this->app->make(ViewFactory::class)->composer(self::LAYOUT, function (View $view): void {
+            $view->with('organization', $this->organizationName());
+        });
 
         $this->callAfterResolving('session', function (): void {
             $settings = $this->app->make(SettingsReader::class);
             $seconds = max($settings->integer(SignInPagesSettings::SIGN_IN_PAGES_SESSION_SECONDS), $settings->integer(SignInSettings::GREATEST_AGE_SECONDS));
             config(['session.lifetime' => intdiv($seconds + 59, 60)]);
         });
+    }
+
+    /**
+     * The organization's name, from its settings, for the pages' layout; empty where the settings cannot
+     * be read, so the page that says something went wrong is still drawn.
+     */
+    private function organizationName(): string
+    {
+        try {
+            return $this->app->make(SettingsReader::class)->text(SystemSettings::ORGANIZATION_NAME);
+        } catch (\Throwable) {
+            return '';
+        }
     }
 }

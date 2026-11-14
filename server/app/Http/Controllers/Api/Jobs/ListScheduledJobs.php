@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Jobs;
 
+use App\Contracts\People\PersonRecords;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Jobs\ScheduledJob;
 use App\Http\Resources\Jobs\ScheduledJobList;
@@ -25,12 +26,14 @@ final readonly class ListScheduledJobs
      * @param  ScheduledJobs  $rows  The rows.
      * @param  SchedulerRuns  $runs  The last runs.
      * @param  SectionPager  $pager  Pages the two as one list.
+     * @param  PersonRecords  $people  The person kept for one who scheduled a job and was merged since.
      */
     public function __construct(
         private BuiltInSchedule $builtIn,
         private ScheduledJobs $rows,
         private SchedulerRuns $runs,
         private SectionPager $pager,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -58,13 +61,17 @@ final readonly class ListScheduledJobs
                 $keys[] = (string) $item[0];
             }
         }
+        $keptFor = $this->people->keptFor(array_values(array_filter(array_map(
+            static fn (mixed $item): ?string => $item instanceof ScheduledJobRecord ? $item->scheduled_by_person : null,
+            $page->items,
+        ), static fn (?string $id): bool => $id !== null)));
         $byKey = $this->runs->lastRuns('job', $keys);
         $byRow = $this->runs->lastRuns('scheduled_job_id', $ids);
         $items = [];
         foreach ($page->items as $item) {
             if ($item instanceof ScheduledJobRecord) {
                 $last = $byRow[$item->public_id];
-                $items[] = ScheduledJob::ofRow($item, $last['lastRunAt'], $last['lastSuccessAt']);
+                $items[] = ScheduledJob::ofRow($item, $last['lastRunAt'], $last['lastSuccessAt'], $keptFor);
             } elseif (is_array($item)) {
                 $last = $byKey[(string) $item[0]];
                 $items[] = ScheduledJob::builtIn((string) $item[0], $item[1], $last['lastRunAt'], $last['lastSuccessAt']);

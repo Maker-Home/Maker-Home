@@ -134,13 +134,13 @@ final class SesEmailTransportTest extends MessageTransportConformance
         $this->harness->transport(['fromAddress' => "Notices\r\nBcc: y@example.org <notices@example.org>"])->send(new OutgoingMessage('message-h2', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
 
         $sends = $this->harness->amazon->sends();
+        $this->assertCount(2, $sends, 'Both messages were sent, so each case is asserted.');
         foreach ($sends as $send) {
             [$headers] = explode("\r\n\r\n", $send['raw'], 2);
             $this->assertSame(1, preg_match_all('/^Subject:/mi', $headers), 'One Subject header.');
             $this->assertSame(0, preg_match('/^Bcc:/mi', $headers), 'No Bcc header.');
             $this->assertSame(['ToAddresses' => ['someone@example.org']], $send['request']['Destination'], 'Nobody else is sent it.');
         }
-        $this->assertLessThanOrEqual(2, count($sends));
     }
 
     /**
@@ -219,13 +219,15 @@ final class SesEmailTransportTest extends MessageTransportConformance
     }
 
     /**
-     * SES's rejections of a message answer for the account's own state, such as an identity not verified
-     * or an account still in the sandbox, so the message waits and the fault is seen, and the member's
-     * address is not blamed; the refusal carries nothing SES wrote.
+     * Every error SES's SendEmail answers, as its API reference lists them, is about the account or the
+     * call and none about the recipient alone, whose address is checked before the call: a rejection of
+     * a message answers for the account's own state, such as an identity not verified or an account still
+     * in the sandbox. So each is unavailable, the message waits and the fault is seen, the member's
+     * address is not blamed, and the refusal carries nothing SES wrote.
      */
-    public function test_a_message_ses_rejects_is_unavailable_and_the_refusal_carries_nothing_ses_wrote(): void
+    public function test_every_error_ses_answers_a_send_with_is_unavailable_and_the_refusal_carries_nothing_ses_wrote(): void
     {
-        foreach (['MessageRejected', 'BadRequestException'] as $code) {
+        foreach (['TooManyRequestsException', 'LimitExceededException', 'AccountSuspendedException', 'SendingPausedException', 'MessageRejected', 'MailFromDomainNotVerifiedException', 'NotFoundException', 'BadRequestException'] as $code) {
             $this->harness->amazon->sendRefusal = [400, $code];
 
             $refused = $this->harness->transport()->send(new OutgoingMessage('message-10', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
@@ -236,19 +238,6 @@ final class SesEmailTransportTest extends MessageTransportConformance
             $this->assertStringNotContainsString('someone@example.org', $refused->message.$refused->devMessage);
             $this->assertStringNotContainsString('not verified', $refused->message.$refused->devMessage);
         }
-    }
-
-    /**
-     * A parameter SES refuses has no working channel.
-     */
-    public function test_a_parameter_ses_refuses_has_no_working_channel(): void
-    {
-        $this->harness->amazon->sendRefusal = [400, 'InvalidParameterValue'];
-
-        $refused = $this->harness->transport()->send(new OutgoingMessage('message-12', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
-
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
     }
 
     /**

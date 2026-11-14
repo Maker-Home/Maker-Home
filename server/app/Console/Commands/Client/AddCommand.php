@@ -6,9 +6,11 @@ namespace App\Console\Commands\Client;
 
 use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Services\Audit\CommandLineActors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignIn\ClientService;
 use App\Support\IntegrationKeys\MadeKey;
@@ -30,20 +32,25 @@ use Illuminate\Database\ConnectionInterface;
  * It registers through the same service as registerClient, with the same rule for each return address
  * ({@see ReturnAddress}), and prints the client's id and its secret this once: the secret is kept only
  * as a hash. The write is made as the command line acting for the person named with `--for`, who must
- * be a system admin, one whose roles give `system.client.manage`; the audit trail records it as the
- * command line's, on this host and account, for that person. The name and the return addresses are
- * asked for on a terminal when they are not given, and refused off one, and so is `--for`.
+ * be a system admin, one whose roles give `system.client.manage`, and who is not suspended; the audit
+ * trail records it as the command line's, on this host and account, for that person. The name and the
+ * return addresses are asked for on a terminal when they are not given, and refused off one, and so is
+ * `--for`.
  *
  * With `--frontend-key` it also makes the frontend's integration key for the client (API-17), which a
  * frontend needs for its first call and which otherwise only a signed-in system admin can make, through
  * a frontend: the key holds the one permission a frontend's key holds, stating the caller's address, is
- * made for the same person, who must also hold that permission and the one to make keys, and is named as
- * the client is. Its text is printed once beside the client's id and secret. The client and the key are
- * made in one transaction, so neither is left without the other, and each is written on the audit path
- * as the command line's, for that person (OPS-31). The client is a frontend then, so beside each return
- * address given it is registered with the address its fresh proof comes back to on the same host
- * ({@see FrontendReturnAddresses}), as the sample data's frontend is, since a fresh proof is refused for
- * an address the client did not register. Without the option nothing but the client is made.
+ * made for the same person and is named as the client is. Whether that person may have it made is
+ * {@see KeyGrantRules}' answer for a person named on the command line, the rules every key is made by.
+ * Its text is printed once beside the client's id and secret. Whoever holds that key states callers'
+ * addresses that the API believes, so where a registered client or a live frontend's key already has
+ * the name, the command names them and asks on a terminal whether to make another, and off one refuses.
+ * The client and the key are made in one transaction, so neither is left without the other, and each is
+ * written on the audit path as the command line's, for that person (OPS-31). The client is a frontend
+ * then, so beside each return address given it is registered with the address its fresh proof comes back
+ * to on the same host ({@see FrontendReturnAddresses}), as the sample data's frontend is, since a fresh
+ * proof is refused for an address the client did not register. Without the option nothing but the
+ * client is made.
  *
  *     mh client add --for=<person id> --name="Members' app" --return-address=https://app.example.org/signedIn
  *     mh client add --for=<person id>        Asks for the name and the return addresses
@@ -53,7 +60,7 @@ use Illuminate\Database\ConnectionInterface;
     {--name= : The client\'s name, as people will see it}
     {--return-address=* : An exact address it may send people back to; give it once for each}
     {--for= : The id of the system admin the client is registered for}
-    {--frontend-key : Also make the frontend\'s integration key for this client and print it once, and register its fresh proof\'s return address beside each one given (awaiting the project lead\'s confirmation)}')]
+    {--frontend-key : Also make the frontend\'s integration key for this client and print it once, and register its fresh proof\'s return address beside each one given}')]
 #[Description('Register a client and print its id and its secret once, and with --frontend-key the frontend\'s key as well')]
 final class AddCommand extends Command
 {
@@ -74,10 +81,12 @@ final class AddCommand extends Command
      * @param  ConnectionInterface  $database  The one transaction of the client and its key.
      * @param  PersonRecords  $people  Finds the person named.
      * @param  RoleHoldings  $holdings  What that person's roles give.
+     * @param  Suspensions  $suspensions  Whether that person is suspended.
+     * @param  KeyGrantRules  $rules  Whether that person may have the frontend's key made.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      */
-    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, RoleHoldings $holdings, ActorContext $actors, CommandLineActors $commandLine): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, RoleHoldings $holdings, Suspensions $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine): int
     {
         $forText = $this->given('for', 'Who is this client registered for? The id of a system admin');
         $forId = $forText === null ? null : PublicId::fromText($forText);
@@ -88,10 +97,13 @@ final class AddCommand extends Command
         if ($person === null || ! $holdings->of($person->id)->gives(Permission::SystemClientManage)) {
             return $this->refuse('--for names nobody who may register a client: it must be a system admin.');
         }
+        if ($suspensions->isSuspended($person)) {
+            return $this->refuse('--for names a person who is suspended.');
+        }
         $withKey = $this->option('frontend-key') === true;
-        $personHolds = $holdings->of($person->id);
-        if ($withKey && (! $personHolds->gives(Permission::SystemIntegrationKeyManage) || ! $personHolds->gives(Permission::SystemCallerAddressState))) {
-            return $this->refuse('--for names nobody who may make a frontend\'s key: they must hold making keys and stating the caller\'s address.');
+        $allowed = $withKey ? $rules->kindForNamedMaker($person, [Permission::SystemCallerAddressState], null) : null;
+        if ($allowed instanceof Refusal) {
+            return $this->refuse('--for names nobody who may make a frontend\'s key: '.$allowed->message);
         }
 
         $name = $this->given('name', 'The client\'s name');
@@ -115,6 +127,10 @@ final class AddCommand extends Command
             }
         }
 
+        if ($withKey && ! $this->noneNamedAlready($name, $clients, $keys)) {
+            return $this->refuse('A client or a frontend\'s key of that name is there already.');
+        }
+
         /** @var array{0: RegisteredClientSecret, 1: ?MadeKey} $made */
         $made = $actors->actingAs($commandLine->forPerson($forId), static fn (): array => $database->transaction(static fn (): array => [
             $clients->register($name, $addresses),
@@ -133,6 +149,31 @@ final class AddCommand extends Command
         $this->line('The secret is shown this once and kept only as a hash: keep it where the client runs.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Whether a frontend's key may be made under a name: yes where no registered client and no live
+     * frontend's key has it, and otherwise only when a person at a terminal, shown what has it, says so.
+     *
+     * @param  string  $name  The name of the client and its key.
+     * @param  ClientService  $clients  The registered clients.
+     * @param  IntegrationKeyService  $keys  The keys.
+     */
+    private function noneNamedAlready(string $name, ClientService $clients, IntegrationKeyService $keys): bool
+    {
+        $named = [];
+        foreach ($clients->namedAs($name) as $client) {
+            $named[] = 'the client '.$client->public_id;
+        }
+        foreach ($keys->liveFrontendKeysNamed($name) as $key) {
+            $named[] = 'the frontend\'s key '.$key->short_code;
+        }
+        if ($named === []) {
+            return true;
+        }
+        $this->warn("{$name} is the name of ".implode(', ', $named).'. Whoever holds a frontend\'s key states the addresses of callers, and the API believes them.');
+
+        return $this->input->isInteractive() && $this->confirm('Make another client and frontend\'s key of this name?', false);
     }
 
     /**

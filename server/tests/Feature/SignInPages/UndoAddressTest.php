@@ -53,6 +53,44 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->whereNull('used_at')->count(), 'Every link of theirs is used up.');
     }
 
+    public function test_the_undo_is_owed_in_the_changes_transaction_and_sent_by_the_worker(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $old = $this->addressOf($person);
+        $new = 'owed-'.Str::lower(Str::random(10)).'@example.org';
+        $this->signInWithPassword($old);
+        $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $new]);
+        $this->workQueue();
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new));
+        $this->browse('POST', '/signIn/confirmAddress');
+
+        $this->assertSame([], $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old), 'Nothing is sent in the request.');
+        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', 'undoSignInAddress')->count(), 'No secret is made before the worker sends it.');
+        $this->assertSame(1, $this->waitingJobs(), 'The undo waits on the queue, committed with the change.');
+        $this->workQueue();
+        $this->assertCount(1, $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old));
+    }
+
+    public function test_a_new_password_set_from_the_new_address_leaves_the_undo_working(): void
+    {
+        [$person, $old, $new] = $this->movedByThemselves();
+        $undo = $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old);
+        $this->cookie = null;
+        $this->browse('POST', '/signIn/reset', ['address' => $new]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::RESET_LINK, $new));
+        $this->browse('POST', '/signIn/newPassword', ['password' => 'a password the mover chose', 'passwordAgain' => 'a password the mover chose']);
+        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->whereNull('used_at')->where('kind', '!=', 'undoSignInAddress')->count(), 'Every other link is used up.');
+
+        $this->cookie = null;
+        $this->assertSame('/signIn/undoAddress', $this->pathOf($this->browse('GET', $undo)));
+        $this->assertSame('/signIn/addressUndone', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
+        $this->assertSame($old, $this->addressOf($person));
+        $this->assertSame([], $this->openSessionsOf($person), 'The undo signs the mover out as well.');
+    }
+
     public function test_an_undo_after_the_time_does_nothing(): void
     {
         [$person, $old, $new] = $this->movedByThemselves();
@@ -157,6 +195,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->browse('GET', $link);
         $this->assertSame('/signIn/addressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
+        $this->workQueue();
         $this->cookie = $own;
         $this->assertSame($new, $this->addressOf($person));
 

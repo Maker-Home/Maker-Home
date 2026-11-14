@@ -27,16 +27,21 @@ use Psr\Log\LoggerInterface;
  * system calls, the provider proves the call, the call is stored, and the caller is answered at once.
  *
  * Only a provider that receives calls, fits and is not off has a door; for any other the answer is not
- * found, as for one that does not exist. A caller's address past its number of unproven calls a minute
- * is answered `overLimit` before anything else is done, so the provider proves nothing and nothing is
- * stored for it (SEC-7, SEC-26). A body larger than the setting allows is refused as too large
- * before the provider sees it. A proven call, and one to be proven by asking its sender back, is stored
- * as waiting, with the headers its manifest keeps, under the arrival lock of its record, so the calls
- * about one record are numbered in the order they commit, and a job that names the record is pushed in
- * the same transaction, with the address it came from. A refused call is stored as refused, kept through
- * the rollback of the refusal with its body only when that is small, counted as a refused credential
- * against its address ({@see RefusedCredentialLimit}), and answered as an unproven credential, or as
- * over the limit once the address is past it.
+ * found, as for one that does not exist. A body larger than the setting allows is refused as too large
+ * before the provider sees it. The provider proves every other call first (SEC-26, SEC-63): a sender's
+ * address is shared by all its customers, and anyone can point a sender of their own at this address,
+ * so a count of unproven calls from that address never stops a call that proves itself. A proven call
+ * is stored as waiting, with the headers its manifest keeps and the sender's own id for it where the
+ * provider reads one, under the arrival lock of its record, so the calls about one record are numbered
+ * in the order they commit, and a job that names the record is pushed in the same transaction, with the
+ * address it came from. A proven call whose sender's id is stored already arrived before, as a sender's
+ * retry or a call played again: it is answered as taken, and is neither stored nor worked again. A call
+ * to be proven by asking its sender back is stored as waiting the same way, unproven. A call that is not
+ * proven, refused or to be asked back, from an address past its number of unproven calls a minute is
+ * answered `overLimit`, and nothing is stored or counted for it (SEC-7). Below that number a refused call
+ * is stored as refused, kept through the rollback of the refusal with its body only when that is small,
+ * counted as a refused credential against its address ({@see RefusedCredentialLimit}), and answered as
+ * an unproven credential, or as over the limit once the address is past it.
  *
  * A proven call is answered with no body, or with the short body its receiver gave for its sender to
  * read ({@see CallAnswer}), such as the answer to an address check. The caller has proven nothing until
@@ -74,24 +79,18 @@ final readonly class IncomingWebhookDoor
      * @param  InstalledProvider  $provider  The provider the call is to.
      * @param  IncomingCall  $call  The call, with its headers.
      * @param  string  $callerAddress  Where it came from, as the caller-address function gave it.
-     * @return true|CallAnswer|Refusal|RefusalResponse True when it is stored; what to answer it with when
-     *                                                 it is stored proven and its receiver gave an answer;
+     * @return true|CallAnswer|Refusal|RefusalResponse True when it is stored, or was taken before; what to
+     *                                                 answer it with when it is proven and its receiver gave an answer;
      *                                                 a refusal with code `notFound` for a provider with no door,
      *                                                 `requestTooLarge` for a body past the setting, `noCredential`
      *                                                 for a call that is not proven, `unavailable` when it cannot be
-     *                                                 told now; the answer `overLimit`, with `Retry-After`, for an
-     *                                                 address past its number of unproven calls.
+     *                                                 told now; the answer `overLimit`, with `Retry-After`, for a
+     *                                                 call not proven from an address past its number of unproven calls.
      */
     public function receive(InstalledProvider $provider, IncomingCall $call, string $callerAddress): true|CallAnswer|Refusal|RefusalResponse
     {
         if (! $provider->hasAddress() || $provider->recordId === null) {
             return StandardRefusals::notFound();
-        }
-        $overLimit = $this->refusedCredentials->overLimit($callerAddress);
-        if ($overLimit !== null) {
-            $this->log->warning('Incoming call not taken: its address is over the limit of unproven calls', ['provider' => $provider->name()]);
-
-            return $overLimit;
         }
         $countedAt = SourceLimiter::countedAs($callerAddress);
         $maxBytes = $this->settings->integer(IncomingWebhookSettings::MAX_BYTES);
@@ -108,6 +107,14 @@ final readonly class IncomingWebhookDoor
         if ($proof instanceof Refusal) {
             return $this->notNow($provider, $proof);
         }
+        if ($proof->verdict !== CallProofVerdict::Proven) {
+            $overLimit = $this->refusedCredentials->overLimit($callerAddress);
+            if ($overLimit !== null) {
+                $this->log->warning('Incoming call not taken: it is not proven and its address is over the limit of unproven calls', ['provider' => $provider->name()]);
+
+                return $overLimit;
+            }
+        }
         if ($proof->verdict === CallProofVerdict::Refused || $proof->recordKey === null) {
             $this->rows->storeRefused($provider->recordId, $call, (string) $proof->reason, $countedAt);
             $this->log->warning('Incoming call refused', ['provider' => $provider->name()]);
@@ -118,11 +125,18 @@ final readonly class IncomingWebhookDoor
         if (! $this->locks->takeForTransaction(IncomingWebhookLocks::arrival($provider->recordId, $proof->recordKey), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'Another call about the same record was still being stored.');
         }
-        $row = $this->rows->store($provider->recordId, $proof->recordKey, $call, $proof->verdict === CallProofVerdict::Proven, $provider->manifest->webhookHeaders, $countedAt);
+        $proven = $proof->verdict === CallProofVerdict::Proven;
+        $senderCallId = $proven ? $proof->senderCallId : null;
+        if ($senderCallId !== null && $this->rows->arrivedBefore($provider->recordId, $senderCallId)) {
+            $this->log->info('Incoming call taken before: answered as taken, not stored again', ['provider' => $provider->name()]);
+
+            return $proof->answer ?? true;
+        }
+        $row = $this->rows->store($provider->recordId, $proof->recordKey, $call, $proven, $provider->manifest->webhookHeaders, $countedAt, $senderCallId);
         $this->jobs->dispatch(new WorkIncomingWebhooks($provider->id->value, $proof->recordKey));
         $this->log->info('Incoming call stored', ['provider' => $provider->name(), 'incomingWebhookId' => $row->publicId->value, 'proven' => $row->proven]);
 
-        return $proof->verdict === CallProofVerdict::Proven && $proof->answer !== null ? $proof->answer : true;
+        return $proven && $proof->answer !== null ? $proof->answer : true;
     }
 
     /**

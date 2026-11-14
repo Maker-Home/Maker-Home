@@ -26,7 +26,7 @@ use Tests\Support\Notifications\SecretReceivers;
  * channel, the state and the plain parameters, and never a secret parameter such as a link's secret:
  * not in the record, not in the audit trail and not in the log, while the message the transport carries
  * has it, on the path that succeeds, when a transport refuses and the next channel carries it, and when
- * every transport throws until the hook's job fails for good. Text a person wrote is escaped in the message's HTML form, and handed to a chat transport
+ * every transport throws until the hook's job has spent its tries. Text a person wrote is escaped in the message's HTML form, and handed to a chat transport
  * as written, for the transport to escape.
  */
 final class MessageRecordTest extends NotificationsTestCase
@@ -78,7 +78,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $this->assertNoSecretKept(substr($secret, -32));
     }
 
-    public function test_no_secret_is_kept_when_every_transport_throws_and_the_hooks_job_fails_for_good(): void
+    public function test_no_secret_is_kept_when_every_transport_throws_until_the_hooks_job_runs_out_of_tries(): void
     {
         $this->transport();
         $chat = $this->transport(['carriesChat']);
@@ -113,8 +113,9 @@ final class MessageRecordTest extends NotificationsTestCase
             }
         }
 
-        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count(), 'The job failed for good.');
-        $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'waiting']], $this->channelStates($person), 'Email was given up when the tries were spent, and the next channel waits.');
+        $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count(), 'The job has no try left.');
+        $this->assertSame(0, DB::table('failed_jobs')->where('queue', $queue)->count(), 'Its last try gave the messages up, so it ended.');
+        $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'failed']], $this->channelStates($person), 'On the job\'s last try email was given up, and so was the next channel, tried first on that try: nothing waits for a try that never comes.');
         $this->assertGreaterThan(0, DB::table('provider_faults')->count(), 'Each throw was recorded as a fault.');
         $this->assertSame([], $this->outbox->carried);
         $this->assertNoSecretKept(substr($secret, -32));

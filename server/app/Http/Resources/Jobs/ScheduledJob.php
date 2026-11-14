@@ -56,10 +56,12 @@ final readonly class ScheduledJob
      * @param  ScheduledJobRecord  $row  The row, saved.
      * @param  ?\DateTimeInterface  $lastRunAt  When its last run started.
      * @param  ?\DateTimeInterface  $lastSuccessAt  When its last success started.
+     * @param  array<string, string>  $keptFor  A merged person's id to the kept person's, so one who
+     *                                          scheduled it and was merged since is named as the person kept.
      */
-    public static function ofRow(ScheduledJobRecord $row, ?\DateTimeInterface $lastRunAt = null, ?\DateTimeInterface $lastSuccessAt = null): self
+    public static function ofRow(ScheduledJobRecord $row, ?\DateTimeInterface $lastRunAt = null, ?\DateTimeInterface $lastSuccessAt = null, array $keptFor = []): self
     {
-        $person = $row->scheduled_by_person === null ? null : PublicId::fromText($row->scheduled_by_person);
+        $person = $row->scheduled_by_person === null ? null : PublicId::fromText($keptFor[$row->scheduled_by_person] ?? $row->scheduled_by_person);
         $parameters = [];
         foreach ($row->parameters as $name => $value) {
             $parameters[(string) $name] = is_int($value) ? (float) $value : $value;

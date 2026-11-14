@@ -26,6 +26,7 @@ final readonly class ImportRun
      * @param  int  $changedCount  How many records it changed, or a dry run would change.
      * @param  int  $unchangedCount  How many records it found as the source has them.
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
+     * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand (linkImportedRecord).
      */
     public function __construct(
         public string $id,
@@ -44,6 +45,7 @@ final readonly class ImportRun
         public int $changedCount,
         public int $unchangedCount,
         public int $refusedCount,
+        public int $settledCount,
     ) {}
 
     /**
@@ -72,6 +74,7 @@ final readonly class ImportRun
             changedCount: Decode::asInt(Decode::field($data, 'changedCount')),
             unchangedCount: Decode::asInt(Decode::field($data, 'unchangedCount')),
             refusedCount: Decode::asInt(Decode::field($data, 'refusedCount')),
+            settledCount: Decode::asInt(Decode::field($data, 'settledCount')),
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class ImportRun
         $fields['changedCount'] = $this->changedCount;
         $fields['unchangedCount'] = $this->unchangedCount;
         $fields['refusedCount'] = $this->refusedCount;
+        $fields['settledCount'] = $this->settledCount;
 
         return $fields;
     }

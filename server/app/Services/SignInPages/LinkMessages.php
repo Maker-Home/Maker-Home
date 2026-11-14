@@ -28,7 +28,8 @@ use Psr\Log\LoggerInterface;
  * transaction, as that part asks. The link's address is the message's one secret parameter, so the
  * message's record keeps the person's name, the organization's name and the minutes the link lives, and
  * the address is in the message alone. A sign-in, reset or proof link goes to the person's sign-in
- * address; a confirming link goes to the new address it confirms, and nowhere else; an undo's link goes
+ * address; a confirming link goes to the address it confirms, a sign-in address or one for messages,
+ * and nowhere else; an undo's link goes
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
  * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link.
  */
@@ -128,6 +129,24 @@ final readonly class LinkMessages
     {
         $issued = $this->links->issue($person, LinkKind::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
         $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkKind::SignInAddress, $issued->address, $issued->link->public_id);
+    }
+
+    /**
+     * Send the link that confirms an address a person's messages go to, to that address.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address their messages go to, not yet confirmed.
+     */
+    public function sendMessageAddress(Person $person, string $address): void
+    {
+        $issued = $this->links->issue($person, LinkKind::MessageAddress, newAddress: $address);
+        $days = (string) max(1, intdiv($this->settings->integer(LinkKind::MessageAddress->lifetimeSetting()), 86_400));
+        $this->notifier->send(SignInPagesNotices::MESSAGE_ADDRESS_LINK, new NotificationTarget(
+            Recipient::personAt($person, $address),
+            ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
+            ['link' => $issued->address],
+        ), $issued->link->public_id);
+        $this->log->info('Sign-in pages link sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**

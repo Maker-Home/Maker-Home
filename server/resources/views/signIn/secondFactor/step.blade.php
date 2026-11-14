@@ -1,7 +1,10 @@
 {{--
-    The step after the first factor (docs/design.md SEC-2, SEC-59, D117): the person gives their second
-    factor in one of the ways they have set up. A passkey's challenge is in its form's data-options
-    attribute, for the pages' one script, which puts the browser's answer in the form and sends it.
+    The step after the first factor (docs/design.md SEC-2, SEC-59, SEC-61, D117): the person gives their
+    second factor in one of the ways they have set up. A passkey's challenge is in its form's
+    data-options attribute, for the pages' one script, which puts the browser's answer in the form and
+    sends it; with scripts off, the form says that a passkey needs them and the other ways do not. Under
+    the forms the person who has lost their factor is told what they can do, and in a sign-in can drop it
+    and start again.
 --}}
 @extends('signIn.layout')
 
@@ -22,6 +25,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="answer" value="">
                 <p role="alert" data-passkey-problem hidden></p>
+                <noscript><p data-testid="passkey-needs-script">A passkey or security key needs scripts switched on in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
                 <p><button type="submit">Use your passkey or security key</button></p>
             </form>
         </section>
@@ -53,6 +57,16 @@
             </form>
         </section>
     @endif
+    <section aria-labelledby="lost-factor">
+        <h2 id="lost-factor">Lost your second factor?</h2>
+        <p data-testid="lost-factor">Use one of your recovery codes if you have them. If you have none, ask an admin of the organization to reset your second factor.</p>
+        @if ($startAgain)
+            <form method="post" action="{{ $startAgainAddress }}">
+                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                <p><button type="submit">Stop and sign in again</button></p>
+            </form>
+        @endif
+    </section>
     @if ($passkeyOptions !== null)
         <script src="{{ $passkeyScript }}" defer></script>
     @endif

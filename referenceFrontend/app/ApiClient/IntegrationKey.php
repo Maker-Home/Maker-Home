@@ -21,6 +21,10 @@ final readonly class IntegrationKey
      * @param  \DateTimeImmutable|null  $lastCalledAt  When the key last called (INT-14).
      * @param  int|null  $expectedEverySeconds  Set where the key is expected to call at least this often.
      * @param  bool  $quiet  True where the key is expected to call and has not. Derived.
+     * @param  IntegrationKeyState|string  $state  Whether the key is accepted now. Derived.
+     * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended (R71). Empty where the key is not working. Derived.
+     * @param  bool  $outlivesMaker  True where the key's maker is suspended or no longer holds every permission the key was given (PRM-8). Derived.
+     * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
      */
     public function __construct(
         public string $id,
@@ -34,6 +38,10 @@ final readonly class IntegrationKey
         public ?int $expectedEverySeconds,
         public bool $quiet,
         public ?\DateTimeImmutable $revokedAt,
+        public IntegrationKeyState|string $state,
+        public array $permissionsHeld,
+        public bool $outlivesMaker,
+        public bool $readsPersonalData,
     ) {}
 
     /**
@@ -57,6 +65,10 @@ final readonly class IntegrationKey
             expectedEverySeconds: (Decode::field($data, 'expectedEverySeconds')) === null ? null : Decode::asInt(Decode::field($data, 'expectedEverySeconds')),
             quiet: Decode::asBool(Decode::field($data, 'quiet')),
             revokedAt: (Decode::field($data, 'revokedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'revokedAt')),
+            state: Decode::caseOrValue(IntegrationKeyState::class, Decode::asString(Decode::field($data, 'state'))),
+            permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
+            outlivesMaker: Decode::asBool(Decode::field($data, 'outlivesMaker')),
+            readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
         );
     }
 
@@ -79,6 +91,10 @@ final readonly class IntegrationKey
         $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
         $fields['quiet'] = $this->quiet;
         $fields['revokedAt'] = $this->revokedAt === null ? null : Decode::moment($this->revokedAt);
+        $fields['state'] = ($this->state instanceof IntegrationKeyState ? $this->state->value : $this->state);
+        $fields['permissionsHeld'] = $this->permissionsHeld;
+        $fields['outlivesMaker'] = $this->outlivesMaker;
+        $fields['readsPersonalData'] = $this->readsPersonalData;
 
         return $fields;
     }

@@ -37,6 +37,36 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('rel="next"', false);
     }
 
+    public function test_a_key_is_shown_as_it_stands_and_the_list_asks_for_the_keys_that_read_personal_data_or_outlived_their_maker(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([
+            ['state' => 'ended', 'quiet' => true, 'readsPersonalData' => true] + A::integrationKey('past', 'Past its end', ['members.person.list']),
+        ]));
+
+        $page = $this->get('/admin/keys?readsPersonalData=yes&outlivesMaker=no');
+
+        self::assertAdminPage($page);
+        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Works', false);
+        $this->assertSame(['readsPersonalData' => 'true', 'outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['readsPersonalData' => 1, 'outlivesMaker' => 1]));
+        $page->assertSee('name="readsPersonalData"', false)->assertSee('name="outlivesMaker"', false);
+    }
+
+    public function test_a_key_that_has_outlived_its_maker_shows_what_it_holds_now(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['permissionsHeld' => ['system.role.view'], 'outlivesMaker' => true, 'readsPersonalData' => true]
+            + A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.list']));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('maker'), 200, A::person('maker', 'Sample Maker'));
+
+        $page = $this->get('/admin/keys/'.A::id('door'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('Works')->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
+        $held = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#data-testid="keyPermissionsHeld"> <ul[^>]*> <li><code>system\.role\.view</code></li> </ul>#', $held, 'It holds now only what its maker still gives.');
+    }
+
     public function test_a_person_who_may_not_view_keys_is_not_offered_them_and_is_shown_the_refusal(): void
     {
         $this->signInHolding(['system.role.view']);

@@ -22,18 +22,22 @@ interface Households
      * Make a household of one, its payer.
      *
      * @param  Person  $payer  Who pays.
+     * @param  ?string  $firstDay  The first day of the payer's place, `Y-m-d`, for a household an import
+     *                             brings with its past; null for today. A day after today is today, and
+     *                             one before the last day of the payer's last place is that last day.
      * @return Household|Refusal A refusal with code `householdConflict` when the payer is in a household.
      */
-    public function create(Person $payer): Household|Refusal;
+    public function create(Person $payer, ?string $firstDay = null): Household|Refusal;
 
     /**
      * Add a person to a household.
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
+     * @param  ?string  $firstDay  The first day of their place, `Y-m-d`, held as {@see create()} holds it; null for today.
      * @return true|Refusal A refusal with code `householdConflict` when the person is in another one.
      */
-    public function add(Household $household, Person $person): true|Refusal;
+    public function add(Household $household, Person $person, ?string $firstDay = null): true|Refusal;
 
     /**
      * Take a person out of a household.
@@ -44,6 +48,16 @@ interface Households
      *                      `unknownReference` for a person not in it.
      */
     public function remove(Household $household, Person $person): true|Refusal;
+
+    /**
+     * Close a household whose only person is its payer, as when the group it follows at an import source
+     * is gone: the payer's place is closed with today as its last day, and the household holds nobody
+     * from then on. It is kept, with its places, so who was in it on any day is still answered.
+     *
+     * @param  Household  $household  The household.
+     * @return true|Refusal A refusal with code `stillDependedOn` while anyone but the payer is in it.
+     */
+    public function close(Household $household): true|Refusal;
 
     /**
      * Make another of its people the payer.

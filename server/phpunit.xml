@@ -40,12 +40,15 @@
         phaseGate: the checks that the phase is whole, taken into the default run when the phase closes.
         sandbox:   tests that call a provider's own test system (mh test sandbox).
         stage:     the browser stage's holder brought up for real, slow and heavy (mh test stage).
+        races:     things sent together, each in a process of its own released from one gate
+                   (mh test phpunit integration, naming the group races).
     -->
     <groups>
         <exclude>
             <group>phaseGate</group>
             <group>sandbox</group>
             <group>stage</group>
+            <group>races</group>
         </exclude>
     </groups>
 

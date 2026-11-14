@@ -19,6 +19,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     private const string SOURCE_ID = 'ImportSourceId00000001';
 
+    private const string LINKED_ID = 'LinkedPersonId00000001';
+
     public function test_the_runs_are_listed_with_the_forms_the_person_may_use(): void
     {
         $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun, PermissionKey::MembersPersonRefresh, PermissionKey::SystemProviderView);
@@ -152,7 +154,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.'],
+            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => null, 'settled' => false],
         ], 'nextCursor' => 'nextUnplaced']);
 
         $response = $this->get('/admin/imports/'.self::RUN_ID);
@@ -166,6 +168,74 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['People who look like someone on record', '1']);
         $response->assertSeeInOrder(['Records it would make', '3', 'Records it would change', '1', 'Records already as the source has them', '120', 'Records it would be refused writing', '0']);
         $response->assertDontSee('data-testid="runFailure"', false);
+    }
+
+    public function test_a_record_not_placed_is_offered_its_link_by_hand_and_one_settled_says_so(): void
+    {
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
+            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => self::LINKED_ID, 'settled' => false],
+            ['kind' => 'contact', 'sourceReference' => 'source-4712', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true],
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/imports/'.self::RUN_ID);
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSee('action="http://localhost/admin/imports/'.self::RUN_ID.'/links"', false);
+        $response->assertSee('name="sourceReference" value="source-4711"', false)->assertSee('name="providerId" value="'.self::SOURCE_ID.'"', false);
+        $response->assertSee('value="'.self::LINKED_ID.'"', false);
+        $response->assertDontSee('name="sourceReference" value="source-4712"', false);
+        $response->assertSee('data-testid="unplacedSettled"', false)->assertSee('href="http://localhost/admin/people/'.self::LINKED_ID.'"', false);
+    }
+
+    public function test_a_person_who_may_only_look_is_not_offered_the_link(): void
+    {
+        $this->holding(PermissionKey::SystemImportView);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
+            ['kind' => 'contact', 'sourceReference' => 'source-4711', 'reason' => 'Two people here hold its address.', 'personId' => null, 'settled' => false],
+        ], 'nextCursor' => null]);
+
+        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="linkRecordForm"', false)->assertSee('Not settled');
+    }
+
+    public function test_linking_a_record_asks_for_a_fresh_proof_for_the_person_and_finishes_with_the_kept_form(): void
+    {
+        $this->holding(PermissionKey::SystemImportRun);
+        $path = '/api/v1/people/'.self::LINKED_ID.'/importLinks';
+        $this->api->answer('POST', $path, 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+        $input = ['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID];
+
+        $this->from('/admin/imports/'.self::RUN_ID)->post('/admin/imports/'.self::RUN_ID.'/links', $input)->assertRedirectContains('/freshProof/prove?state=');
+        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+        $this->assertIsArray($body);
+        $this->assertSame(['linkImportedRecord', ['personId' => self::LINKED_ID]], [$body['operationId'], $body['pathParameters']]);
+        $this->api->answer('POST', $path, 201, ['id' => 'ImportLinkId0000000001', 'providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID]);
+
+        $this->sendAgainAfterTheProof('POST', '/admin/imports/'.self::RUN_ID.'/links')
+            ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
+            ->assertSessionHas('admin.notice', 'The record was linked to the person. The next run brings them up to date from it.');
+        $sent = $this->api->callsTo('POST', $path);
+        $this->assertCount(2, $sent);
+        $this->assertSame(['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'], $sent[1]['body']);
+    }
+
+    public function test_a_link_the_api_refuses_goes_back_to_the_run_in_its_words_and_one_with_no_person_is_not_sent(): void
+    {
+        $this->holding(PermissionKey::SystemImportRun);
+        $this->api->answer('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks', 422, self::refusal('unknownReference', 'That record is not one the source left unplaced.'));
+
+        $this->post('/admin/imports/'.self::RUN_ID.'/links', ['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID])
+            ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
+            ->assertSessionHas('admin.refusal', ['code' => 'unknownReference', 'message' => 'That record is not one the source left unplaced.', 'fields' => []]);
+        $this->post('/admin/imports/'.self::RUN_ID.'/links', ['providerId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => '  '])
+            ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
+            ->assertSessionHas('admin.refusal.fields.personId', 'Give the id of the person here the record is.');
+
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks'));
     }
 
     public function test_a_failed_run_says_why_and_a_real_one_says_what_it_did(): void
@@ -217,6 +287,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'changedCount' => 1,
             'unchangedCount' => 120,
             'refusedCount' => 0,
+            'settledCount' => 0,
         ], ...$overrides];
     }
 

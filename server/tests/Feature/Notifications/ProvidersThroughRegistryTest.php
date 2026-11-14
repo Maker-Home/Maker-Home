@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
+use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\ProcessedCall;
@@ -11,13 +12,16 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
+use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Notifications\Channel;
 use App\Models\People\Person;
+use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Integrations\ProviderAdministration;
 use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderRegistry;
 use App\Services\Notifications\MessageDelivery;
+use App\Support\Hooks\OutboundHttpSettings;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
@@ -25,15 +29,18 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Providers\SesEmail\AmazonClients;
+use Providers\SesEmail\SigningCertificates;
 use Providers\SesEmail\Tests\RecordedAmazon;
 use Providers\SesEmail\Tests\SigningKey;
 use Providers\Slack\SlackApi;
 use Providers\Slack\Tests\RecordedSlack;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Hooks\FixedHostResolver;
 use Tests\Support\Hooks\TlsListener;
 use Tests\Support\Notifications\ChosenPreferences;
 
@@ -42,8 +49,10 @@ use Tests\Support\Notifications\ChosenPreferences;
  * R104): found in `server/providers`, made and guarded by the real registry, with their real stores and
  * settings, sending through the real send path with no transaction open. The chat provider calls a
  * listener of the test's own through the real HTTP client; the email provider reaches Amazon recorded at
- * its kit's HTTP handler and Laravel's real mailer. What a message was handed over as is kept on the
- * message's record and nowhere else, and one message is handed over once.
+ * its kit's HTTP handler and Laravel's real mailer, and proves a notice by fetching its certificate
+ * through the real checked call out from a listener of the test's own, keeping it in the provider's
+ * memory in the real cache store. What a message was handed over as is kept on the message's record and
+ * nowhere else, and one message is handed over once.
  */
 final class ProvidersThroughRegistryTest extends NotificationsTestCase
 {
@@ -184,6 +193,52 @@ final class ProvidersThroughRegistryTest extends NotificationsTestCase
         $listed = DB::table('do_not_send_addresses')->pluck('address')->all();
         $this->assertContains($this->emailOf($person), $listed, 'The address the message was sent to is listed.');
         $this->assertNotContains('forwarded-to@elsewhere.example.org', $listed, 'The address it was forwarded to is not.');
+    }
+
+    public function test_a_notice_is_proven_through_the_registry_and_the_real_checked_call_and_one_fetch_serves_two_door_calls(): void
+    {
+        $key = new SigningKey;
+        $host = (string) parse_url(SigningKey::ADDRESS, PHP_URL_HOST);
+        $amazonsCertificate = TlsListener::issue($host);
+        $listener = TlsListener::start($amazonsCertificate, 'body', $key->certificate);
+        $this->listeners[] = $listener;
+        $this->settings->set(OutboundHttpSettings::PRIVATE_HOSTS, [$host]);
+        $this->app->instance(OutboundHttp::class, new CheckedOutboundHttp($this->app->make(Factory::class), new FixedHostResolver([$host => ['127.0.0.1']]), $this->settings, $amazonsCertificate['authority']));
+        $this->app->bind(SigningCertificates::class, fn (): SigningCertificates => new SigningCertificates($this->app->make(OutboundHttp::class), $listener->port));
+        /** @var CacheRepository $store The cache store in the database, as production keeps a provider's memory. */
+        $store = $this->app->make('cache')->store('database');
+        $this->app->instance(CacheRepository::class, $store);
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $ses = $this->enableProvider('SesEmail', [
+            'region' => 'us-east-1',
+            'accessKeyId' => 'AKIAIOSFODNN7EXAMPLE',
+            'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+            'fromAddress' => 'Notices <notices@example.org>',
+            'topicArn' => SigningKey::TOPIC,
+            'signingCertificateAddress' => SigningKey::ADDRESS,
+        ]);
+        $at = CarbonImmutable::now()->toDateTimeImmutable();
+        $prove = function (string $noticeId) use ($ses, $key, $at): mixed {
+            $receiver = $this->app->make(ProviderRegistry::class)->webhookReceiver($ses);
+            $this->assertNotInstanceOf(Refusal::class, $receiver);
+
+            return $receiver->prove(new IncomingCall($key->notification($noticeId, SigningKey::bounce('ses-'.$noticeId, ['gone@example.org'], 'Permanent', $at), $at), 'text/plain', [], $at));
+        };
+
+        DB::beginTransaction();
+        $first = $prove('notice-r1');
+        DB::rollBack();
+        DB::beginTransaction();
+        $second = $prove('notice-r2');
+        DB::commit();
+
+        foreach ([$first, $second] as $proof) {
+            $this->assertInstanceOf(CallProof::class, $proof);
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        }
+        $requests = $listener->requests();
+        $this->assertCount(1, $requests, 'The certificate fetched in a call that rolled back is kept for the next call.');
+        $this->assertSame('GET '.parse_url(SigningKey::ADDRESS, PHP_URL_PATH).' HTTP/1.1', $requests[0]['line']);
     }
 
     /**

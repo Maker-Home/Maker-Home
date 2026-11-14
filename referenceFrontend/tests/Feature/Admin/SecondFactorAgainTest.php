@@ -40,7 +40,9 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $state = $this->stateOf($first);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'), 'No fresh proof is asked of the API for the second factor.');
         $wiring = $this->app->make(FrontendWiring::class);
+        // Exactly the three fields the server's address takes, and nothing else, which it refuses; its state is 16 to 256 characters.
         $server = 'https://signin.mh.test/signIn/secondFactor/again?client='.rawurlencode($wiring->clientId()).'&returnAddress='.rawurlencode('http://localhost/freshProof/return').'&state='.$state;
+        $this->assertTrue(strlen($state) >= 16 && strlen($state) <= 256, 'The state is as long as the server takes.');
         $this->get('/freshProof/prove?state='.$state)->assertOk()->assertSee('data-kind="secondFactor"', false)
             ->assertSee('Give your second factor')->assertSee('href="'.e($server).'"', false);
 

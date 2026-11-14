@@ -13,6 +13,7 @@ use App\Models\SignInPages\SignInLink;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationSettings;
 use Illuminate\Support\Facades\DB;
 
@@ -87,6 +88,26 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
         $this->travelTo(now()->addDay());
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $unconfirmed->public_id]));
         $this->assertCount(3, $this->outbox->to($this->emailOf($unconfirmed)), 'A new day has a new cap.');
+    }
+
+    public function test_the_last_message_under_the_cap_that_had_to_wait_is_sent_on_its_retry(): void
+    {
+        $this->transport();
+        $this->settings->set(NotificationSettings::UNCONFIRMED_PER_DAY, 1);
+        $unconfirmed = $this->people->person();
+        $this->outbox->unavailable[$this->emailOf($unconfirmed)] = 1;
+        $hook = $this->hook(HookName::PasswordChanged, ['personId' => $unconfirmed->public_id]);
+
+        try {
+            $this->listen($hook);
+            $this->fail('The job is to be tried again.');
+        } catch (MessageNotYetSent) {
+        }
+        $this->listen($hook);
+
+        $this->assertCount(1, $this->outbox->to($this->emailOf($unconfirmed)), 'The message the cap let through is not counted against itself on its retry.');
+        $this->listen($this->hook(HookName::SignInNewDevice, ['personId' => $unconfirmed->public_id]));
+        $this->assertCount(1, $this->outbox->to($this->emailOf($unconfirmed)), 'The cap still holds for a new message.');
     }
 
     public function test_an_address_nobody_confirmed_is_sent_nothing_a_person_typed_and_its_record_keeps_the_same(): void

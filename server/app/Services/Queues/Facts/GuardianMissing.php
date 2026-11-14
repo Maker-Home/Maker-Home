@@ -49,8 +49,6 @@ final readonly class GuardianMissing implements QueueReader
      * Every member under 18 with no guardian on record.
      *
      * @return list<QueueFact>
-     *
-     * @throws \JsonException When the trail cannot be asked.
      */
     #[\Override]
     public function items(): array
@@ -60,8 +58,6 @@ final readonly class GuardianMissing implements QueueReader
 
     /**
      * How many members under 18 have no guardian on record.
-     *
-     * @throws \JsonException When the trail cannot be asked.
      */
     #[\Override]
     public function count(): int
@@ -73,8 +69,6 @@ final readonly class GuardianMissing implements QueueReader
      * One person, while they are a member under 18 with no guardian on record.
      *
      * @param  PublicId  $recordId  The person's id.
-     *
-     * @throws \JsonException When the trail cannot be asked.
      */
     #[\Override]
     public function find(PublicId $recordId): ?QueueFact
@@ -105,19 +99,15 @@ final readonly class GuardianMissing implements QueueReader
      *
      * @param  list<Person>  $people  The people.
      * @return list<QueueFact>
-     *
-     * @throws \JsonException When the trail cannot be asked.
      */
     private function factsOf(array $people): array
     {
+        $members = array_values(array_filter($people, fn (Person $person): bool => $this->ages->isKnownUnder18($person) && $this->isMember($person)));
+        $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordKind(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
         $items = [];
-        $guardianship = (new Guardianship)->auditRecordKind();
-        foreach ($people as $person) {
-            if (! $this->ages->isKnownUnder18($person) || ! $this->isMember($person)) {
-                continue;
-            }
+        foreach ($members as $person) {
             $since = $person->created_at;
-            $lostGuardian = $this->trail->lastRemovalReferring($guardianship, 'personId', $person->public_id);
+            $lostGuardian = $lostGuardians[$person->public_id] ?? null;
             if ($lostGuardian !== null && $lostGuardian->greaterThan($since)) {
                 $since = $lostGuardian;
             }

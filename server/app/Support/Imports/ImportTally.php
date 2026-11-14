@@ -10,12 +10,12 @@ use App\Enums\Memberships\Standing;
 
 /**
  * What one run has done so far (docs/design.md MIG-3): how many records came to each outcome, what it
- * could not place and why, with the differences it found in records it did place, how many people it
+ * could not place and why, with the differences it found in records it did place and the records it was
+ * refused writing, each line naming the person here it is about where there is one, how many people it
  * made look like someone on record, every source id it read of each kind, the household the source puts
- * each person placed in, or none, the chat accounts its people carried, and what the comparison needs of
- * each membership. It
- * is kept in memory for the run and written to the run's rows as the run ends, so a dry run, whose work
- * is undone, still reports it whole.
+ * each person placed in, or none, or whether the record said nothing of one, the chat accounts its
+ * people carried, and what the comparison needs of each membership. It is kept in memory for the run and
+ * written to the run's rows as the run ends, so a dry run, whose work is undone, still reports it whole.
  */
 final class ImportTally
 {
@@ -25,7 +25,7 @@ final class ImportTally
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
-    /** @var list<array{kind: string, reference: string, reason: string}> What could not be placed. */
+    /** @var list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool}> What could not be placed, and the differences. */
     private array $unplaced = [];
 
     /** How many people made look like someone already on record. */
@@ -34,7 +34,7 @@ final class ImportTally
     /** @var array<string, list<string>> The source ids read, by the kind's value. */
     private array $read = [];
 
-    /** @var list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool}> Each person placed, with the household the source puts them in. */
+    /** @var list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}> Each person placed, with the household the source puts them in. */
     private array $placed = [];
 
     /** How many people placed carried a chat account, and how many of them were left tied to it. */
@@ -42,8 +42,14 @@ final class ImportTally
 
     private int $chatAccountsTied = 0;
 
-    /** @var list<array{planId: ?int, membershipId: ?int, standing: ?Standing}> Each membership read. */
+    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing}> Each membership read. */
     private array $memberships = [];
+
+    /** @var array<int, true> The memberships this run ended because their holder's record moved to another plan, by row key. */
+    private array $ended = [];
+
+    /** @var array<int, true> The people who sign in here that this run first linked by a match, by row key. */
+    private array $matchedSigningIn = [];
 
     /**
      * Count one record's outcome. An unplaced record is counted by {@see unplaced()}.
@@ -74,14 +80,27 @@ final class ImportTally
      */
     public function unplaced(string $kind, string $reference, string $reason): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason];
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => true];
         $this->count(ImportOutcome::Unplaced);
     }
 
     /**
-     * What could not be placed, in the order it was met.
+     * List a record the run was refused writing, with the refusal's words, and count it refused once.
      *
-     * @return list<array{kind: string, reference: string, reason: string}>
+     * @param  string  $kind  Its kind at the source.
+     * @param  string  $reference  The source's reference for it.
+     * @param  string  $reason  Why, for an admin.
+     */
+    public function refused(string $kind, string $reference, string $reason): void
+    {
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false];
+        $this->count(ImportOutcome::Refused);
+    }
+
+    /**
+     * What could not be placed, with the differences and the refusals listed, in the order it was met.
+     *
+     * @return list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool}>
      */
     public function unplacedRecords(): array
     {
@@ -116,11 +135,12 @@ final class ImportTally
      *
      * @param  string  $kind  Its kind at the source.
      * @param  string  $reference  The source's reference for it.
-     * @param  string  $reason  What differs, for an admin.
+     * @param  string  $reason  What differs, for an admin; it names nobody.
+     * @param  ?int  $personId  The row key of the person here it is about, whose name an admin reads beside it; null for none.
      */
-    public function difference(string $kind, string $reference, string $reason): void
+    public function difference(string $kind, string $reference, string $reason, ?int $personId = null): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason];
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false];
     }
 
     /**
@@ -130,16 +150,34 @@ final class ImportTally
      * @param  string  $outsideId  The source's id for the person.
      * @param  int  $personId  The person's row key here.
      * @param  bool  $payer  Whether the source names them as its payer.
+     * @param  bool  $given  Whether the record carried the field at all: one that did not says nothing of a household.
+     * @param  ?string  $since  The first day of their place that the source gives, `Y-m-d`; null for none.
      */
-    public function household(?string $householdReference, string $outsideId, int $personId, bool $payer): void
+    public function household(?string $householdReference, string $outsideId, int $personId, bool $payer, bool $given = true, ?string $since = null): void
     {
-        $this->placed[] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer];
+        $this->placed[] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+    }
+
+    /**
+     * The source's id for the household the source puts a person placed in, or null for none.
+     *
+     * @param  int  $personId  The person's row key here.
+     */
+    public function householdOf(int $personId): ?string
+    {
+        foreach ($this->placed as $person) {
+            if ($person['personId'] === $personId && $person['householdRef'] !== null) {
+                return $person['householdRef'];
+            }
+        }
+
+        return null;
     }
 
     /**
      * Every person placed, in the order met, with the household the source puts them in.
      *
-     * @return list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool}>
+     * @return list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}>
      */
     public function placedPeople(): array
     {
@@ -187,22 +225,63 @@ final class ImportTally
     /**
      * Note a membership read, for the comparison.
      *
+     * @param  string  $reference  The source's id for it.
      * @param  ?int  $planId  The plan here its plan maps to; null when none does.
      * @param  ?int  $membershipId  The membership here it is linked to after the run; null when none.
      * @param  ?Standing  $standing  The standing the source gives it.
      */
-    public function membership(?int $planId, ?int $membershipId, ?Standing $standing): void
+    public function membership(string $reference, ?int $planId, ?int $membershipId, ?Standing $standing): void
     {
-        $this->memberships[] = ['planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing];
+        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing];
     }
 
     /**
      * Every membership read.
      *
-     * @return list<array{planId: ?int, membershipId: ?int, standing: ?Standing}>
+     * @return list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing}>
      */
     public function memberships(): array
     {
         return $this->memberships;
+    }
+
+    /**
+     * Note a person who signs in here that this run first linked by a match.
+     *
+     * @param  int  $personId  Their row key.
+     */
+    public function matchedWhoSignsIn(int $personId): void
+    {
+        $this->matchedSigningIn[$personId] = true;
+    }
+
+    /**
+     * Whether this run first linked a person who signs in here by a match.
+     *
+     * @param  int  $personId  Their row key.
+     */
+    public function wasMatchedWhoSignsIn(int $personId): bool
+    {
+        return isset($this->matchedSigningIn[$personId]);
+    }
+
+    /**
+     * Note a membership this run ended because its holder's record moved to another plan.
+     *
+     * @param  int  $membershipId  Its row key.
+     */
+    public function ended(int $membershipId): void
+    {
+        $this->ended[$membershipId] = true;
+    }
+
+    /**
+     * Whether this run ended a membership because its holder's record moved to another plan.
+     *
+     * @param  int  $membershipId  Its row key.
+     */
+    public function wasEnded(int $membershipId): bool
+    {
+        return isset($this->ended[$membershipId]);
     }
 }

@@ -6,6 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\OperatorFacts;
 use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Str;
@@ -93,6 +94,32 @@ final class LinksUsedUpTest extends SignInPagesTestCase
         $this->assertSame(0, (new SignInLink)->newQuery()->whereNull('used_at')->where('expires_at', '>', now())->count());
         $this->cookie = null;
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)));
+    }
+
+    public function test_signing_everyone_out_uses_up_the_links_before_it_ends_the_sessions(): void
+    {
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $this->browse('POST', '/signIn/link', ['address' => $this->addressOf($person)]);
+        $this->workQueue();
+        $written = [];
+        $events = $this->app->make('events');
+        $events->listen('eloquent.saved: '.SignInLink::class, static function () use (&$written): void {
+            $written[] = 'link';
+        });
+        $events->listen('eloquent.saved: '.SignInSession::class, static function () use (&$written): void {
+            $written[] = 'session';
+        });
+
+        [$exitCode, $output] = $this->runCommand('mh:admin:sign-everyone-out', ['--for' => $this->people->person()->public_id]);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertContains('link', $written);
+        $this->assertContains('session', $written);
+        $this->assertLessThan(array_search('session', $written, true), array_search('link', $written, true));
+        $this->assertNotContains('link', array_slice($written, (int) array_search('session', $written, true)), 'No link is used up after the first session ends, so a link pressed in between finds itself used.');
     }
 
     /**

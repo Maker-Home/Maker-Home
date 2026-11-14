@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\KnownBrowsers;
 use App\Services\SignInPages\SignIns;
+use App\Services\SignInPages\WrongPasswords;
 use App\Support\RateLimits\RateLimitTarget;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,12 +22,16 @@ use Symfony\Component\HttpFoundation\Response;
  * Counting links by the address they go to means nobody can flood one inbox from many sources. A browser
  * that has signed in before as the person whose address it is is not held to that count, so a stranger
  * who knows the address cannot keep its owner from getting a link there. A page that takes a password is
- * counted by source only: wrong passwords for one address slow it down instead, and are never refused.
+ * counted by source only.
  * Over a limit the answer is the limiter's, with the time to wait, which the pages draw as a page.
  *
+ * A counted page that takes a password is held too, by {@see WrongPasswords}, for a short wait after
+ * too many wrong ones, and never longer.
+ *
  * A signed-in page that emails a link to the person's own sign-in address (a fresh proof's link, a
- * security proof's link) is counted by that address, always: the browser that asks is signed in as its
- * person, so being known is no reason to let it send more.
+ * security proof's link) is counted by the browser's sign-in session, which only that person's
+ * signed-in browser can spend: never by the address, which anyone who knows it could spend from
+ * outside and so keep the owner from proving anything (SEC-63).
  *
  * Declared on a route as `LimitSignInPage::class` alone, with the name of the field that holds the
  * address a link goes to (`LimitSignInPage::class.':address'`), or with {@see OWN_ADDRESS} for the
@@ -38,17 +42,18 @@ final readonly class LimitSignInPage
     /** The declaration's word for the signed-in person's own sign-in address. */
     public const string OWN_ADDRESS = '@ownSignInAddress';
 
+    /** The front of the target a link to a signed-in person's own address is counted by, before their sign-in session's id. */
+    private const string OWN_LINK_TARGET = 'signInOwnLink:';
+
     /**
      * @param  SourceLimiter  $limiter  Counts the call against its source and its target.
      * @param  KnownBrowsers  $known  Whether the browser has signed in as the address's person before.
-     * @param  SignIns  $signIns  The browser's sign-in, for its own address.
-     * @param  SignInAddresses  $signInAddresses  The signed-in person's sign-in address.
+     * @param  SignIns  $signIns  The browser's sign-in, whose session a link to its own address is counted by.
      */
     public function __construct(
         private SourceLimiter $limiter,
         private KnownBrowsers $known,
         private SignIns $signIns,
-        private SignInAddresses $signInAddresses,
     ) {}
 
     /**
@@ -63,9 +68,8 @@ final readonly class LimitSignInPage
     {
         if ($targetField === self::OWN_ADDRESS) {
             $session = $this->signIns->current();
-            $address = $session === null ? null : $this->signInAddresses->of($session->person)?->value;
-            if ($address !== null) {
-                (new RateLimitTarget(self::targetOf($address)))->keepOn($request);
+            if ($session !== null) {
+                (new RateLimitTarget(self::OWN_LINK_TARGET.$session->public_id))->keepOn($request);
             }
         } elseif ($targetField !== '') {
             $address = $request->input($targetField);

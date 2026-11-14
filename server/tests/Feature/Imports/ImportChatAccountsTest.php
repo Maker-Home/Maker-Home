@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Notifications\ChatAccounts;
+use App\Contracts\People\SignInAddresses;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Notifications\TiedBy;
@@ -52,6 +53,44 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->assertSame([0, 0, 1], [$again->madeCount, $again->changedCount, $again->unchangedCount], 'A second run ties nothing again.');
     }
 
+    public function test_an_account_an_admin_untied_after_the_import_tied_it_is_not_tied_again_and_another_one_is(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $account = self::account();
+        $this->held->hold($source->name(), self::personRecord('u1', 'Umber Sample', [ImportFields::CHAT_ACCOUNT => $account]));
+        $this->importFrom($source);
+        $person = $this->person($source, 'u1');
+        $this->actors->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(fn (): bool => $this->app->make(ChatAccounts::class)->untie($person, $chat)));
+
+        $again = $this->importFrom($source);
+
+        $this->assertNull($this->tiedTo($person), 'An account untied by hand is not tied again from the same record.');
+        $this->assertEquals([new UnplacedEntry('people', 'u1', 'Its chat account was untied from this person here after the import tied it, so it is not tied again; another account the source names would be.')], $this->unplacedOf($again));
+        $this->held->clear($source->name());
+        $other = self::account();
+        $this->held->hold($source->name(), self::personRecord('u1', 'Umber Sample', [ImportFields::CHAT_ACCOUNT => $other]));
+
+        $this->importFrom($source);
+
+        $this->assertSame($other, $this->tiedTo($person)?->account, 'Another account the source names is tied.');
+    }
+
+    public function test_a_person_who_signs_in_here_matched_by_a_record_naming_a_chat_account_is_not_tied(): void
+    {
+        $source = $this->source();
+        $this->chatTransport($source);
+        $person = $this->people->withSignIn();
+        $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $this->held->hold($source->name(), self::personRecord('w1', 'Wren Sample', [ImportFields::EMAIL => $email, ImportFields::CHAT_ACCOUNT => self::account()]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($person->id, $this->person($source, 'w1')->id, 'Matched and linked.');
+        $this->assertNull($this->tiedTo($person), 'A person who signs in here is in charge of their own chat account.');
+        $this->assertSame(1, $run->refusedCount);
+    }
+
     public function test_an_account_another_person_holds_is_listed_with_the_record_and_nothing_is_tied(): void
     {
         $source = $this->source();
@@ -89,6 +128,24 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->assertSame($moved, $this->tiedTo($this->person($source, 's3'))?->account, 'The import\'s own tie follows the source.');
         $this->assertSame($byHand, $this->tiedTo($this->person($source, 's4'))?->account, 'A tie made by hand is kept.');
         $this->assertEquals([new UnplacedEntry('people', 's4', 'Its chat account differs from the one tied to this person here, which is kept.')], $this->unplacedOf($run));
+    }
+
+    public function test_an_account_found_by_a_match_gives_way_to_the_one_the_import_brings(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $this->held->hold($source->name(), self::personRecord('s5', 'Sorrel Sample'));
+        $this->importFrom($source);
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($this->person($source, 's5'), $chat, self::account(), TiedBy::Match)));
+        $brought = self::account();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('s5', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => $brought]));
+
+        $run = $this->importFrom($source);
+
+        $tied = $this->tiedTo($this->person($source, 's5'));
+        $this->assertSame([$brought, TiedBy::Import], [$tied?->account, $tied?->tied_by], 'The import ties over a match.');
+        $this->assertSame([], $this->unplacedOf($run));
     }
 
     public function test_nothing_is_tied_for_a_source_whose_accounts_no_transport_is_named_for_and_the_comparison_says_so(): void

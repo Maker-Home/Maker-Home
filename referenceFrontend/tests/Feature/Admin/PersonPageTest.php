@@ -308,7 +308,7 @@ final class PersonPageTest extends AdminTestCase
         return [
             'id' => 'RunRunRunRunRunRunRun01', 'providerId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
             'startedByPersonId' => self::ME, 'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0,
-            'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0,
+            'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0,
         ];
     }
 

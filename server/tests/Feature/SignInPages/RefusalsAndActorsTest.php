@@ -6,6 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Models\SignIn\SignInSession;
+use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
@@ -86,6 +87,22 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $ended = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($ended);
         $this->assertSame($person->public_id, $ended->actor_person_id, 'Signing out is the person\'s.');
+    }
+
+    public function test_a_proof_given_by_its_emailed_link_is_the_signed_in_persons_naming_their_session(): void
+    {
+        $signedIn = $this->browserSignedIn();
+        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
+
+        $this->browse('POST', '/signIn/freshProofLink');
+
+        $entry = DB::table('audit_entries')->where('record_public_id', $proofId)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry, 'The proof was given.');
+        $this->assertSame('person', $entry->actor_kind);
+        $this->assertSame($signedIn['person']->public_id, $entry->actor_person_id);
+        $this->assertSame($signedIn['session']->public_id, $entry->sign_in_session_id);
     }
 
     public function test_signing_in_is_the_systems_doing_at_the_page(): void

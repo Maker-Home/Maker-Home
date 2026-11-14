@@ -17,6 +17,8 @@ final readonly class NewPerson
      * @param  ?string  $phone  A phone number, as written.
      * @param  ?PostalAddress  $postalAddress  Where they live.
      * @param  ?EmergencyContact  $emergencyContact  Who to call in an emergency.
+     * @param  bool  $emailConfirmed  Whether the address counts as confirmed, as one an import brought
+     *                                does; one typed here is confirmed by a link sent to it.
      */
     public function __construct(
         public string $name,
@@ -25,5 +27,6 @@ final readonly class NewPerson
         public ?string $phone = null,
         public ?PostalAddress $postalAddress = null,
         public ?EmergencyContact $emergencyContact = null,
+        public bool $emailConfirmed = false,
     ) {}
 }

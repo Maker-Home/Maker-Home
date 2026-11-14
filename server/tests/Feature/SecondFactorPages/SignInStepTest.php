@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignIn\SignInFactor;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
+use App\Support\Refusal;
 use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesNotices;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The second factor in a sign-in (docs/design.md SEC-2, API-13, API-14, D117): a person who has one is not
@@ -140,11 +147,140 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $sessions = $this->sessionsOf($made['person']);
         $this->assertCount(1, $sessions);
         $this->assertNotNull($sessions[0]->passkey_proven_at);
+    }
+
+    public function test_an_answer_replayed_against_a_new_challenge_or_with_its_own_challenge_put_back_signs_nobody_in(): void
+    {
+        $made = $this->withPasskey();
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $first = $this->browse('GET', '/signIn/secondFactor');
+        $kept = data_get($this->sessionValues(), 'secondFactorPages.ceremony.signIn');
+        $this->assertIsString($kept);
+        $answer = $made['device']->answer($this->passkeyOptionsOn($first));
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer])));
         $this->browse('POST', '/signIn/signOut');
         $this->signInWithPassword($this->addressOf($made['person']));
-        $replayed = $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer]);
-        $this->assertSame('/signIn/secondFactor', $this->pathOf($replayed), 'A challenge answered once is not answered again.');
+
+        $this->browse('GET', '/signIn/secondFactor');
+        $againstNew = $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer]);
+
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($againstNew), 'The old answer does not answer the challenge the page made since.');
         $this->assertSame([], $this->sessionsOf($made['person']));
+        $this->putInBrowser('secondFactorPages.ceremony.signIn', $kept);
+        $withItsOwn = $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer]);
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($withItsOwn), 'A challenge answered once is not answered again, even with its options put back.');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+    }
+
+    public function test_a_right_code_pressed_twice_leaves_one_sign_in_session_and_sends_both_presses_on_alike(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $code = $this->nextCode($made['secret']);
+
+        $oldCookie = $this->cookie;
+
+        $first = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $code]);
+        $newCookie = $this->cookie;
+        $this->cookie = $oldCookie;
+        $second = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $code]);
+        $this->cookie = $newCookie;
+        $third = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $code]);
+
+        $this->assertNotSame($oldCookie, $newCookie, 'The first press gave the browser a new session id.');
+        $this->assertSame('/signIn/security', $this->pathOf($first));
+        $this->assertSame('/signIn/security', $this->pathOf($second), 'A press that crossed the first, with the old cookie, is sent where the first went.');
+        $this->assertSame('/signIn/security', $this->pathOf($third), 'And so is one with the new cookie.');
+        $this->assertCount(1, $this->sessionsOf($made['person']));
+        $this->assertSame([], $this->log->messages('warning'), 'No press was taken for a wrong answer.');
+        $this->browse('GET', '/signIn/security')->assertStatus(200);
+        $this->travel(SecondPress::SECONDS + 1)->seconds();
+        $this->assertSame('/signIn', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $code])), 'Later it is no answer to a sign-in.');
+        $this->assertCount(1, $this->sessionsOf($made['person']));
+    }
+
+    public function test_the_step_tells_a_person_who_lost_their_factor_what_to_do_and_lets_them_start_again(): void
+    {
+        $made = $this->withPasskey();
+        $this->signInWithPassword($this->addressOf($made['person']));
+
+        $page = $this->browse('GET', '/signIn/secondFactor');
+
+        $page->assertSee('ask an admin of the organization to reset your second factor');
+        $this->assertSame('A passkey or security key needs scripts switched on in this browser. A code from an authenticator app or a recovery code works without them.', trim($this->textOf($page, 'passkey-needs-script')));
+        $this->assertSame(1, preg_match('#<script src="/assets/signIn/passkey\.js\?v=([0-9]+)" defer></script>#', (string) $page->getContent(), $version), 'The script\'s address carries its file\'s modification time.');
+        $this->assertSame((string) filemtime(public_path('assets/signIn/passkey.js')), $version[1] ?? null);
+        $stopped = $this->browse('POST', '/signIn/secondFactor/startAgain');
+        $this->assertSame('/signIn', $this->pathOf($stopped));
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/secondFactor')), 'The sign-in in progress is gone.');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+    }
+
+    public function test_a_sign_in_in_progress_whose_person_is_suspended_merged_or_reset_meanwhile_signs_nobody_in(): void
+    {
+        foreach (['suspended', 'merged', 'reset'] as $meanwhile) {
+            $made = $this->withAuthenticator();
+            $this->cookie = null;
+            $this->signInWithPassword($this->addressOf($made['person']));
+            $other = $this->people->withSignIn();
+            match ($meanwhile) {
+                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($made['person'], 'Sample suspension.', $this->people->person(50))),
+                'merged' => DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($other, $made['person'], $other)),
+                'reset' => $this->assertTrue($this->factors->reset($made['person'], $other)),
+            };
+
+            $answered = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+
+            $this->assertSame('/signIn', $this->pathOf($answered), $meanwhile);
+            $this->assertSame([], $this->sessionsOf($made['person']), $meanwhile);
+            $this->assertSame([], $this->sessionsOf($other), $meanwhile);
+        }
+    }
+
+    public function test_a_person_with_a_passkey_and_an_app_is_offered_both_and_either_signs_them_in(): void
+    {
+        $made = $this->withPasskey();
+        $app = $this->withAuthenticator($made['person']);
+        $this->signInWithPassword($this->addressOf($made['person']));
+
+        $page = $this->browse('GET', '/signIn/secondFactor');
+
+        $page->assertSee('With your passkey or security key')->assertSee('With a code from your authenticator app')->assertSee('With a recovery code');
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($app['secret'])])));
+        $this->browse('POST', '/signIn/signOut');
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $step = $this->browse('GET', '/signIn/secondFactor');
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $made['device']->answer($this->passkeyOptionsOn($step))])));
+    }
+
+    /**
+     * The text of the one element with a test id on a page.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     * @param  string  $testId  The test id.
+     */
+    private function textOf(TestResponse $page, string $testId): string
+    {
+        $this->assertSame(1, preg_match('#data-testid="'.preg_quote($testId, '#').'"[^>]*>(.*?)</#s', (string) $page->getContent(), $found), $testId);
+
+        return html_entity_decode($found[1] ?? '', ENT_QUOTES | ENT_HTML5);
+    }
+
+    /**
+     * Put a value in the browser's session, as a page of an earlier request might have left it.
+     *
+     * @param  string  $key  Where.
+     * @param  string  $value  What.
+     */
+    private function putInBrowser(string $key, string $value): void
+    {
+        $this->app->make('session')->forgetDrivers();
+        $this->app->forgetInstance('session.store');
+        $store = $this->app->make('session')->driver();
+        $store->setId((string) $this->cookie);
+        $store->start();
+        $store->put($key, $value);
+        $store->save();
     }
 
     public function test_wrong_answers_are_counted_against_the_person_and_past_the_limit_every_answer_waits(): void

@@ -77,6 +77,20 @@ final class DeliveryReportsTest extends NotificationsTestCase
         $this->assertSame([HookName::MessageBounced], $this->messageHooks());
     }
 
+    public function test_a_hard_bounce_that_names_another_address_lists_the_address_the_message_was_sent_to(): void
+    {
+        $this->transport();
+        $person = $this->people->person();
+        $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
+        $message = $this->messagesOf($person)[0];
+        $forwardedTo = 'forwarded-'.bin2hex(random_bytes(4)).'@elsewhere.example.org';
+
+        $this->report((string) $message->provider_message_ref, $forwardedTo, DeliveryReportKind::Bounced, true);
+
+        $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor($this->emailOf($person)), 'The address on the message\'s record is listed.');
+        $this->assertNull($this->app->make(DoNotSend::class)->reasonFor($forwardedTo), 'The address the report names is not.');
+    }
+
     public function test_a_report_of_a_message_unknown_here_still_lists_the_address_and_announces_nothing(): void
     {
         $address = 'unknown-'.bin2hex(random_bytes(4)).'@example.org';

@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSource;
 use App\Contracts\NamedLock;
+use App\Contracts\People\Households;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\RefusalCode;
@@ -48,7 +49,8 @@ use Psr\Log\LoggerInterface;
  * places everything inside one transaction that it then rolls back, so it writes nothing but the run's
  * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
  * the reading. A refresh of one person is the same run, kept to the records of that person and their
- * memberships.
+ * memberships, and of the memberships of the person who pays for their household, whose records its
+ * membership's dates come from (R87).
  *
  * A run is worked only by whoever holds the run lock of its source: a queued run by the worker that
  * takes the lock and finds it still waiting, a run started to be worked at once by the starter, which
@@ -78,6 +80,7 @@ final readonly class ImportEngine
      * @param  ImportLinks  $links  The link of the person a refresh is about.
      * @param  ImportComparison  $comparison  The comparison.
      * @param  ImportedChatAccounts  $chatAccounts  The chat transport of the source's chat accounts.
+     * @param  Households  $households  The household of a person refreshed, whose payer's records come too.
      * @param  Repository  $context  Laravel's Context: the request id the run was started under.
      * @param  LoggerInterface  $log  The log.
      */
@@ -92,6 +95,7 @@ final readonly class ImportEngine
         private ImportLinks $links,
         private ImportComparison $comparison,
         private ImportedChatAccounts $chatAccounts,
+        private Households $households,
         private Repository $context,
         private LoggerInterface $log,
     ) {}
@@ -178,12 +182,12 @@ final readonly class ImportEngine
             if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
-                    $comparison = $this->place($provider, $provider->recordId, $only, $people, $memberships, $tally);
+                    $comparison = $this->place($run, $provider, $provider->recordId, $only, $people, $memberships, $tally);
                 } finally {
                     $this->database->rollBack();
                 }
             } else {
-                $comparison = $this->place($provider, $provider->recordId, $only, $people, $memberships, $tally);
+                $comparison = $this->place($run, $provider, $provider->recordId, $only, $people, $memberships, $tally);
             }
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
@@ -230,15 +234,58 @@ final readonly class ImportEngine
         }
         $memberships = [];
         if ($provider->can(ImportKind::Memberships->ability())) {
-            $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships), static fn (ImportedRecord $record): bool => $only === null || ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) === $only));
+            $holders = $only === null ? null : array_fill_keys(array_values(array_filter([$only, $this->payerReference($providerId, $only)])), true);
+            $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
 
         return [$only, $people, $memberships];
     }
 
     /**
+     * The source's id for the person who pays for the household a person is in here, where the source
+     * brought both, so a refresh of a household's member also brings the record its membership's dates
+     * come from (MIG-29, R87); null for none.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  string  $personReference  The source's id for the person refreshed.
+     */
+    private function payerReference(int $providerId, string $personReference): ?string
+    {
+        $link = $this->links->find($providerId, ImportLinkKind::Person, $personReference);
+        $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
+        $household = $person === null ? null : $this->households->of($person);
+        if ($household === null || $household->payer_person_id === $person->id) {
+            return null;
+        }
+
+        return $this->links->to($providerId, ImportLinkKind::Person, $household->payer_person_id)?->source_reference;
+    }
+
+    /**
+     * The earliest first day of each person's membership records, by the source's id for the person: the
+     * first day of a household's membership where that person pays for it.
+     *
+     * @param  list<ImportedRecord>  $memberships  The memberships read.
+     * @return array<string, string>
+     */
+    private static function firstDays(array $memberships): array
+    {
+        $days = [];
+        foreach ($memberships as $record) {
+            $person = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+            $day = ImportFields::day($record->fields, ImportFields::STARTS_ON);
+            if ($person !== null && is_string($day) && (! isset($days[$person]) || $day < $days[$person])) {
+                $days[$person] = $day;
+            }
+        }
+
+        return $days;
+    }
+
+    /**
      * Place what was read, then compare.
      *
+     * @param  ImportRunRecord  $run  The run.
      * @param  InstalledProvider  $provider  Its source, as installed.
      * @param  int  $providerId  Its source's provider record.
      * @param  ?string  $only  The source's id of the one person of a refresh; null for a whole run.
@@ -247,14 +294,14 @@ final readonly class ImportEngine
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison.
      */
-    private function place(InstalledProvider $provider, int $providerId, ?string $only, array $people, array $memberships, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledProvider $provider, int $providerId, ?string $only, array $people, array $memberships, ImportTally $tally): array
     {
         if ($provider->can(ImportKind::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($provider->name());
             foreach ($people as $record) {
                 $this->people->place($providerId, $record, $tally, $chatTransport);
             }
-            $this->people->placeHouseholds($providerId, $tally, $only === null);
+            $this->people->placeHouseholds($providerId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
         }
         if ($provider->can(ImportKind::Memberships->ability())) {
             $this->memberships->placeAll($providerId, $memberships, $this->memberships->planMap($provider->name()), $tally);

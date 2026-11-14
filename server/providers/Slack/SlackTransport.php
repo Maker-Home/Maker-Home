@@ -209,7 +209,7 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
             return CallProof::refused($event);
         }
 
-        return CallProof::proven($event->recordKey, $event->challenge);
+        return CallProof::proven($event->recordKey, $event->challenge, $event->eventId);
     }
 
     /**

@@ -90,6 +90,8 @@ test('an authenticator app is set up from its secret and counts once its first c
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor/authenticator'));
     await checkSignInPage(page, null);
     await expect(page.getByRole('img', { name: 'A QR code for your authenticator app to scan' })).toBeVisible();
+    await expect(page.getByTestId('qr-code').locator('rect')).toHaveAttribute('fill', 'white');
+    await expect(page.getByTestId('qr-code').locator('path')).toHaveAttribute('fill', 'black');
     const secret = await page.getByTestId('secret').innerText();
 
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');

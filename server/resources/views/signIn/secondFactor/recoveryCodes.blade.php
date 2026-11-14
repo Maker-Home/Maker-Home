@@ -1,5 +1,7 @@
 {{--
     New recovery codes (docs/design.md SEC-2): shown on this page once, and kept only as fingerprints.
+    Done leads to the factors page, or back to the client that sent the person to give their second
+    factor again (R127).
 --}}
 @extends('signIn.layout')
 
@@ -16,5 +18,5 @@
     @else
         <p>Recovery codes are shown once, when they are made. To have new ones, make a new set.</p>
     @endif
-    <p><a href="/signIn/security/secondFactor">Done</a></p>
+    <p><a href="{{ $done }}">Done</a></p>
 @endsection

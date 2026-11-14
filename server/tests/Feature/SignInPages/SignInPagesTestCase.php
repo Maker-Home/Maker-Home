@@ -11,7 +11,6 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
-use App\Support\SignInPages\Pause;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\DB;
@@ -23,13 +22,11 @@ use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\SignInPages\CountingHasher;
 use Tests\Support\SignInPages\RecordingNotifier;
-use Tests\Support\SignInPages\RecordingPause;
 
 /**
  * The base of the sign-in pages' integration tests: the pages through the whole kernel, as one browser
  * that keeps the pages' one cookie between requests and starts each request afresh, as a new process
- * would, on the database session store production uses. Notices are recorded and not sent, a pause is
- * recorded and not waited, the hasher counts its checks, and the pages' jobs go on a queue of the
+ * would, on the database session store production uses. Notices are recorded and not sent, the hasher counts its checks, and the pages' jobs go on a queue of the
  * test's own, which the test drives with a worker.
  */
 abstract class SignInPagesTestCase extends SignInTestCase
@@ -41,8 +38,6 @@ abstract class SignInPagesTestCase extends SignInTestCase
     protected const string PASSWORD = 'a sample password long enough';
 
     protected RecordingNotifier $notifier;
-
-    protected RecordingPause $pause;
 
     protected CountingHasher $hasher;
 
@@ -61,8 +56,6 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $this->app->make('config')->set('session.driver', 'database');
         $this->notifier = new RecordingNotifier;
         $this->app->instance(Notifier::class, $this->notifier);
-        $this->pause = new RecordingPause;
-        $this->app->instance(Pause::class, $this->pause);
         $this->hasher = new CountingHasher($this->app->make('hash')->driver());
         $this->app->instance(Hasher::class, $this->hasher);
         $this->queue = new SignInPagesQueue('signInPages'.Str::random(12));

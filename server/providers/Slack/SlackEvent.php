@@ -7,7 +7,8 @@ namespace Providers\Slack;
 /**
  * What a call Slack posts to the app says, as Slack's Events API documents it, read without proving it:
  * the address check (`url_verification`, carrying the `challenge` to answer with), an event the app is
- * subscribed to (`event_callback`, carrying the `event` with its own `type`, and the call's `event_id`),
+ * subscribed to (`event_callback`, carrying the `event` with its own `type`, and the call's `event_id`,
+ * which Slack sends again unchanged when it retries the call),
  * or word that events were held back because the app was over its limit (`app_rate_limited`).
  *
  * The record a call is about is the account an event names (its `user`, as an id or as the user object
@@ -39,12 +40,15 @@ final readonly class SlackEvent
      * @param  ?string  $eventType  The event's own type, for an event; null otherwise.
      * @param  ?string  $challenge  The value to answer the address check with; null for anything else.
      * @param  string  $recordKey  The record the call is about.
+     * @param  ?string  $eventId  Slack's own id for the event, the same on each retry of it; null for the
+     *                            address check and the word of the limit, which carry none.
      */
     private function __construct(
         public string $type,
         public ?string $eventType,
         public ?string $challenge,
         public string $recordKey,
+        public ?string $eventId = null,
     ) {}
 
     /**
@@ -80,6 +84,6 @@ final readonly class SlackEvent
         $user = $event['user'] ?? null;
         $account = is_array($user) ? ($user['id'] ?? null) : $user;
 
-        return new self(self::EVENT_CALLBACK, $event['type'], null, is_string($account) && preg_match(self::RECORD_KEY, $account) === 1 ? $account : $eventId);
+        return new self(self::EVENT_CALLBACK, $event['type'], null, is_string($account) && preg_match(self::RECORD_KEY, $account) === 1 ? $account : $eventId, $eventId);
     }
 }

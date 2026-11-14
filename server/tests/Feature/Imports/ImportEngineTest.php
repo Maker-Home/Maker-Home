@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
@@ -89,7 +90,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame([$this->day(-20), $this->day(10), PeriodSource::Import], [$span->starts_on, $span->paid_through, $span->recorded_by]);
         $birchMembership = $this->linked($source->recordId, ImportLinkKind::Membership, 'c2', Membership::class);
         $this->assertSame($household->id, $birchMembership->household_id, 'A family plan covers the household.');
-        $this->assertEquals([new UnplacedEntry('memberships', 'c3', 'No plan here is mapped to its plan.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('memberships', 'c3', 'No plan here is mapped to its plan at the source, level-9.')], $this->notPlacedOf($run));
         $this->assertSame([
             ['people', 3, 3],
             ['people here that the source no longer gives', 0, 0],
@@ -174,6 +175,29 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame([2, 1], [$run->madeCount, $run->changedCount]);
         $this->assertSame($outbox, $this->rows('hook_outbox'), 'No hook is written for what an import brings.');
         $this->assertSame($jobs, $this->rows('jobs'), 'No job is pushed.');
+    }
+
+    public function test_nothing_is_announced_for_a_household_joined_or_left_a_payer_changed_or_a_span_corrected(): void
+    {
+        $source = $this->source();
+        $family = $this->memberships->plan(4);
+        $this->mapPlans($source, ['fam' => $family]);
+        $tail = $this->tail();
+        $person = static fn (string $id, ?string $group, bool $pays): ImportedRecord => self::personRecord($id, "Sample {$id}", [ImportFields::EMAIL => "{$id}-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => $group, ImportFields::HOUSEHOLD_PAYER => $pays]);
+        $this->held->hold($source->name(), $person('q1', 'b1', true), $person('q2', 'b1', false), $person('q3', null, false), self::membershipRecord('q1:fam', 'q1', 'fam', $this->day(-10), $this->day(40)), self::membershipRecord('q2:fam', 'q2', 'fam', $this->day(-10), $this->day(40)));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $person('q1', 'b1', false), $person('q2', 'b1', true), $person('q3', 'b1', false), self::membershipRecord('q1:fam', 'q1', 'fam', $this->day(-10), $this->day(40)), self::membershipRecord('q2:fam', 'q2', 'fam', $this->day(-10), $this->day(20)));
+        $outbox = $this->rows('hook_outbox');
+        $jobs = $this->rows('jobs');
+        $messages = $this->rows('messages');
+        $corrections = $this->rows('membership_period_corrections');
+
+        $run = $this->importFrom($source);
+
+        $this->assertGreaterThan(0, $run->changedCount);
+        $this->assertSame($corrections + 1, $this->rows('membership_period_corrections'), 'The shortened span is corrected.');
+        $this->assertSame([$outbox, $jobs, $messages], [$this->rows('hook_outbox'), $this->rows('jobs'), $this->rows('messages')], 'Nothing is announced, queued or sent.');
     }
 
     public function test_a_dry_run_writes_nothing_and_reports_what_a_real_run_would_do(): void

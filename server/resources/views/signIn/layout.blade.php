@@ -3,7 +3,8 @@
     script, no style attribute and no <style> element, which loads nothing from another host. It shows the
     kit's dark theme in the kit's centred card, as the reference frontend shows it; its two stylesheets,
     the kit's and public/assets/signIn.css, are the server's own copies, each address carrying the file's
-    modification time so a changed file is fetched again. Every value is written with {{ }},
+    modification time so a changed file is fetched again. The organization's name, from its settings, heads
+    the card and ends the title (OPS-9); no page writes it in. Every value is written with {{ }},
     which escapes it. A page gives its title and its content; what went wrong with a form, and a word
     the page it came from left, are shown above the content.
 --}}
@@ -19,7 +20,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <title>@yield('title')</title>
+    <title>@yield('title'){{ ($organization ?? '') !== '' ? ' · '.$organization : '' }}</title>
     @foreach ($stylesheets as $stylesheet)
         <link rel="stylesheet" href="{{ $stylesheet }}">
     @endforeach
@@ -28,7 +29,9 @@
 <div class="page page-center">
     <div class="container container-tight py-4">
         <header class="text-center mb-4">
-            <p class="mh-sign-in-name mb-0">MakerHome</p>
+            @if (($organization ?? '') !== '')
+                <p class="mh-sign-in-name mb-0" data-testid="organization">{{ $organization }}</p>
+            @endif
         </header>
         <main class="card card-md">
             <div class="card-body">

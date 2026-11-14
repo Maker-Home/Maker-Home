@@ -14,8 +14,9 @@ use Tests\Support\Integrations\FakeMessageTransport;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake message transport passes its contract's conformance suite (docs/design.md INT-5), and keeps
- * the plain text it is handed exactly as given, as the contract hands it over (R82).
+ * The fake message transport passes its contract's conformance suite (docs/design.md INT-5), keeps
+ * the plain text it is handed exactly as given, as the contract hands it over (R82), and keeps no answer
+ * of its own (R101).
  */
 final class FakeMessageTransportTest extends MessageTransportConformance
 {
@@ -78,7 +79,19 @@ final class FakeMessageTransportTest extends MessageTransportConformance
 
         $fake->send(new OutgoingMessage('plain-1', MessageChannel::Chat, MessageRecipient::person('U0000000001'), 'A <b> & c', 'Hi <!channel> & *you*'));
 
-        $this->assertSame('A <b> & c', $fake->carried['plain-1']['message']->subject);
-        $this->assertSame('Hi <!channel> & *you*', $fake->carried['plain-1']['message']->text);
+        $this->assertSame('A <b> & c', $fake->carried[0]['message']->subject);
+        $this->assertSame('Hi <!channel> & *you*', $fake->carried[0]['message']->text);
+    }
+
+    public function test_it_carries_a_message_handed_over_twice_twice_as_an_outside_system_would(): void
+    {
+        $fake = new FakeMessageTransport(new StoppedClock(new \DateTimeImmutable('@1800000000')));
+        $message = new OutgoingMessage('twice-1', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A subject', 'A text');
+
+        $first = $fake->send($message);
+        $second = $fake->send($message);
+
+        $this->assertCount(2, $fake->carried);
+        $this->assertNotEquals($first, $second, 'It keeps no answer to give again.');
     }
 }

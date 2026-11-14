@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Backups;
 
 use App\Enums\Backups\BackupOutcome;
+use App\Providers\BackupsServiceProvider;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Backups\BackupMaker;
 use App\Support\Backups\BackupRunRecord;
@@ -137,6 +138,18 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertSame(1, $process->getExitCode(), $process->getOutput().'|'.$process->getErrorOutput());
         $this->assertStringContainsString('which is a terminal here', $process->getOutput().$process->getErrorOutput());
         $this->assertFalse($this->log->has('info', 'A backup is being decrypted to standard output'));
+    }
+
+    public function test_decrypt_writes_its_log_to_the_error_stream_where_the_log_goes_to_standard_output(): void
+    {
+        $process = new Process([PHP_BINARY, 'artisan', BackupsServiceProvider::DECRYPT_COMMAND, 'database-none.mhbk'], base_path(), ['MH_LOG_WRITE' => 'stdout']);
+        $process->setInput('');
+
+        $process->run();
+
+        $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
+        $this->assertSame('', $process->getOutput(), 'Standard output carries the backup and nothing else.');
+        $this->assertStringContainsString('A backup was not decrypted', $process->getErrorOutput(), 'The log line went to the error stream.');
     }
 
     /**

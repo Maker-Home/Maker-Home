@@ -182,12 +182,17 @@ final readonly class WebhookSubscriptions
      * One page of the subscriptions that hold, the newest first.
      *
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?bool  $carriesPersonalData  Only those that do, or do not, carry personal data; null for both.
      * @return Page<WebhookSubscription>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page): Page|Refusal
+    public function page(PageRequest $page, ?bool $carriesPersonalData): Page|Refusal
     {
+        $holding = $this->holding();
+        if ($carriesPersonalData !== null) {
+            $holding->where('carries_personal_data', $carriesPersonalData);
+        }
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->holding()->orderByDesc('id');
+        $query = $holding->orderByDesc('id');
 
         /** @var Page<WebhookSubscription>|Refusal */
         return $this->pager->page($query, $page);

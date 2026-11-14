@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
+use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -13,7 +14,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The conformance suite of the `webhookReceiver` contract (docs/design.md INT-5, INT-9, SEC-26): a
- * receiver's own test extends it. A genuine call is proven and names its record; a forged one, a genuine
+ * receiver's own test extends it. A genuine call is proven and names its record, and a call sent again is
+ * named by the same sender's id where the receiver reads one; a forged one, a genuine
  * one replayed long after it was signed and a genuine one whose body was changed are each refused with a
  * reason, never thrown at; processing a call twice has no further effect; and a receiver that asks back is
  * asked back for an unsigned call, proves the genuine one and refuses one its sender does not confirm.
@@ -94,6 +96,27 @@ abstract class WebhookReceiverConformance extends TestCase
         $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
         $this->assertSame('record-1', $proof->recordKey);
         $this->assertNull($proof->answer, 'An ordinary call is answered with no body.');
+    }
+
+    public function test_a_call_its_sender_sends_again_is_named_by_the_same_sender_s_id_and_another_call_by_another(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $receiver = $this->receiver();
+
+        $first = $receiver->prove($this->genuineCall('record-1', 'call-1', $at));
+        $again = $receiver->prove($this->genuineCall('record-1', 'call-1', $at->modify('+30 seconds')));
+        $another = $receiver->prove($this->genuineCall('record-1', 'call-2', $at));
+
+        $this->assertInstanceOf(CallProof::class, $first);
+        $this->assertInstanceOf(CallProof::class, $again);
+        $this->assertInstanceOf(CallProof::class, $another);
+        foreach ([$first, $again, $another] as $proof) {
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        }
+        $this->assertSame($first->senderCallId, $again->senderCallId, 'The same call is named the same each time it is sent, or not at all.');
+        if ($first->senderCallId !== null) {
+            $this->assertNotSame($first->senderCallId, $another->senderCallId, 'Another call is named another.');
+        }
     }
 
     public function test_a_forged_call_is_refused_with_a_reason(): void

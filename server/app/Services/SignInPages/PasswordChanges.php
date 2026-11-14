@@ -8,6 +8,7 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInSessionEnd;
+use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use Illuminate\Database\ConnectionInterface;
@@ -18,8 +19,9 @@ use Illuminate\Database\ConnectionInterface;
  *
  * In one transaction the password is set, every other browser's sign-in session of the person is ended
  * (their personal tokens are not, D177), every unused link of theirs is used up, so no reset link sent
- * earlier replaces the new password (R94), and, where they had a password before, `password.changed` is
- * announced, which tells them.
+ * earlier replaces the new password (R94), but the link that undoes a changed sign-in address, since
+ * whoever moved the address changes the password first (R201), and, where they had a password before,
+ * `password.changed` is announced, which tells them.
  */
 final readonly class PasswordChanges
 {
@@ -51,7 +53,7 @@ final readonly class PasswordChanges
             $hadOne = $this->passwords->has($person);
             $this->passwords->set($person, $password);
             $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::PasswordChanged, $kept);
-            $this->links->useUpUnusedOf($person);
+            $this->links->useUpUnusedOf($person, LinkKind::UndoSignInAddress);
             if ($hadOne) {
                 $this->hooks->announce(HookName::PasswordChanged, ['personId' => $person->public_id]);
             }

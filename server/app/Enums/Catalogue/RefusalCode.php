@@ -31,7 +31,7 @@ enum RefusalCode: string
 
     /**
      * The role's powers are not live: the second factor is not set up, or was last proven too long ago
-     * (SEC-2, SEC-21).
+     * (SEC-2, SEC-21). A client sends the person to the address `x-signInPages.secondFactorAgain` gives.
      */
     case SecondFactorNeeded = 'secondFactorNeeded';
 

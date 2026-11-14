@@ -20,7 +20,7 @@ final class NewAuthenticatorRequest extends PageRequest
     #[\Override]
     public function rules(): array
     {
-        return ['name' => ['required', 'string', 'max:100'], 'code' => ['required', 'string', 'max:64']];
+        return ['setUp' => ['required', 'string', 'max:64'], 'name' => ['required', 'string', 'max:100'], 'code' => ['required', 'string', 'max:64']];
     }
 
     /**
@@ -37,5 +37,13 @@ final class NewAuthenticatorRequest extends PageRequest
     public function code(): string
     {
         return $this->text('code');
+    }
+
+    /**
+     * The set-up the page was drawn for, as the page gave it.
+     */
+    public function setUpId(): string
+    {
+        return $this->text('setUp');
     }
 }

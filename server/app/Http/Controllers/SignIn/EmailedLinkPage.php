@@ -27,8 +27,8 @@ use Illuminate\Routing\Redirector;
  * is, by name and sign-in address, and, where the browser is signed in as somebody else, that pressing
  * replaces that sign-in; it signs in the browser that presses it, never the one that asked for the link.
  * The press uses the link up and goes on from the factor it proved in one transaction, so a link signs
- * in once. A second press from the same browser moments later is signed in to the session the first
- * started, and goes where the first went.
+ * in once. A second press from the same browser moments later, after the first or crossing it, is
+ * signed in to the session the first started, and goes where the first went.
  */
 final readonly class EmailedLinkPage extends SignInPageController
 {
@@ -96,20 +96,21 @@ final readonly class EmailedLinkPage extends SignInPageController
             $next = $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink);
             $started = $this->signIns->current();
             if (SignInInProgress::of($session) === null && $started !== null && $started->person_id === $person->id) {
-                $this->links->recordStarted($link, $started);
+                $this->links->recordStarted($link, $started, $next);
             }
 
             return $next;
         });
         OpenedLink::forget($session);
 
-        return $this->onTo($next ?? SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($next ?? $this->again($form) ?? SignInPagesAddresses::LINK_NOT_WORKING);
     }
 
     /**
-     * Where a second press of a link this browser pressed moments ago goes: signed in to the session the
-     * first started, where the first went; to the step after the first factor, when the first went there;
-     * null when there was no such press.
+     * Where a second press of a link this browser pressed moments ago goes, whether it came after the
+     * first or crossed it and lost the claim: signed in to the session the first started, where the first
+     * went; to the step after the first factor, when the first went there; null when there was no such
+     * press.
      *
      * @param  PressRequest  $form  The press.
      */
@@ -120,7 +121,7 @@ final readonly class EmailedLinkPage extends SignInPageController
             return null;
         }
         if ($this->signIns->signInAgain($form, $link->started_sign_in_session_id)) {
-            return $this->signIns->returnAddress($form);
+            return $link->went_to ?? $this->signIns->returnAddress($form);
         }
         $inProgress = SignInInProgress::of($form->session());
 

@@ -8,6 +8,7 @@ use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\Passwords;
 use App\Support\SignInPages\SignInPagesNotices;
+use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Str;
 
 /**
@@ -31,6 +32,36 @@ final class SecurityLinkTest extends SignInPagesTestCase
 
         $this->follow($changed)->assertSee('Your password is changed.');
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, $new));
+    }
+
+    public function test_a_new_password_refused_for_its_length_leaves_the_links_mark_for_a_good_one(): void
+    {
+        $person = $this->signedInByLink();
+        $this->pressSecurityLink($person, 'password');
+
+        $refused = $this->browse('POST', '/signIn/security/password', ['password' => 'short', 'passwordAgain' => 'short']);
+        $this->follow($refused)->assertDontSee('Your password is changed.');
+        $new = 'a good first password';
+        $changed = $this->browse('POST', '/signIn/security/password', ['password' => $new, 'passwordAgain' => $new]);
+
+        $this->follow($changed)->assertSee('Your password is changed.');
+        $this->assertTrue($this->app->make(Passwords::class)->matches($person, $new));
+    }
+
+    public function test_a_form_sent_with_no_password_and_no_mark_counts_and_checks_nothing(): void
+    {
+        $person = $this->signedInByLink();
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
+        $this->hasher->checks = 0;
+        foreach (range(1, 3) as $press) {
+            $this->follow($this->browse('POST', '/signIn/security/password', ['password' => 'a good first password', 'passwordAgain' => 'a good first password']))
+                ->assertSee('Type your password, or get a link by email to confirm it is you.');
+        }
+        $this->assertSame(0, $this->hasher->checks, 'No hash was checked.');
+
+        $this->givePassword($person);
+        $this->cookie = null;
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($person))), 'Nothing was counted against the person\'s address.');
     }
 
     public function test_a_person_with_no_password_changes_their_sign_in_address_with_an_emailed_link(): void

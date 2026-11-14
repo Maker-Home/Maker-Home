@@ -19,7 +19,9 @@ use Tests\Support\RateLimits\LimiterStore;
 /**
  * The operation receiveIncomingWebhook (docs/design.md INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
  * proven by its provider, stored as it arrived, answered at once, and a job that names its record is
- * pushed; an unproven call is refused, stored as refused and counted as a refused credential is; a provider that is off, receives no calls or
+ * pushed, and a second arrival of a call its sender names is answered as taken and is neither stored nor
+ * worked again; an unproven call is refused, stored as refused and counted as a refused credential is, and past
+ * the count for its address leaves nothing, while a proven call is stored whatever the count; a provider that is off, receives no calls or
  * does not fit has no address at all; the body never reaches the log.
  */
 final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
@@ -39,6 +41,27 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertCount(1, $jobs);
         $this->assertSame('subscription-1', $jobs[0]->recordKey);
         $this->assertSame([], $this->script->processed[$provider->name()] ?? [], 'Nothing is processed before the answer.');
+    }
+
+    public function test_a_second_arrival_of_a_call_its_sender_names_is_answered_as_taken_and_neither_stored_nor_worked_again(): void
+    {
+        $provider = $this->receiver();
+        $call = ['record' => 'subscription-9', 'id' => 'call-9', 'senderId' => 'Ev0123ABCDEF'];
+
+        $first = $this->signed($provider, $call);
+        $again = $this->signed($provider, $call);
+        $another = $this->signed($provider, ['record' => 'subscription-9', 'id' => 'call-10', 'senderId' => 'Ev0123ABCDEG']);
+        $unnamed = $this->signed($provider, ['record' => 'subscription-9', 'id' => 'call-11']);
+        $unnamedAgain = $this->signed($provider, ['record' => 'subscription-9', 'id' => 'call-11']);
+
+        foreach ([$first, $again, $another, $unnamed, $unnamedAgain] as $response) {
+            $response->assertStatus(204);
+        }
+        $this->assertSame(['Ev0123ABCDEF', 'Ev0123ABCDEG', null, null], array_column($this->rows($provider), 'sender_call_id'), 'The second arrival is not stored; a call whose sender names no id is stored each time, as before.');
+        $this->assertCount(4, $this->jobsOf($provider->id->value), 'Nothing is pushed for the second arrival.');
+        $other = $this->receiver();
+        $this->signed($other, $call)->assertStatus(204);
+        $this->assertCount(1, $this->rows($other), 'A sender\'s id is unique for its provider only.');
     }
 
     public function test_a_proven_call_its_provider_gives_an_answer_for_is_answered_with_it_and_an_unproven_one_is_not(): void
@@ -114,7 +137,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     }
 
     #[DataProvider('stores')]
-    public function test_an_unproven_call_is_counted_once_against_the_address_and_past_the_setting_none_is_proven_or_stored(string $store): void
+    public function test_an_unproven_call_is_counted_once_against_the_address_and_past_the_setting_a_proven_call_is_still_stored_and_an_unproven_one_leaves_nothing(string $store): void
     {
         $this->travelTo(now()->startOfHour()->addMinutes(10));
         LimiterStore::use($this->app, $store);
@@ -126,14 +149,18 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
             $this->sendCall($provider->id, '{"record":"counted"}')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         }
         $body = (string) json_encode(['record' => 'counted', 'id' => 'genuine']);
-        $limited = $this->sendCall($provider->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET)]);
+        $genuine = $this->sendCall($provider->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET)]);
+        $limited = $this->sendCall($provider->id, '{"record":"counted"}');
 
+        $genuine->assertStatus(204);
         $limited->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
         $subject = IpAddress::parse($address)?->countedAs();
         $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', $subject)->sum('count'), 'Each refused call is one security event, kept through the refusal\'s rollback.');
-        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, $this->rows($provider), 'A call past the limit is neither proven nor stored, even a genuine one.');
-        $this->assertSame([], $this->jobsOf($provider->id->value));
+        $rows = $this->rows($provider);
+        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, $rows, 'An unproven call past the limit leaves no row.');
+        $this->assertSame(['waiting', true], [$rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->state, (bool) $rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->proven], 'A proven call is stored whatever the count of its sending address, which others share.');
+        $this->assertCount(1, $this->jobsOf($provider->id->value));
         $this->assertSame([$subject], array_values(array_unique(DB::table('incoming_webhooks')->where('provider_id', $provider->recordId)->pluck('caller_address')->all())), 'Each stored call keeps its address as the limit counts it.');
     }
 

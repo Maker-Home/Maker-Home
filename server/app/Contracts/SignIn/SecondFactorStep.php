@@ -52,11 +52,14 @@ interface SecondFactorStep
      * Where to send the browser before a signed-in person changes their password, their sign-in address
      * or their second factors on the security page; null when they have no second factor, so the password
      * they typed proves them, or when they have just given it in that browser for this one change, which
-     * the answer uses up (SEC-59: each time). The pages make no such change while this names a page.
+     * the answer uses up (SEC-59: each time). A factor given for one change lets through no other. The
+     * pages make no such change while this names a page, and the page it names says what the change is.
      *
      * @param  SignInSession  $session  The browser's live sign-in session.
+     * @param  string  $change  The change: the address of the form that makes it, such as
+     *                          `/signIn/security/password`, with the factor's id for a removal.
      */
-    public function forChange(SignInSession $session): ?string;
+    public function forChange(SignInSession $session, string $change): ?string;
 
     /**
      * Where to send the browser before a set-up or reset link it opened sets the person's password; null
@@ -94,8 +97,10 @@ interface SecondFactorStep
      * @param  SignInFactor  $secondFactor  The second factor proven, an authenticator code or a passkey.
      * @param  string  $device  A few words naming the device and browser.
      * @param  string  $address  The caller's address, as the caller-address function gave it.
-     * @return SignInSession|Refusal A refusal with code `unavailable` when no second factor can be
-     *                               checked here, so nothing is finished.
+     * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited past
+     *                               its time or its person may no longer sign in (suspended, merged), so
+     *                               nothing is started. A page that finishes inside its own transaction
+     *                               rolls that transaction back on it.
      */
     public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal;
 
@@ -108,8 +113,7 @@ interface SecondFactorStep
      *                                  the proof's own: a proof is given only where the two are one.
      * @param  SignInFactor  $secondFactor  The second factor proven.
      * @return FreshProof|Refusal A refusal with code `notFound` when the proof no longer waits or the
-     *                            browser is not signed in to its session, or `unavailable` when no second
-     *                            factor can be checked here; no proof is recorded.
+     *                            browser is not signed in to its session; no proof is recorded.
      */
     public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal;
 }

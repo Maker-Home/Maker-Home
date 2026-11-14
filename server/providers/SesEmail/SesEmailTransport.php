@@ -27,7 +27,6 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
-use Symfony\Component\Mime\Email;
 
 /**
  * Email through Amazon SES (docs/design.md MSG-1, MSG-6, D157): the first message transport, and the
@@ -37,14 +36,16 @@ use Symfony\Component\Mime\Email;
  * own settings ({@see AmazonClients}), to one person's address, from the address in the settings and
  * with the configuration set they name. It carries email to a person and nothing else, and finds no
  * accounts. It keeps no answer of its own: the core records what each send answered, and never hands one
- * message over twice (R101); SES takes no idempotency key. A parameter SES refuses is `noWorkingChannel`,
- * so the core tries the next channel; anything else SES refuses, its rejections of a message among them,
- * which are the account's own (an identity not verified, an account still in SES's sandbox), and
- * settings that are not complete, are `unavailable`, so the message waits and the fault is seen; SES that
- * cannot be reached in time is a time-out fault.
+ * message over twice (R101); SES takes no idempotency key. An address that is not one is
+ * `noWorkingChannel`, checked before the call, so the core tries the next channel. None of the errors SES
+ * answers a send with is about the recipient alone: each, its rejections of a message among them, which
+ * are the account's own (an identity not verified, an account still in SES's sandbox), and settings that
+ * are not complete, are `unavailable`, so the message waits and the fault is seen; SES that cannot be
+ * reached in time is a time-out fault.
  *
  * A notice is proven at the door ({@see NoticeProof}). A bounce or a complaint is proven and named by
- * the message it is about, and processing hands each report to the core's {@see DeliveryReports}, which
+ * the message it is about, with Amazon's own id for the notice, so the door knows the notice when Amazon
+ * sends it again; processing hands each report to the core's {@see DeliveryReports}, which
  * takes a report twice with no further effect. A subscription confirmation is proven by asking Amazon
  * back, through SNS with the provider's own key: confirming it with the token it carries succeeds only
  * for a token Amazon issued for the topic. Neither a message's body nor a notice's is ever logged, and
@@ -52,13 +53,6 @@ use Symfony\Component\Mime\Email;
  */
 final readonly class SesEmailTransport implements MessageTransport, WebhookReceiver
 {
-    /**
-     * SES's error codes that refuse the message or its recipient, as against the account or the call. Its
-     * MessageRejected and BadRequestException are answered for the account's own state (an identity not
-     * verified, the sandbox), so they are not among them: the recipient's address is checked before the call.
-     */
-    private const array REFUSES_MESSAGE = ['InvalidParameterValue'];
-
     /**
      * @param  ProviderContext  $context  Its settings and its own store.
      * @param  AmazonClients  $clients  Amazon's clients, from the settings.
@@ -125,9 +119,8 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
      *
      * @param  OutgoingMessage  $message  The message.
      * @return SentMessage|Refusal A refusal with code `noWorkingChannel` for another channel, a shared
-     *                             place, an address that is not one, or a parameter SES refuses;
-     *                             `unavailable` for settings that are not complete or any other refusal
-     *                             of SES's.
+     *                             place or an address that is not one; `unavailable` for settings that
+     *                             are not complete or any refusal of SES's.
      *
      * @throws ProviderTimedOut When SES cannot be reached in time.
      * @throws ProviderFailure When the mailer fails before SES is called.
@@ -157,15 +150,14 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
             $views['html'] = new HtmlString($message->html);
         }
         try {
-            $sent = $this->clients->mailer($settings)->send($views, [], static function (Message $mail) use ($message, $address, $from): void {
+            $sent = $this->clients->mailer($settings)->send($views, static function (Message $mail) use ($message, $address, $from): void {
                 $mail->from($from->getAddress(), $from->getName() === '' ? null : $from->getName())->to($address)->subject($message->subject ?? '');
                 $mail->getHeaders()->addTextHeader('Auto-Submitted', 'auto-generated');
             });
         } catch (TransportExceptionInterface $failed) {
             return $this->refusalOf($failed);
         }
-        $original = $sent?->getOriginalMessage();
-        $id = $original instanceof Email ? ($original->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString() ?? '') : '';
+        $id = $sent?->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString() ?? '';
 
         return new SentMessage($id, $this->clock->now());
     }
@@ -196,7 +188,7 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
         }
         $recordKey = self::recordKeyOf($notice);
 
-        return $notice['Type'] === 'SubscriptionConfirmation' ? CallProof::askBack($recordKey) : CallProof::proven($recordKey);
+        return $notice['Type'] === 'SubscriptionConfirmation' ? CallProof::askBack($recordKey) : CallProof::proven($recordKey, null, self::senderIdOf($notice));
     }
 
     /**
@@ -276,6 +268,19 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
     }
 
     /**
+     * Amazon's own id for a notice, the same each time its notice service tries it again; null where it is
+     * not of the form Amazon gives.
+     *
+     * @param  Notice  $notice  The notice, proven.
+     */
+    private static function senderIdOf(Notice $notice): ?string
+    {
+        $id = $notice['MessageId'];
+
+        return is_string($id) && preg_match('/^[A-Za-z0-9-]{1,100}$/', $id) === 1 ? $id : null;
+    }
+
+    /**
      * The record a notice is about: the message an SES event names, else the notice itself.
      *
      * @param  Notice  $notice  The notice.
@@ -306,11 +311,8 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
             throw new ProviderTimedOut('Amazon SES could not be reached in time.');
         }
         $code = self::codeOf($amazon);
-        if (in_array($code, self::REFUSES_MESSAGE, true)) {
-            return self::noWorkingChannel("Amazon SES refused the message ({$code}).");
-        }
 
-        return new Refusal(RefusalCode::Unavailable, "Amazon SES did not take the message ({$code}).", 'The outside system refused the call for a reason that is not about the message.');
+        return new Refusal(RefusalCode::Unavailable, "Amazon SES did not take the message ({$code}).", 'The outside system refused the call for a reason that is not about the recipient.');
     }
 
     /**

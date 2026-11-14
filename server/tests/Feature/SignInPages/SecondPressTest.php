@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
+use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\SignIn\SignInFactor;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignIn\FreshProof;
+use App\Models\SignInPages\SignInLink;
+use App\Services\SignInPages\KnownBrowsers;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +119,7 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->assertSame(['/signIn/addressConfirmed', '/signIn/addressConfirmed', '/signIn/addressConfirmed'], [$first, $inTurn, $interleaved]);
 
         $this->assertSame($changes, (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->count(), 'The address changed once.');
+        $this->workQueue();
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::UNDO_LINK, $this->addressOfChange($person->id)), 'One undo was sent.');
         $this->cookie = null;
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
@@ -132,6 +138,179 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->assertSame(['/signIn/security', '/signIn/security'], [$first, $second]);
         $this->travel(SignInLinks::SECOND_PRESS_SECONDS + 1)->seconds();
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/securityLink')));
+    }
+
+    public function test_a_sign_in_press_that_loses_the_claim_to_a_crossing_press_is_answered_as_the_first(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->browse('POST', '/signIn/link', ['address' => $this->addressOf($person)]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($person)));
+        $this->crossedBy(function (SignInLink $link) use ($person): void {
+            $started = $this->app->make(SignInSessions::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
+            $this->app->make(SignInLinks::class)->recordStarted($link, $started, '/signIn/security');
+        });
+
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/emailedLink')));
+        $this->assertCount(1, $this->openSessionsOf($person), 'The press signed the browser in to the session the first started.');
+        $this->browse('GET', '/signIn/security')->assertStatus(200);
+    }
+
+    public function test_a_reset_press_that_loses_the_claim_to_a_crossing_press_sets_nothing_and_is_answered_as_the_first(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->browse('POST', '/signIn/reset', ['address' => $this->addressOf($person)]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::RESET_LINK, $this->addressOf($person)));
+        $changes = $this->passwordChanges($person->id);
+        $this->crossedBy(function (SignInLink $link) use ($person): void {
+            $started = $this->app->make(SignInSessions::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
+            $this->app->make(SignInLinks::class)->recordStarted($link, $started, '/signIn/security');
+        });
+
+        $form = ['password' => 'the password the second press sent', 'passwordAgain' => 'the password the second press sent'];
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/newPassword', $form)));
+        $this->assertSame($changes, $this->passwordChanges($person->id), 'The losing press set no password.');
+        $this->browse('GET', '/signIn/security')->assertStatus(200);
+    }
+
+    public function test_a_proof_press_that_loses_the_claim_to_a_crossing_press_goes_back_to_the_client(): void
+    {
+        $signedIn = $this->browserSignedIn();
+        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
+        $this->crossedBy(function () use ($proofId, $signedIn): void {
+            $proof = (new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail();
+            $this->assertInstanceOf(FreshProof::class, $this->app->make(FreshProofs::class)->give($proof, $signedIn['session'], SignInFactor::EmailedLink));
+        });
+
+        $answer = $this->browse('POST', '/signIn/freshProofLink');
+        $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $answer->headers->get('Location'));
+    }
+
+    public function test_a_confirming_press_that_loses_the_claim_to_a_crossing_press_says_it_is_done(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $new = 'crossed-'.Str::lower(Str::random(10)).'@example.org';
+        $this->signInWithPassword($this->addressOf($person));
+        $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $new]);
+        $this->workQueue();
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new));
+        $this->crossedBy(static function (): void {});
+
+        $this->assertSame('/signIn/addressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
+    }
+
+    public function test_an_undo_press_that_loses_the_claim_to_a_crossing_press_says_it_is_done(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $old = $this->addressOf($person);
+        $new = 'undone-'.Str::lower(Str::random(10)).'@example.org';
+        $this->signInWithPassword($old);
+        $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $new]);
+        $this->workQueue();
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new));
+        $this->browse('POST', '/signIn/confirmAddress');
+        $this->workQueue();
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old));
+        $this->crossedBy(static function (): void {});
+
+        $this->assertSame('/signIn/addressUndone', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
+    }
+
+    public function test_a_security_proof_press_that_loses_the_claim_to_a_crossing_press_goes_to_the_change(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $this->browse('POST', '/signIn/security/link', ['change' => 'password']);
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person)));
+        $this->crossedBy(static function (): void {});
+
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/securityLink')));
+    }
+
+    public function test_a_double_press_in_a_browser_that_pressed_a_link_before_is_known_with_either_cookie(): void
+    {
+        $person = $this->people->withSignIn();
+        $address = $this->addressOf($person);
+        $this->browse('POST', '/signIn/link', ['address' => $address]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $address));
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/emailedLink')));
+        $this->travel(SignInLinks::SECOND_PRESS_SECONDS + 1)->seconds();
+        $this->browse('POST', '/signIn/link', ['address' => $address]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $address));
+        $opened = $this->cookie;
+
+        $first = $this->browse('POST', '/signIn/emailedLink');
+        $inTurn = $this->browse('POST', '/signIn/emailedLink');
+        $this->cookie = $opened;
+        $interleaved = $this->browse('POST', '/signIn/emailedLink');
+
+        $this->assertSame(['/signIn/security', '/signIn/security', '/signIn/security'], [$this->pathOf($first), $this->pathOf($inTurn), $this->pathOf($interleaved)]);
+        $this->assertCount(1, $this->openSessionsOf($person));
+        $this->browse('GET', '/signIn/security')->assertStatus(200);
+    }
+
+    public function test_a_double_press_that_began_at_the_authorization_address_returns_there_both_times_and_keeps_the_browser_known(): void
+    {
+        $person = $this->people->withSignIn();
+        $address = $this->addressOf($person);
+        $client = $this->callers->client();
+        $authorize = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client['client']->public_id,
+            'redirect_uri' => $client['returnAddress'],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-'.Str::random(16),
+            'scope' => 'everything',
+        ]);
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', $authorize)));
+        $this->browse('POST', '/signIn/link', ['address' => $address]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $address));
+        $opened = $this->cookie;
+
+        $first = $this->pathOf($this->browse('POST', '/signIn/emailedLink'));
+        $this->cookie = $opened;
+        $interleaved = $this->pathOf($this->browse('POST', '/signIn/emailedLink'));
+
+        $this->assertSame('/oauth/authorize', parse_url($first, PHP_URL_PATH));
+        $this->assertSame($first, $interleaved, 'The second press is sent where the first went.');
+        $this->assertNotSame([], data_get($this->sessionValues(), KnownBrowsers::SESSION_KEY, []), 'The browser is still known to have signed in with the address.');
+        $this->assertCount(1, $this->openSessionsOf($person));
+    }
+
+    /**
+     * Make the next read of a link a press makes find it usable, and have another press of the same
+     * browser use it at that moment and do what it did: the press then loses the claim, as one that
+     * crosses a press of the same link does.
+     *
+     * @param  callable(SignInLink): void  $firstPress  What the other press did once it held the link.
+     */
+    private function crossedBy(callable $firstPress): void
+    {
+        $crossed = false;
+        $this->app->make('events')->listen('eloquent.retrieved: '.SignInLink::class, function (SignInLink $read) use (&$crossed, $firstPress): void {
+            $request = $this->app->make('request');
+            if ($crossed || $read->used_at !== null || $request->method() !== 'POST') {
+                return;
+            }
+            $crossed = true;
+            $link = (new SignInLink)->newQuery()->whereKey($read->id)->firstOrFail();
+            $this->assertTrue($this->app->make(SignInLinks::class)->claim($link, $request->session()));
+            $firstPress($link);
+        });
     }
 
     /**

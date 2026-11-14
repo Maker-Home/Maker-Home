@@ -330,7 +330,8 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Remove one authenticator app.
+     * Remove one authenticator app. Its row is read again under the person's lock, so one removed by
+     * another request meanwhile is removed once: the second writes no entry and announces nothing.
      *
      * @param  Authenticator  $authenticator  One of the person's.
      */
@@ -338,13 +339,18 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         $this->database->transaction(function () use ($authenticator): void {
             $this->lock($authenticator->person_id);
-            $authenticator->delete();
-            $this->removed($authenticator->person_id, SecondFactorKind::AuthenticatorCode);
+            $still = Authenticator::query()->whereKey($authenticator->id)->lockForUpdate()->first();
+            if ($still === null) {
+                return;
+            }
+            $still->delete();
+            $this->removed($still->person_id, SecondFactorKind::AuthenticatorCode);
         });
     }
 
     /**
-     * Remove one passkey or security key, through the library's action.
+     * Remove one passkey or security key, through the library's action. Its row is read again under the
+     * person's lock, as {@see removeAuthenticator()} reads an app's.
      *
      * @param  Passkey  $passkey  One of the person's.
      */
@@ -352,9 +358,12 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         $this->database->transaction(function () use ($passkey): void {
             $this->lock($passkey->person_id);
-            $person = $this->personOf($passkey->person_id);
-            ($this->deletePasskey)($this->ownerOf($person), $passkey);
-            $this->removed($passkey->person_id, SecondFactorKind::PasskeyOrSecurityKey);
+            $still = Passkey::query()->whereKey($passkey->id)->lockForUpdate()->first();
+            if ($still === null) {
+                return;
+            }
+            ($this->deletePasskey)($this->ownerOf($this->personOf($still->person_id)), $still);
+            $this->removed($still->person_id, SecondFactorKind::PasskeyOrSecurityKey);
         });
     }
 
@@ -385,8 +394,8 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  Person  $person  The person whose factor is reset.
      * @param  Person  $by  The person resetting it.
      * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person, or
-     *                      `noSecondFactor` when the person has none set up, before anything is ended or
-     *                      announced.
+     *                      `noSecondFactor` when the person has none set up, read under the person's lock,
+     *                      so the second of two resets at once ends and announces nothing.
      */
     public function reset(Person $person, Person $by): true|Refusal
     {
@@ -397,15 +406,16 @@ final readonly class SecondFactorService implements SecondFactorStates
                 'A person does not reset their own second factor (SEC-61).',
             );
         }
-        if (! $this->isSetUp($person)) {
-            return new Refusal(
-                RefusalCode::NoSecondFactor,
-                'This person has no second factor set up, so there is nothing to reset.',
-                'The person has no authenticator app, passkey or security key (SEC-61).',
-            );
-        }
 
-        return $this->database->transaction(function () use ($person): true {
+        return $this->database->transaction(function () use ($person): true|Refusal {
+            $this->lock($person->id);
+            if (! $this->isSetUp($person)) {
+                return new Refusal(
+                    RefusalCode::NoSecondFactor,
+                    'This person has no second factor set up, so there is nothing to reset.',
+                    'The person has no authenticator app, passkey or security key (SEC-61).',
+                );
+            }
             $this->removeEverything($person);
 
             return true;
@@ -423,11 +433,11 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function resetFromCommandLine(Person $person): bool
     {
-        if (! $this->isSetUp($person)) {
-            return false;
-        }
-
         return $this->database->transaction(function () use ($person): bool {
+            $this->lock($person->id);
+            if (! $this->isSetUp($person)) {
+                return false;
+            }
             $this->removeEverything($person);
 
             return true;
@@ -436,13 +446,12 @@ final readonly class SecondFactorService implements SecondFactorStates
 
     /**
      * Remove every factor and recovery code of a person, end every browser's session of theirs and
-     * announce the reset, inside the caller's transaction, holding the person's lock.
+     * announce the reset, inside the caller's transaction, which holds the person's lock.
      *
      * @param  Person  $person  The person.
      */
     private function removeEverything(Person $person): void
     {
-        $this->lock($person->id);
         foreach (Authenticator::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $authenticator) {
             $authenticator->delete();
         }

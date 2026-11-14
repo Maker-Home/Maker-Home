@@ -118,6 +118,9 @@ final readonly class FreshProofPage extends SignInPageController
             return $this->notGiven($proofId);
         }
         $checked = $this->passwords->check($form, $person, $this->countedAs($person), $form->password());
+        if ($checked === PasswordCheck::Held) {
+            return $this->backTo(SignInPagesAddresses::FRESH_PROOF.$proof->public_id, ['password' => $this->passwords->heldWords($form, $this->countedAs($person))]);
+        }
         if ($checked === PasswordCheck::Wrong) {
             return $this->backTo(SignInPagesAddresses::FRESH_PROOF.$proof->public_id, ['password' => 'That is not your password.']);
         }
@@ -135,7 +138,8 @@ final readonly class FreshProofPage extends SignInPageController
     }
 
     /**
-     * Send a new emailed link that gives the proof.
+     * Send a new emailed link that gives the proof; a person who has a second factor goes on to the step
+     * instead, and is sent no link, since a link never proves them.
      *
      * @param  PressRequest  $form  The press.
      * @param  string  $proofId  The proof's id.
@@ -145,6 +149,10 @@ final readonly class FreshProofPage extends SignInPageController
         [$proof, $person] = $this->awaiting($proofId);
         if ($proof === null || $person === null) {
             return $this->notGiven($proofId);
+        }
+        $step = $this->secondFactor->forProof($proof);
+        if ($step !== null) {
+            return $this->onTo($step);
         }
         $this->messages->sendFreshProof($person, $proof);
         $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it to go on.');
@@ -186,12 +194,13 @@ final readonly class FreshProofPage extends SignInPageController
         $given = $this->database->transaction(fn (): FreshProof|Refusal|null => $this->links->claim($link, $session) ? $this->proofs->give($proof, $browser, SignInFactor::EmailedLink) : null);
         OpenedLink::forget($session);
 
-        return $this->onTo($given instanceof FreshProof ? $this->givenIn($form, $given) : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($given instanceof FreshProof ? $this->givenIn($form, $given) : $this->again($form) ?? SignInPagesAddresses::LINK_NOT_WORKING);
     }
 
     /**
-     * Where a second press of a proof's link this browser pressed moments ago goes: back to the client,
-     * as the first went, giving nothing again; null when there was no such press (R96).
+     * Where a second press of a proof's link this browser pressed moments ago goes, after the first or
+     * crossing it: back to the client, as the first went, giving nothing again; null when there was no
+     * such press (R96).
      *
      * @param  PressRequest  $form  The press.
      */

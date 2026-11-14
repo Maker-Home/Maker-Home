@@ -17,7 +17,8 @@ use App\Support\Notifications\Recipient;
  * person's account at the first transport in use that carries chat; to a shared place, the place at its
  * transport. An email address is known to be the person's when it is one of their contact points that
  * was confirmed or that they sign in with; any other, an address named that is no longer on file among
- * them, is not (R80). Whether the address is on the do-not-send list is not asked here.
+ * them, is not (R80). It is the one decider of that, for the address a chat account is matched by too.
+ * Whether the address is on the do-not-send list is not asked here.
  */
 final readonly class Destinations
 {
@@ -66,6 +67,25 @@ final readonly class Destinations
         }
 
         return null;
+    }
+
+    /**
+     * The email address known to be the person's that stands for them: the one they sign in with, else the
+     * one their messages go to where it was confirmed, else another they confirmed; null when none is.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function knownEmail(Person $person): ?string
+    {
+        $known = [];
+        foreach ($this->people->contactPoints($person) as $point) {
+            if ($point->kind === ContactPointKind::Email && ($point->for_sign_in || $point->confirmed_at !== null)) {
+                $known[$point->for_sign_in ? 0 : ($point->for_messages ? 1 : 2)] ??= $point->value;
+            }
+        }
+        ksort($known);
+
+        return $known === [] ? null : reset($known);
     }
 
     /**

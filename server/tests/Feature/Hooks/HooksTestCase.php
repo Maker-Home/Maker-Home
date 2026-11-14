@@ -17,6 +17,7 @@ use App\Enums\CredentialKind;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
+use App\Http\Requests\Hooks\ListWebhookSubscriptionsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Support\Api\Caller;
 use App\Support\Hooks\HookQueue;
@@ -103,7 +104,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, ListWebhookSubscriptionsRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

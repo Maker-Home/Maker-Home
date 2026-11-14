@@ -119,6 +119,17 @@ final readonly class ClientService
     }
 
     /**
+     * The registered clients that have not been removed and carry a name, in the order they were made.
+     *
+     * @param  string  $name  The name, exactly.
+     * @return list<Client>
+     */
+    public function namedAs(string $name): array
+    {
+        return array_values($this->registered()->where('name', $name)->orderBy('created_at')->get()->all());
+    }
+
+    /**
      * One page of the registered clients, the newest first.
      *
      * Ordered by when each was made, then by its id, which makes the order total. The pager writes the

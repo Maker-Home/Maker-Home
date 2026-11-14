@@ -11,7 +11,6 @@ use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
-use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Household;
@@ -32,7 +31,10 @@ use Illuminate\Database\Eloquent\Builder;
  * every row's standing at once. Everything is read as it held on the day asked about, past or now: the
  * plan's grace that applied on that day, from its grace periods with the day each began; the people of
  * a household a family membership covers, from each place's first and last day; and whether the person
- * was suspended, which the people part's {@see Suspensions} answers by its one rule.
+ * was suspended, which the people part's {@see Suspensions} answers by its one rule. A membership that
+ * covers a household counts for a person through their place in the household alone (R207). A span is
+ * read by its latest correction ({@see PeriodCorrections}), and by its own day while the corrections'
+ * migration is pending.
  *
  * A pause makes a day it covers paused, and in this phase does nothing else: it does not move the
  * paid-through day, so the days paid for that fall inside a pause are not given back after it. What
@@ -45,11 +47,13 @@ final readonly class StandingService implements MembershipStandings
      * @param  MembershipDays  $days  The organization's days and the time now.
      * @param  Households  $households  The households a person was in on a day.
      * @param  Suspensions  $suspensions  Who was suspended at a moment.
+     * @param  PeriodCorrections  $corrections  The day each span now ends.
      */
     public function __construct(
         private MembershipDays $days,
         private Households $households,
         private Suspensions $suspensions,
+        private PeriodCorrections $corrections,
     ) {}
 
     /**
@@ -268,13 +272,11 @@ final readonly class StandingService implements MembershipStandings
         $planIds = array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships)));
         $grace = $this->graceOf($planIds);
         $periods = MembershipPeriod::query()->whereIn('membership_id', $ids)->orderBy('id')->get();
-        $corrected = [];
-        foreach (MembershipPeriodCorrection::query()->whereIn('membership_period_id', $periods->modelKeys())->orderBy('id')->get() as $correction) {
-            $corrected[$correction->membership_period_id] = $correction->paid_through;
-        }
+        /** @var list<int> $periodIds */
+        $periodIds = $periods->modelKeys();
+        $corrected = $this->corrections->latest($periodIds);
         $spans = [];
         foreach ($periods as $period) {
-            // A span is read by its latest correction, the last met in row order.
             $spans[$period->membership_id][] = new PaidSpan($period->starts_on, array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through);
         }
         $pauses = [];
@@ -337,8 +339,11 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
-     * The memberships that cover a person on a day: those they hold, and those that cover a household
-     * they were in on that day.
+     * The memberships that cover a person on a day: those of one person they hold, and those that cover
+     * a household they were in on that day. A membership that covers a household belongs to the
+     * household (R207): it reaches a person only through their place in it on the day asked, its holder's
+     * and its payer's places included, so one who has left it stands through it no more and nothing is
+     * re-homed.
      *
      * @param  Person  $person  The person.
      * @param  string  $day  The day, `Y-m-d`.
@@ -350,7 +355,7 @@ final readonly class StandingService implements MembershipStandings
 
         return array_values(Membership::query()
             ->where(static function (Builder $query) use ($person, $householdIds): void {
-                $query->where('person_id', $person->id);
+                $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
                 if ($householdIds !== []) {
                     $query->orWhereIn('household_id', $householdIds);
                 }

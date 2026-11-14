@@ -30,10 +30,12 @@ use Psr\Log\LoggerInterface;
  * and secret, and presents its integration key there too and states the browser's address, as on every
  * call to the API, so the server counts its limit there for each browser and not for the frontend as a
  * whole (API-17, R109). A refusal there is OAuth's (`error`) and is logged. Only `invalid_grant` (the
- * code or the renewal value is no longer good) and `invalid_client` (the frontend is not a client the
- * server takes) are answered as Refused, which ends the sign-in. The server's limit (status 429) is
- * OverLimit, which signs nobody out; every other error, a call that fails, and an answer that is not a
- * token are Unavailable, which keeps the token while it lasts.
+ * code or the renewal value is no longer good) is answered as Refused, which ends the sign-in. The
+ * server's limit (status 429) is OverLimit, which signs nobody out. `invalid_client`, the refusal of the
+ * frontend's own credentials, says nothing about the person's sign-in: it is logged as an error that
+ * names those credentials and is Unavailable, so a renewal it refuses ends nobody's sign-in, as while a
+ * key is being replaced. Every other error, a call that fails, and an answer that is not a token are
+ * Unavailable, which keeps the token while it lasts.
  * A redirect is never followed, so the client secret, the code and the renewal value go only to the
  * token address (SEC-65): it is Unavailable, with its status in the log. No token, code or renewal value is ever logged.
  */
@@ -48,11 +50,14 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     /** The scope a registered client's tokens carry (API-24). */
     public const string SCOPE = 'everything';
 
-    /** OAuth's errors that mean the grant or the client is no longer good, which end the sign-in. */
-    private const array ENDING_ERRORS = ['invalid_grant', 'invalid_client'];
+    /** OAuth's errors that mean the grant is no longer good, which end the sign-in. */
+    private const array ENDING_ERRORS = ['invalid_grant'];
 
     /** How long a call to the token address may take, in seconds. */
     private const int TIMEOUT = 15;
+
+    /** OAuth's refusal of the client's own credentials (RFC 6749 section 5.2). */
+    private const string INVALID_CLIENT = 'invalid_client';
 
     /**
      * @param  Factory  $http  Laravel's HTTP client.
@@ -192,6 +197,11 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
             $this->log->warning('The token address is over its limit for this browser', ['grantType' => $grantType, 'retryAfter' => $response->header('Retry-After')]);
 
             return SignInRefusal::OverLimit;
+        }
+        if ($response->clientError() && ($answer['error'] ?? null) === self::INVALID_CLIENT) {
+            $this->log->error('The token address refused the frontend\'s own credentials: its client id and secret, or its integration key, are not the server\'s live ones', ['grantType' => $grantType]);
+
+            return SignInRefusal::Unavailable;
         }
         if (is_string($answer['error'] ?? null)) {
             $this->log->info('The token address refused', [

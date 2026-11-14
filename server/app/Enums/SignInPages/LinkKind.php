@@ -9,8 +9,8 @@ use App\Support\SignInPages\SignInPagesSettings;
 /**
  * What an emailed or printed link of the sign-in pages does (docs/design.md SEC-20, SEC-32, MEM-21,
  * SEC-59, OPS-31, R95): sign in; set a first password; set a new password after a reset; give a fresh
- * proof; allow one change on the security page; confirm a new sign-in address; or undo a person's own
- * change of it from the old address. Each works once, lives the time of its own setting, and opens a
+ * proof; allow one change on the security page; confirm a new sign-in address; undo a person's own
+ * change of it from the old address; or confirm an address a person's messages go to. Each works once, lives the time of its own setting, and opens a
  * page that says what is about to happen and acts only when it is pressed.
  */
 enum LinkKind: string
@@ -36,6 +36,9 @@ enum LinkKind: string
     /** Undoes a person's own change of their sign-in address, from the address it replaced (MEM-21, R95). */
     case UndoSignInAddress = 'undoSignInAddress';
 
+    /** Confirms an address a person's messages go to, typed here, from that address (SEC-14, R80). */
+    case MessageAddress = 'messageAddress';
+
     /**
      * The setting that holds how many seconds a link of this kind lives.
      */
@@ -49,6 +52,7 @@ enum LinkKind: string
             self::SignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_LINK_SECONDS,
             self::SecurityProof => SignInPagesSettings::FRESH_PROOF_LINK_SECONDS,
             self::UndoSignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS,
+            self::MessageAddress => SignInPagesSettings::MESSAGE_ADDRESS_LINK_SECONDS,
         };
     }
 

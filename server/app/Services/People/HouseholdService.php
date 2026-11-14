@@ -20,8 +20,10 @@ use Illuminate\Database\Eloquent\Builder;
  * Households (docs/design.md MEM-2, MEM-17): the one place one is made or its people change. The payer
  * is always one of its people; a person is in at most one household at a time, which the database holds
  * too. Each place is kept with its first day and its last: a person who joins has today as their first
- * day, and one who leaves keeps their place with today as its last, so who was in a household on any
- * day can be answered. Days are the organization's, as {@see PersonAges} counts them.
+ * day, or an earlier day an import gives for a household it brings with its past (MEM-17), and one who
+ * leaves keeps their place with today as its last, so who was in a household on any day can be answered.
+ * A household whose payer is the only one left in it can be closed, the payer's place with it. Days are
+ * the organization's, as {@see PersonAges} counts them.
  *
  * Every change decides inside its transaction, from what is stored, never from the models it was
  * handed: it reads the person's row under a lock first (so a person merged into another is not written
@@ -46,20 +48,21 @@ final readonly class HouseholdService implements Households
      * Make a household of one.
      *
      * @param  Person  $payer  Who pays.
+     * @param  ?string  $firstDay  The first day of the payer's place; null for today.
      *
      * @throws RecordGone When the payer was merged into another person.
      */
     #[\Override]
-    public function create(Person $payer): Household|Refusal
+    public function create(Person $payer, ?string $firstDay = null): Household|Refusal
     {
-        return $this->database->transaction(function () use ($payer): Household|Refusal {
+        return $this->database->transaction(function () use ($payer, $firstDay): Household|Refusal {
             $this->standing->hold($payer);
             if ($this->membership($payer) !== null) {
                 return $this->inAnother();
             }
             $household = new Household(['payer_person_id' => $payer->id]);
             $household->save();
-            $this->place($household, $payer);
+            $this->place($household, $payer, $firstDay);
 
             return $household;
         });
@@ -70,19 +73,20 @@ final readonly class HouseholdService implements Households
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
+     * @param  ?string  $firstDay  The first day of their place; null for today.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function add(Household $household, Person $person): true|Refusal
+    public function add(Household $household, Person $person, ?string $firstDay = null): true|Refusal
     {
-        return $this->database->transaction(function () use ($household, $person): true|Refusal {
+        return $this->database->transaction(function () use ($household, $person, $firstDay): true|Refusal {
             $this->standing->hold($person);
             $membership = $this->membership($person);
             if ($membership !== null) {
                 return $membership->household_id === $household->id ? true : $this->inAnother();
             }
-            $this->place($household, $person);
+            $this->place($household, $person, $firstDay);
 
             return true;
         });
@@ -111,6 +115,32 @@ final readonly class HouseholdService implements Households
             }
             $membership->last_day = $this->today();
             $membership->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * Close a household whose only person is its payer.
+     *
+     * @param  Household  $household  The household.
+     *
+     * @throws RecordGone When the household or its payer is not stored, or the payer was merged into another person.
+     */
+    #[\Override]
+    public function close(Household $household): true|Refusal
+    {
+        return $this->database->transaction(function () use ($household): true|Refusal {
+            $this->standing->hold($this->payer($household));
+            $stored = $this->locked($household);
+            $places = HouseholdMember::query()->where('household_id', $stored->id)->whereNull('last_day')->get();
+            if ($places->contains(static fn (HouseholdMember $place): bool => $place->person_id !== $stored->payer_person_id)) {
+                return new Refusal(RefusalCode::StillDependedOn, 'The household still holds people beside its payer.', 'A household is closed only once its payer is the only person in it.');
+            }
+            foreach ($places as $place) {
+                $place->last_day = max($this->today(), $place->first_day);
+                $place->save();
+            }
 
             return true;
         });
@@ -274,14 +304,22 @@ final readonly class HouseholdService implements Households
     }
 
     /**
-     * Give a person a place in a household from today.
+     * Give a person a place in a household from a day: today unless an earlier day is given, and never
+     * before the last day of their last place, so no two places of theirs overlap but on the day they move.
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
+     * @param  ?string  $firstDay  The first day, `Y-m-d`; null for today.
      */
-    private function place(Household $household, Person $person): void
+    private function place(Household $household, Person $person, ?string $firstDay = null): void
     {
-        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $this->today(), 'last_day' => null]))->save();
+        $today = $this->today();
+        $day = $firstDay === null ? $today : min($firstDay, $today);
+        $lastLeft = HouseholdMember::query()->where('person_id', $person->id)->whereNotNull('last_day')->max('last_day');
+        if (is_string($lastLeft) && $lastLeft > $day) {
+            $day = $lastLeft;
+        }
+        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $day, 'last_day' => null]))->save();
     }
 
     /**

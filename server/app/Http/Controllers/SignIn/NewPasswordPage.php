@@ -17,6 +17,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\AddressFacts;
 use App\Support\Refusal;
+use App\Support\SecondFactorPages\StepRefused;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesAddresses;
@@ -120,22 +121,27 @@ final readonly class NewPasswordPage extends SignInPageController
             return $this->onTo($step);
         }
         $secondFactor = $this->secondFactor->linkProof($link);
-        $next = $this->database->transaction(function () use ($link, $person, $password, $form, $session, $secondFactor): ?string {
-            if (! $this->links->claim($link, $session)) {
-                return null;
-            }
-            $this->changes->change($person, $password, null);
-            $next = $secondFactor === null ? $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink) : $this->signInWithBoth($form, $person, $secondFactor);
-            $started = $this->signIns->current();
-            if (SignInInProgress::of($session) === null && $started !== null && $started->person_id === $person->id) {
-                $this->links->recordStarted($link, $started);
-            }
+        try {
+            $next = $this->database->transaction(function () use ($link, $person, $password, $form, $session, $secondFactor): ?string {
+                if (! $this->links->claim($link, $session)) {
+                    return null;
+                }
+                $this->changes->change($person, $password, null);
+                $next = $secondFactor === null ? $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink) : $this->signInWithBoth($form, $person, $secondFactor);
+                $next = $this->onward($link, $person, $next);
+                $started = $this->signIns->current();
+                if (SignInInProgress::of($session) === null && $started !== null && $started->person_id === $person->id) {
+                    $this->links->recordStarted($link, $started, $next);
+                }
 
-            return $this->onward($link, $person, $next);
-        });
+                return $next;
+            });
+        } catch (StepRefused) {
+            $next = null;
+        }
         OpenedLink::forget($session);
 
-        return $this->onTo($next ?? SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($next ?? $this->again($form) ?? SignInPagesAddresses::LINK_NOT_WORKING);
     }
 
     /**
@@ -145,14 +151,16 @@ final readonly class NewPasswordPage extends SignInPageController
      * @param  Person  $person  The person, who may sign in.
      * @param  SignInFactor  $secondFactor  The second factor given for the link.
      *
-     * @throws \LogicException When the step refuses a person the link has just proven.
+     * @throws StepRefused When the step refuses, as `noCredential`, a person who may no longer sign in:
+     *                     the page's transaction rolls back, so no password is set and the link is left
+     *                     unused, and the browser is sent to the page that says the link does not work.
      */
     private function signInWithBoth(NewPasswordRequest $form, Person $person, SignInFactor $secondFactor): string
     {
         $signIn = new SignInInProgress($person->publicId(), SignInFactor::EmailedLink, CarbonImmutable::instance($this->clock->now())->utc());
         $session = $this->secondFactor->finishSignIn($signIn, $secondFactor, $this->signIns->deviceOf($form), AddressFacts::of($form)->callerAddress());
         if ($session instanceof Refusal) {
-            throw new \LogicException('A person a link has just proven is signed in: '.$session->devMessage);
+            throw new StepRefused($session);
         }
         $this->signIns->signIn($form, $session);
 
@@ -160,8 +168,9 @@ final readonly class NewPasswordPage extends SignInPageController
     }
 
     /**
-     * Where a second press of a link this browser pressed moments ago goes, setting nothing again:
-     * signed in to the session the first started, where the first went; to the step after the first
+     * Where a second press of a link this browser pressed moments ago goes, setting nothing again,
+     * whether it came after the first or crossed it and lost the claim: signed in to the session the
+     * first started, where the first went; to the step after the first
      * factor, when the first went there; null when there was no such press (R96).
      *
      * @param  NewPasswordRequest  $form  The press.
@@ -174,7 +183,7 @@ final readonly class NewPasswordPage extends SignInPageController
             return null;
         }
         if ($this->signIns->signInAgain($form, $link->started_sign_in_session_id)) {
-            return $this->onward($link, $person, $this->signIns->returnAddress($form));
+            return $link->went_to ?? $this->onward($link, $person, $this->signIns->returnAddress($form));
         }
         $inProgress = SignInInProgress::of($form->session());
 

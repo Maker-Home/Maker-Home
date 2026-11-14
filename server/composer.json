@@ -9,6 +9,7 @@
         "ext-sodium": "*",
         "aws/aws-php-sns-message-validator": "^1.10",
         "aws/aws-sdk-php": "^3.403",
+        "bacon/bacon-qr-code": "^3.1",
         "laravel/fortify": "^1.42",
         "laravel/framework": "^13.0",
         "laravel/passkeys": "^0.2.1",

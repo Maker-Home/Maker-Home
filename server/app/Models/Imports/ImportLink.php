@@ -35,11 +35,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $person_id
  * @property ?int $household_id
  * @property ?int $membership_id
+ * @property ?string $tied_chat_account The chat account the import last tied the person of a person's record to; null for none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('import_links')]
-#[Fillable(['provider_id', 'kind', 'source_reference', 'person_id', 'household_id', 'membership_id'])]
+#[Fillable(['provider_id', 'kind', 'source_reference', 'person_id', 'household_id', 'membership_id', 'tied_chat_account'])]
 final class ImportLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -47,7 +48,8 @@ final class ImportLink extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class. The source's id names nobody by itself.
+     * Each column's audit class. The source's id names nobody by itself; a chat account is sensitive, as
+     * the tie itself is.
      *
      * @return array<string, AuditClass>
      */
@@ -62,6 +64,7 @@ final class ImportLink extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'household_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,
+            'tied_chat_account' => AuditClass::Sensitive,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

@@ -12,13 +12,16 @@ use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
@@ -48,7 +51,9 @@ use Psr\Clock\ClockInterface;
  * A key's kind follows from its permissions ({@see IntegrationKeyKind::of()}) and is never stored. What a
  * key holds is derived at each call (R71): a key of fixed shape, the frontend's, holds its shape while it
  * is live; a general key holds what it was given that its maker's roles still give for every record, and
- * nothing while its maker is suspended or no longer stands.
+ * nothing while its maker is suspended or no longer stands. A key of any kind has outlived its maker when
+ * the maker is gone, suspended, or no longer holds by their roles everything the key was given: it is
+ * listed for a system admin to look at (PRM-8), and a frontend's key goes on working meanwhile.
  *
  * A development environment or a browser stage makes its frontend's key with a text it already names
  * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
@@ -328,8 +333,50 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * The live keys whose maker no longer gives them all they were given, in the order they were made:
-     * what an admin reviews when a volunteer steps down (PRM-8).
+     * Where a key stands now: whether it is accepted, what it holds ({@see heldBy()}), and whether it has
+     * outlived its maker ({@see outlivesMaker()}).
+     *
+     * @param  IntegrationKey  $key  The key, revoked or not.
+     */
+    public function standingOf(IntegrationKey $key): KeyStanding
+    {
+        $now = $this->now();
+        $state = match (true) {
+            $key->revoked_at !== null => IntegrationKeyState::Revoked,
+            ! $key->isLiveAt($now) => IntegrationKeyState::Ended,
+            default => IntegrationKeyState::Working,
+        };
+
+        return new KeyStanding($state, $state === IntegrationKeyState::Working ? $this->stillHeld($key) : [], $this->outlivesMaker($key));
+    }
+
+    /**
+     * Whether a key has outlived its maker (PRM-8, R71): its maker is gone, suspended, or no longer holds
+     * by their roles every permission it was given. Asked of every kind of key: a frontend's key goes on
+     * holding its shape, and is still listed for a system admin to replace. A maker merged into another
+     * record is the person kept (MEM-14, R73).
+     *
+     * @param  IntegrationKey  $key  The key, revoked or not.
+     */
+    public function outlivesMaker(IntegrationKey $key): bool
+    {
+        $maker = $this->maker($key);
+        if ($maker === null || $this->suspensions->isSuspended($maker)) {
+            return true;
+        }
+        $holdings = $this->holdings->of($maker->id);
+        foreach ($key->givenPermissions() as $permission) {
+            if (! $holdings->gives($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The live keys that have outlived their maker, of every kind, in the order they were made: what an
+     * admin reviews when a volunteer steps down (PRM-8).
      *
      * @return list<IntegrationKey>
      */
@@ -338,7 +385,7 @@ final readonly class IntegrationKeyService
         $now = $this->now();
         $keys = IntegrationKey::query()->whereNull('revoked_at')->orderBy('id')->get()->all();
 
-        return array_values(array_filter($keys, fn (IntegrationKey $key): bool => $key->isLiveAt($now) && $this->stillHeld($key) !== $key->givenPermissions()));
+        return array_values(array_filter($keys, fn (IntegrationKey $key): bool => $key->isLiveAt($now) && $this->outlivesMaker($key)));
     }
 
     /**
@@ -347,9 +394,12 @@ final readonly class IntegrationKeyService
      * @param  PageRequest  $page  The page asked for.
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
+     * @param  ?bool  $readsPersonalData  Only keys one of whose permissions does, or none of whose does,
+     *                                    read personal data; null for both.
+     * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
      * @return Page<IntegrationKey>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?bool $quiet, ?bool $revoked): Page|Refusal
+    public function page(PageRequest $page, ?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Page|Refusal
     {
         $query = IntegrationKey::query();
         if ($revoked !== null) {
@@ -358,11 +408,46 @@ final readonly class IntegrationKeyService
         if ($quiet !== null) {
             $query = $this->health->whereQuiet($query, $quiet);
         }
+        if ($readsPersonalData !== null) {
+            $personal = array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->readsPersonalData())));
+            $anyPersonal = static function (Builder $any) use ($personal): void {
+                foreach ($personal as $permission) {
+                    $any->orWhereJsonContains('permissions', $permission);
+                }
+            };
+            $readsPersonalData ? $query->where($anyPersonal) : $query->whereNot($anyPersonal);
+        }
+        if ($outlivesMaker !== null) {
+            // Whether a key outlives its maker is the permission function's matter and not a column, so it
+            // is asked of each key; there are few keys.
+            $outliving = [];
+            foreach (IntegrationKey::query()->orderBy('id')->get()->all() as $key) {
+                if ($this->outlivesMaker($key)) {
+                    $outliving[] = $key->id;
+                }
+            }
+            $outlivesMaker ? $query->whereIn('id', $outliving) : $query->whereNotIn('id', $outliving);
+        }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderByDesc('id');
 
         /** @var Page<IntegrationKey>|Refusal */
         return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The live frontend's keys that carry a name, in the order they were made: the keys whose holder may
+     * state callers' addresses.
+     *
+     * @param  string  $name  The name, exactly.
+     * @return list<IntegrationKey>
+     */
+    public function liveFrontendKeysNamed(string $name): array
+    {
+        $now = $this->now();
+        $keys = IntegrationKey::query()->where('name', $name)->whereNull('revoked_at')->orderBy('id')->get()->all();
+
+        return array_values(array_filter($keys, static fn (IntegrationKey $key): bool => $key->isLiveAt($now) && $key->kind() === IntegrationKeyKind::Frontend));
     }
 
     /**
@@ -383,17 +468,49 @@ final readonly class IntegrationKeyService
      */
     private function stillHeld(IntegrationKey $key): array
     {
-        $given = $key->givenPermissions();
-        if ($key->kind() !== IntegrationKeyKind::General) {
-            return $given;
-        }
-        $maker = $this->people->find($key->made_by_person);
+        return $key->kind() === IntegrationKeyKind::General ? $this->makerGives($key) : $key->givenPermissions();
+    }
+
+    /**
+     * Of what a key was given, what its maker gives it now: nothing while the maker is suspended or gone.
+     * A maker merged into another record is the person kept (MEM-14, R73).
+     *
+     * @param  IntegrationKey  $key  The key.
+     * @return list<Permission>
+     */
+    private function makerGives(IntegrationKey $key): array
+    {
+        $maker = $this->maker($key);
         if ($maker === null || $this->suspensions->isSuspended($maker)) {
             return [];
         }
         $holdings = $this->holdings->of($maker->id);
 
-        return array_values(array_filter($given, static fn (Permission $permission): bool => $holdings->gives($permission)));
+        return array_values(array_filter($key->givenPermissions(), static fn (Permission $permission): bool => $holdings->gives($permission)));
+    }
+
+    /**
+     * The person kept for each maker of some keys who was merged into another record, as an answer names
+     * them (R73).
+     *
+     * @param  list<IntegrationKey>  $keys  The keys.
+     * @return array<string, string> A merged maker's id to the kept person's id.
+     */
+    public function keptMakers(array $keys): array
+    {
+        return $this->people->keptFor(array_values(array_unique(array_map(static fn (IntegrationKey $key): string => $key->made_by_person, $keys))));
+    }
+
+    /**
+     * The person who made a key, as the record kept where they were merged into another.
+     *
+     * @param  IntegrationKey  $key  The key.
+     */
+    public function maker(IntegrationKey $key): ?Person
+    {
+        $made = $key->made_by_person;
+
+        return $this->people->find($this->people->keptFor([$made])[$made] ?? $made);
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactor;
 
+use App\Contracts\People\SecondFactorStates;
+use App\Services\SecondFactor\SecondFactorService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -35,6 +37,16 @@ final class SecondFactorLibrariesTest extends TestCase
         $this->assertContains('App\\Providers\\SecondFactorServiceProvider', $providers);
         $this->assertSame([], array_values(array_filter($providers, self::isTheirs(...))));
         $this->assertSame([], array_values(array_filter($commands, self::isTheirs(...))));
+    }
+
+    public function test_whether_a_person_has_a_second_factor_is_answered_by_the_part_alone_with_no_stand_in(): void
+    {
+        $this->assertInstanceOf(SecondFactorService::class, $this->app->make(SecondFactorStates::class));
+        foreach (glob(app_path('Providers/*.php')) ?: [] as $provider) {
+            if (basename($provider) !== 'SecondFactorServiceProvider.php') {
+                $this->assertStringNotContainsString('SecondFactorStates::class', (string) file_get_contents($provider), basename($provider).' binds a stand-in that would answer that nobody has one.');
+            }
+        }
     }
 
     /**

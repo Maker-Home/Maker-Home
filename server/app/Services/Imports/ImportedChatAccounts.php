@@ -8,6 +8,7 @@ use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\TiedBy;
+use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Imports\ImportSettings;
@@ -23,7 +24,9 @@ use App\Support\Refusal;
  * A chat account belongs to one person: an account another person here holds is not tied, and the
  * record is listed with that difference. An account at the transport that was tied by hand or by a match
  * is this system's to keep, so one the source names in its place is listed the same way and nothing
- * changes; one the import tied before is replaced by the one the source names now.
+ * changes; one the import tied before is replaced by the one the source names now. The account the import
+ * tied is kept on the link of the person's record, so one an admin untied by hand is not tied again from
+ * the same record: it is listed as a difference, and another account the source names later is tied.
  */
 final readonly class ImportedChatAccounts
 {
@@ -52,26 +55,35 @@ final readonly class ImportedChatAccounts
     }
 
     /**
-     * Tie a person to the account the source names for them, inside the caller's transaction.
+     * Tie a person to the account the source names for them, inside the caller's transaction. It ties over
+     * one the import tied before or a match found by email; one tied by hand is kept.
      *
      * @param  Person  $person  The person, placed.
      * @param  InstalledProvider  $transport  The chat transport.
      * @param  string  $account  The transport's id for the account, as the source gives it.
+     * @param  ImportLink  $link  The link of the person's record, which keeps the account the import last tied.
      * @return bool|string Whether anything was written; or what differs, for the list of the run, when
      *                     nothing is tied.
      */
-    public function tie(Person $person, InstalledProvider $transport, string $account): bool|string
+    public function tie(Person $person, InstalledProvider $transport, string $account, ImportLink $link): bool|string
     {
+        $here = null;
         foreach ($this->accounts->of($person) as $tied) {
-            if ($tied->provider_id !== $transport->recordId) {
-                continue;
+            if ($tied->provider_id === $transport->recordId) {
+                $here = $tied;
             }
-            if ($tied->account === $account) {
-                return false;
-            }
-            if ($tied->tied_by !== TiedBy::Import) {
-                return 'Its chat account differs from the one tied to this person here, which is kept.';
-            }
+        }
+        if ($here !== null && $here->account === $account) {
+            // Kept on the link for a tie made before the link kept it; the person's tie is unchanged.
+            $this->remember($link, $account);
+
+            return false;
+        }
+        if ($here !== null && $here->tied_by !== TiedBy::Import && $here->tied_by !== TiedBy::Match) {
+            return 'Its chat account differs from the one tied to this person here, which is kept.';
+        }
+        if ($here === null && $link->tied_chat_account === $account) {
+            return 'Its chat account was untied from this person here after the import tied it, so it is not tied again; another account the source names would be.';
         }
         $answer = $this->accounts->tie($person, $transport, $account, TiedBy::Import);
         if ($answer instanceof Refusal) {
@@ -81,6 +93,24 @@ final readonly class ImportedChatAccounts
                 default => 'Its chat account is not tied: the provider named for this source\'s chat accounts is not a chat transport.',
             };
         }
+        $this->remember($link, $account);
+
+        return true;
+    }
+
+    /**
+     * Keep on the link the account the import tied, and say whether that was written.
+     *
+     * @param  ImportLink  $link  The link of the person's record.
+     * @param  string  $account  The account tied.
+     */
+    private function remember(ImportLink $link, string $account): bool
+    {
+        if ($link->tied_chat_account === $account) {
+            return false;
+        }
+        $link->tied_chat_account = $account;
+        $link->save();
 
         return true;
     }

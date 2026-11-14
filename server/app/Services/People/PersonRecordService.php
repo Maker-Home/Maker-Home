@@ -15,7 +15,9 @@ use App\Support\People\NewPerson;
 use App\Support\People\PostalAddress;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * People's records (docs/design.md MEM-1, MEM-13): the one place a person is made, found and changed,
@@ -25,7 +27,9 @@ use Illuminate\Database\ConnectionInterface;
  * address the person already has another point for moves the mark to that point, so a sign-in address
  * is also where messages go when the person says so; a point that is the sign-in address is never
  * removed here, only no longer used for messages. Changing an address in place clears its confirmation
- * and its reason for not working, which belonged to the old address. Every change first takes the
+ * and its reason for not working, which belonged to the old address. An address typed here is
+ * confirmed when its owner presses the link the sign-in pages send it; one an import brought counts as
+ * confirmed as it is written. Every change first takes the
  * person's row under a lock and reads it again: a person merged into another is not written to
  * ({@see RecordGone}), two changes of one person's points take turns, so neither breaks the
  * one-point-for-messages index, and what is compared and answered is what is stored, never a copy
@@ -44,11 +48,13 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  ConnectionInterface  $database  The transaction every write runs in.
      * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  StandingPeople  $standing  Checks the person changed still stands, under a lock.
+     * @param  ClockInterface  $clock  When an address is confirmed.
      */
     public function __construct(
         private ConnectionInterface $database,
         private PeopleAnnouncements $hooks,
         private StandingPeople $standing,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -66,7 +72,7 @@ final readonly class PersonRecordService implements PersonRecords
             $person->save();
             $fields = PeopleAnnouncements::changedFields([], $person->getAttributes());
             if ($details->email !== null) {
-                $this->setMessagePoint($person, ContactPointKind::Email, $details->email);
+                $this->setMessagePoint($person, ContactPointKind::Email, $details->email, $details->emailConfirmed);
                 $fields[] = 'email';
             }
             if ($details->phone !== null) {
@@ -153,7 +159,7 @@ final readonly class PersonRecordService implements PersonRecords
             $this->standing->hold($person);
             $person->refresh();
             $changed = [];
-            if ($change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email)) {
+            if ($change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email, $change->emailConfirmed)) {
                 $changed[] = 'email';
             }
             if ($change->changesPhone && $this->setMessagePoint($person, ContactPointKind::Phone, $change->phone)) {
@@ -177,6 +183,32 @@ final readonly class PersonRecordService implements PersonRecords
             $this->hooks->updated($person, $changed);
 
             return $person;
+        });
+    }
+
+    /**
+     * Mark the address a person's messages go to as confirmed.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address the link was sent to, ignoring case.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function confirmEmail(Person $person, string $address): bool
+    {
+        return $this->database->transaction(function () use ($person, $address): bool {
+            $this->standing->hold($person);
+            $point = $this->messagePoint($person, ContactPointKind::Email);
+            if ($point === null || mb_strtolower($point->value) !== mb_strtolower($address)) {
+                return false;
+            }
+            if ($point->confirmed_at === null) {
+                $point->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();
+                $point->save();
+            }
+
+            return true;
         });
     }
 
@@ -282,10 +314,12 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  Person  $person  The person, saved.
      * @param  ContactPointKind  $kind  Email or phone.
      * @param  ?string  $value  The address; null for none.
+     * @param  bool  $confirmed  Whether a new address counts as confirmed, as one an import brought does.
      * @return bool Whether anything changed.
      */
-    private function setMessagePoint(Person $person, ContactPointKind $kind, ?string $value): bool
+    private function setMessagePoint(Person $person, ContactPointKind $kind, ?string $value, bool $confirmed = false): bool
     {
+        $confirmedAt = $confirmed ? CarbonImmutable::instance($this->clock->now())->utc() : null;
         $current = $this->messagePoint($person, $kind);
         if ($value === null) {
             if ($current === null) {
@@ -316,7 +350,7 @@ final readonly class PersonRecordService implements PersonRecords
             return true;
         }
         if ($current !== null && ! $current->for_sign_in) {
-            $current->fill(['value' => $value, 'confirmed_at' => null, 'not_working_reason' => null]);
+            $current->fill(['value' => $value, 'confirmed_at' => $confirmedAt, 'not_working_reason' => null]);
             $current->save();
 
             return true;
@@ -330,7 +364,7 @@ final readonly class PersonRecordService implements PersonRecords
             'value' => $value,
             'for_messages' => true,
             'for_sign_in' => false,
-            'confirmed_at' => null,
+            'confirmed_at' => $confirmedAt,
             'not_working_reason' => null,
         ]))->save();
 

@@ -36,6 +36,12 @@ final readonly class SignInPagesAddresses
     /** The page that says a new sign-in address is confirmed. */
     public const string ADDRESS_CONFIRMED = '/signIn/addressConfirmed';
 
+    /** The page that confirms an address for messages. */
+    public const string CONFIRM_MESSAGE_ADDRESS = '/signIn/confirmMessageAddress';
+
+    /** The page that says an address for messages is confirmed. */
+    public const string MESSAGE_ADDRESS_CONFIRMED = '/signIn/messageAddressConfirmed';
+
     /** The page every request for a link is answered with. */
     public const string LINK_SENT = '/signIn/linkSent';
 

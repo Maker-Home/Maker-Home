@@ -56,5 +56,15 @@ final class SignInPages
             'purpose' => 'A client sends the person here to give a fresh proof for one operation (SEC-59). The page says in the server\'s own words what is about to be done.',
             'returnsTo' => 'The returnAddress given to requestFreshProof, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no proof is given: the client ends its own sign-in, signs the person in again and asks again.',
         ],
+        'secondFactorAgain' => [
+            'address' => '/signIn/secondFactor/again',
+            'purpose' => 'A client sends a signed-in person here when a call was refused as `secondFactorNeeded` (SEC-21). The person gives their second factor, it is recorded on the sign-in session the browser holds, and the role\'s powers are live again. A person who holds a role and has no second factor sets one up first (SEC-2).',
+            'query' => [
+                'client' => 'The id of the registered client.',
+                'returnAddress' => 'The address to return to. It must be one the client registered, exactly.',
+                'state' => 'A random value of the client\'s, 16 to 256 characters, sent back with the browser.',
+            ],
+            'returnsTo' => 'returnAddress, with the state. With `error=signInNeeded`, and nothing proven, where the browser was not signed in at the sign-in pages.',
+        ],
     ];
 }

@@ -9,6 +9,7 @@ use App\Enums\SignInPages\LinkKind;
 use App\Services\SignInPages\LinkMessages;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\SignInPages\SignInPagesNotices;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
@@ -56,5 +57,25 @@ final class LinkMessageRecordTest extends NotificationsTestCase
         }
         $this->assertNotSame([], $this->log->entries());
         $this->assertStringNotContainsString($secret, (string) json_encode($this->log->entries()), 'No log line holds the secret.');
+    }
+
+    public function test_a_second_link_asked_for_the_same_day_is_sent_as_well(): void
+    {
+        $this->transport();
+        $person = $this->people->withSignIn();
+        $address = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addHours(10));
+
+        $this->asJob(function () use ($person): void {
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+        });
+        $this->travel(7)->minutes();
+        $this->asJob(function () use ($person): void {
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+        });
+
+        $carried = $this->outbox->to($address);
+        $this->assertCount(2, $carried, 'Each link a person asks for is sent, however alike its message is.');
+        $this->assertNotSame($carried[0]->text, $carried[1]->text, 'Each carries a link of its own.');
     }
 }

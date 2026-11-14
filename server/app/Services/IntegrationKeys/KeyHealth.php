@@ -106,6 +106,18 @@ final readonly class KeyHealth
     }
 
     /**
+     * The moment a key's going quiet began, as SQL over `integration_keys`: its last call, or its making
+     * where it never called, and the time it was expected to call within. It is what {@see of()} answers
+     * a quiet key's facts from, so a list ordered by it agrees with them.
+     *
+     * @return literal-string
+     */
+    public function quietSinceSql(): string
+    {
+        return '(COALESCE('.self::LAST_CALLED_SQL.', integration_keys.created_at) + integration_keys.expected_every_seconds * INTERVAL \'1 second\')';
+    }
+
+    /**
      * Limit a query over the keys to those that are, or are not, quiet now.
      *
      * @param  Builder<IntegrationKey>  $query  The query.

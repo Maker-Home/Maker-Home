@@ -49,6 +49,26 @@ final class ListAuditEntriesRequest extends ApiRequest
     }
 
     /**
+     * The person whose doings are asked for, as sent.
+     *
+     * @return ?string Null when no person was named.
+     */
+    public function actorPersonId(): ?string
+    {
+        return $this->text('actorPersonId');
+    }
+
+    /**
+     * The record whose history is asked for, as sent: its kind and its id.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public function record(): array
+    {
+        return [$this->text('recordKind'), $this->text('recordId')];
+    }
+
+    /**
      * The person the entries asked for are about, as sent.
      *
      * @return ?string Null when no person was named.
@@ -63,8 +83,11 @@ final class ListAuditEntriesRequest extends ApiRequest
      *
      * @param  list<string>  $mergedPersonIds  The ids of the records merged into the person the entries
      *                                         are about, whose entries are theirs too (MEM-14, R73).
+     * @param  list<string>  $mergedActorIds  The ids of the records merged into the person who acted.
+     * @param  list<string>  $mergedRecordIds  Where the record asked for is a person, the ids of the
+     *                                         records merged into theirs.
      */
-    public function filter(array $mergedPersonIds = []): AuditFilter
+    public function filter(array $mergedPersonIds = [], array $mergedActorIds = [], array $mergedRecordIds = []): AuditFilter
     {
         $kind = $this->text('kind');
 
@@ -80,6 +103,8 @@ final class ListAuditEntriesRequest extends ApiRequest
             requestId: $this->text('requestId'),
             aboutPersonId: $this->aboutPersonId(),
             mergedPersonIds: $mergedPersonIds,
+            mergedActorIds: $mergedActorIds,
+            mergedRecordIds: $mergedRecordIds,
         );
     }
 

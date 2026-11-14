@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
+use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Http\Controllers\SignIn\SignInPage;
 use App\Http\Middleware\SignInPages\PreventForgery;
 use App\Models\SignIn\SignInSession;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Application;
@@ -123,21 +125,120 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $this->assertSame([], $this->openSessionsOf($withoutPassword));
     }
 
-    public function test_wrong_passwords_for_one_address_slow_its_answers_from_every_source_and_never_lock_it_out(): void
+    public function test_a_role_holder_with_no_second_factor_is_led_to_set_one_up_and_the_client_is_kept_for_after(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->app->make(SystemAdmins::class)->make($person);
+        $client = $this->callers->client();
+        $authorize = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client['client']->public_id,
+            'redirect_uri' => $client['returnAddress'],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-'.Str::random(16),
+            'scope' => 'everything',
+        ]);
+        $this->browse('GET', $authorize);
+
+        $signedIn = $this->signInWithPassword($this->addressOf($person));
+
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($signedIn));
+        $this->assertCount(1, $this->openSessionsOf($person), 'The browser is signed in.');
+        $this->assertStringStartsWith('/oauth/authorize?', (string) data_get($this->sessionValues(), 'url.intended'), 'The client is kept for when the person goes on.');
+    }
+
+    public function test_a_person_with_no_role_is_not_led_to_set_up_a_second_factor(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($person))));
+    }
+
+    public function test_past_the_free_guesses_an_address_is_held_unchecked_from_every_source_until_a_short_wait_ends(): void
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 2);
-        foreach (['2001:db8:30::1', '2001:db8:31::1', '2001:db8:32::1', '2001:db8:33::1'] as $source) {
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORD_LONGEST_WAIT_SECONDS, 30);
+        $this->freezeTime();
+        foreach (['2001:db8:30::1', '2001:db8:31::1', '2001:db8:32::1'] as $source) {
+            $this->cookie = null;
             $this->browserAddress = $source;
             $this->signInWithPassword($this->addressOf($person), 'a wrong password tried')->assertStatus(303);
         }
 
+        $this->cookie = null;
         $this->browserAddress = '2001:db8:34::1';
-        $signedIn = $this->signInWithPassword($this->addressOf($person));
+        $this->hasher->checks = 0;
+        $held = $this->signInWithPassword($this->addressOf($person));
+        $this->assertSame('/signIn', $this->pathOf($held), 'The right password is held while the wait runs.');
+        $this->follow($held)->assertSee('too many wrong passwords for this address. Wait 2 seconds');
+        $this->assertSame(0, $this->hasher->checks, 'A held guess is not checked.');
+        $this->assertSame([], $this->openSessionsOf($person));
 
-        $this->assertSame([0, 0, 0, 500, 1000], $this->pause->waits, 'The answers slow once past the number, and keep slowing.');
-        $this->assertSame('/signIn/security', $this->pathOf($signedIn), 'The right password still signs in.');
+        $this->travel(2)->seconds();
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($person))), 'Once the wait ends the right password signs in.');
+    }
+
+    public function test_the_wait_grows_with_each_guess_past_the_free_ones_and_never_passes_the_longest(): void
+    {
+        $address = 'waits-'.Str::lower(Str::random(10)).'@example.org';
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORD_LONGEST_WAIT_SECONDS, 5);
+        $this->freezeTime();
+        $this->signInWithPassword($address, 'the free wrong password');
+        $waits = [];
+        foreach (range(1, 5) as $guess) {
+            $this->cookie = null;
+            $this->signInWithPassword($address, 'a wrong password tried');
+            $this->cookie = null;
+            $words = (string) $this->follow($this->signInWithPassword($address, 'another wrong one'))->getContent();
+            $waits[] = preg_match('/Wait (\d+) seconds/', $words, $found) === 1 ? (int) $found[1] : 0;
+            $this->travel(60)->seconds();
+        }
+
+        $this->assertSame([2, 4, 5, 5, 5], $waits);
+    }
+
+    public function test_a_held_answer_is_the_same_for_an_address_on_file_and_one_that_is_not(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
+        $this->freezeTime();
+        $answers = [];
+        foreach ([$this->addressOf($person), 'nobody-'.Str::lower(Str::random(10)).'@example.org'] as $address) {
+            foreach (range(1, 2) as $guess) {
+                $this->cookie = null;
+                $this->signInWithPassword($address, 'a wrong password tried');
+            }
+            $this->cookie = null;
+            $page = $this->follow($this->signInWithPassword($address, 'a wrong password tried'));
+            $answers[] = (string) preg_replace('/name="_token" value="[^"]+"/', '', str_replace(e($address), '', (string) $page->getContent()));
+        }
+
+        $this->assertSame($answers[0], $answers[1]);
+        $this->assertStringContainsString('Wait', $answers[0]);
+    }
+
+    public function test_a_browser_that_signed_in_with_the_address_before_is_not_held_by_guesses_made_elsewhere(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
+        $this->signInWithPassword($this->addressOf($person));
+        $this->browse('POST', '/signIn/signOut');
+        $own = $this->cookie;
+        foreach (range(1, 3) as $guess) {
+            $this->cookie = null;
+            $this->signInWithPassword($this->addressOf($person), 'a wrong password tried');
+        }
+
+        $this->cookie = $own;
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($person))), 'The owner\'s browser signs in while strangers wait.');
     }
 
     public function test_signing_in_again_ends_the_session_the_browser_held(): void

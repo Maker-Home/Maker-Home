@@ -1,8 +1,9 @@
 <?php
 
 /*
- * The second factor's pages (docs/design.md API-13, SEC-2, SEC-59, D117): the step after the first
- * factor, for a sign-in, a fresh proof, a set-up or reset link and a change on the security page, and
+ * The second factor's pages (docs/design.md API-13, SEC-2, SEC-21, SEC-59, D117, R127): the step after
+ * the first factor, for a sign-in, a fresh proof, a set-up or reset link and a change on the security
+ * page, the step a client sends a signed-in person to when their role's powers have lapsed, and
  * the page on the security pages where a person sets up and removes their second factors. Plain server
  * pages under /signIn, in the sign-in pages' own group (routes/signIn/pages.php says what it gives),
  * with the pages' own headers; every form is held to the sign-in rate limit class by source, and an
@@ -12,6 +13,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\SignIn\SecondFactor\AgainStepPage;
 use App\Http\Controllers\SignIn\SecondFactor\AuthenticatorPage;
 use App\Http\Controllers\SignIn\SecondFactor\ChangeStepPage;
 use App\Http\Controllers\SignIn\SecondFactor\FactorsPage;
@@ -33,12 +35,16 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
             'secondFactor/proof/{proofId}' => ProofStepPage::class,
             'secondFactor/change' => ChangeStepPage::class,
             'secondFactor/link' => LinkStepPage::class,
+            'secondFactor/again' => AgainStepPage::class,
         ] as $path => $page) {
             Route::get('/'.$path, [$page, 'show']);
             Route::post('/'.$path.'/code', [$page, 'code'])->middleware($limited);
             Route::post('/'.$path.'/recoveryCode', [$page, 'recoveryCode'])->middleware($limited);
             Route::post('/'.$path.'/passkey', [$page, 'passkey'])->middleware($limited);
         }
+
+        Route::post('/secondFactor/again/password', [AgainStepPage::class, 'password'])->middleware($limited);
+        Route::post('/secondFactor/startAgain', [SignInStepPage::class, 'startAgain'])->middleware($limited);
 
         Route::get('/security/secondFactor', [FactorsPage::class, 'show']);
         Route::post('/security/secondFactor/authenticator', [FactorsPage::class, 'beginAuthenticator'])->middleware($limited);

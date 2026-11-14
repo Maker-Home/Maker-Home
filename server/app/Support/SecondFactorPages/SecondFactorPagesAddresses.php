@@ -21,6 +21,9 @@ final readonly class SecondFactorPagesAddresses
     /** The step before a set-up or reset link sets a password. */
     public const string LINK_STEP = '/signIn/secondFactor/link';
 
+    /** The step where a signed-in person gives their second factor again, when a role's powers lapsed. */
+    public const string AGAIN = '/signIn/secondFactor/again';
+
     /** The step before a change on the security page. */
     public const string CHANGE_STEP = '/signIn/secondFactor/change';
 
@@ -38,4 +41,16 @@ final readonly class SecondFactorPagesAddresses
 
     /** The script that talks to the browser's passkeys, the one script of the sign-in pages. */
     public const string PASSKEY_SCRIPT = '/assets/signIn/passkey.js';
+
+    /** Where a sign-in in progress is dropped, to start again. */
+    public const string START_AGAIN = '/signIn/secondFactor/startAgain';
+
+    /**
+     * The passkey script's address as the pages load it, carrying the file's modification time, so a
+     * browser fetches it again once it has changed, as the layout does for each stylesheet.
+     */
+    public static function passkeyScript(): string
+    {
+        return self::PASSKEY_SCRIPT.'?v='.(int) filemtime(dirname(__DIR__, 3).'/public'.self::PASSKEY_SCRIPT);
+    }
 }

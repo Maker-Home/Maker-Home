@@ -17,6 +17,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\SignIn\ConfirmAddressPage;
+use App\Http\Controllers\SignIn\ConfirmMessageAddressPage;
 use App\Http\Controllers\SignIn\EmailedLinkPage;
 use App\Http\Controllers\SignIn\FreshProofPage;
 use App\Http\Controllers\SignIn\LinkPage;
@@ -60,6 +61,10 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
         Route::post('/confirmAddress', [ConfirmAddressPage::class, 'press'])->middleware($limited);
         Route::get('/addressConfirmed', [ConfirmAddressPage::class, 'confirmed']);
 
+        Route::get('/confirmMessageAddress', [ConfirmMessageAddressPage::class, 'show']);
+        Route::post('/confirmMessageAddress', [ConfirmMessageAddressPage::class, 'press'])->middleware($limited);
+        Route::get('/messageAddressConfirmed', [ConfirmMessageAddressPage::class, 'confirmed']);
+
         Route::get('/freshProof/{proofId}', [FreshProofPage::class, 'show']);
         Route::post('/freshProof/{proofId}/password', [FreshProofPage::class, 'password'])->middleware($limited);
         Route::post('/freshProof/{proofId}/link', [FreshProofPage::class, 'link'])->middleware($limitedByOwnAddress);
@@ -80,5 +85,5 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
         Route::get('/signOut', [SignOutPage::class, 'show']);
         Route::post('/signOut', [SignOutPage::class, 'signOut'])->middleware($limited);
 
-        Route::any('/{rest}', NowherePage::class)->where('rest', '.*')->fallback();
+        Route::any('/{rest?}', NowherePage::class)->where('rest', '.*')->fallback();
     });

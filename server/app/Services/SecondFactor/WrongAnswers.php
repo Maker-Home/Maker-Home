@@ -89,7 +89,12 @@ final readonly class WrongAnswers
         if ($number > $free) {
             $wait = self::waitAfter($number - $free);
             if (! $this->cache->add(self::waitKey($subject), $now + $wait, $wait)) {
-                $this->limiter->decrement(self::countKey($subject), self::WINDOW_SECONDS);
+                // The place is given back. Where a right answer cleared the count, or the day ran out,
+                // between the hit and this, the count was made again at nought and is now below it: it is
+                // put back at nought, so no answer is ever checked for free.
+                if ($this->limiter->decrement(self::countKey($subject), self::WINDOW_SECONDS) < 0) {
+                    $this->limiter->hit(self::countKey($subject), self::WINDOW_SECONDS);
+                }
 
                 return $this->refused($subject, $this->waitEnds($subject) ?? $now + 1);
             }

@@ -31,6 +31,7 @@ use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -53,6 +54,12 @@ final class BackupsServiceProvider extends ServiceProvider
 {
     /** The commands that run without the backups' key, as without the master key. Null is artisan alone. */
     private const array KEYLESS_COMMANDS = ['mh:config:generate-key', 'list', 'help', 'package:discover', null];
+
+    /** The command whose standard output is a decrypted backup. */
+    public const string DECRYPT_COMMAND = 'mh:backup:decrypt';
+
+    /** The log channel that writes to standard output (config/logging.php). */
+    private const string STANDARD_OUTPUT_CHANNEL = 'stdout';
 
     /**
      * Bind the part's services, with what each takes from the environment.
@@ -86,13 +93,20 @@ final class BackupsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Refuse backup keys that protect nothing, declare the settings, each whole number with a floor of 1,
-     * register the two jobs a person may schedule, and put the three on the schedule.
+     * Send the log of `mh backup decrypt` to the error stream where the log goes to standard output, which
+     * is where the decrypted backup goes; refuse backup keys that protect nothing, declare the settings,
+     * each whole number with a floor of 1, register the two jobs a person may schedule, and put the three
+     * on the schedule.
      *
      * @throws \RuntimeException When the backup keys are refused.
      */
     public function boot(): void
     {
+        if ($this->app->runningConsoleCommand(self::DECRYPT_COMMAND) && config('logging.default') === self::STANDARD_OUTPUT_CHANNEL) {
+            // The decrypted backup is this command's standard output, so its log goes to the error stream.
+            config(['logging.channels.'.self::STANDARD_OUTPUT_CHANNEL.'.handler_with.stream' => 'php://stderr']);
+            Log::forgetChannel(self::STANDARD_OUTPUT_CHANNEL);
+        }
         if (! $this->app->runningConsoleCommand(self::KEYLESS_COMMANDS)) {
             // Once every part has booted, so a master key the server refuses is the reason it gives first.
             $this->app->booted(function (): void {

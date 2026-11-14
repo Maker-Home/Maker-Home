@@ -1,14 +1,12 @@
 {{--
     One import run (App\Http\Controllers\Admin\Imports\ShowImportRun): why it failed, its facts with what it
     made, changed, left and was refused (what it would do, for a dry run), its comparison with the source,
-    and the records it could not place, a page at a time. A finished dry run offers the real run of its
-    source, behind a confirm that names the source and says it writes.
+    and the records it could not place, a page at a time, each settled by hand from its row
+    (admin/imports/unplacedActions.blade.php, offered where $mayLink). A finished dry run offers the real
+    run of its source, behind a confirm that names the source and says it writes.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
-    // The record a run could not place is settled by hand from its row once that screen is built; its
-    // actions are drawn by admin/imports/unplacedActions.blade.php where it exists.
-    $unplacedActions = view()->exists('admin.imports.unplacedActions');
 @endphp
 <x-layouts.admin title="Import run">
     <div class="page-header d-print-none">
@@ -127,9 +125,7 @@
                                     <th scope="col">Kind</th>
                                     <th scope="col">Source's reference</th>
                                     <th scope="col">Why</th>
-                                    @if ($unplacedActions)
-                                        <th scope="col">Settle it</th>
-                                    @endif
+                                    <th scope="col">Settle it</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -138,9 +134,7 @@
                                         <td>{{ $record->kind }}</td>
                                         <td><code>{{ $record->sourceReference }}</code></td>
                                         <td>{{ $record->reason }}</td>
-                                        @if ($unplacedActions)
-                                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record])</td>
-                                        @endif
+                                        <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'refusal' => $refusal])</td>
                                     </tr>
                                 @endforeach
                             </tbody>

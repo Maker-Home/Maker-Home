@@ -63,11 +63,13 @@ final readonly class DevelopmentSignIns
     }
 
     /**
-     * Whether a person is the sample admin, with no second factor set up, where the short sign-in is offered.
+     * Whether a person is the sample admin, with no second factor set up, where the short sign-in is
+     * offered: the one question the step that gives the second factor again asks, where the sample admin
+     * gives their password in its place (R127).
      *
      * @param  Person  $person  The person.
      */
-    private function isSampleAdminHere(Person $person): bool
+    public function isSampleAdminHere(Person $person): bool
     {
         if (! $this->sampleAdmin->isOffered()) {
             return false;

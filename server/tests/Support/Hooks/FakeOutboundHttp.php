@@ -58,6 +58,18 @@ final class FakeOutboundHttp implements OutboundHttp
     }
 
     /**
+     * Answer every fetch of an address with an answer the test made, such as one that never came, from now
+     * on.
+     *
+     * @param  string  $address  The address.
+     * @param  OutboundAnswer  $answer  The answer.
+     */
+    public function serveAnswer(string $address, OutboundAnswer $answer): void
+    {
+        $this->served[$address] = $answer;
+    }
+
+    /**
      * The calls made to one address, in order.
      *
      * @param  string  $address  The address.

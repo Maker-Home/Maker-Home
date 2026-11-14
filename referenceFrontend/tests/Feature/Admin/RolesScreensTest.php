@@ -477,6 +477,42 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders')[0]['query']['limit']);
     }
 
+    public function test_the_report_lists_the_keys_that_read_personal_data_or_outlived_their_maker_and_the_webhooks_that_carry_it(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.integrationKey.view', 'system.webhookSubscription.view']);
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['readsPersonalData' => true] + A::integrationKey('reader', 'Member reader', ['members.person.list'])], 'moreReading'));
+        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['outlivesMaker' => true] + A::integrationKey('orphan', 'Orphaned script')]));
+        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, A::list([
+            ['id' => A::id('hook'), 'address' => 'https://hooks.example.org/in', 'hooks' => ['person.updated'], 'carriesPersonalData' => true, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'lastDeliveredAt' => null],
+        ]));
+
+        $page = $this->get('/admin/roles/holdings?outlivingKeysCursor=second');
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Keys that read personal data', 'Member reader', 'Keys that have outlived their maker', 'Orphaned script', 'Outgoing webhooks that carry personal data', 'https://hooks.example.org/in']);
+        $page->assertSee('href="http://localhost/admin/keys/'.A::id('orphan').'"', false)->assertSee('href="http://localhost/admin/webhooks/'.A::id('hook').'"', false);
+        $page->assertSee('readingKeysCursor=moreReading', false);
+        [$reading, $outliving] = $this->api->callsTo('GET', '/api/v1/integrationKeys');
+        $this->assertSame(['revoked' => 'false', 'readsPersonalData' => 'true'], array_intersect_key($reading['query'], ['revoked' => 1, 'readsPersonalData' => 1, 'outlivesMaker' => 1, 'cursor' => 1]));
+        $this->assertSame(['revoked' => 'false', 'outlivesMaker' => 'true', 'cursor' => 'second'], array_intersect_key($outliving['query'], ['revoked' => 1, 'readsPersonalData' => 1, 'outlivesMaker' => 1, 'cursor' => 1]));
+        $this->assertSame('true', $this->api->callsTo('GET', '/api/v1/webhookSubscriptions')[0]['query']['carriesPersonalData'] ?? null);
+    }
+
+    public function test_the_keys_and_webhooks_lists_are_not_offered_to_a_person_who_may_not_read_them_and_a_refused_one_stands_alone(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.webhookSubscription.view']);
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 403, A::refusal('permissionMissing', 'You may not see the outgoing webhooks.'));
+
+        $page = $this->get('/admin/roles/holdings');
+
+        self::assertAdminPage($page);
+        $page->assertDontSee('Keys that read personal data')->assertDontSee('Keys that have outlived their maker');
+        $page->assertSeeInOrder(['Sample Holder', 'Outgoing webhooks that carry personal data', 'You may not see the outgoing webhooks.']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/integrationKeys'));
+    }
+
     public function test_the_shell_list_is_not_offered_to_a_person_who_may_not_read_the_settings(): void
     {
         $this->signInHolding(['system.role.view']);

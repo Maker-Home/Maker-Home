@@ -70,6 +70,6 @@ final readonly class ReplaceIntegrationKey
             return $made;
         }
 
-        return MadeIntegrationKey::of($made, $this->health->ofOne($made->key));
+        return MadeIntegrationKey::of($made, $this->health->ofOne($made->key), $this->keys->standingOf($made->key));
     }
 }

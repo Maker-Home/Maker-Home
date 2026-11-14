@@ -258,6 +258,30 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
+     * What a run could not place, without the differences it listed beside them.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<UnplacedEntry>
+     */
+    protected function notPlacedOf(ImportRunRecord $run): array
+    {
+        return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('not_placed', true)->orderBy('id')->get()
+            ->map(static fn (object $row): UnplacedEntry => new UnplacedEntry((string) $row->kind, (string) $row->source_reference, (string) $row->reason))->all());
+    }
+
+    /**
+     * The differences a run listed beside what it placed, each with the row key of the person it names.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<array{0: string, 1: string, 2: string, 3: ?int}> Kind, reference, reason and person.
+     */
+    protected function differencesOf(ImportRunRecord $run): array
+    {
+        return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('not_placed', false)->orderBy('id')->get()
+            ->map(static fn (object $row): array => [(string) $row->kind, (string) $row->source_reference, (string) $row->reason, $row->person_id === null ? null : (int) $row->person_id])->all());
+    }
+
+    /**
      * A run's comparison, as lines of measure, source and here.
      *
      * @param  ImportRunRecord  $run  The run.

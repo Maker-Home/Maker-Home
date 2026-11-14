@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\System;
 
 use App\Contracts\ActorContext;
+use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -218,6 +219,30 @@ final class ListAuditEntriesTest extends SystemTestCase
         $names = array_map(static fn (array $entry): string => (string) self::change($entry, 'name')['after'], (array) $response->assertStatus(200)->json('items'));
         $this->assertSame(['for them '.$tag, 'by them '.$tag], $names);
         $this->callOperation('GET', '/api/v1/auditEntries?aboutPersonId=not-an-id', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['aboutPersonId']]]);
+    }
+
+    public function test_entries_by_or_about_a_merged_record_are_found_under_the_kept_persons_id(): void
+    {
+        AuditTestTables::ensure();
+        [, $as] = $this->person([Permission::SystemAuditView]);
+        $actors = $this->app->make(ActorContext::class);
+        $someone = FakeActorContext::person($this->ids->next()->value);
+        $people = $this->app->make(PersonFixture::class);
+        [$kept, $merged] = $actors->actingAs($someone, static fn (): array => [$people->person(40), $people->person(40)]);
+        $tag = $this->ids->next()->value;
+        $actors->actingAs(FakeActorContext::person($merged->public_id), static fn (): AuditedThing => DB::transaction(
+            static fn (): AuditedThing => Things::create(['name' => 'by the merged record '.$tag]),
+        ));
+        $this->assertInstanceOf(Person::class, $actors->actingAs($someone, fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged)));
+
+        $byKept = (array) $this->callOperation('GET', '/api/v1/auditEntries?actorPersonId='.$kept->public_id.'&limit=200', headers: $as)->assertStatus(200)->json('items');
+        $ofKept = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordKind=person&recordId='.$kept->public_id.'&limit=200', headers: $as)->assertStatus(200)->json('items');
+
+        $names = array_map(static fn (array $entry): mixed => self::change($entry, 'name')['after'] ?? null, $byKept);
+        $this->assertContains('by the merged record '.$tag, $names, 'What the merged record did is what the person kept did.');
+        $records = array_map(static fn (array $entry): string => (string) ($entry['record']['id'] ?? ''), $ofKept);
+        $this->assertContains($merged->public_id, $records, 'The merged record\'s history is the kept person\'s.');
+        $this->assertContains($kept->public_id, $records);
     }
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void

@@ -34,14 +34,19 @@ use Psr\Clock\ClockInterface;
  * and the pages' session guard signs it in, which gives the browser a new session id; a sign-in session
  * the browser held before is ended, and the browser keeps a fingerprint of the address it signed in
  * with ({@see KnownBrowsers}), even once it signs out. A browser that had not signed in with that
- * address before announces `signIn.newDevice`, which tells the person (MSG-2). The browser then goes back
- * where it was sent from, which is the authorization address when a client sent it, or else to the
- * security page.
+ * address before announces `signIn.newDevice`, which tells the person (MSG-2), in the transaction that
+ * starts the session. The browser then goes back where it was sent from, which is the authorization
+ * address when a client sent it, or else to the security page; but a person who holds a role and has
+ * no second factor is led first to set one up, since the role's powers are live only with one (SEC-2),
+ * and the address they were sent from is kept for the browser's next sign-in step.
  */
 final readonly class SignIns
 {
     /** The longest device text kept. */
     private const int DEVICE_LENGTH = 200;
+
+    /** Where Laravel keeps the address a browser was sent to the pages from. */
+    private const string INTENDED = 'url.intended';
 
     /** The name of the pages' guard, in config/auth.php. */
     public const string GUARD = 'signIn';
@@ -54,7 +59,7 @@ final readonly class SignIns
      * @param  SignInAddresses  $signInAddresses  The address a browser signs in with, to know it again.
      * @param  KnownBrowsers  $known  What a browser has signed in as.
      * @param  HookAnnouncer  $hooks  Announces a sign-in from a new device.
-     * @param  ConnectionInterface  $database  The transaction the announcement is made in.
+     * @param  ConnectionInterface  $database  The transaction a session is started and announced in.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -84,9 +89,19 @@ final readonly class SignIns
             return $step;
         }
         SignInInProgress::forget($request->session());
-        $this->signIn($request, $this->sessions->start($person, $factor, $this->deviceOf($request), AddressFacts::of($request)->callerAddress()));
+        $this->database->transaction(function () use ($request, $person, $factor): void {
+            $this->signIn($request, $this->sessions->start($person, $factor, $this->deviceOf($request), AddressFacts::of($request)->callerAddress()));
+        });
+        $next = $this->returnAddress($request);
+        $setUp = $this->secondFactor->forSetUp($person);
+        if ($setUp === null) {
+            return $next;
+        }
+        if ($next !== SignInPagesAddresses::SECURITY) {
+            $request->session()->put(self::INTENDED, $next);
+        }
 
-        return $this->returnAddress($request);
+        return $setUp;
     }
 
     /**
@@ -100,14 +115,18 @@ final readonly class SignIns
     public function afterDevelopmentSignIn(Request $request, Person $person): string
     {
         SignInInProgress::forget($request->session());
-        $session = $this->sessions->start($person, SignInFactor::Password, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
-        $this->signIn($request, $this->sessions->prove($session, SignInFactor::DevelopmentSignIn));
+        $this->database->transaction(function () use ($request, $person): void {
+            $session = $this->sessions->start($person, SignInFactor::Password, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
+            $this->signIn($request, $this->sessions->prove($session, SignInFactor::DevelopmentSignIn));
+        });
 
         return $this->returnAddress($request);
     }
 
     /**
-     * Sign a browser in with a sign-in session, ending the one it held before.
+     * Sign a browser in with a sign-in session, ending the one it held before. A browser new to the
+     * address announces it in the caller's transaction, which a caller that starts the session opens
+     * around both, so no sign-in from a new browser is kept unannounced (MSG-2).
      *
      * @param  Request  $request  The page's request.
      * @param  SignInSession  $session  The session just started.
@@ -134,7 +153,9 @@ final readonly class SignIns
 
     /**
      * Sign a browser in again to the sign-in session a press it made moments ago started, when that
-     * session is still live and the browser is not signed in to it already (R96).
+     * session is still live and the browser is not signed in to it already (R96). The browser is known to
+     * have signed in with that session's address, since the first press did, even where it came with a
+     * browser session the first press ended.
      *
      * @param  Request  $request  The page's request.
      * @param  ?int  $sessionKey  The row key of the session the first press started; null when it started none.
@@ -149,6 +170,10 @@ final readonly class SignIns
         if ($this->current()?->id !== $session->id) {
             $this->guard()->login($session);
             $request->session()->regenerateToken();
+        }
+        $address = $this->signInAddresses->of($session->person)?->value;
+        if ($address !== null) {
+            $this->known->remember($request->session(), $address);
         }
 
         return true;
@@ -190,7 +215,7 @@ final readonly class SignIns
      */
     public function returnAddress(Request $request): string
     {
-        $intended = $request->session()->pull('url.intended');
+        $intended = $request->session()->pull(self::INTENDED);
         if (is_string($intended)) {
             $path = (string) parse_url($intended, PHP_URL_PATH);
             $host = parse_url($intended, PHP_URL_HOST);

@@ -27,9 +27,12 @@ use Psr\Clock\ClockInterface;
  * has a second factor gives it before they change their password, their sign-in address or their second
  * factors, each time.
  *
- * Once it is proven on the browser's sign-in session, it is kept in the browser's session for one change,
- * for a few minutes ({@see ChangeProof}), and the browser goes back to the page the change is made on,
- * where the person makes it.
+ * The page says what the change is, the one the person asked for when they were sent here; a browser
+ * that asked for none is sent back to the security page, and nothing is checked. Once the factor is
+ * proven on the browser's sign-in session, it is kept in the browser's session for that one change, for
+ * a few minutes ({@see ChangeProof}), and the browser goes back to the page the change is made on, where
+ * the person makes it. A second press of the same right answer, arriving while that proof is kept and
+ * not yet used, is sent on as the first was, and nothing is checked again (R96, R128).
  */
 final readonly class ChangeStepPage extends StepPageController
 {
@@ -65,11 +68,19 @@ final readonly class ChangeStepPage extends StepPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        if (! $this->factors->isSetUp($session->person)) {
+        $change = ChangeProof::asked($request->session(), $session, $this->now());
+        if ($change === null || ! $this->factors->isSetUp($session->person)) {
             return $this->onTo(SignInPagesAddresses::SECURITY);
         }
 
-        return $this->stepPage($request->session(), $session->person, 'Confirm it is you', 'Give your second factor before you make a change to how you sign in. It counts for one change.', SecondFactorPagesAddresses::CHANGE_STEP);
+        return $this->stepPage(
+            $request->session(),
+            $session->person,
+            'Confirm it is you',
+            'Give your second factor before you make a change to how you sign in. It counts for this one change:',
+            SecondFactorPagesAddresses::CHANGE_STEP,
+            ChangeProof::describe($change),
+        );
     }
 
     /**
@@ -87,14 +98,21 @@ final readonly class ChangeStepPage extends StepPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
+        $change = ChangeProof::asked($form->session(), $session, $this->now());
+        if ($change === null) {
+            return $this->onTo(SignInPagesAddresses::SECURITY);
+        }
+        if (ChangeProof::kept($form->session(), $session, $change, $this->now())) {
+            return $this->onTo(ChangeProof::returnAddress($change));
+        }
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
             return $this->wrong(SecondFactorPagesAddresses::CHANGE_STEP, $checked);
         }
-        ChangeProof::keep($form->session(), $session, CarbonImmutable::instance($this->clock->now())->utc());
-        $form->session()->flash('status', 'Thank you. Now make your change: your second factor counts for one change, in the next '.intdiv(ChangeProof::LIFE_SECONDS, 60).' minutes.');
+        ChangeProof::keep($form->session(), $session, $change, $this->now());
+        $form->session()->flash('status', 'Thank you. Now make your change: your second factor counts for it, in the next '.intdiv(ChangeProof::LIFE_SECONDS, 60).' minutes.');
 
-        return $this->onTo(ChangeProof::returnAddress($form->session(), SignInPagesAddresses::SECURITY));
+        return $this->onTo(ChangeProof::returnAddress($change));
     }
 
     /**
@@ -104,5 +122,13 @@ final readonly class ChangeStepPage extends StepPageController
     protected function stepName(): string
     {
         return 'change';
+    }
+
+    /**
+     * The time now.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
     }
 }

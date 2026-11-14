@@ -9,8 +9,8 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Permissions\ToldClasses;
 use App\Support\Queues\QueueFact;
-use App\Support\Queues\QueueItemInPath;
 
 /**
  * What a caller may see of the people on a queue's items (docs/design.md SEC-6, SEC-10, SEC-11, R106),
@@ -18,8 +18,10 @@ use App\Support\Queues\QueueItemInPath;
  *
  * An item about a person is given only to a caller who may see everything the item tells of that person,
  * the classes its queue declares ({@see QueueKey::tells()}); any other caller is not given the item at
- * all, so the person on an item that is given is always shown. Of the other people an item names, who
- * took it and who wrote its notes, each is named only to a caller who may see their name.
+ * all, so the person on an item that is given is always shown. That is the rule the permission function
+ * asks of an item a path names ({@see ToldClasses}), so an item not given in a list is not found by its
+ * id either. Of the other people an item names, who took it and who wrote its notes, each is named only
+ * to a caller who may see their name.
  */
 final readonly class NamesShown
 {
@@ -41,20 +43,6 @@ final readonly class NamesShown
         return function (Person $person) use ($caller, &$known): bool {
             return $known[$person->public_id] ??= in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true);
         };
-    }
-
-    /**
-     * Whether a caller is given one item: an item the caller is not given is answered as not found, as
-     * one that is not in the queue is.
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  QueueItemInPath  $item  The item a path named.
-     */
-    public function gives(Caller $caller, QueueItemInPath $item): bool
-    {
-        $given = $this->itemsGiven($caller, $item->queue->declaration->key);
-
-        return $given === null || $given($item->fact);
     }
 
     /**
@@ -83,10 +71,7 @@ final readonly class NamesShown
                 return true;
             }
 
-            return $known[$fact->person->public_id] ??= array_diff(
-                array_map(static fn (VisibilityClass $class): string => $class->value, $tells),
-                array_map(static fn (VisibilityClass $class): string => $class->value, $this->permissions->visibleClasses($caller, $fact->person->publicId())),
-            ) === [];
+            return $known[$fact->person->public_id] ??= ToldClasses::allSeen($tells, $this->permissions->visibleClasses($caller, $fact->person->publicId()));
         };
     }
 }

@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
@@ -156,6 +157,46 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->boardMessages($bystander), 'Only the board\'s holders are told.');
     }
 
+    public function test_the_board_is_told_after_its_role_is_renamed(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $board = (new Role)->newQuery()->where('starting_key', 'boardMember')->firstOrFail();
+        $roles = $this->app->make(RoleService::class);
+        $name = $board->name;
+        $this->assertInstanceOf(Role::class, $roles->change($board, 'Trustees '.$this->ids->next()->value, null, null, null));
+        try {
+            $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id, 'carriesGlobalAdmin' => true]));
+        } finally {
+            $this->assertInstanceOf(Role::class, $roles->change($board->refresh(), $name, null, null, null));
+        }
+
+        $this->assertSame(['board.systemAdminMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)), 'The board is found by its key, not its name.');
+        $this->assertFalse($this->log->has('error', 'A notice to a role finds no role in use'));
+    }
+
+    public function test_a_notice_to_a_role_that_finds_no_role_in_use_logs_an_error(): void
+    {
+        $entry = new NotificationEntry(
+            key: 'sample.toNoRole',
+            hook: HookName::RoleGranted,
+            receivers: RoleHoldersOfEntry::class,
+            audience: Audience::Role,
+            channels: [Channel::Email],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [new Wording(Channel::Email, 'A sample', 'A sample.')],
+            samples: [],
+            startingRoleKeys: ['noSuchStartingRole'],
+        );
+
+        $holders = $this->app->make(NotificationRoles::class)->holdersOf($entry);
+
+        $this->assertSame([], $holders);
+        $this->assertTrue($this->log->has('error', 'A notice to a role finds no role in use'));
+    }
+
     public function test_the_board_is_told_when_a_key_that_reads_personal_data_is_made(): void
     {
         $this->transport();
@@ -257,7 +298,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
             timing: Timing::AtOnce,
             defaults: [new Wording(Channel::Email, 'Something', 'Hello {name}. {person} changed at {when}.')],
             samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'when' => 'a moment'],
-            roleNames: ['A role the system never started with'],
+            startingRoleKeys: ['aRoleTheSystemNeverStartedWith'],
         );
         $this->app->make(NotificationCatalogue::class)->declare($entry);
 

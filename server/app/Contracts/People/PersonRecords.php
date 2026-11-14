@@ -81,6 +81,19 @@ interface PersonRecords
     public function correctName(Person $person, string $name): Person;
 
     /**
+     * Mark the address a person's messages go to as confirmed, once its owner has shown they receive at
+     * it: by pressing the link sent there (SEC-14, R80).
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address the link was sent to, ignoring case.
+     * @return bool Whether it is the address their messages go to now, confirmed; false when the address
+     *              was changed since, so nothing was confirmed.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function confirmEmail(Person $person, string $address): bool;
+
+    /**
      * Correct or remove a person's date of birth: called only by the operation that requires a role,
      * because the age band follows from it and an age line is a limit nobody lifts for themselves
      * (AGE-1, PRM-10).

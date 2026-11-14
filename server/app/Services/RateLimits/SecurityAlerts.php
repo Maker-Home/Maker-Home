@@ -23,9 +23,9 @@ use Psr\Clock\ClockInterface;
  * event reaches a person at once without a watch of its own: a post goes for each item and each moment it
  * holds since.
  *
- * A key calling from an address it has not called from before, or far above its own recent days, is one
- * item about that key, the record a person opens to revoke it, held since the newest such count: so each
- * new address is a new moment, posted again and ending a take of the item, however many came before it.
+ * A key calling from an address it has not called from before, or calling far more on a day than its
+ * norm, is one item about that key, the record a person opens to revoke it, held since the newest such
+ * count: so each new address is a new moment, posted again and ending a take of the item, however many came before it.
  * Every other count is folded with the others of its kind, class and subject into one item, about no
  * person, so one source that stays over a limit for window after window is one item and one post. The
  * item is named by the random id stored with the row of the fold's first count: nobody can work a subject

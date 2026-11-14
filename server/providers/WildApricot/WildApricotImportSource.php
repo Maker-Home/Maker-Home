@@ -21,10 +21,15 @@ use App\Support\Refusal;
  * its API ({@see AccountApi}), a page of contacts at a time, and given to the import by the import's own
  * field names through the account's field map ({@see FieldMap}).
  *
- * A person is a contact, by the contact's id. A membership is the membership a contact holds, by the
- * same id, with the contact as its person; a contact the map finds no plan for holds none, so a page of
+ * A person is a contact, by the contact's id. A membership is the membership a contact holds on its
+ * level, by the contact's id and the level's together (`<contact>:<level>`), since the account gives a
+ * membership no id of its own, with the contact as its person: a contact who changes level is then a new
+ * record of a membership, and the one on the old level is a record the account no longer gives (R208).
+ * A contact the map finds no plan for holds none, so a page of
  * memberships may hold fewer records than it read. The first page of a kind reads the id of every
- * contact in one call and then the first of them by id, in the order of their ids; each cursor carries
+ * contact in one call and holds no record, and each later page reads the next of them by id, in the
+ * order of their ids, so no one read makes more than one paced call to the list of contacts and each
+ * fits inside the limit on one provider call (INT-11); each cursor carries
  * the ids still to read, so the contacts are read as they stood when the read began, and one added or
  * removed meanwhile shifts no other: one added is read by the next run, and one removed is not answered.
  * It only reads, and keeps nothing: what a record becomes is the import's decision.
@@ -99,12 +104,14 @@ final readonly class WildApricotImportSource implements ImportSource
         }
         $accountId = $this->context->settings->integer('accountId');
         if ($remaining === null) {
+            // The ids are a read of their own, so no one read makes more than one paced call to the list of contacts.
             $ids = $this->api->contactIds($key, $accountId);
             if ($ids instanceof Refusal) {
                 return $ids;
             }
             sort($ids);
-            $remaining = $ids;
+
+            return new ImportPage([], $ids === [] ? null : self::cursorOf($ids));
         }
         if ($remaining === []) {
             return new ImportPage([], null);
@@ -130,7 +137,8 @@ final readonly class WildApricotImportSource implements ImportSource
             }
             $membership = $map->membership($contact);
             if ($membership !== null) {
-                $records[] = new ImportedRecord(ImportKind::Memberships, (string) $id, [...$membership, ImportFields::PERSON_REFERENCE => (string) $id], $changedAt);
+                // The account gives a membership no id of its own: it is the contact's on a level, so a change of level is a new record.
+                $records[] = new ImportedRecord(ImportKind::Memberships, $id.':'.$membership[ImportFields::PLAN_REFERENCE], [...$membership, ImportFields::PERSON_REFERENCE => (string) $id], $changedAt);
             }
         }
 

@@ -125,8 +125,14 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
         ]));
         $source = $this->source();
 
-        $people = $source->read(new ImportRequest(ImportKind::People));
-        $memberships = $source->read(new ImportRequest(ImportKind::Memberships));
+        $ids = $source->read(new ImportRequest(ImportKind::People));
+        $this->assertInstanceOf(ImportPage::class, $ids);
+        $this->assertSame([], $ids->records, 'The first read is the ids alone, so it makes one call to the list of contacts.');
+        $this->assertNotNull($ids->nextCursor);
+        $people = $source->read(new ImportRequest(ImportKind::People, $ids->nextCursor));
+        $memberIds = $source->read(new ImportRequest(ImportKind::Memberships));
+        $this->assertInstanceOf(ImportPage::class, $memberIds);
+        $memberships = $source->read(new ImportRequest(ImportKind::Memberships, $memberIds->nextCursor));
 
         $this->assertInstanceOf(ImportPage::class, $people);
         $this->assertSame('901', $people->records[self::CONTACTS]->outsideId, 'The contacts are read in the order of their ids.');
@@ -148,6 +154,7 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
             ImportFields::STANDING => 'good',
             ImportFields::PERSON_REFERENCE => '901',
         ], $memberships->records[self::MEMBERS]->fields);
+        $this->assertSame('901:9', $memberships->records[self::MEMBERS]->outsideId, 'A membership is the contact\'s on its level, so a change of level is a new record.');
     }
 
     /**
@@ -161,6 +168,9 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
         $read = [];
 
         $page = $source->read(new ImportRequest(ImportKind::People, null, null, 2));
+        $this->assertInstanceOf(ImportPage::class, $page);
+        $this->assertSame([], $page->records, 'The first read is the ids alone.');
+        $page = $source->read(new ImportRequest(ImportKind::People, $page->nextCursor, null, 2));
         $this->assertInstanceOf(ImportPage::class, $page);
         $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
         $this->account->remove(101);

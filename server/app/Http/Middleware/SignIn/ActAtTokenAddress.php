@@ -17,8 +17,10 @@ use Illuminate\Log\Context\Repository as Context;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who acts at the token address (docs/design.md AUD-1, AUD-4, API-14, API-15): the system, for the
- * client's call, with the request id and the connection's address. The address is not an operation, so
+ * Who acts at the token address (docs/design.md AUD-1, AUD-4, API-14, API-15, SEC-54): the system, for
+ * the client's call, with the request id and where the call came from as the limit step worked it out:
+ * the address a frontend's key stated, the connection's, and what vouched, in the trail and in the log's
+ * context alike. The address is not an operation, so
  * no caller is identified; what it can change in a record, ending a sign-in session whose code or
  * renewal value came back a second time, is recorded as the system's doing at that call.
  */
@@ -45,13 +47,20 @@ final readonly class ActAtTokenAddress
     public function handle(Request $request, Closure $next): Response
     {
         $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $address = AddressFacts::of($request);
+        $this->context->add(LogContextKey::StatedAddress->value, $address->statedAddress);
+        $this->context->add(LogContextKey::AddressVouchedBy->value, $address->vouchedBy->value);
+        $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $address->vouchingIntegrationKeyId?->value);
         $actor = new Actor(
             ActorOrigin::Request,
             ActorKind::System,
             CredentialKind::None,
             is_string($requestId) ? $requestId : null,
             cause: self::CAUSE,
-            connectionAddress: AddressFacts::of($request)->connectionAddress,
+            statedAddress: $address->statedAddress,
+            connectionAddress: $address->connectionAddress,
+            addressVouchedBy: $address->vouchedBy,
+            vouchingIntegrationKeyId: $address->vouchingIntegrationKeyId?->value,
         );
 
         return $this->actors->actingAs($actor, static fn (): Response => $next($request));

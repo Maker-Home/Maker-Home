@@ -21,7 +21,8 @@ use Psr\Clock\ClockInterface;
 /**
  * A provider whose behaviour a test scripts ({@see ProviderScript}): a message transport that receives
  * calls. A call is genuine when it carries, in `x-test-signature`, the HMAC-SHA-256 of its body under the
- * secret setting `signingSecret`. The body is JSON naming its record (`record`) and its own id (`id`); one
+ * secret setting `signingSecret`. The body is JSON naming its record (`record`) and its own id (`id`), and
+ * where it carries one the sender's id for it (`senderId`), which a proven call names; one
  * that says `"unsigned": true` and carries no signature is to be asked back, and asking back proves it
  * unless it says `"genuine": false`. Processing keeps the call's id in the script and in its own store,
  * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
@@ -111,8 +112,9 @@ final readonly class ScriptedProvider implements MessageTransport, WebhookReceiv
         }
 
         $answer = is_array($data) && is_string($data['answer'] ?? null) ? $data['answer'] : null;
+        $senderCallId = is_array($data) && is_string($data['senderId'] ?? null) ? $data['senderId'] : null;
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer);
+        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer, $senderCallId);
     }
 
     /**

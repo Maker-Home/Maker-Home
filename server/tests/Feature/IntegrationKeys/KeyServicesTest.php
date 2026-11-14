@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -38,6 +39,21 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $this->assertSame(IntegrationKeyKind::General, $rules->kindOf($as($exporter), [Permission::MembersPersonList], $soon));
         $this->assertSame(IntegrationKeyKind::General, $rules->kindOf($as($plain), [Permission::SystemJobView], null), 'A key that reads no personal data needs no end.');
         $this->assertSame(IntegrationKeyKind::Frontend, $rules->kindOf($as($exporter), [Permission::SystemCallerAddressState], null));
+    }
+
+    public function test_the_grant_rules_answer_a_person_named_on_the_command_line_from_their_roles(): void
+    {
+        $plain = $this->admin([Area::System->value => Level::View]);
+        $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $suspended = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', $maker['person']));
+        $rules = $this->app->make(KeyGrantRules::class);
+
+        $this->assertSame(IntegrationKeyKind::Frontend, $rules->kindForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));
+        $this->assertSame('permissionMissing', $this->code($rules->kindForNamedMaker($plain['person'], [Permission::SystemJobView], null)), 'Viewing the system does not give making keys.');
+        $this->assertSame('permissionNotHeld', $this->code($rules->kindForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
+        $this->assertSame('permissionNotHeld', $this->code($rules->kindForNamedMaker($maker['person'], [Permission::MembersPersonList], now()->addDay()->toDateTimeImmutable())));
+        $this->assertSame('personOnlyPermission', $this->code($rules->kindForNamedMaker($maker['person'], [Permission::SystemGlobalAdmin], null)));
     }
 
     public function test_the_verifier_answers_a_live_key_and_nothing_for_any_other_text(): void

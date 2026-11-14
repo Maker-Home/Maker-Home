@@ -34,28 +34,38 @@ final class BrowserKeepingTest extends TestCase
         $this->now = CarbonImmutable::now()->utc();
     }
 
-    public function test_a_change_proof_counts_once_for_its_own_session_within_its_time(): void
+    public function test_a_change_proof_counts_once_for_its_own_change_and_session_within_its_time(): void
     {
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
         $other = $this->session('BBBBBBBBBBBBBBBBBBBBBB');
+        $codes = '/signIn/security/secondFactor/recoveryCodes';
 
-        ChangeProof::keep($this->browser, $session, $this->now);
-        $this->assertTrue(ChangeProof::take($this->browser, $session, $this->now->addSeconds(ChangeProof::LIFE_SECONDS - 1)));
-        $this->assertFalse(ChangeProof::take($this->browser, $session, $this->now), 'Used up.');
+        ChangeProof::keep($this->browser, $session, $codes, $this->now);
+        $this->assertFalse(ChangeProof::take($this->browser, $session, '/signIn/security/password', $this->now), 'Another change.');
+        $this->assertTrue(ChangeProof::take($this->browser, $session, $codes, $this->now->addSeconds(ChangeProof::LIFE_SECONDS - 1)), 'Kept for its own change all along.');
+        $this->assertFalse(ChangeProof::take($this->browser, $session, $codes, $this->now), 'Used up.');
 
-        ChangeProof::keep($this->browser, $session, $this->now);
-        $this->assertFalse(ChangeProof::take($this->browser, $other, $this->now), 'Another session\'s.');
-        ChangeProof::keep($this->browser, $session, $this->now);
-        $this->assertFalse(ChangeProof::take($this->browser, $session, $this->now->addSeconds(ChangeProof::LIFE_SECONDS)), 'Run out.');
+        ChangeProof::keep($this->browser, $session, $codes, $this->now);
+        $this->assertFalse(ChangeProof::take($this->browser, $other, $codes, $this->now), 'Another session\'s.');
+        ChangeProof::keep($this->browser, $session, $codes, $this->now);
+        $this->assertFalse(ChangeProof::take($this->browser, $session, $codes, $this->now->addSeconds(ChangeProof::LIFE_SECONDS)), 'Run out.');
     }
 
-    public function test_the_page_to_go_back_to_is_on_the_security_pages_or_the_security_page_itself(): void
+    public function test_the_change_asked_for_is_named_and_leads_back_to_the_page_its_form_is_on(): void
     {
-        ChangeProof::returnTo($this->browser, '/signIn/security/secondFactor');
-        $this->assertSame('/signIn/security/secondFactor', ChangeProof::returnAddress($this->browser, '/signIn/security'));
-        $this->assertSame('/signIn/security', ChangeProof::returnAddress($this->browser, '/signIn/security'), 'Taken out.');
-        ChangeProof::returnTo($this->browser, 'https://elsewhere.example.org/');
-        $this->assertSame('/signIn/security', ChangeProof::returnAddress($this->browser, '/signIn/security'));
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+        $removal = '/signIn/security/secondFactor/passkeys/CCCCCCCCCCCCCCCCCCCCCC/remove';
+
+        ChangeProof::ask($this->browser, $session, $removal, $this->now);
+
+        $this->assertSame($removal, ChangeProof::asked($this->browser, $session, $this->now));
+        $this->assertNull(ChangeProof::asked($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
+        $this->assertNull(ChangeProof::asked($this->browser, $session, $this->now->addSeconds(ChangeProof::ASKED_SECONDS)));
+        $this->assertSame('Remove the passkey or security key you chose', ChangeProof::describe($removal));
+        $this->assertSame('Change your password', ChangeProof::describe('/signIn/security/password'));
+        $this->assertSame('/signIn/security/secondFactor', ChangeProof::returnAddress($removal));
+        $this->assertSame('/signIn/security', ChangeProof::returnAddress('/signIn/security/password'));
+        $this->assertSame('/signIn/security', ChangeProof::returnAddress('https://elsewhere.example.org/signIn/security/secondFactor/x'));
     }
 
     public function test_a_set_up_waits_for_its_own_session_and_kind_within_its_time(): void
@@ -78,13 +88,25 @@ final class BrowserKeepingTest extends TestCase
     public function test_a_challenge_and_new_recovery_codes_are_read_once(): void
     {
         KeptInBrowser::keepCeremony($this->browser, 'signIn', '{"challenge":"abc"}');
-        KeptInBrowser::keepRecoveryCodes($this->browser, ['aaaaa-bbbbb-ccccc-ddddd']);
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
 
         $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'proof'), 'Each step keeps its own.');
         $this->assertSame('{"challenge":"abc"}', KeptInBrowser::takeCeremony($this->browser, 'signIn'));
         $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'signIn'));
-        $this->assertSame(['aaaaa-bbbbb-ccccc-ddddd'], KeptInBrowser::takeRecoveryCodes($this->browser));
-        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser));
+        $this->assertSame(['aaaaa-bbbbb-ccccc-ddddd'], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS - 1)));
+        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now));
+    }
+
+    public function test_new_recovery_codes_are_shown_only_to_their_own_sign_in_session_within_their_time_and_then_forgotten(): void
+    {
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
+        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now), 'Another sign-in session.');
+        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now), 'Forgotten once another asked.');
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
+        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS)), 'Run out.');
     }
 
     /**

@@ -144,6 +144,7 @@ final class HookAnnouncerTest extends HooksTestCase
 
     public function test_a_listener_that_throws_is_tried_again_and_holds_up_neither_another_listener_nor_the_change(): void
     {
+        $this->freezeTime();
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(HookName::PersonCreated, FailingHookListener::class);
         $listeners->listen(HookName::PersonCreated, RecordingHookListener::class);
@@ -153,7 +154,7 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertSame(1, DB::table('people')->where('public_id', $person->publicId()->value)->count(), 'The change that announced is made.');
 
         $this->work();
-        $this->assertCount(2, $this->jobsOf(RunHookListener::class), 'Each listener is a job of its own.');
+        $this->assertCount(count($listeners->of(HookName::PersonCreated)), $this->jobsOf(RunHookListener::class), 'Each listener is a job of its own, the parts\' own and the two here.');
         $this->workAll();
 
         $recorded = $this->heard->of(RecordingHookListener::class);

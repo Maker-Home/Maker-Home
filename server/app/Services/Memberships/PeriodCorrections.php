@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Memberships;
+
+use App\Models\Memberships\MembershipPeriodCorrection;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\QueryException;
+
+/**
+ * The corrections of paid spans, read (docs/design.md MEM-6, R125, R140): the one place standing and the
+ * lists read the day a span now ends, its latest correction's. The code survives a pending migration
+ * (codingStandards, Database changes): while the corrections' table is not there, as when the code is in
+ * place and its migration not yet applied or stopped behind one that failed, no span is corrected and
+ * each is read by its own day. A read inside a transaction runs under a savepoint of its own, so a
+ * missing table leaves the transaction around it usable.
+ */
+final readonly class PeriodCorrections
+{
+    /** PostgreSQL's code for a table that does not exist. */
+    private const string UNDEFINED_TABLE = '42P01';
+
+    /**
+     * @param  ConnectionInterface  $database  The savepoint a read inside a transaction runs under.
+     */
+    public function __construct(private ConnectionInterface $database) {}
+
+    /**
+     * The day each of some spans now ends by its latest correction, by the span's row key; a span never
+     * corrected is left out, and so is every span while the table's migration is pending.
+     *
+     * @param  list<int>  $periodIds  The spans' row keys.
+     * @return array<int, string> Each day, `Y-m-d`.
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    public function latest(array $periodIds): array
+    {
+        if ($periodIds === []) {
+            return [];
+        }
+        $read = static function () use ($periodIds): array {
+            $latest = [];
+            foreach (MembershipPeriodCorrection::query()->whereIn('membership_period_id', $periodIds)->orderBy('id')->get() as $correction) {
+                // The latest correction is the last met in row order.
+                $latest[$correction->membership_period_id] = $correction->paid_through;
+            }
+
+            return $latest;
+        };
+        try {
+            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return [];
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Whether the corrections' table is there to be read, so a list can sort by the day a span now ends.
+     */
+    public function available(): bool
+    {
+        $row = $this->database->selectOne("select to_regclass('membership_period_corrections') is not null as present");
+
+        return is_object($row) && ($row->present ?? false) === true;
+    }
+}

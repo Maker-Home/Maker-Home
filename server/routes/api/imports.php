@@ -2,7 +2,8 @@
 
 /*
  * The operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-6, MIG-29): the runs of an import,
- * their comparison and what they could not place, and bringing one person up to date. Loaded under
+ * their comparison and what they could not place, linking such a record to a person by hand, and
+ * bringing one person up to date. Loaded under
  * /api/v1 in the api group.
  */
 
@@ -13,6 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Imports\LinkImportedRecord;
 use App\Http\Controllers\Api\Imports\ListImportRuns;
 use App\Http\Controllers\Api\Imports\ListUnplacedRecords;
 use App\Http\Controllers\Api\Imports\ReadImportRun;
@@ -59,4 +61,12 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress),
     AnswerStatus::using(202),
+]);
+Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemImportRun),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress),
+    AnswerStatus::using(201),
 ]);

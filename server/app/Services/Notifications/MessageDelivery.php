@@ -34,8 +34,9 @@ use Psr\Log\LoggerInterface;
  * was handed over and of the outside system's id for it. A run that finds the lock held leaves the message
  * to the run that holds it, and is tried again. A message recorded already for the same cause, notification, recipient and channel
  * that a transport took is not sent again; one that failed is not tried again, and the next channel is.
- * A message alike in every way to one the same address had today is a repeat, and is not sent at all;
- * a shared place is not an address a person reads, and is posted each cause once, as the parts that
+ * A message alike in every way to one the same address had today is a repeat, and is not sent at all,
+ * but for a link a person asked for on the sign-in pages, which answers their own press and carries a
+ * new link each time (SEC-20); a shared place is not an address a person reads, and is posted each cause once, as the parts that
  * post there send it (a queue's new items each have one).
  * To an address not known to be the person's, every value a person typed is replaced by its neutral
  * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in only for the transport, so the body,
@@ -44,8 +45,10 @@ use Psr\Log\LoggerInterface;
  * When a transport refuses the recipient, or none carries the channel, the message is marked failed and
  * the notification is handed to the next channel allowed. When the transport cannot take it now, the
  * message is left waiting and {@see MessageNotYetSent} is thrown, so the job it is sent in is tried again
- * and hands it over again under the same key (SLK-11); once the queue's retries would have run out, it
- * is marked failed and falls back instead. A test send, and a link asked for on the sign-in pages, which
+ * and hands it over again under the same key (SLK-11). On the last try of the job it is sent in
+ * ({@see QueuedJobTries}), or once the queue's retries would have run out, it is marked failed and falls
+ * back instead, so a message first recorded on that try, as a fallback is, never waits for a try that
+ * does not come. A test send, and a link asked for on the sign-in pages, which
  * is worth nothing by the time a retry comes, are marked failed at once.
  */
 final readonly class MessageDelivery
@@ -63,6 +66,7 @@ final readonly class MessageDelivery
      * @param  ClockInterface  $clock  How long a message has waited.
      * @param  LoggerInterface  $log  The log.
      * @param  NamedLock  $locks  The lock a message is handed over under.
+     * @param  QueuedJobTries  $tries  Whether the job it is sent in has a try left.
      */
     public function __construct(
         private Destinations $destinations,
@@ -74,6 +78,7 @@ final readonly class MessageDelivery
         private ClockInterface $clock,
         private LoggerInterface $log,
         private NamedLock $locks,
+        private QueuedJobTries $tries,
     ) {}
 
     /**
@@ -104,7 +109,7 @@ final readonly class MessageDelivery
         $dedupeKey = self::dedupeKey($notification->origin, $entry->key, $recipient, $channel);
         $message = $this->records->findByDedupe($dedupeKey);
         if ($message === null) {
-            if (! $notification->isTest && $destination->address !== null && $this->records->sentAlikeToday($entry->key, $destination, $recorded)) {
+            if (! $notification->isTest && ! $entry->askedFor && $destination->address !== null && $this->records->sentAlikeToday($entry->key, $destination, $recorded)) {
                 $this->log->info('A repeat of a message sent today is not sent', ['notificationKey' => $entry->key, 'channel' => $channel->value, 'personId' => $recipient->person?->public_id]);
 
                 return;
@@ -175,7 +180,7 @@ final readonly class MessageDelivery
         $recordId = (int) $handed->provider->recordId;
         if ($sent instanceof Refusal) {
             $context = [...$context, 'providerId' => $handed->provider->id->value, 'code' => $sent->code->value];
-            if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! $entry->askedFor && ! $this->waitedTooLong($message)) {
+            if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! $entry->askedFor && ! $this->givenUp($message)) {
                 $this->log->warning('A transport could not take the message now; it waits to be tried again', $context);
                 throw new MessageNotYetSent('A transport could not take the message now.');
             }
@@ -203,16 +208,16 @@ final readonly class MessageDelivery
     }
 
     /**
-     * Whether a message has waited as long as the queue goes on retrying a job, so that a job's last try
-     * gives it up instead of leaving it waiting for nobody.
+     * Whether a message that cannot be handed over now is given up instead of left waiting for nobody: the
+     * job it is sent in is on its last try, or it has waited as long as the queue goes on retrying a job.
      *
      * @param  Message  $message  The message, waiting.
      */
-    private function waitedTooLong(Message $message): bool
+    private function givenUp(Message $message): bool
     {
         $waited = CarbonImmutable::instance($this->clock->now())->getTimestamp() - $message->created_at->getTimestamp();
 
-        return $waited >= array_sum(QueuePayloads::BACKOFF_SECONDS);
+        return $this->tries->onLastTry() || $waited >= array_sum(QueuePayloads::BACKOFF_SECONDS);
     }
 
     /**

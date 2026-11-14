@@ -28,8 +28,11 @@ use Psr\Clock\ClockInterface;
  * raises nothing. While the table's migration is pending nothing is counted, so a key still works.
  *
  * Rows are kept for the days a setting says and then purged by the day they count
- * ({@see IntegrationKeySettings::ADDRESS_KEEP_DAYS}); an address a key has not called from within those
- * days is new again. The same rows give the calls of each key and day that {@see KeyVolumes} judges.
+ * ({@see IntegrationKeySettings::ADDRESS_KEEP_DAYS}), but for two that are never purged: a key's newest
+ * row for each address, so an address it has called from is never new again however long it was quiet,
+ * and its rows of the first day it called, so a key quiet for longer than the setting keeps rows is
+ * still one that called before, with the history it has. The same rows give the calls of each key and
+ * day that {@see KeyVolumes} judges.
  */
 final readonly class KeyAddresses
 {
@@ -124,11 +127,12 @@ final readonly class KeyAddresses
     /**
      * The calls of every key that called on a UTC day, from every address, with what came before: for
      * each such key, its calls that day, the first day of its rows before it (`Y-m-d`, the day itself
-     * when it has none), and its calls in the days of the history, the days before it.
+     * when it has none), and its calls in the days of the history, the days before it, with how many of
+     * those days had a call.
      *
      * @param  \DateTimeInterface  $day  A moment on the day.
      * @param  int  $historyDays  How many days before it to add up; at least one.
-     * @return list<array{keyRowId: int, calls: int, firstDay: string, earlierCalls: int}> In the order the keys were made.
+     * @return list<array{keyRowId: int, calls: int, firstDay: string, earlierCalls: int, earlierDays: int}> In the order the keys were made.
      */
     public function dayWithHistory(\DateTimeInterface $day, int $historyDays): array
     {
@@ -140,17 +144,19 @@ final readonly class KeyAddresses
             ->selectRaw('SUM(calls) FILTER (WHERE day = ?) AS calls', [$on])
             ->selectRaw('MIN(day) FILTER (WHERE day < ?) AS first_day', [$on])
             ->selectRaw('COALESCE(SUM(calls) FILTER (WHERE day >= ? AND day < ?), 0) AS earlier_calls', [$from, $on])
+            ->selectRaw('COUNT(DISTINCT day) FILTER (WHERE day >= ? AND day < ?) AS earlier_days', [$from, $on])
             ->where('day', '<=', $on)
             ->whereIn('integration_key_id', fn (Builder $called): Builder => $called->select('integration_key_id')->from(WorkingTable::KeyAddresses->value)->where('day', $on))
             ->groupBy('integration_key_id')->orderBy('integration_key_id')->get();
         $days = [];
         foreach ($rows as $row) {
-            /** @var object{integration_key_id: int|string, calls: int|string, first_day: ?string, earlier_calls: int|string} $row */
+            /** @var object{integration_key_id: int|string, calls: int|string, first_day: ?string, earlier_calls: int|string, earlier_days: int|string} $row */
             $days[] = [
                 'keyRowId' => (int) $row->integration_key_id,
                 'calls' => (int) $row->calls,
                 'firstDay' => $row->first_day ?? $on,
                 'earlierCalls' => (int) $row->earlier_calls,
+                'earlierDays' => (int) $row->earlier_days,
             ];
         }
 
@@ -158,8 +164,9 @@ final readonly class KeyAddresses
     }
 
     /**
-     * Remove the rows of days more than some days before today (UTC). Running it again removes nothing
-     * more.
+     * Remove the rows of days more than some days before today (UTC), but for a key's newest row for
+     * each address and its rows of the first day it called, which are kept for as long as the key is.
+     * Running it again removes nothing more.
      *
      * @param  int  $keepDays  How many days a row is kept; at least one.
      * @return int How many rows went.
@@ -173,7 +180,14 @@ final readonly class KeyAddresses
         }
         $before = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay()->subDays($keepDays)->format('Y-m-d');
 
-        return $this->store->write(WorkingTable::KeyAddresses, static fn (Builder $table): int => $table->where('day', '<', $before)->delete());
+        $table = WorkingTable::KeyAddresses->value;
+
+        return $this->store->write(WorkingTable::KeyAddresses, static fn (Builder $rows): int => $rows->where('day', '<', $before)
+            ->whereExists(static fn (Builder $later): Builder => $later->selectRaw('1')->from($table.' AS later')
+                ->whereColumn('later.integration_key_id', $table.'.integration_key_id')->whereColumn('later.address', $table.'.address')->whereColumn('later.day', '>', $table.'.day'))
+            ->whereExists(static fn (Builder $earlier): Builder => $earlier->selectRaw('1')->from($table.' AS earlier')
+                ->whereColumn('earlier.integration_key_id', $table.'.integration_key_id')->whereColumn('earlier.day', '<', $table.'.day'))
+            ->delete());
     }
 
     /**

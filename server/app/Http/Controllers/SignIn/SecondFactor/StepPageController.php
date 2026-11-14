@@ -99,10 +99,11 @@ abstract readonly class StepPageController extends SignInPageController
      * @param  string  $title  The page's title.
      * @param  string  $intro  What the page says first.
      * @param  string  $base  The path the page's forms post to, before the way.
-     * @param  ?string  $action  What is about to be done, for a fresh proof.
+     * @param  ?string  $action  What is about to be done, for a fresh proof or a change.
      * @param  list<string>  $records  The records it is for.
+     * @param  bool  $startAgain  Whether the page offers to drop the sign-in in progress and start again.
      */
-    protected function stepPage(Session $browser, Person $person, string $title, string $intro, string $base, ?string $action = null, array $records = []): Response
+    protected function stepPage(Session $browser, Person $person, string $title, string $intro, string $base, ?string $action = null, array $records = [], bool $startAgain = false): Response
     {
         $ways = array_map(static fn (SecondFactorKind $way): string => $way->value, $this->checks->waysFor($person));
         $options = null;
@@ -118,9 +119,11 @@ abstract readonly class StepPageController extends SignInPageController
             'base' => $base,
             'ways' => $ways,
             'passkeyOptions' => $options,
-            'passkeyScript' => SecondFactorPagesAddresses::PASSKEY_SCRIPT,
+            'passkeyScript' => SecondFactorPagesAddresses::passkeyScript(),
             'action' => $action,
             'records' => $records,
+            'startAgain' => $startAgain,
+            'startAgainAddress' => SecondFactorPagesAddresses::START_AGAIN,
         ]);
     }
 

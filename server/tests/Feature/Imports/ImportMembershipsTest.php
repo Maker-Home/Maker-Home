@@ -70,8 +70,32 @@ final class ImportMembershipsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame('Its household has no membership on this plan from the record of the person who pays for it.', $this->unplacedOf($run)[0]->reason);
+        $this->assertSame('Its household has no membership on this plan from the record of the person who pays for it.', $this->notPlacedOf($run)[0]->reason);
         $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first());
+    }
+
+    public function test_family_plan_records_in_a_household_that_is_not_placed_open_nothing_and_are_listed_with_why(): void
+    {
+        $source = $this->source();
+        $family = $this->memberships->plan(4);
+        $this->mapPlans($source, ['bundle' => $family]);
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('n1', 'Nori Member', [ImportFields::HOUSEHOLD_REFERENCE => 'b9']),
+            self::personRecord('n2', 'Neve Member', [ImportFields::HOUSEHOLD_REFERENCE => 'b9']),
+            self::membershipRecord('n1', 'n1', 'bundle', $this->day(-10), $this->day(20)),
+            self::membershipRecord('n2', 'n2', 'bundle', $this->day(-10), $this->day(20)),
+        );
+
+        $run = $this->importFrom($source);
+
+        $reasons = [];
+        foreach ($this->unplacedOf($run) as $entry) {
+            $reasons[$entry->kind.':'.$entry->sourceReference] = $entry->reason;
+        }
+        $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n1'] ?? null);
+        $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n2'] ?? null);
+        $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first(), 'No membership is opened for either.');
     }
 
     public function test_a_plan_changed_at_the_source_shows_as_a_difference_on_both_plans(): void

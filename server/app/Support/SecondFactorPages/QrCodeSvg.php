@@ -9,10 +9,11 @@ use BaconQrCode\Encoder\Encoder;
 
 /**
  * A QR code drawn by the server as an inline SVG image (docs/design.md SEC-2, SEC-18): what an
- * authenticator app scans to read a new secret. The modules are one path in the text's own colour, with
- * the standard quiet zone of four modules around them; the image carries no `style` attribute, no colour
- * of its own and no script, so it is drawn under the pages' content security policy. The QR library
- * Fortify brings encodes the text; nothing else of the library draws it.
+ * authenticator app scans to read a new secret. The modules are one black path on a white square that
+ * fills the image, the standard quiet zone of four modules inside it, so the code reads dark on light in
+ * the pages' dark theme as in any other, as scanners need. Both colours are `fill` attributes: the image
+ * carries no `style` attribute and no script, so it is drawn under the pages' content security policy.
+ * The QR library, required in its own name (composer.json), encodes the text; nothing else of it draws.
  */
 final readonly class QrCodeSvg
 {
@@ -48,7 +49,7 @@ final readonly class QrCodeSvg
         $side = $width + 2 * self::QUIET_ZONE;
 
         return new self(sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" role="img" aria-label="%3$s" shape-rendering="crispEdges"><path fill="currentColor" d="%4$s"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" role="img" aria-label="%3$s" shape-rendering="crispEdges"><rect width="%1$d" height="%1$d" fill="white"/><path fill="black" d="%4$s"/></svg>',
             $side,
             self::SIZE,
             htmlspecialchars($label, ENT_QUOTES | ENT_HTML5, 'UTF-8'),

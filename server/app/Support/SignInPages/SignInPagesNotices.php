@@ -13,8 +13,9 @@ use App\Support\Notifications\Wording;
 /**
  * The messages the sign-in pages send by themselves (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59,
  * NTF-1, R42, R95): a sign-in link, a reset link, a link for a fresh proof, a link that allows one
- * change on the security pages, the link that confirms a new sign-in address, and the link that undoes
- * a person's own change of it, sent to the address it replaced. Each goes by email only, at once, to the one address it is about, and none can be
+ * change on the security pages, the link that confirms a new sign-in address, the link that undoes a
+ * person's own change of it, sent to the address it replaced, and the link that confirms an address a
+ * person's messages go to, sent to that address. Each goes by email only, at once, to the one address it is about, and none can be
  * switched off, since each is asked for by the person or for them, and each is sent to an address on
  * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). To an
  * address nobody confirmed, the person's name is left out (SEC-14); the undo's link carries no name at
@@ -41,6 +42,9 @@ final readonly class SignInPagesNotices
 
     /** The link that undoes a person's own change of sign-in address, sent to the address it replaced. */
     public const string UNDO_LINK = 'signIn.signInAddressUndoLink';
+
+    /** The link that confirms an address a person's messages go to, sent to that address. */
+    public const string MESSAGE_ADDRESS_LINK = 'signIn.messageAddressLink';
 
     /** The made-up value of each parameter, plain and secret. */
     private const array SAMPLES = [
@@ -72,6 +76,8 @@ final readonly class SignInPagesNotices
             self::notice(self::UNDO_LINK, 'Your sign-in address was changed',
                 'The address you sign in to {organization} with was changed from this one. If you did not change it, open this link to put this address back and sign out everywhere: {link} It works once, within {days} days.',
                 typed: []),
+            self::notice(self::MESSAGE_ADDRESS_LINK, 'Confirm the address for your messages',
+                'Hello {name}. Messages from {organization} are to come to this address. Open this link to confirm it is yours: {link} It works once, within {days} days. If you do not know why you got this, you can ignore it.'),
         ];
     }
 

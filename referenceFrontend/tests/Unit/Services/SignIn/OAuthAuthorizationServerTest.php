@@ -130,11 +130,13 @@ final class OAuthAuthorizationServerTest extends TestCase
         }
     }
 
-    public function test_a_client_the_token_address_does_not_know_is_refused(): void
+    public function test_a_refusal_of_the_frontends_own_credentials_is_unavailable_and_logged_as_an_error(): void
     {
-        $this->http->fake(['*' => Factory::response(['error' => 'invalid_client'], 401)]);
+        $this->http->fake(['*' => Factory::response(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401)]);
 
-        $this->assertSame(SignInRefusal::Refused, $this->server()->renew('refresh1'));
+        $this->assertSame(SignInRefusal::Unavailable, $this->server()->renew('refresh1'));
+        $this->assertTrue($this->log->has('error', 'The token address refused the frontend\'s own credentials: its client id and secret, or its integration key, are not the server\'s live ones'));
+        $this->assertStringNotContainsString('refresh1', (string) json_encode($this->log->entries()));
     }
 
     public function test_a_failure_of_the_server_is_unavailable(): void

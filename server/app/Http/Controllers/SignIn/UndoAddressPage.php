@@ -10,6 +10,7 @@ use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInPagesAddresses;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,12 +64,24 @@ final readonly class UndoAddressPage extends SignInPageController
         $session = $form->session();
         $link = $this->links->openedIn($session, LinkKind::UndoSignInAddress);
         if ($link === null) {
-            return $this->onTo($this->links->recentPress($session, LinkKind::UndoSignInAddress) !== null ? SignInPagesAddresses::ADDRESS_UNDONE : SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo($this->again($session));
         }
         $undone = $this->undos->undo($link, $session);
         OpenedLink::forget($session);
 
-        return $this->onTo($undone ? SignInPagesAddresses::ADDRESS_UNDONE : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($undone ? SignInPagesAddresses::ADDRESS_UNDONE : $this->again($session));
+    }
+
+    /**
+     * Where a press goes that undoes nothing: the page that says the address is back, when this browser
+     * pressed an undo's link moments ago, after this press or crossing it (R96); otherwise the page that
+     * says the link does not work.
+     *
+     * @param  Session  $session  The browser's session on the sign-in pages.
+     */
+    private function again(Session $session): string
+    {
+        return $this->links->recentPress($session, LinkKind::UndoSignInAddress) !== null ? SignInPagesAddresses::ADDRESS_UNDONE : SignInPagesAddresses::LINK_NOT_WORKING;
     }
 
     /**

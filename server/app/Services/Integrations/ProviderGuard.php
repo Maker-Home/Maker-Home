@@ -27,8 +27,12 @@ use Psr\Log\LoggerInterface;
  *
  * A refusal the provider answers itself is its answer and passes through. Anything else that is not an
  * answer its contract allows is nonsense. A call that takes longer than its limit allows is a fault of
- * the kind `timedOut` even when it then answered, and its answer is not used: a provider call that
- * can be repeated carries an idempotency key, so the core's retry is safe. A throw is recorded by its
+ * the kind `timedOut` even when it then answered, and its answer is not used, so the core asks again.
+ * The one exception is a call whose answer says the outside system did something that cannot be undone
+ * or repeated safely, which the caller names with `$keepLateAnswer`: a message a transport took. No
+ * transport takes an idempotency key or keeps an answer (R101), so a send asked again would go twice and
+ * the outside system's id for the first would be lost. Its late answer is still recorded as a fault, and
+ * is passed on, so the message is recorded as sent. A throw is recorded by its
  * class, and by its message only when it is one of the contracts' own exceptions, whose messages are
  * written to be safe to keep (LOG-3). The limit is the setting `providerCallSeconds`, unless the call
  * names a setting of its own: storing a backup and giving one back move a whole backup, and are held to
@@ -75,12 +79,15 @@ final readonly class ProviderGuard
      * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows; a
      *                                          refusal always is.
      * @param  string  $limitSetting  The setting that holds the call's limit, in seconds.
+     * @param  bool  $keepLateAnswer  Whether an answer its contract allows, given after the limit, is
+     *                                still passed on after its fault is recorded: for an answer that says
+     *                                the outside system acted, which asking again would repeat.
      *
      * @phpstan-param \Closure(): (TAnswer|Refusal) $call
      *
      * @return TAnswer|Refusal The answer; a refusal the provider gave, or one with code `unavailable` for a fault.
      */
-    public function call(InstalledProvider $provider, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS): mixed
+    public function call(InstalledProvider $provider, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS, bool $keepLateAnswer = false): mixed
     {
         $limit = $this->settings->integer($limitSetting);
         $savepoint = $this->database->transactionLevel() > 0;
@@ -98,7 +105,11 @@ final readonly class ProviderGuard
         }
         $seconds = (float) $this->clock->now()->format('U.u') - (float) $started->format('U.u');
         if ($seconds > $limit) {
-            return $this->fault($provider, $action, ProviderFaultKind::TimedOut, sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit), $savepoint ? $level : null);
+            $late = sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit);
+            if (! $keepLateAnswer || $answer instanceof Refusal || ! $allowed($answer)) {
+                return $this->fault($provider, $action, ProviderFaultKind::TimedOut, $late, $savepoint ? $level : null);
+            }
+            $this->faults->record($provider, $action, ProviderFaultKind::TimedOut, $late.' Its answer is kept, since the outside system acted.');
         }
         if (! $answer instanceof Refusal && ! $allowed($answer)) {
             return $this->fault($provider, $action, ProviderFaultKind::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null);

@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
  * connection's address.
  *
  * On a page a signed-in person uses as themselves (the security pages, signing out, giving a fresh proof
- * and the step for either, and pressing a security proof's link), where the browser is signed in to a
+ * by password or by its emailed link and the step for either, and pressing a security proof's link), where the browser is signed in to a
  * live sign-in session, the person of that session acts, naming it: a password changed, an address
  * change asked, a sign-out or a proof given is theirs in the trail. Everywhere else, where nobody has
  * signed in yet or a link is acting for its person, the system acts at that page, each record naming the
@@ -34,7 +34,7 @@ final readonly class ActOnSignInPage
     public const string CAUSE = 'signInPage';
 
     /** The pages a signed-in person uses as themselves. */
-    private const array PERSON_PAGES = ['signIn/security', 'signIn/security/*', 'signIn/signOut', 'signIn/freshProof/*', 'signIn/securityLink', 'signIn/secondFactor/proof/*', 'signIn/secondFactor/change', 'signIn/secondFactor/change/*'];
+    private const array PERSON_PAGES = ['signIn/security', 'signIn/security/*', 'signIn/signOut', 'signIn/freshProof/*', 'signIn/freshProofLink', 'signIn/securityLink', 'signIn/secondFactor/proof/*', 'signIn/secondFactor/change', 'signIn/secondFactor/change/*'];
 
     /**
      * @param  ActorContext  $actors  Who is acting.

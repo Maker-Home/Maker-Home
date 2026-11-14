@@ -233,6 +233,24 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * An event is named by Slack's own id for it, which a retry carries unchanged, and the address check,
+     * which carries none, by nothing.
+     */
+    public function test_an_event_is_named_by_slack_s_event_id_and_the_address_check_by_none(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+
+        $event = $transport->prove($this->genuineCall('U0123ABCDE', 'named', $at));
+        $check = $transport->prove(SlackHarness::call(SlackHarness::urlVerification('3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'), $at, $at));
+
+        $this->assertInstanceOf(CallProof::class, $event);
+        $this->assertSame(self::eventId('named'), $event->senderCallId, 'Slack sends a retry with the same event id.');
+        $this->assertInstanceOf(CallProof::class, $check);
+        $this->assertNull($check->senderCallId);
+    }
+
+    /**
      * The address check is answered with its challenge once it is proven.
      */
     public function test_the_address_check_is_answered_with_its_challenge_once_it_is_proven(): void

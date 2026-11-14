@@ -17,10 +17,13 @@ use Psr\Clock\ClockInterface;
 /**
  * A message transport for the notifications part's tests (docs/design.md INT-5): placed as a provider
  * folder of the test's own, so it is found, guarded and handed out by the real registry, and keeping
- * what it carried in the test's {@see TransportOutbox}. It carries each idempotency key once and refuses
- * the addresses the test names, as an outside system refuses a recipient; it cannot take a message now
- * to an address the test says is unavailable, for as many tries as the test says, and throws for an
- * address the test names, so the provider guard sees a fault.
+ * what it carried in the test's {@see TransportOutbox}. It keeps no answer of its own, as the contract
+ * says a transport keeps none (R101): every message it is handed is carried and kept, a repeated
+ * idempotency key included, so a test that counts what was carried sees a message handed over twice. It
+ * refuses the addresses the test names, as an outside system refuses a recipient; it cannot take a
+ * message now to an address the test says is unavailable, for as many tries as the test says, and throws
+ * for an address the test names, so the provider guard sees a fault. Where its manifest declares that it
+ * finds accounts, it finds those the test names by their email address.
  */
 final readonly class RecordingTransport implements MessageTransport
 {
@@ -45,7 +48,7 @@ final readonly class RecordingTransport implements MessageTransport
     }
 
     /**
-     * Carry one message, once for each idempotency key.
+     * Carry one message, every time it is handed one.
      *
      * @param  OutgoingMessage  $message  The message.
      *
@@ -67,24 +70,25 @@ final readonly class RecordingTransport implements MessageTransport
 
             return new Refusal(RefusalCode::Unavailable, 'The outside system cannot take it now.', 'The recording transport is unavailable for this address.');
         }
-        foreach ($this->outbox->carried as $index => $carried) {
-            if ($carried['message']->idempotencyKey === $message->idempotencyKey) {
-                return new SentMessage($this->context->name.'-'.$index, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
-            }
-        }
         $this->outbox->carried[] = ['provider' => $this->context->name, 'message' => $message];
 
         return new SentMessage($this->context->name.'-'.(count($this->outbox->carried) - 1), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
     }
 
     /**
-     * It finds no account: it does not declare that it finds one.
+     * The account the test named for an email address, as an outside system finds one; it cannot be asked
+     * now while the test says the transports are unavailable for finding.
      *
      * @param  string  $emailAddress  The address.
      */
     #[\Override]
     public function accountFor(string $emailAddress): string|Refusal|null
     {
-        return null;
+        $this->outbox->lookups[] = $emailAddress;
+        if ($this->outbox->findingUnavailable) {
+            return new Refusal(RefusalCode::Unavailable, 'The outside system cannot be asked now.', 'The recording transport is unavailable for finding accounts.');
+        }
+
+        return $this->outbox->accounts[mb_strtolower($emailAddress)] ?? null;
     }
 }

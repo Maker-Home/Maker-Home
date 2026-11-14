@@ -182,7 +182,8 @@ final class ContractAnswers
         return [
             'id' => self::id($word), 'publicId' => 'pub'.$word, 'name' => $name, 'permissions' => $permissions, 'endsAt' => null,
             'madeByPersonId' => self::id('maker'), 'createdAt' => self::MOMENT, 'lastCalledAt' => null, 'expectedEverySeconds' => null,
-            'quiet' => $quiet, 'revokedAt' => $revokedAt,
+            'quiet' => $quiet, 'revokedAt' => $revokedAt, 'state' => $revokedAt === null ? 'working' : 'revoked',
+            'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false,
         ];
     }
 

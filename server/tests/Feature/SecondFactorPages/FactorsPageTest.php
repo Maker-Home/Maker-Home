@@ -7,6 +7,10 @@ namespace Tests\Feature\SecondFactorPages;
 use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
+use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SecondFactorPages\WaitingSetUp;
+use App\Support\SignInPages\SignInPagesSettings;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -36,16 +40,22 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $html = (string) $page->getContent();
         $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', $html, $shown));
         $secret = str_replace(' ', '', ($shown[1] ?? ''));
-        $this->assertSame(1, preg_match('#<svg [^>]*role="img"[^>]*><path fill="currentColor" d="M[0-9 hvMz-]+"/></svg>#', $html), 'The QR code is drawn inline.');
+        $this->assertSame(1, preg_match('#<svg [^>]*role="img"[^>]*><rect [^>]*fill="white"/><path fill="black" d="M[0-9 hvMz-]+"/></svg>#', $html), 'The QR code is drawn inline.');
         $this->assertStringNotContainsString('style=', $html);
         $this->assertStringNotContainsString('<script', $html);
         $this->assertFalse($this->factors->isSetUp($person), 'Nothing counts before the first code.');
         $this->signInStepIsNotAsked($person);
 
-        $wrong = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['name' => 'Phone', 'code' => $this->wrongCode($secret)]);
+        $setUp = $this->setUpIdOn($page);
+        $wrong = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $setUp, 'name' => 'Phone', 'code' => $this->wrongCode($secret)]);
         $this->assertSame('/signIn/security/secondFactor/authenticator', $this->pathOf($wrong));
         $this->assertFalse($this->factors->isSetUp($person));
-        $confirmed = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['name' => 'Phone', 'code' => $this->codes->getCurrentOtp($secret)]);
+        $again = (string) $this->follow($wrong)->getContent();
+        $this->assertStringNotContainsString(($shown[1] ?? ''), $again, 'The secret is drawn once, and not again after a wrong code.');
+        $this->assertStringNotContainsString('<svg', $again);
+        $this->assertStringContainsString('The key was shown once', $again);
+        $this->assertSame($setUp, $this->setUpIdOn($this->follow($wrong)), 'The form for the code alone is still drawn for the same set-up.');
+        $confirmed = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $setUp, 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp($secret)]);
 
         $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($confirmed));
         $this->assertTrue($this->factors->isSetUp($person));
@@ -62,6 +72,23 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $this->assertNotNull($this->sessionsOf($person)[0]->authenticator_code_proven_at, 'The first code proves the factor in the session it is set up in.');
     }
 
+    public function test_a_password_held_after_too_many_wrong_ones_is_told_to_wait_and_sets_nothing_up(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
+        $this->freezeTime();
+        $this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => 'not the password at all']);
+        $this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => 'nor is this one']);
+
+        $held = $this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]);
+
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($held));
+        $this->follow($held)->assertSee('too many wrong passwords for this address. Wait 2 seconds')->assertDontSee('That is not your password.');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', '/signIn/security/secondFactor/authenticator')), 'Nothing waits to be set up.');
+    }
+
     public function test_a_passkey_is_registered_from_the_browsers_answer_and_signs_in_after(): void
     {
         $person = $this->people->withSignIn();
@@ -71,8 +98,8 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
 
         $begun = $this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]);
         $page = $this->follow($begun);
-        $page->assertStatus(200)->assertSee('/assets/signIn/passkey.js');
-        $registered = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['name' => 'Laptop', 'answer' => $device->register($this->passkeyOptionsOn($page))]);
+        $page->assertStatus(200)->assertSee('/assets/signIn/passkey.js?v=')->assertSee('A passkey or security key needs scripts switched on in this browser.');
+        $registered = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => $this->setUpIdOn($page), 'name' => 'Laptop', 'answer' => $device->register($this->passkeyOptionsOn($page))]);
 
         $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($registered));
         $passkey = (new Passkey)->newQuery()->where('person_id', $person->id)->firstOrFail();
@@ -93,10 +120,10 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $device = new SoftwareAuthenticator(rtrim((string) config('app.url'), '/'));
         $elsewhere = $this->factors->beginPasskey($person);
 
-        $refused = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['name' => 'Laptop', 'answer' => $device->register($elsewhere->forBrowser)]);
+        $refused = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => str_repeat('0', 32), 'name' => 'Laptop', 'answer' => $device->register($elsewhere->forBrowser)]);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($refused), 'No registration waits in this browser.');
-        $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
-        $stale = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['name' => 'Laptop', 'answer' => $device->register($elsewhere->forBrowser)]);
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+        $stale = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => $this->setUpIdOn($page), 'name' => 'Laptop', 'answer' => $device->register($elsewhere->forBrowser)]);
 
         $this->assertSame('/signIn/security/secondFactor/passkey', $this->pathOf($stale));
         $this->assertFalse($this->factors->isSetUp($person));
@@ -135,7 +162,30 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
 
         $refused->assertStatus(404);
         $this->assertTrue($this->factors->isSetUp($theirs['person']));
-        $this->browse('POST', '/signIn/security/secondFactor/passkeys/'.$authenticator->public_id.'/remove', ['currentPassword' => self::PASSWORD])->assertStatus(404);
+    }
+
+    public function test_a_passkey_is_removed_by_its_owner_through_the_step_and_another_persons_by_its_real_id_is_not_found(): void
+    {
+        $theirs = $this->withPasskey();
+        $mine = $this->withPasskey();
+        $this->signInWithPassword($this->addressOf($mine['person']));
+        $step = $this->browse('GET', '/signIn/secondFactor');
+        $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $mine['device']->answer($this->passkeyOptionsOn($step))]);
+        $theirKey = $this->factors->passkeysOf($theirs['person'])[0];
+
+        $this->browse('POST', '/signIn/security/secondFactor/passkeys/'.$theirKey->public_id.'/remove', ['currentPassword' => self::PASSWORD])->assertStatus(404);
+
+        $this->assertCount(1, $this->factors->passkeysOf($theirs['person']), 'Another person\'s passkey is still on record.');
+        $mineKey = $this->factors->passkeysOf($mine['person'])[0];
+        $address = '/signIn/security/secondFactor/passkeys/'.$mineKey->public_id.'/remove';
+        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($this->browse('POST', $address)));
+        $this->browse('GET', '/signIn/secondFactor/change')->assertSee('Remove the passkey or security key you chose');
+        $page = $this->browse('GET', '/signIn/secondFactor/change');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', '/signIn/secondFactor/change/passkey', ['answer' => $mine['device']->answer($this->passkeyOptionsOn($page))])), 'A passkey answers the change step too.');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', $address)));
+        $this->assertSame([], $this->factors->passkeysOf($mine['person']));
+        $this->assertSame(0, $this->factors->unusedRecoveryCodes($mine['person']), 'The last factor takes its recovery codes with it.');
+        $this->assertSame([['personId' => $mine['person']->public_id, 'factor' => 'passkeyOrSecurityKey']], $this->announced(HookName::SecondFactorRemoved));
     }
 
     public function test_new_recovery_codes_replace_the_old_set_and_are_shown_once(): void
@@ -156,6 +206,44 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $this->browse('POST', '/signIn/signOut');
         $this->signInWithPassword($this->addressOf($made['person']));
         $this->assertSame('/signIn/secondFactor', $this->pathOf($this->browse('POST', '/signIn/secondFactor/recoveryCode', ['code' => $made['recoveryCodes'][6]])), 'The old set stopped working.');
+    }
+
+    public function test_a_set_up_replaced_by_a_newer_one_in_another_tab_is_sent_to_the_newer_and_its_code_is_not_counted(): void
+    {
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $first = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $first->getContent(), $shown));
+        $oldSecret = str_replace(' ', '', ($shown[1] ?? ''));
+        $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+
+        foreach ([1, 2] as $press) {
+            $sent = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($first), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp($oldSecret)]);
+            $this->assertSame('/signIn/security/secondFactor/passkey', $this->pathOf($sent), 'Sent to the set-up that waits now.');
+            $this->follow($sent)->assertSee(WaitingSetUp::REPLACED);
+        }
+
+        $this->assertFalse($this->factors->isSetUp($person));
+        $this->assertSame(0, DB::table('security_events')->where('subject', 'secondFactor:'.$person->public_id)->count(), 'Nothing was counted, so no wait began.');
+    }
+
+    public function test_new_recovery_codes_not_yet_shown_are_never_shown_to_the_next_person_signed_in_on_that_browser(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithCode($made);
+        $this->browse('POST', '/signIn/security/secondFactor/recoveryCodes');
+        $this->browse('POST', '/signIn/secondFactor/change/recoveryCode', ['code' => $made['recoveryCodes'][0]]);
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/recoveryCodes')), 'Made, and not yet shown.');
+        $next = $this->people->withSignIn();
+        $this->givePassword($next);
+
+        $this->signInWithPassword($this->addressOf($next));
+        $page = (string) $this->browse('GET', '/signIn/security/secondFactor/recoveryCodes')->getContent();
+
+        $this->assertSame(0, preg_match_all('#<li><code>([0-9a-z-]{23})</code></li>#', $page));
+        $this->assertStringContainsString('Recovery codes are shown once', $page);
     }
 
     public function test_a_browser_that_is_not_signed_in_is_sent_to_sign_in(): void

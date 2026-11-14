@@ -8,13 +8,16 @@ use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Http\Requests\SignInPages\PageRequest;
+use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\AddressFacts;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesAddresses;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +32,13 @@ use Illuminate\Routing\Redirector;
  * the authorization address returns no code to a client. Only the browser whose first factor began the
  * sign-in can finish it, within a few minutes. Once it is given, the browser's sign-in session starts
  * with both factors and the browser goes back where it was sent from, as a sign-in with one factor does.
+ * A second press of the right answer within seconds (R96, R128) finds no sign-in in progress. The first
+ * press, once it has finished, leaves a note in the cache every server process shares, for those seconds,
+ * under the SHA-256 of the pages' session id it came with and of the one the browser was given, never an
+ * id itself: the sign-in session it started and where it sent the browser. A press that finds no sign-in
+ * in progress looks for that note under its own session id, whether its cookie is the old one or the new;
+ * where there is one and that sign-in session is live, the browser is signed in to it and sent to the
+ * same address. Nothing is checked, counted or started a second time.
  */
 final readonly class SignInStepPage extends StepPageController
 {
@@ -38,6 +48,7 @@ final readonly class SignInStepPage extends StepPageController
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
      * @param  SecondFactorPagesStep  $step  Checks the answer and finishes the sign-in.
      * @param  SignIns  $signIns  Signs the browser in.
+     * @param  Repository  $cache  The cache every server process shares, where a first press leaves its note.
      */
     public function __construct(
         Factory $views,
@@ -45,6 +56,7 @@ final readonly class SignInStepPage extends StepPageController
         SecondFactorChecks $checks,
         private SecondFactorPagesStep $step,
         private SignIns $signIns,
+        private Repository $cache,
     ) {
         parent::__construct($views, $redirect, $checks);
     }
@@ -62,7 +74,20 @@ final readonly class SignInStepPage extends StepPageController
             return $this->again($request);
         }
 
-        return $this->stepPage($request->session(), $person, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesAddresses::SIGN_IN_STEP);
+        return $this->stepPage($request->session(), $person, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesAddresses::SIGN_IN_STEP, startAgain: true);
+    }
+
+    /**
+     * Drop the sign-in in progress and go back to the sign-in page, for a person who cannot give their
+     * second factor now. It tells nobody anything the sign-in page does not.
+     *
+     * @param  PressRequest  $form  The press.
+     */
+    public function startAgain(PressRequest $form): RedirectResponse
+    {
+        SignInInProgress::forget($form->session());
+
+        return $this->onTo(SignInPagesAddresses::SIGN_IN);
     }
 
     /**
@@ -76,9 +101,14 @@ final readonly class SignInStepPage extends StepPageController
     #[\Override]
     protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
+        $pressedWith = self::pressKey($form->session()->getId());
         $signIn = SignInInProgress::of($form->session());
         if ($signIn === null) {
-            return $this->again($form);
+            $pressed = $this->cache->get($pressedWith);
+            $again = is_array($pressed) && is_int($pressed['session'] ?? null) && is_string($pressed['address'] ?? null)
+                && $this->signIns->signInAgain($form, $pressed['session']);
+
+            return $again ? $this->onTo($pressed['address']) : $this->again($form);
         }
         $session = $this->step->signInWith($signIn, $way, $answer, $ceremony, $this->signIns->deviceOf($form), AddressFacts::of($form)->callerAddress());
         if ($session instanceof Refusal) {
@@ -86,8 +116,13 @@ final readonly class SignInStepPage extends StepPageController
         }
         SignInInProgress::forget($form->session());
         $this->signIns->signIn($form, $session);
+        $address = $this->signIns->returnAddress($form);
+        $note = ['session' => $session->id, 'address' => $address];
+        foreach ([$pressedWith, self::pressKey($form->session()->getId())] as $key) {
+            $this->cache->put($key, $note, SecondPress::SECONDS);
+        }
 
-        return $this->onTo($this->signIns->returnAddress($form));
+        return $this->onTo($address);
     }
 
     /**
@@ -97,6 +132,16 @@ final readonly class SignInStepPage extends StepPageController
     protected function stepName(): string
     {
         return 'signIn';
+    }
+
+    /**
+     * The cache's key for the note a press leaves, from the pages' session id it came with.
+     *
+     * @param  string  $sessionId  The pages' session id.
+     */
+    private static function pressKey(#[\SensitiveParameter] string $sessionId): string
+    {
+        return 'secondFactorPages.signInPressed.'.hash('sha256', $sessionId);
     }
 
     /**

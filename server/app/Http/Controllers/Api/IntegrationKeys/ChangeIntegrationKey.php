@@ -41,6 +41,6 @@ final readonly class ChangeIntegrationKey
             return $key;
         }
 
-        return IntegrationKey::of($key, $this->health->ofOne($key));
+        return IntegrationKey::of($key, $this->health->ofOne($key), $this->keys->standingOf($key), $this->keys->keptMakers([$key]));
     }
 }

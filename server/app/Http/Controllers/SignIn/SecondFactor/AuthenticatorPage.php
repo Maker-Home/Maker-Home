@@ -26,10 +26,13 @@ use Psr\Clock\ClockInterface;
  * Setting up an authenticator app (docs/design.md SEC-2, D170): the page shows the new secret, as text
  * and as a QR code the server draws, and takes the first code the app makes from it.
  *
- * The secret is shown only in the browser that began the set-up, while it waits there; nothing is stored
- * and nothing counts until the first code is confirmed. Once it is, the app is set up, the code counts as
- * the second factor proven in the browser's sign-in session, the secret leaves the browser's session,
- * and the person's new recovery codes are shown, once.
+ * The secret is shown only in the browser that began the set-up, while it waits there, and only the
+ * first time the page is drawn: a later load, and the page after a wrong code, show the form for the code
+ * alone, with the way to start again. Nothing is stored and nothing counts until the first code is
+ * confirmed. Once it is, the app is set up, the code counts as the second factor proven in the browser's
+ * sign-in session, the secret leaves the browser's session, and the person's new recovery codes are shown,
+ * once. A form drawn for a set-up that a newer one in another tab replaced is sent back, its code not
+ * checked or counted.
  */
 final readonly class AuthenticatorPage extends SignInPageController
 {
@@ -66,9 +69,12 @@ final readonly class AuthenticatorPage extends SignInPageController
             return $this->onTo(SecondFactorPagesAddresses::FACTORS);
         }
 
+        $first = WaitingSetUp::drawSecretOnce($request->session());
+
         return $this->page('signIn.secondFactor.authenticator', [
-            'secret' => implode(' ', str_split($waiting->secret, 4)),
-            'qrCode' => QrCodeSvg::of($waiting->setUpAddress, 'A QR code for your authenticator app to scan')->markup,
+            'setUp' => WaitingSetUp::idOf($request->session(), $session, $this->now()),
+            'secret' => $first ? implode(' ', str_split($waiting->secret, 4)) : null,
+            'qrCode' => $first ? QrCodeSvg::of($waiting->setUpAddress, 'A QR code for your authenticator app to scan')->markup : null,
         ]);
     }
 
@@ -83,6 +89,10 @@ final readonly class AuthenticatorPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
+        $replaced = WaitingSetUp::otherThan($form->session(), $session, $form->setUpId(), $this->now());
+        if ($replaced !== null) {
+            return $this->replacedBy($form, $replaced);
+        }
         $waiting = WaitingSetUp::authenticatorOf($form->session(), $session, $this->now());
         if ($waiting === null) {
             return $this->onTo(SecondFactorPagesAddresses::FACTORS);
@@ -92,9 +102,25 @@ final readonly class AuthenticatorPage extends SignInPageController
             return $this->backTo(SecondFactorPagesAddresses::AUTHENTICATOR, $setUp->fields !== [] ? $setUp->fields : ['code' => $setUp->message], ['name' => $form->name()]);
         }
         WaitingSetUp::forget($form->session());
-        KeptInBrowser::keepRecoveryCodes($form->session(), $setUp->recoveryCodes);
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
+    }
+
+    /**
+     * Send a form drawn for a set-up that is not the one waiting to the page of the one that waits,
+     * saying a newer one replaced it, or to the factors page when none waits.
+     *
+     * @param  Request  $form  The form's request, with the browser's session.
+     * @param  string  $address  Where {@see WaitingSetUp::otherThan()} sends it.
+     */
+    private function replacedBy(Request $form, string $address): RedirectResponse
+    {
+        if ($address !== SecondFactorPagesAddresses::FACTORS) {
+            $form->session()->flash('status', WaitingSetUp::REPLACED);
+        }
+
+        return $this->onTo($address);
     }
 
     /**

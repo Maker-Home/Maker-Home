@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 final class ImportOperationsTest extends ImportsTestCase
 {
     /** The fields of a run, in order. */
-    private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount'];
+    private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount'];
 
     public function test_a_run_is_started_as_a_dry_run_by_default_handed_to_a_worker_and_answered_as_declared(): void
     {
@@ -120,7 +120,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?limit=1', headers: $as);
 
         $read->assertStatus(200)->assertJsonPath('id', $run->publicId->value)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
-        $first->assertStatus(200)->assertJsonPath('items.0', ['kind' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.']);
+        $first->assertStatus(200)->assertJsonPath('items.0', ['kind' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.', 'personId' => null, 'settled' => false]);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
         $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day.')->assertJsonPath('nextCursor', null);

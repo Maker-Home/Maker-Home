@@ -6,6 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignInPages\BreachedPasswords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -14,6 +15,7 @@ use App\Services\SignInPages\Passwords;
 use App\Support\SignInPages\SignInPagesNotices;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Str;
+use Tests\Support\SignInPages\KnownBreaches;
 
 /**
  * The security page (docs/design.md API-13, R37, SEC-20, SEC-21, MEM-21): a browser not signed in signs in
@@ -24,6 +26,19 @@ use Illuminate\Support\Str;
  */
 final class SecurityPageTest extends SignInPagesTestCase
 {
+    public function test_a_new_password_known_to_be_breached_is_refused_and_not_set(): void
+    {
+        $this->app->instance(BreachedPasswords::class, new KnownBreaches(['a password made public long ago']));
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+
+        $refused = $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::PASSWORD, 'password' => 'a password made public long ago', 'passwordAgain' => 'a password made public long ago']);
+
+        $this->follow($refused)->assertSee('made public');
+        $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD), 'The password is unchanged.');
+    }
+
     public function test_a_browser_not_signed_in_signs_in_first_and_comes_back(): void
     {
         $person = $this->people->withSignIn();

@@ -83,6 +83,7 @@ final readonly class MembershipService implements Memberships
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  MembershipAnnouncements  $announcements  Announces a change once.
      * @param  CursorPager  $pager  Pages and seals cursors.
+     * @param  PeriodCorrections  $corrections  The day each span now ends, while its table is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -93,6 +94,7 @@ final readonly class MembershipService implements Memberships
         private MembershipDays $days,
         private MembershipAnnouncements $announcements,
         private CursorPager $pager,
+        private PeriodCorrections $corrections,
     ) {}
 
     /**
@@ -300,9 +302,7 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function paidThrough(MembershipPeriod $period): ?string
     {
-        $latest = MembershipPeriodCorrection::query()->where('membership_period_id', $period->id)->orderByDesc('id')->first();
-
-        return $latest === null ? $period->paid_through : $latest->paid_through;
+        return $this->corrections->latest([$period->id])[$period->id] ?? $period->paid_through;
     }
 
     /**
@@ -588,8 +588,11 @@ final readonly class MembershipService implements Memberships
      */
     private function ordered(): Builder
     {
+        // While the corrections' migration is pending a span is ordered by its own day.
+        $end = $this->corrections->available() ? self::SPAN_END : 'spans.paid_through';
+
         return Membership::query()->select('memberships.*')
-            ->selectRaw('coalesce(case when exists (select 1 from membership_periods spans where spans.membership_id = memberships.id) then least((select case when bool_or('.self::SPAN_END.' is null) then null else max('.self::SPAN_END.') end from membership_periods spans where spans.membership_id = memberships.id), memberships.ends_on) end, ?::date) as paid_through_order', [self::LAST_DAY])
+            ->selectRaw('coalesce(case when exists (select 1 from membership_periods spans where spans.membership_id = memberships.id) then least((select case when bool_or('.$end.' is null) then null else max('.$end.') end from membership_periods spans where spans.membership_id = memberships.id), memberships.ends_on) end, ?::date) as paid_through_order', [self::LAST_DAY])
             ->selectRaw('coalesce((select min(spans.starts_on) from membership_periods spans where spans.membership_id = memberships.id), ?::date) as started_on_order', [self::LAST_DAY]);
     }
 

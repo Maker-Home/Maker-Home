@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Listeners\SignInPages;
+
+use App\Contracts\Hooks\HookListener;
+use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\HookName;
+use App\Services\SignInPages\LinkMessages;
+use App\Support\Hooks\HookAnnouncement;
+
+/**
+ * Sends the link that confirms an address a person's messages go to, once it is typed here (docs/design.md
+ * SEC-14, NTF-7, R80): the sign-in pages' listener on `person.created` and `person.updated` where the
+ * email changed. Until it is confirmed, a notice to that address is held to the day's cap and leaves out
+ * what the person typed. A sign-in address is the person's already, and an address an import brought
+ * counts as confirmed and is announced by no hook (MIG-22), so neither is sent a link. The address is read
+ * from the record when the listener runs, never from the hook, and one confirmed or changed meanwhile
+ * gets none. Run twice it sends a second link, which works as the first.
+ */
+final readonly class ConfirmTypedMessageAddress implements HookListener
+{
+    /** The hooks it listens on. */
+    public const array HOOKS = [HookName::PersonCreated, HookName::PersonUpdated];
+
+    /** The changed field it acts on, as the API names it. */
+    private const string EMAIL = 'email';
+
+    /**
+     * @param  PersonRecords  $people  Finds the person and the address their messages go to.
+     * @param  LinkMessages  $messages  Makes and sends the link.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private LinkMessages $messages,
+    ) {}
+
+    /**
+     * Send the link, where the email changed to an address not yet confirmed.
+     *
+     * @param  HookAnnouncement  $hook  The hook: its `personId` and the fields that changed.
+     */
+    #[\Override]
+    public function handle(HookAnnouncement $hook): void
+    {
+        $personId = $hook->ids['personId'] ?? null;
+        if (! in_array(self::EMAIL, $hook->changedFields, true) || $personId === null) {
+            return;
+        }
+        $person = $this->people->find($personId);
+        $point = $person === null ? null : $this->people->email($person);
+        if ($person === null || $point === null || $point->for_sign_in || $point->confirmed_at !== null) {
+            return;
+        }
+        $this->messages->sendMessageAddress($person, $point->value);
+    }
+}

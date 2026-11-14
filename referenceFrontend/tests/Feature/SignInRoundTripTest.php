@@ -94,6 +94,20 @@ final class SignInRoundTripTest extends TestCase
         $this->assertSame('oldRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'A renewal held back by the limit signs nobody out.');
     }
 
+    public function test_a_renewal_refused_for_the_frontends_own_credentials_keeps_the_person_signed_in(): void
+    {
+        Http::fake([
+            self::TOKEN_ADDRESS => Http::response(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401),
+            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+        ]);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
+        $this->app->make('session.store')->start();
+
+        $this->assertInstanceOf(Health::class, $this->app->make(ApiClient::class)->readHealth());
+
+        $this->assertSame('oldRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'A refusal of the frontend\'s own credentials signs nobody out.');
+    }
+
     public function test_a_return_with_another_state_is_refused_and_calls_nothing(): void
     {
         Http::fake();

@@ -18,7 +18,6 @@ use App\Http\Resources\People\Suspension;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
 use App\Services\People\NoContactDetailsCharge;
-use App\Services\People\NoSecondFactors;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Support\People\EmergencyContact as EmergencyContactValue;
 use App\Support\People\ImportCharge;
@@ -76,7 +75,6 @@ final class PeopleAnswersTest extends TestCase
     {
         $person = new Person;
 
-        $this->assertFalse((new NoSecondFactors)->isSetUp($person));
         $this->assertFalse((new NoContactDetailsCharge)->isInChargeElsewhere($person));
         $this->assertSame(RefusalCode::Unavailable, (new UnavailableSignInAddressConfirmations)->ask($person, 'person@example.org', new SignInAddressCheck)->code);
     }

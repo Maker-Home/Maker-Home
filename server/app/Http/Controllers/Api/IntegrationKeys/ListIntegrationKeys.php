@@ -13,7 +13,9 @@ use App\Support\Refusal;
 
 /**
  * List the integration keys (docs/design.md INT-14, OPS-4, PRM-8): every key, the newest first, with when
- * each last called and whether one expected to call has gone quiet.
+ * each last called, whether one expected to call has gone quiet, and where each stands. Filtered by
+ * whether a key reads personal data and whether it has outlived its maker, it gives two lists of the
+ * report of who may do what.
  */
 final readonly class ListIntegrationKeys
 {
@@ -34,14 +36,15 @@ final readonly class ListIntegrationKeys
      */
     public function __invoke(ListIntegrationKeysRequest $request): IntegrationKeyList|Refusal
     {
-        $page = $this->keys->page($request->page(), $request->quiet(), $request->revoked());
+        $page = $this->keys->page($request->page(), $request->quiet(), $request->revoked(), $request->readsPersonalData(), $request->outlivesMaker());
         if ($page instanceof Refusal) {
             return $page;
         }
         $health = $this->health->of($page->items);
+        $keptFor = $this->keys->keptMakers($page->items);
         $items = [];
         foreach ($page->items as $key) {
-            $items[] = IntegrationKey::of($key, $health[$key->id]);
+            $items[] = IntegrationKey::of($key, $health[$key->id], $this->keys->standingOf($key), $keptFor);
         }
 
         return new IntegrationKeyList($items, $page->nextCursor);

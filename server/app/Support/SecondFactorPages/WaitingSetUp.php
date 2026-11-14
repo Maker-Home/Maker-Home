@@ -17,12 +17,21 @@ use Illuminate\Contracts\Session\Session;
  *
  * An authenticator app's new secret waits here, in the server-side session of the browser that began it
  * and nowhere else, until the person confirms it with a first code; it is then taken out, and no later
- * page can show it. A passkey's registration waits as a mark that it may go on.
+ * page can show it. The secret is drawn on the page once: a later load of the page, and the page after a
+ * wrong code, show the form for the code alone. A passkey's registration waits as a mark that it may go
+ * on.
+ *
+ * One set-up waits at a time, and each has an id of its own that its page puts in its form. A set-up
+ * begun in another tab replaces the one before it, and a form drawn for the one replaced is known by its
+ * id and sent back, its answer not checked or counted.
  */
 final readonly class WaitingSetUp
 {
     /** How long a set-up waits, in seconds. */
     public const int LIFE_SECONDS = 600;
+
+    /** What a person is told whose form was drawn for a set-up that a newer one replaced. */
+    public const string REPLACED = 'A newer set-up, begun in another tab or window, replaced that one. Go on with this one.';
 
     /** Where it is kept in the browser's session. */
     private const string SESSION_KEY = 'secondFactorPages.waitingSetUp';
@@ -39,8 +48,10 @@ final readonly class WaitingSetUp
     {
         $browser->put(self::SESSION_KEY, [
             'kind' => SecondFactorKind::AuthenticatorCode->value,
+            'id' => self::newId(),
             'session' => $session->public_id,
             'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp(),
+            'shown' => false,
             'secret' => $authenticator->secret,
             'address' => $authenticator->setUpAddress,
         ]);
@@ -57,6 +68,7 @@ final readonly class WaitingSetUp
     {
         $browser->put(self::SESSION_KEY, [
             'kind' => SecondFactorKind::PasskeyOrSecurityKey->value,
+            'id' => self::newId(),
             'session' => $session->public_id,
             'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp(),
         ]);
@@ -92,6 +104,60 @@ final readonly class WaitingSetUp
     }
 
     /**
+     * The id of the set-up waiting in this browser and sign-in session, of either kind; null when none
+     * waits or its time is past.
+     *
+     * @param  Session  $browser  The browser's session.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public static function idOf(Session $browser, SignInSession $session, CarbonImmutable $now): ?string
+    {
+        $kept = self::kept($browser, $session, $now, null);
+
+        return is_string($kept['id'] ?? null) ? $kept['id'] : null;
+    }
+
+    /**
+     * Where a set-up form drawn for another set-up than the one waiting goes: the page of the one that
+     * waits, or the factors page when none waits; null when the form's set-up is the one waiting.
+     *
+     * @param  Session  $browser  The browser's session.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  string  $setUpId  The set-up the form was drawn for.
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public static function otherThan(Session $browser, SignInSession $session, string $setUpId, CarbonImmutable $now): ?string
+    {
+        $kept = self::kept($browser, $session, $now, null);
+        if ($kept === null || ! is_string($kept['id'] ?? null)) {
+            return SecondFactorPagesAddresses::FACTORS;
+        }
+        if (hash_equals($kept['id'], $setUpId)) {
+            return null;
+        }
+
+        return ($kept['kind'] ?? null) === SecondFactorKind::AuthenticatorCode->value ? SecondFactorPagesAddresses::AUTHENTICATOR : SecondFactorPagesAddresses::PASSKEY;
+    }
+
+    /**
+     * Mark the waiting app's secret as drawn, and say whether it had been drawn before: it is drawn once.
+     *
+     * @param  Session  $browser  The browser's session.
+     */
+    public static function drawSecretOnce(Session $browser): bool
+    {
+        $kept = $browser->get(self::SESSION_KEY);
+        if (! is_array($kept)) {
+            return false;
+        }
+        $first = ($kept['shown'] ?? true) === false;
+        $browser->put(self::SESSION_KEY, ['shown' => true] + $kept);
+
+        return $first;
+    }
+
+    /**
      * Take whatever waits out of the browser's session.
      *
      * @param  Session  $browser  The browser's session.
@@ -107,10 +173,10 @@ final readonly class WaitingSetUp
      * @param  Session  $browser  The browser's session.
      * @param  SignInSession  $session  The browser's sign-in session.
      * @param  CarbonImmutable  $now  The time now.
-     * @param  SecondFactorKind  $kind  The kind asked about.
+     * @param  ?SecondFactorKind  $kind  The kind asked about; null for either.
      * @return ?array<array-key, mixed>
      */
-    private static function kept(Session $browser, SignInSession $session, CarbonImmutable $now, SecondFactorKind $kind): ?array
+    private static function kept(Session $browser, SignInSession $session, CarbonImmutable $now, ?SecondFactorKind $kind): ?array
     {
         $kept = $browser->get(self::SESSION_KEY);
         if (! is_array($kept) || ($kept['session'] ?? null) !== $session->public_id || ! is_int($kept['until'] ?? null) || $now->getTimestamp() >= $kept['until']) {
@@ -119,6 +185,14 @@ final readonly class WaitingSetUp
             return null;
         }
 
-        return ($kept['kind'] ?? null) === $kind->value ? $kept : null;
+        return $kind === null || ($kept['kind'] ?? null) === $kind->value ? $kept : null;
+    }
+
+    /**
+     * A new set-up's id.
+     */
+    private static function newId(): string
+    {
+        return bin2hex(random_bytes(16));
     }
 }

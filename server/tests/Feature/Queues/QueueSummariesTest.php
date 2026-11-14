@@ -67,6 +67,53 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->assertSame([], $this->outbox->to($quiet), 'A queue set to post nothing posts nothing.');
     }
 
+    public function test_a_place_that_cannot_take_the_summary_now_is_posted_by_a_later_run_that_day_and_stops_no_other(): void
+    {
+        $transport = $this->transport();
+        $waiting = 'placeholderChannel'.$this->ids->next()->value;
+        $taking = 'otherPlaceholderChannel'.$this->ids->next()->value;
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $waiting), new SharedPlace($transport->id, $taking)]));
+        $this->minorWithoutGuardian();
+        $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(12));
+        $this->outbox->unavailable[$waiting] = 1;
+
+        $this->runJob();
+        $afterFirst = [count($this->outbox->to($waiting)), count($this->outbox->to($taking))];
+        $this->travel(1)->hours();
+        $this->runJob();
+
+        $this->assertSame([0, 1], $afterFirst, 'The place that could not take it waits, and the other is posted.');
+        $this->assertCount(1, $this->outbox->to($waiting), 'A later run that day hands the waiting summary over.');
+        $this->assertCount(1, $this->outbox->to($taking));
+        $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostQueueSummaries::key()));
+        $this->assertSame('0 * * * *', $events[0]->expression ?? null);
+    }
+
+    public function test_a_place_that_cannot_take_a_new_items_post_now_is_posted_by_the_next_run_and_stops_no_other(): void
+    {
+        $transport = $this->transport();
+        $waiting = 'placeholderChannel'.$this->ids->next()->value;
+        $taking = 'otherPlaceholderChannel'.$this->ids->next()->value;
+        // Far enough ahead that every young person other tests left behind is grown, and not as far as
+        // the other test of new items, whose young people this leaves grown by then.
+        $this->travelTo(CarbonImmutable::now()->addYears(10)->startOfMinute());
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $waiting), new SharedPlace($transport->id, $taking)]));
+        $this->travel(1)->minutes();
+        $this->minorWithoutGuardian();
+        $this->outbox->unavailable[$waiting] = 1;
+
+        $this->runItemsJob();
+        $afterFirst = [count($this->outbox->to($waiting)), count($this->outbox->to($taking))];
+        $this->travel(1)->minutes();
+        $this->runItemsJob();
+
+        $this->assertSame([0, 1], $afterFirst);
+        $this->assertCount(1, $this->outbox->to($waiting));
+        $this->assertCount(1, $this->outbox->to($taking));
+        // Put back what this changed: a queue's posting moment is when its mode was last set.
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
+    }
+
     public function test_a_queue_set_to_post_each_item_posts_each_new_item_once_and_nothing_personal(): void
     {
         $transport = $this->transport();
@@ -128,7 +175,7 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->assertSame('', $this->app->make(QueueSummaries::class)->link(QueueKey::GuardianMissing), 'No address, no link.');
     }
 
-    public function test_the_job_is_scheduled_daily_and_may_be_scheduled_by_a_person(): void
+    public function test_the_job_is_scheduled_hourly_and_may_be_scheduled_by_a_person(): void
     {
         $this->assertContains(PostQueueSummaries::class, $this->app->make(SchedulableJobs::class)->all());
         $events = array_values(array_filter(
@@ -136,8 +183,24 @@ final class QueueSummariesTest extends QueuesTestCase
             static fn (Event $event): bool => $event->description === PostQueueSummaries::key(),
         ));
         $this->assertCount(1, $events);
-        $this->assertSame('0 0 * * *', $events[0]->expression);
+        $this->assertSame('0 * * * *', $events[0]->expression);
         $this->assertSame(QueueSummaries::NOTIFICATION_KEY, QueueSummaries::notification()->key);
+    }
+
+    /**
+     * Set one queue to post as given, and every other queue to post nothing.
+     *
+     * @param  QueueKey  $posting  The queue that posts.
+     * @param  QueuePosting  $how  How it posts.
+     */
+    private function postAs(QueueKey $posting, QueuePosting $how): void
+    {
+        $settings = $this->app->make(QueueSettings::class);
+        foreach (QueueKey::cases() as $queue) {
+            $declaration = $this->app->make(QueueDeclarations::class)->find($queue);
+            $this->assertNotNull($declaration);
+            $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $queue === $posting ? $how : QueuePosting::none())));
+        }
     }
 
     /**

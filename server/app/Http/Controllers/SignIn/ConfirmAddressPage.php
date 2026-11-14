@@ -10,6 +10,7 @@ use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInPagesAddresses;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,16 +66,27 @@ final readonly class ConfirmAddressPage extends SignInPageController
         $session = $form->session();
         $link = $this->links->openedIn($session, LinkKind::SignInAddress);
         if ($link === null) {
-            return $this->onTo($this->links->recentPress($session, LinkKind::SignInAddress) !== null ? SignInPagesAddresses::ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo($this->again($session));
         }
         $confirmed = $this->requests->confirm($link, $session);
         OpenedLink::forget($session);
         if ($confirmed === false) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo($this->again($session));
         }
-        $this->requests->afterConfirming($confirmed);
 
         return $this->onTo(SignInPagesAddresses::ADDRESS_CONFIRMED);
+    }
+
+    /**
+     * Where a press goes that finds no link it can use: the page that says the address is confirmed,
+     * when this browser pressed a confirming link moments ago, after this press or crossing it (R96);
+     * otherwise the page that says the link does not work.
+     *
+     * @param  Session  $session  The browser's session on the sign-in pages.
+     */
+    private function again(Session $session): string
+    {
+        return $this->links->recentPress($session, LinkKind::SignInAddress) !== null ? SignInPagesAddresses::ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING;
     }
 
     /**

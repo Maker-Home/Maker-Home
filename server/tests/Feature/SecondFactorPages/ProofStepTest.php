@@ -18,7 +18,9 @@ use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
+use App\Support\SecondFactorPages\SecondPress;
 use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,6 +41,9 @@ final class ProofStepTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', '/signIn/freshProof/'.$proofId);
         $byPassword = $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::PASSWORD]);
+        $byLink = $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
+        $this->assertSame('/signIn/secondFactor/proof/'.$proofId, $this->pathOf($byLink), 'A link is no proof for a person with a second factor.');
+        $this->assertSame([], $this->notifier->sent, 'So none is sent, with its secret.');
 
         $this->assertSame('/signIn/secondFactor/proof/'.$proofId, $this->pathOf($page), 'The proof\'s page sends a person with a second factor on to the step.');
         $this->assertSame('/signIn/secondFactor/proof/'.$proofId, $this->pathOf($byPassword));
@@ -81,16 +86,58 @@ final class ProofStepTest extends SecondFactorPagesTestCase
         $this->assertSame(9, $this->factors->unusedRecoveryCodes($made['person']));
     }
 
-    public function test_a_proof_cannot_be_given_from_another_browser(): void
+    public function test_a_proof_cannot_be_given_from_another_browser_which_is_sent_back_to_the_client_to_sign_in(): void
     {
         $made = $this->withAuthenticator();
         [, $client, $headers] = $this->signedInWithToken($made);
         $proofId = $this->askForProof($client->redirect_uris[0], $headers);
         $this->cookie = null;
+        $back = '/signedIn?'.http_build_query(['state' => 'state-of-the-sample-client', 'error' => 'signInNeeded']);
 
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/secondFactor/proof/'.$proofId)));
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/code', ['code' => $this->nextCode($made['secret'])])));
+        $this->assertSame($back, $this->pathOf($this->browse('GET', '/signIn/secondFactor/proof/'.$proofId)));
+        $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/code', ['code' => $this->nextCode($made['secret'])])));
         $this->assertNull($this->proof($proofId)->given_at);
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/secondFactor/proof/'.str_repeat('A', 22))), 'A proof that is not known is a link that does not work.');
+    }
+
+    public function test_a_browser_signed_in_again_to_another_session_gives_nothing_for_the_first_sessions_proof_by_any_form(): void
+    {
+        $made = $this->withAuthenticator();
+        [, $client, $headers] = $this->signedInWithToken($made);
+        $proofId = $this->askForProof($client->redirect_uris[0], $headers);
+        $this->cookie = null;
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $this->browse('POST', '/signIn/secondFactor/recoveryCode', ['code' => $made['recoveryCodes'][0]]);
+        $this->assertCount(2, $this->sessionsOf($made['person']));
+        $back = '/signedIn?'.http_build_query(['state' => 'state-of-the-sample-client', 'error' => 'signInNeeded']);
+
+        $this->assertSame($back, $this->pathOf($this->browse('GET', '/signIn/secondFactor/proof/'.$proofId)));
+        foreach (['code' => $this->nextCode($made['secret']), 'recoveryCode' => $made['recoveryCodes'][1], 'passkey' => '{}'] as $way => $answer) {
+            $field = $way === 'passkey' ? 'answer' : 'code';
+            $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/'.$way, [$field => $answer])), $way);
+        }
+
+        $this->assertNull($this->proof($proofId)->given_at);
+        $this->assertSame(9, $this->factors->unusedRecoveryCodes($made['person']), 'Nothing was checked.');
+    }
+
+    public function test_a_right_answer_pressed_twice_is_sent_back_to_the_client_both_times_and_gives_the_proof_once(): void
+    {
+        $made = $this->withAuthenticator();
+        [, $client, $headers] = $this->signedInWithToken($made);
+        $proofId = $this->askForProof($client->redirect_uris[0], $headers);
+        $code = $this->nextCode($made['secret']);
+
+        $first = $this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/code', ['code' => $code]);
+        $given = $this->proof($proofId)->given_at;
+        $second = $this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/code', ['code' => $code]);
+
+        $this->assertNotNull($given);
+        $this->assertSame((string) $first->headers->get('Location'), (string) $second->headers->get('Location'));
+        $this->assertStringStartsWith($client->redirect_uris[0].'?', (string) $second->headers->get('Location'));
+        $this->travel(SecondPress::SECONDS + 1)->seconds();
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/code', ['code' => $code])), 'Later it is no longer the same answer.');
+        $this->assertSame(0, DB::table('security_events')->where('subject', 'secondFactor:session:'.$this->sessionsOf($made['person'])[0]->public_id)->count());
     }
 
     public function test_the_step_gives_no_proof_on_a_browser_signed_in_to_another_session_of_the_same_person(): void
@@ -107,6 +154,24 @@ final class ProofStepTest extends SecondFactorPagesTestCase
         $this->assertNull($this->proof($proofId)->given_at, 'The proof\'s own session is never taken for the browser\'s.');
         $given = $this->step()->finishProof($this->proof($proofId), $asking, SignInFactor::AuthenticatorCode);
         $this->assertInstanceOf(FreshProof::class, $given, 'The browser of the session that asked gives it.');
+    }
+
+    public function test_a_passkey_gives_a_fresh_proof_on_the_step(): void
+    {
+        $made = $this->withPasskey();
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $step = $this->browse('GET', '/signIn/secondFactor');
+        $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $made['device']->answer($this->passkeyOptionsOn($step))]);
+        $session = $this->sessionsOf($made['person'])[0];
+        $client = $this->callers->client();
+        $tokens = $this->callers->exchange($client, $this->callers->authorize($session, $client));
+        $proofId = $this->askForProof($client['client']->redirect_uris[0], ['Authorization' => 'Bearer '.$tokens['access_token']]);
+
+        $page = $this->browse('GET', '/signIn/secondFactor/proof/'.$proofId);
+        $given = $this->browse('POST', '/signIn/secondFactor/proof/'.$proofId.'/passkey', ['answer' => $made['device']->answer($this->passkeyOptionsOn($page))]);
+
+        $this->assertStringStartsWith($client['client']->redirect_uris[0].'?', (string) $given->headers->get('Location'));
+        $this->assertNotNull($this->proof($proofId)->given_at);
     }
 
     public function test_a_person_with_no_second_factor_is_sent_back_to_the_proofs_own_page(): void

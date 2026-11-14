@@ -2,7 +2,9 @@
     The report of every holding of a role (App\Http\Controllers\Admin\Roles\ListGivenRoles), with when
     each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
     has a shell on the server: a ShellAccess, or the refusal of a read it is made from. $mayChangeShell
-    offers the ticks and their Save.
+    offers the ticks and their Save. Where they are given, the keys that read personal data
+    ($readingKeys), the keys that have outlived their maker ($outlivingKeys) and the subscriptions that
+    carry personal data ($carryingSubscriptions), each a page of the API's list or the refusal of its read.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Who holds which role">
@@ -34,6 +36,40 @@
         </div>
         <div class="card-footer"><x-admin.pager :cursor="$holdings->nextCursor" label="Pages of the holdings" /></div>
     </section>
+    @if ($readingKeys !== null)
+        @include('admin.roles.keysCard', ['keys' => $readingKeys, 'cardId' => 'keysReadingPersonalData', 'title' => 'Keys that read personal data', 'empty' => 'No key that is not revoked reads personal data.', 'hint' => 'Each key not revoked one of whose permissions reads personal data.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::READING_KEYS_CURSOR])
+    @endif
+    @if ($outlivingKeys !== null)
+        @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys that have outlived their maker', 'empty' => 'No key that is not revoked has outlived its maker.', 'hint' => 'Each key not revoked whose maker is suspended or no longer holds every permission it was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
+    @endif
+    @if ($carryingSubscriptions !== null)
+        <section class="card mb-3" aria-labelledby="subscriptionsCarryingTitle" data-testid="subscriptionsCarryingPersonalData">
+            <div class="card-header"><h2 class="card-title" id="subscriptionsCarryingTitle">Outgoing webhooks that carry personal data</h2></div>
+            @if ($carryingSubscriptions instanceof \App\Support\Api\ShownRefusal)
+                <div class="card-body"><x-refusal :refusal="$carryingSubscriptions" /></div>
+            @else
+                <div class="table-responsive" tabindex="0" role="region" aria-label="The subscriptions that carry personal data, which scroll sideways on a narrow screen">
+                    <table class="table card-table table-vcenter">
+                        <thead>
+                            <tr><th scope="col">Address</th><th scope="col">Hooks</th><th scope="col">Last delivered</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($carryingSubscriptions->items as $subscription)
+                                <tr>
+                                    <td><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>
+                                    <td>{{ count($subscription->hooks) }}</td>
+                                    <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3">No subscription carries personal data.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <x-admin.pager :cursor="$carryingSubscriptions->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CARRYING_SUBSCRIPTIONS_CURSOR" label="Pages of the subscriptions that carry personal data" :footer="true" />
+            @endif
+        </section>
+    @endif
     @if ($shell !== null)
         <section class="card" aria-labelledby="shellAccessTitle" data-testid="shellAccess">
             <div class="card-header"><h2 class="card-title" id="shellAccessTitle">Who has a shell on the server</h2></div>

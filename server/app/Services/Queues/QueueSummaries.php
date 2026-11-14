@@ -11,6 +11,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Enums\Queues\PostingMode;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -18,6 +19,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Posts each queue's daily summary, or each of its new items, to the admin channels it is set to
@@ -27,7 +29,9 @@ use Psr\Clock\ClockInterface;
  * A summary says the queue's name and how many items it has, and nothing about any person. A queue with
  * no items posts nothing. Each post's origin is the queue and the organization's day, and the
  * notifications part sends one origin to one place once, so a second run on the same day posts nothing
- * more, and the next day posts again.
+ * more, and the next day posts again. The summaries run every hour for that reason: a place that could
+ * not take today's summary has it handed over again by a later run of the same day, and a place that
+ * cannot take a post never stops the posts to the others.
  *
  * A queue set to post each item posts the queue's name and that an item is waiting, and nothing about
  * the item or a person, once for each item that came since posting was set: the origin is the queue, the
@@ -58,6 +62,7 @@ final readonly class QueueSummaries
      * @param  Notifier  $notifier  Sends the posts.
      * @param  SettingsReader  $readSettings  The organization's time zone and the frontend's address.
      * @param  ClockInterface  $clock  The time now.
+     * @param  LoggerInterface  $log  Says a post waits.
      */
     public function __construct(
         private QueueSettings $settings,
@@ -65,6 +70,7 @@ final readonly class QueueSummaries
         private Notifier $notifier,
         private SettingsReader $readSettings,
         private ClockInterface $clock,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -110,7 +116,8 @@ final readonly class QueueSummaries
     /**
      * Post each item that came since its queue was set to post each item, once.
      *
-     * @return int How many places were handed a post; one handed it before sends nothing again.
+     * @return int How many places took a post; one handed it before sends nothing again, and one that
+     *             cannot take it now is not counted and is handed it again by the next run.
      */
     public function postNewItems(): int
     {
@@ -127,8 +134,7 @@ final readonly class QueueSummaries
                 }
                 $origin = 'queueItem.'.$queue->declaration->key->value.'.'.$fact->kind->value.'.'.$fact->recordId->value.'.'.$since;
                 foreach ($queue->posting->places as $place) {
-                    $this->notifier->send(self::NEW_ITEM_KEY, new NotificationTarget(Recipient::place($place), ['queueName' => $queue->declaration->name, 'link' => $this->link($queue->declaration->key)]), $origin);
-                    $handed++;
+                    $handed += $this->handOver(self::NEW_ITEM_KEY, new NotificationTarget(Recipient::place($place), ['queueName' => $queue->declaration->name, 'link' => $this->link($queue->declaration->key)]), $origin);
                 }
             }
         }
@@ -139,8 +145,9 @@ final readonly class QueueSummaries
     /**
      * Post every summary due today.
      *
-     * @return int How many places were handed a summary; a place already posted to today is handed it
-     *             again and the notifications part sends nothing.
+     * @return int How many places took a summary; a place already posted to today is handed it again
+     *             and the notifications part sends nothing, and one that cannot take it now is not
+     *             counted and is handed today's again by a later run.
      */
     public function post(): int
     {
@@ -156,12 +163,33 @@ final readonly class QueueSummaries
             }
             $parameters = ['queueName' => $queue->declaration->name, 'count' => (string) $count, 'link' => $this->link($queue->declaration->key)];
             foreach ($queue->posting->places as $place) {
-                $this->notifier->send(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
-                $handed++;
+                $handed += $this->handOver(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
             }
         }
 
         return $handed;
+    }
+
+    /**
+     * Hand one post to one place. A place that cannot take it now keeps it waiting, and it is handed over
+     * again by the next run with the same origin; the run goes on with the other places and queues.
+     *
+     * @param  string  $key  The notification's key.
+     * @param  NotificationTarget  $target  The place and the values.
+     * @param  string  $origin  What makes a repeat a repeat.
+     * @return int 1 when the place took it, 0 when it waits.
+     */
+    private function handOver(string $key, NotificationTarget $target, string $origin): int
+    {
+        try {
+            $this->notifier->send($key, $target, $origin);
+        } catch (MessageNotYetSent) {
+            $this->log->warning('A place could not take a queue\'s post now; it waits for the next run', ['notificationKey' => $key, 'origin' => $origin]);
+
+            return 0;
+        }
+
+        return 1;
     }
 
     /**

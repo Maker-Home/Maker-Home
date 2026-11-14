@@ -28,7 +28,10 @@ use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\NoKeyPermissions;
+use App\Support\Permissions\ShellAccessSettings;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -53,7 +56,8 @@ use Illuminate\Support\ServiceProvider;
  * holds nothing. Whether a role's powers are live is the second factor part's alone (SEC-21): nothing
  * here stands in for it, so without that part's binding the permission function cannot be made and
  * nothing is allowed. The part resolves the path parameters `roleId`, `givenRoleId` and
- * `permissionKey`, and moves its references to a person in a merge.
+ * `permissionKey`, moves its references to a person in a merge, and declares the list of who may have a
+ * shell on the server ({@see ShellAccessSettings}).
  */
 final class PermissionsServiceProvider extends ServiceProvider
 {
@@ -108,6 +112,11 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RolesReferenceHolder::class));
+
+        foreach (ShellAccessSettings::declarations() as $declaration) {
+            $this->app->make(SettingDeclarations::class)->declare($declaration);
+        }
+        $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck());
 
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingRoles::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedRoles::class);

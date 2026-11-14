@@ -126,20 +126,37 @@ final class ProviderRegistryTest extends IntegrationsTestCase
 
     public function test_a_provider_that_takes_too_long_or_answers_nonsense_is_a_fault_of_that_kind(): void
     {
+        $slowName = $this->placeProvider();
+        $slowProvider = $this->enable($slowName);
+        $name = $this->placeProvider();
+        $provider = $this->enable($name);
+        $this->script->misbehave($slowName, 'selfTest', 'slow');
+        $this->script->misbehave($name, 'selfTest', 'nonsense');
+        $registry = $this->app->make(ProviderRegistry::class);
+
+        $slow = $registry->selfTest($slowProvider);
+        $nonsense = $registry->selfTest($provider);
+
+        $this->assertInstanceOf(Refusal::class, $slow, 'An answer that came too late is not used.');
+        $this->assertInstanceOf(Refusal::class, $nonsense);
+        $this->assertSame(['timedOut'], DB::table('provider_faults')->where('provider_id', $slowProvider->recordId)->pluck('kind')->all());
+        $this->assertSame(['nonsense'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('kind')->all());
+    }
+
+    public function test_a_message_taken_by_a_send_that_ran_past_its_time_is_answered_as_sent_and_the_time_is_a_fault(): void
+    {
         $name = $this->placeProvider();
         $provider = $this->enable($name);
         $this->script->misbehave($name, 'send', 'slow');
-        $this->script->misbehave($name, 'selfTest', 'nonsense');
-        $registry = $this->app->make(ProviderRegistry::class);
-        $transport = $registry->messageTransport($provider);
+        $transport = $this->app->make(ProviderRegistry::class)->messageTransport($provider);
         $this->assertInstanceOf(MessageTransport::class, $transport);
+        $message = $this->message(MessageChannel::Email);
 
-        $slow = $transport->send($this->message(MessageChannel::Email));
-        $nonsense = $registry->selfTest($provider);
+        $sent = $transport->send($message);
 
-        $this->assertInstanceOf(Refusal::class, $slow);
-        $this->assertInstanceOf(Refusal::class, $nonsense);
-        $this->assertSame(['nonsense', 'timedOut'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderByDesc('id')->pluck('kind')->all());
+        $this->assertInstanceOf(SentMessage::class, $sent, 'The outside system took it, so it is recorded sent and never sent again.');
+        $this->assertSame('scripted-'.$message->idempotencyKey, $sent->providerMessageId);
+        $this->assertSame(['timedOut'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('kind')->all());
     }
 
     public function test_a_provider_is_handed_its_secret_settings_decrypted_and_its_own_store(): void

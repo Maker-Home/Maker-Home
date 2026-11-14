@@ -21,4 +21,7 @@ enum PasswordCheck: string
 
     /** The person's password, shorter than their least length now. */
     case TooShort = 'tooShort';
+
+    /** Not checked: a wait after wrong passwords for the address runs still (R202). */
+    case Held = 'held';
 }

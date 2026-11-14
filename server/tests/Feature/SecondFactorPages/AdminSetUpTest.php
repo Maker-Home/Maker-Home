@@ -12,6 +12,8 @@ use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
 use Database\Fixtures\SecondFactorPagesFixture;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A system admin made on the command line is led from their set-up link through a password and then a
@@ -37,9 +39,9 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $headers = $this->tokenFor($session);
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
-        $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
-        $secret = $this->secretShown();
-        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['name' => 'Phone', 'code' => $this->codes->getCurrentOtp($secret)])));
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $secret = $this->secretShown($page);
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($page), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp($secret)])));
 
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
         $this->assertTrue($this->app->make(SecondFactorPagesFixture::class)->rolePowersLive($address));
@@ -107,11 +109,12 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
     }
 
     /**
-     * The secret the set-up page shows now.
+     * The secret a set-up page showed.
+     *
+     * @param  TestResponse<Response>  $page  The set-up page, as first drawn.
      */
-    private function secretShown(): string
+    private function secretShown(TestResponse $page): string
     {
-        $page = $this->browse('GET', '/signIn/security/secondFactor/authenticator');
         $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $page->getContent(), $shown));
 
         return str_replace(' ', '', ($shown[1] ?? ''));

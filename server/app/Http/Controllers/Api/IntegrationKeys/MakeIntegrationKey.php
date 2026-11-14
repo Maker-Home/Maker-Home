@@ -59,6 +59,6 @@ final readonly class MakeIntegrationKey
         }
         $made = $this->keys->make($request->name(), $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId);
 
-        return MadeIntegrationKey::of($made, $this->health->ofOne($made->key));
+        return MadeIntegrationKey::of($made, $this->health->ofOne($made->key), $this->keys->standingOf($made->key));
     }
 }

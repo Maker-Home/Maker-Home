@@ -23,6 +23,7 @@ use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Http\Client\Factory;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -36,7 +37,8 @@ use Psr\Log\LoggerInterface;
  * INT-15: new work to one in use, work on what it has to one closing too, questions about the past to one
  * history only too), and only inside the guard for its contract, which turns any failure into a recorded
  * fault and a refusal. The provider is made afresh for each hand-out, by the container, with its context:
- * its settings as saved, secrets decrypted, and its own store. Its own test can be run in any state, so an
+ * its settings as saved, secrets decrypted, and its own store; the log and Laravel's HTTP client it is
+ * given are its own, with no way to the container. Its own test can be run in any state, so an
  * admin can test it before enabling it. A provider's incoming calls are taken in any state but off, since
  * a call about the past is one a provider winding down still answers.
  *
@@ -281,6 +283,9 @@ final readonly class ProviderRegistry
         /** @var class-string $class The manifest's class, which {@see InstalledProvider::fits()} found. */
         $class = $provider->manifest->class;
         $this->container->when(ProviderFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): ProviderLog => $this->log);
+        // The container's HTTP client carries the event dispatcher, which makes any service from a class
+        // name; a provider's own is made with none.
+        $this->container->when(ProviderFolders::classesOf($class))->needs(Factory::class)->give(static fn (): Factory => new Factory);
 
         return $this->guard->call(
             $provider,

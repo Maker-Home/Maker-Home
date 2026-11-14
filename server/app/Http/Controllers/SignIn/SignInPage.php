@@ -88,6 +88,9 @@ final readonly class SignInPage extends SignInPageController
         $address = $this->sampleAdmin->addressFor($form->address());
         $person = $this->accounts->byAddress($address);
         $checked = $this->passwords->check($form, $person, $address, $form->password());
+        if ($checked === PasswordCheck::Held) {
+            return $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => $this->passwords->heldWords($form, $address)], ['address' => $address]);
+        }
         if ($person === null || $checked === PasswordCheck::Wrong) {
             return $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => self::WRONG], ['address' => $address]);
         }

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Str;
 
 /**
@@ -70,6 +71,19 @@ final readonly class CursorPager
         }
 
         return new Page($items, $next === null ? null : $this->seal($next));
+    }
+
+    /**
+     * The cursor that goes on after one row of a page Laravel read, with each of the row's moments as it
+     * is stored, to the microsecond: for a list that reads in chunks and stops at a row of its own
+     * choosing, as a list kept to a derived fact does.
+     *
+     * @param  CursorPaginator<array-key, mixed>  $paginator  The chunk the row was read in.
+     * @param  Model|\stdClass  $row  The row: a model, or a row of a plain query.
+     */
+    public function cursorAfter(CursorPaginator $paginator, Model|\stdClass $row): Cursor
+    {
+        return $this->withWholeMoments($paginator->getCursorForItem($row), $row);
     }
 
     /**

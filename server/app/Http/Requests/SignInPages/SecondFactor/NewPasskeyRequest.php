@@ -21,7 +21,7 @@ final class NewPasskeyRequest extends PageRequest
     #[\Override]
     public function rules(): array
     {
-        return ['name' => ['required', 'string', 'max:100'], 'answer' => ['required', 'string', 'max:'.PasskeyAnswerRequest::GREATEST_LENGTH]];
+        return ['setUp' => ['required', 'string', 'max:64'], 'name' => ['required', 'string', 'max:100'], 'answer' => ['required', 'string', 'max:'.PasskeyAnswerRequest::GREATEST_LENGTH]];
     }
 
     /**
@@ -38,5 +38,13 @@ final class NewPasskeyRequest extends PageRequest
     public function answer(): string
     {
         return $this->text('answer');
+    }
+
+    /**
+     * The set-up the page was drawn for, as the page gave it.
+     */
+    public function setUpId(): string
+    {
+        return $this->text('setUp');
     }
 }
