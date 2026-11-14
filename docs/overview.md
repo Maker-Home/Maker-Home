@@ -224,7 +224,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Installs on a phone like an app | Launch | Asked | POR-2 |
 | Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 |
 | Managing enrolled phones | Launch | Safe | POR-5 |
-| Sign-in and security: seeing where they are signed in and ending any one or all, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 |
+| Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 |
 | Membership, services, payments, receipts | Launch | WA | POR-6 |
 | Events, registrations, class requests | Launch | WA | POR-8 |
 | Profile, agreements, notification choices | Launch | WA | POR-9 |
@@ -239,7 +239,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | A messaging interface with Amazon SES first | Launch | Asked | MSG-1 |
-| One catalogue of notifications, editable wording | Launch | Asked | NTF-1, MSG-2 |
+| One catalogue of notifications, with editable wording in a long version and a short version | Launch | Asked | NTF-1, MSG-2, D201 |
 | Per-person channel choices | Launch | Asked | NTF-3, D150 |
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 |
 | Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6, D150 |
@@ -313,7 +313,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | The public comes in through Cloudflare, which filters bad traffic and bots, by a tunnel that the server opens outward and by no other route; the system's own protections are complete with no front at all | Launch | Asked | SEC-52 to SEC-58 |
 | Two domain names: one for the whole frontend (the public pages, the portal and the admin screens), and one for the back end (the API and the server's own sign-in pages) | Launch | Asked | SEC-19, D138 |
 | Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a reader's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60 |
-| Signing in with an email address and a password or an emailed link, only on the server's own sign-in pages; a website or an app sends the person there and never sees the password | Launch | Asked | API-13, API-14, SEC-20 |
+| Signing in with an email address and a password or an emailed link, on the website's own pages, which pass what is typed to the server to check; any other website or app sends the person to the server's own sign-in page and never sees the password | Launch | Asked | API-13, API-14, SEC-20, D199 |
 | A password is at least 8 characters, and a page that asks for a new one suggests 15 or more | Launch | Asked | SEC-20, D191 |
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15, D167 |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 |
@@ -324,7 +324,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 |
 | Challenge on public forms when needed | Launch | Safe | SEC-15 |
 | A second factor for everyone who holds a role, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 |
-| Sensitive actions ask a person to prove again who they are at that moment: changing a sign-in address or a saved card, a refund, a change of role, an export and the like. Each is then done at once and recorded, and the board is told afterwards of the five with the most at stake | Launch | Asked | SEC-59 |
+| Sensitive actions ask a person to prove again who they are at that moment, in one dialog that is asked once: changing a sign-in address or a saved card, a refund, a change of role, an export and the like. Each is then done at once and recorded, and the board is told afterwards of the five with the most at stake | Launch | Asked | SEC-59, D200 |
 | Single-purpose links in messages | Launch | Safe | SEC-32 |
 | Full audit of every change and of sensitive reading, which nobody can alter | Launch | Asked | AUD-1 to AUD-9 |
 | Detailed logs, tied together by one id for each request | Launch | Asked | LOG-1 to LOG-6 |
@@ -565,7 +565,7 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 - **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
 - **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows. The server runs MakerHome in containers, which are packaged copies of each part that run the same on any machine, and a developer's machine runs the same ones. That is the one supported way to run it (D196).
-- **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it. That hand-off is OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
+- **One address for the website, and one place that checks a sign-in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its own sign-in page. A person signs in on the website itself, which passes what they type to the server: the server checks it, and the website keeps none of it. Any other program sends the person to the server's sign-in page and never sees the password. Either way the program receives the person's sign-in by OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
 - **A key for each scanner.** Each scanner at a door or machine, and the card system, has a key of its own that it presents with every question. The key works only from inside the building and only for what it guards.
 - **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
 - **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.

@@ -44,11 +44,11 @@ docker compose up -d                Start the containers
 
 | What | Port on the host |
 |---|---|
-| The web server | 8190 for HTTP and 8191 for HTTPS, as `server.localhost` (the API and the sign-in pages) and `frontend.localhost` (the reference frontend) |
+| The web server | 8190 for plain HTTP. 8191 for the reference frontend over HTTPS, as `frontend.localhost`. 8192 for the server over HTTPS, as `server.localhost` (the API and the sign-in pages) |
 | PostgreSQL | 8432 |
 | The debugger | 9103 |
 
-The web server's ports and PostgreSQL's are published on the host's loopback address only.
+The web server's ports and PostgreSQL's are published on the host's loopback address by default. One Compose variable, `MH_DEV_ADDRESS`, publishes the web server's three on an address of the machine in its place (`dev/README.md`). PostgreSQL's stays on loopback whatever it says.
 
 ## Rules a session breaks unless told
 - **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one.
