@@ -43,18 +43,15 @@ func (c *Client) Report(ctx context.Context, faults []core.Fault) error {
 }
 
 // Wanted asks which version the server names for this reader: GET /api/v1/readers/release, answered
-// {"version": "0.3.0"}, or 204 where it names none. A server that does not know the call names none.
-// To confirm with the server.
+// {"version": "0.3.0"}, or 204 where it names none. A server that does not offer the call answers
+// core.ErrNotOffered. To confirm with the server.
 func (c *Client) Wanted(ctx context.Context) (string, error) {
 	var wanted struct {
 		Version string `json:"version"`
 	}
 	err := c.call(ctx, http.MethodGet, "/api/v1/readers/release", nil, &wanted)
-	var status *StatusError
 	var unread *unreadable
 	switch {
-	case errors.As(err, &status) && (status.Status == http.StatusNotFound || status.Status == http.StatusMethodNotAllowed):
-		return "", nil
 	case errors.As(err, &unread):
 		return "", nil
 	case err != nil:
@@ -145,6 +142,9 @@ func (e *Enroler) Begin(ctx context.Context, code, proof string) (string, time.D
 	status, err := e.post(ctx, "/api/v1/readers/enrolments", body, &answer)
 	if err != nil {
 		return "", 0, err
+	}
+	if status == http.StatusNotFound {
+		return "", 0, fmt.Errorf("the server answered 404 to setting up with a code: %w", core.ErrNotOffered)
 	}
 	if status != http.StatusCreated && status != http.StatusOK {
 		return "", 0, &StatusError{Status: status}

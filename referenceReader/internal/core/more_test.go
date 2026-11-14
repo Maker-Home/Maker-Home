@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -344,5 +345,68 @@ func TestTheReaderAsksTwiceInTheTimeTheServerExpectsButNeverTooOften(t *testing.
 		if next := b.machine.Next().Sub(b.now); next != want {
 			t.Errorf("expected every %v: the next heartbeat is in %v, not %v", every, next, want)
 		}
+	}
+}
+
+// notOffered is a checker whose server does not offer the health report.
+type notOffered struct {
+	*fakeChecker
+	asked int
+}
+
+func (n *notOffered) Report(context.Context, []Fault) error {
+	n.asked++
+	return fmt.Errorf("the server answered 404 notFound: %w", ErrNotOffered)
+}
+
+func TestAHealthReportTheServerDoesNotOfferIsNotSentAgainForAnHour(t *testing.T) {
+	b := newBench(t)
+	checker := &notOffered{fakeChecker: b.checker}
+	b.machine.o.Connect = func() (Checker, error) { return checker, nil }
+	b.start()
+	if checker.asked != 1 {
+		t.Fatalf("asked %d times at the start", checker.asked)
+	}
+	b.machine.SetFault(b.now, FaultChange{Fault: Fault{Code: FaultOutput, Part: "light"}, Down: true})
+	for range 59 {
+		b.after(time.Minute)
+	}
+	if checker.asked != 1 || b.checker.stateCalls < 59 || b.state() != plugins.Ready {
+		t.Fatalf("asked %d times, %d heartbeats, shown %v", checker.asked, b.checker.stateCalls, b.state())
+	}
+	b.after(2 * time.Minute)
+	if checker.asked != 2 {
+		t.Fatalf("not asked once more after an hour: %d", checker.asked)
+	}
+}
+
+func TestSettingUpWithACodeTheServerDoesNotOfferIsNotAskedAgainForAnHour(t *testing.T) {
+	b, enroler, _ := enrolBench(t)
+	enroler.beginErr = fmt.Errorf("404: %w", ErrNotOffered)
+	b.start()
+	if len(enroler.begun) != 1 || b.last().Code != "" || b.last().Line2 != "Load its key at 192.0.2.1" {
+		t.Fatalf("begun %v, shown %+v", enroler.begun, b.last())
+	}
+	for range 50 {
+		b.after(time.Minute)
+	}
+	if len(enroler.begun) != 1 {
+		t.Fatalf("asked again within the hour: %d", len(enroler.begun))
+	}
+	enroler.beginErr = nil
+	b.after(11 * time.Minute)
+	if len(enroler.begun) != 2 || b.last().Code == "" {
+		t.Fatalf("a server that gained the call was not noticed: %v, %+v", enroler.begun, b.last())
+	}
+}
+
+func TestANotFoundOnTheStateReadIsStillOutOfReach(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	b.checker.stateErr = fmt.Errorf("the server answered 404 notFound: %w", ErrNotOffered)
+	b.after(60 * time.Second)
+	b.after(10 * time.Second)
+	if b.state() != plugins.Unreachable {
+		t.Fatalf("shown %+v", b.last())
 	}
 }

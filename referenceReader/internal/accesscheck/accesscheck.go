@@ -238,6 +238,8 @@ func refused(response *http.Response) *StatusError {
 		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {
 			e.Wait = time.Duration(seconds) * time.Second
 		}
+	case e.Status == http.StatusNotFound || e.Code == "notFound":
+		e.kind = core.ErrNotOffered
 	case e.Status == http.StatusBadRequest || e.Status == http.StatusRequestEntityTooLarge || e.Code == "malformed" || e.Code == "requestTooLarge":
 		e.kind = core.ErrOwnFault
 	}

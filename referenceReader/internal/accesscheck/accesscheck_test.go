@@ -337,8 +337,8 @@ func TestTheHealthReportCarriesTheVersionAndEachFaultAndAnEmptyListWhenWell(t *t
 	}
 }
 
-func TestAServerThatNamesNoVersionOrDoesNotKnowTheCallNamesNone(t *testing.T) {
-	for status, body := range map[int]string{http.StatusNoContent: "", http.StatusNotFound: `{"error":{"code":"notFound"}}`, http.StatusOK: `{"version":"0.3.0"}`} {
+func TestAServerThatNamesNoVersionNamesNoneAndOneThatDoesNotOfferTheCallSaysSo(t *testing.T) {
+	for status, body := range map[int]string{http.StatusNoContent: "", http.StatusOK: `{"version":"0.3.0"}`} {
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/api/v1/readers/release" {
 				t.Errorf("asked %s", r.URL.Path)
@@ -350,6 +350,28 @@ func TestAServerThatNamesNoVersionOrDoesNotKnowTheCallNamesNone(t *testing.T) {
 		if err != nil || (status == http.StatusOK) != (wanted == "0.3.0") {
 			t.Fatalf("%d: %q %v", status, wanted, err)
 		}
+	}
+}
+
+func TestEachCallTheServerDoesNotOfferAnswersNotOffered(t *testing.T) {
+	notFound := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":{"code":"notFound","message":"x","devMessage":"y","fields":{}}}`))
+	}
+	client, stand := server(t, notFound)
+	if _, err := client.Wanted(context.Background()); !errors.Is(err, core.ErrNotOffered) {
+		t.Fatalf("the release question: %v", err)
+	}
+	if err := client.Report(context.Background(), nil); !errors.Is(err, core.ErrNotOffered) {
+		t.Fatalf("the health report: %v", err)
+	}
+	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := enroler.Begin(context.Background(), "K7QM3XWD", strings.Repeat("ab", 32)); !errors.Is(err, core.ErrNotOffered) {
+		t.Fatalf("setting up with a code: %v", err)
 	}
 }
 

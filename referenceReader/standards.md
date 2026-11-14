@@ -75,6 +75,7 @@ How the reference reader is written, for the people who write it and the people 
 - 400 `malformed` and 413 `requestTooLarge` are the reader's own fault: out of order, and logged.
 - 500, 503, and no answer within `callTimeout`, are out of reach.
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
+- A server that answers the health report, the release question or setting up with a code with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the key's state stays a fault.
 - The heartbeat is the key's own state, `GET /api/v1/integrationKeys/current`, with no id. Where it gives `expectedEverySeconds`, the reader asks at least twice in that time, and never more often than every 10 seconds.
 
 ## Its health

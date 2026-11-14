@@ -34,7 +34,15 @@ var (
 	// ErrOwnFault is a request the server cannot take (400 malformed, 413 requestTooLarge): the
 	// reader's own program is at fault.
 	ErrOwnFault = errors.New("the server could not take the reader's request")
+	// ErrNotOffered is a call the server answered not found (404, or the code notFound): something
+	// this server does not offer, such as the health report or setting up with a code. It is not
+	// asked again for NotOfferedFor. A 404 to the access check or the state read stays a fault.
+	ErrNotOffered = errors.New("the server does not offer this call")
 )
+
+// NotOfferedFor is how long a call the server does not offer is left before it is tried once more, so
+// that a server that gains it later is noticed with no restart.
+const NotOfferedFor = time.Hour
 
 // Waiter is an error that says how long to wait before asking again.
 type Waiter interface{ RetryAfter() time.Duration }
@@ -150,8 +158,12 @@ type Machine struct {
 
 	// faults holds each fault that has begun and not cleared, by its code and part.
 	faults map[[2]string]Fault
-	// lastReport is the last failure to report the reader's health, logged once.
-	lastReport string
+	// lastReport is the last failure to report the reader's health, logged once. reportAfter and
+	// enrolAfter are when the health report and setting up with a code, which the server said it does
+	// not offer, are tried again.
+	lastReport  string
+	reportAfter time.Time
+	enrolAfter  time.Time
 	// restart is set when an update is ready, and the loop stops once nothing is open.
 	restart bool
 
@@ -451,7 +463,7 @@ func (m *Machine) enrol(now time.Time) {
 		m.lasting = m.notSetUp(m.keyWords())
 		return
 	}
-	if address := m.o.Address(); address == "" || address == NoNetwork {
+	if address := m.o.Address(); address == "" || address == NoNetwork || now.Before(m.enrolAfter) {
 		m.code = ""
 		m.lasting = m.notSetUp(m.keyWords())
 		return
@@ -483,6 +495,13 @@ func (m *Machine) enrol(now time.Time) {
 		life = gotLife
 		return link, err
 	})
+	if errors.Is(err, ErrNotOffered) {
+		m.code = ""
+		m.enrolAfter = now.Add(NotOfferedFor)
+		m.o.Log.Info("the server does not set readers up with a code, so the reader keeps to a key loaded by hand and asks again in an hour", "error", err)
+		m.lasting = m.notSetUp(m.keyWords())
+		return
+	}
 	if err != nil {
 		m.code = ""
 		m.enrolFailed(now, "the server could not be given a one-time code", err)
@@ -597,7 +616,7 @@ func (m *Machine) heartbeat(now time.Time) {
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
 	}
 	m.reached()
-	m.report()
+	m.report(now)
 }
 
 // pace is the time between heartbeats: the settings', or where the server expects to hear from the
@@ -614,12 +633,20 @@ var overLimit = plugins.Status{State: plugins.Refused, Reason: "overLimit", Line
 
 // report tells the server the reader's health. A failure is logged once and changes nothing else: the
 // heartbeat says whether the server is in reach.
-func (m *Machine) report() {
+func (m *Machine) report(now time.Time) {
+	if now.Before(m.reportAfter) {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
 	defer cancel()
 	err := m.checker.Report(ctx, m.Faults())
 	if err == nil {
 		m.lastReport = ""
+		return
+	}
+	if errors.Is(err, ErrNotOffered) {
+		m.reportAfter = now.Add(NotOfferedFor)
+		m.o.Log.Info("the server does not take health reports, and is asked again in an hour", "error", err)
 		return
 	}
 	if err.Error() != m.lastReport {

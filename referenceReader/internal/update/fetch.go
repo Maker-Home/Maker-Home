@@ -47,6 +47,8 @@ type Fetcher struct {
 	// DownloadFor is the longest one try at fetching the program may take.
 	DownloadFor time.Duration
 	Log         *slog.Logger
+	// Now is the clock, which a test sets.
+	Now func() time.Time
 
 	// skip is a version that was refused or put back, which is not fetched again while the server
 	// names it.
@@ -54,6 +56,8 @@ type Fetcher struct {
 	// fault is the update's fault, while there is one.
 	fault   *core.Fault
 	lastErr string
+	// askAfter is when a server that answered it does not offer updates is asked again.
+	askAfter time.Time
 }
 
 // handedFile names the version the reader last handed to the swap. A reader that starts again on
@@ -95,11 +99,23 @@ func (f *Fetcher) Start() *core.Fault {
 // Check asks the server which version to run and, where it is another, fetches and checks it. It
 // answers whether an update is ready for the swap, and the update's fault, nil when there is none.
 func (f *Fetcher) Check(ctx context.Context) (bool, *core.Fault) {
+	now := time.Now()
+	if f.Now != nil {
+		now = f.Now()
+	}
+	if now.Before(f.askAfter) {
+		return false, f.fault
+	}
 	source, err := f.Source()
 	if err != nil {
 		return false, f.fault
 	}
 	wanted, err := source.Wanted(ctx)
+	if errors.Is(err, core.ErrNotOffered) {
+		f.askAfter = now.Add(core.NotOfferedFor)
+		f.Log.Info("the server does not offer updates, and is asked again in an hour", "error", err)
+		return false, f.fault
+	}
 	if err != nil {
 		f.quietly("the server could not be asked which version to run", err)
 		return false, f.fault

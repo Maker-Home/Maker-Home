@@ -15,6 +15,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/internal/release"
 )
 
@@ -267,4 +268,39 @@ func (offering) Statement(context.Context, string) ([]byte, error) {
 }
 func (offering) Program(context.Context, string, int64) (io.ReadCloser, bool, error) {
 	return nil, false, errors.New("asked for a program")
+}
+
+// notOfferedSource is a server that does not offer updates, and counts how often it is asked.
+type notOfferedSource struct{ asked *int }
+
+func (n notOfferedSource) Wanted(context.Context) (string, error) {
+	*n.asked++
+	return "", core.ErrNotOffered
+}
+func (notOfferedSource) Statement(context.Context, string) ([]byte, error) {
+	return nil, errors.New("asked for a statement")
+}
+func (notOfferedSource) Program(context.Context, string, int64) (io.ReadCloser, bool, error) {
+	return nil, false, errors.New("asked for a program")
+}
+
+func TestAServerThatDoesNotOfferUpdatesIsAskedAgainOnlyAfterAnHour(t *testing.T) {
+	now, asked := time.Unix(5000, 0), 0
+	f := &Fetcher{Running: "0.2.0", Folder: t.TempDir(), Own: t.TempDir(), Log: slog.New(slog.DiscardHandler),
+		Now:    func() time.Time { return now },
+		Source: func() (Source, error) { return notOfferedSource{&asked}, nil }}
+	f.Start()
+	for range 12 {
+		if ready, fault := f.Check(context.Background()); ready || fault != nil {
+			t.Fatalf("ready %v, fault %+v", ready, fault)
+		}
+		now = now.Add(5 * time.Minute)
+	}
+	if asked != 1 {
+		t.Fatalf("asked %d times within the hour", asked)
+	}
+	f.Check(context.Background())
+	if asked != 2 {
+		t.Fatalf("not asked once more after the hour: %d", asked)
+	}
 }

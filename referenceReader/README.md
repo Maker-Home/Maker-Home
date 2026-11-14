@@ -134,7 +134,7 @@ To try the reader with no hardware at all, use `typedLines` and the `standIn` la
 
 ## Not settled in the design
 
-Each of these is a proposal of the reader's, and the real server has none of them yet. To confirm, each one.
+Each of these is a proposal of the reader's, and the real server has none of them yet. To confirm, each one. Where the server answers one of the reader's own calls with not found, the reader leaves it alone for an hour and then tries once more.
 
 - `inService` and `outOfServiceReason` on the key's own state, where the reader reads them if they come, and a waiting screen the server works out for itself. The server adds them with devices and areas. To confirm.
 - An optional `layout` in the access check's answer, naming how the answer is shown. The server hasn't built it. To confirm.
