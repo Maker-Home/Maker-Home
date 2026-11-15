@@ -658,7 +658,7 @@ A private use of a room is W-54. The first slice of events builds steps 1 to 6, 
 
 ### W-40 A member registers
 1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
-2. They confirm. A saved method is charged if there is a fee.
+2. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, which brings them back, or later. They confirm. A saved method is charged if there is a fee.
 3. They get a confirmation with a code for check-in and a calendar entry.
 
 **Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts).
@@ -666,7 +666,7 @@ A private use of a room is W-54. The first slice of events builds steps 1 to 6, 
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
-2. They give a name and email, and sign the waiver if the event needs it. Where the event asks the waiver they also give an emergency contact. A registration is one named person. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
+2. They give a name and email. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, or later. Where the event asks the waiver they also give an emergency contact. A registration is one named person. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
 3. A seat is held while they pay in the payment company's fields.
 4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed to register, and registering has put them on record as a nonmember.
 5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. From now on they sign in with a link sent to that address, with no password, and see their registrations and the waiver they signed.
