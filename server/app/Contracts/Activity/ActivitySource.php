@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Activity;
+
+use App\Enums\Activity\ActivityKind;
+use App\Enums\Catalogue\Permission;
+use App\Models\People\Person;
+use App\Services\Activity\ActivitySources;
+use App\Support\Activity\ActivityBound;
+use App\Support\Activity\ActivityLine;
+
+/**
+ * One kind of line in a person's activity (docs/design.md ADM-2, R525, P6): the part that keeps the
+ * records implements one and adds it to {@see ActivitySources} under its kind, from its own
+ * service provider, so the activity part names no other part.
+ *
+ * A source reads the records its part already keeps and writes nothing: no line is stored. It is asked
+ * only for a caller who holds its permission for the person, and, where it asks a proof, only once the
+ * caller has given a recent one. Its lines come newest first; lines at one moment come in an order of
+ * its own that is total and never changes, so that the lines after one of its own are found again from
+ * that line's moment and record. A source that throws is left out of the page and logged, and the
+ * other kinds answer.
+ */
+interface ActivitySource
+{
+    /**
+     * The kind of line it gives.
+     */
+    public function kind(): ActivityKind;
+
+    /**
+     * The permission that shows its lines: its own part's, asked of the caller for the person.
+     */
+    public function permission(): Permission;
+
+    /**
+     * Whether its lines are held back from a caller who has not given a recent proof, as the access
+     * record's are (SEC-59).
+     */
+    public function asksProof(): bool;
+
+    /**
+     * The person's lines that the bound lets through, newest first, at most the limit.
+     *
+     * @param  Person  $person  The person, as the path named them.
+     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  int  $limit  The most lines to give, at least 1.
+     * @return list<ActivityLine>
+     */
+    public function lines(Person $person, ActivityBound $bound, int $limit): array;
+}

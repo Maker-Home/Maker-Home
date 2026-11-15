@@ -357,6 +357,7 @@ final class OperationProofs
         'listManagedEvents' => FreshProof::None,
         'readManagedEvent' => FreshProof::None,
         'readManagedEventNeighbors' => FreshProof::None,
+        'listPersonActivity' => FreshProof::None,
     ];
 
     /**

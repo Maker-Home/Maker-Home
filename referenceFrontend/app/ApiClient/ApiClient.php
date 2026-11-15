@@ -7913,6 +7913,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List a person's activity, one list in time order.
+     *
+     * `GET /api/v1/people/{personId}/activity`, permission members.activity.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $kinds  Only lines of these kinds, by their values with a comma between, as `scan,payment`. Left out for every kind offered. A kind the caller is not offered gives no line.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonActivity(string $personId, ?string $kinds = null, ?string $cursor = null, ?int $limit = null): PersonActivity|Refusal
+    {
+        $query = [];
+        if ($kinds !== null) {
+            $query['kinds'] = $kinds;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/activity', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonActivity::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

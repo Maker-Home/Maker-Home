@@ -165,4 +165,6 @@ enum PermissionKey: string
     case EventsEventManage = 'events.event.manage';
     case EventsEventRead = 'events.event.read';
     case SystemSearchOwn = 'system.search.own';
+    case MembersActivityView = 'members.activity.view';
+    case AccessRecordView = 'access.record.view';
 }

@@ -592,6 +592,20 @@ enum Permission: string
      */
     case SystemSearchOwn = 'system.search.own';
 
+    // The activity part.
+
+    /**
+     * Read a person's activity, one list in time order (ADM-2, R525). Each kind of line asks its own
+     * part's permission besides. No relationship gives it, so the list is an admin's.
+     */
+    case MembersActivityView = 'members.activity.view';
+
+    /**
+     * Read the access record: every scan at a door or a machine, with its answer and the key that asked
+     * (ACC-13, SEC-8). Reading it asks a recent proof as well.
+     */
+    case AccessRecordView = 'access.record.view';
+
     /**
      * The area the permission belongs to.
      */
@@ -781,6 +795,9 @@ enum Permission: string
             self::EventsEventRead => Area::Events,
             // The search part.
             self::SystemSearchOwn => Area::System,
+            // The activity part.
+            self::MembersActivityView => Area::Members,
+            self::AccessRecordView => Area::Access,
         };
     }
 
@@ -973,6 +990,9 @@ enum Permission: string
             self::EventsEventRead => Level::None,
             // The search part.
             self::SystemSearchOwn => Level::None,
+            // The activity part.
+            self::MembersActivityView,
+            self::AccessRecordView => Level::View,
         };
     }
 
@@ -1117,6 +1137,9 @@ enum Permission: string
             // The printed codes part: listing reads whose codes they are.
             self::AccessPrintedCodeView => true,
             self::AccessPrintedCodeManage => false,
+            // The activity part.
+            self::MembersActivityView,
+            self::AccessRecordView => true,
             default => false,
         };
     }
@@ -1355,6 +1378,9 @@ enum Permission: string
             self::EventsEventRead => false,
             // The search part: a search is one person's own, so no key searches.
             self::SystemSearchOwn => true,
+            // The activity part.
+            self::MembersActivityView,
+            self::AccessRecordView => false,
         };
     }
 }

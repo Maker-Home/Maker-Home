@@ -13,15 +13,15 @@ use PHPUnit\Framework\TestCase;
 use Tests\Unit\Api\Catalogue\AccessPermissions;
 
 /**
- * The three permission keys of the first slice of access (docs/design.md PRM-1, PRM-2, PRM-12, PRM-14,
- * ACC-4, ACC-8): each sits in the area access at its level, with its marks, as its row in the table says;
- * a key may hold the check and never the making of a code; and the system admin's starting role gives
- * all three.
+ * The permission keys of the area access (docs/design.md PRM-1, PRM-2, PRM-12, PRM-14, ACC-4, ACC-8,
+ * ACC-13): the three of the first slice of access and the one that reads the access record. Each sits
+ * in the area access at its level, with its marks, as its row in the table says; a key may hold the
+ * check and never the making of a code; and the system admin's starting role gives all four.
  */
 final class AccessPermissionsTest extends TestCase
 {
-    /** The three keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage'];
+    /** The four keys, by their values. */
+    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.record.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {
@@ -29,7 +29,7 @@ final class AccessPermissionsTest extends TestCase
         $this->assertSame(
             self::KEYS,
             array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access))),
-            'The area holds these three and no other.',
+            'The area holds these four and no other.',
         );
         foreach (self::KEYS as $key) {
             $permission = Permission::from($key);
@@ -60,7 +60,14 @@ final class AccessPermissionsTest extends TestCase
         $this->assertFalse(Permission::AccessPrintedCodeManage->readsPersonalData());
     }
 
-    public function test_the_system_admins_starting_role_gives_all_three(): void
+    public function test_reading_the_access_record_is_at_view_and_reads_personal_data(): void
+    {
+        $this->assertSame(Level::View, Permission::AccessRecordView->level());
+        $this->assertTrue(Permission::AccessRecordView->readsPersonalData(), 'Who went in when is personal data (SEC-8).');
+        $this->assertFalse(Permission::AccessRecordView->personOnly());
+    }
+
+    public function test_the_system_admins_starting_role_gives_all_four(): void
     {
         $roles = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === StartingRoles::SYSTEM_ADMIN));
         $this->assertCount(1, $roles);

@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Activity;
+
+use App\Contracts\Activity\ActivitySource;
+use App\Enums\Activity\ActivityKind;
+use App\Enums\Catalogue\Permission;
+use App\Models\People\Person;
+use App\Support\Activity\ActivityBound;
+use App\Support\Activity\ActivityLine;
+
+/**
+ * A source of activity for tests: it holds its lines in memory, newest first, and its own order of lines
+ * at one moment is the order they were given in. It keeps every question asked, and can be made to throw
+ * or to write.
+ */
+final class FakeActivitySource implements ActivitySource
+{
+    /** @var list<array{personKey: int, bound: ActivityBound, limit: int}> Each question asked, in order. */
+    public array $asked = [];
+
+    /** @var ?\Closure(): void Something it does when asked, before it answers: a write, or a throw. */
+    public ?\Closure $whenAsked = null;
+
+    /**
+     * @param  ActivityKind  $kind  The kind it gives.
+     * @param  Permission  $permission  The permission that shows it.
+     * @param  bool  $asksProof  Whether it asks a recent proof.
+     * @param  array<int, list<ActivityLine>>  $lines  The lines of each person, by the person's row key, newest first.
+     */
+    public function __construct(
+        private ActivityKind $kind,
+        private Permission $permission,
+        private bool $asksProof = false,
+        private array $lines = [],
+    ) {}
+
+    /**
+     * Give a person lines; they are put in order, newest first, keeping the order given among lines at one moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<ActivityLine>  $lines  The lines.
+     */
+    public function hold(Person $person, array $lines): void
+    {
+        $held = [...($this->lines[$person->id] ?? []), ...$lines];
+        usort($held, static fn (ActivityLine $a, ActivityLine $b): int => $b->at <=> $a->at);
+        $this->lines[$person->id] = $held;
+    }
+
+    /**
+     * The kind it was made with.
+     */
+    #[\Override]
+    public function kind(): ActivityKind
+    {
+        return $this->kind;
+    }
+
+    /**
+     * The permission it was made with.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return $this->permission;
+    }
+
+    /**
+     * Whether it was made to ask a proof.
+     */
+    #[\Override]
+    public function asksProof(): bool
+    {
+        return $this->asksProof;
+    }
+
+    /**
+     * The person's lines the bound lets through, newest first, at most the limit.
+     *
+     * @param  Person  $person  The person.
+     * @param  ActivityBound  $bound  Where the lines begin.
+     * @param  int  $limit  The most lines.
+     * @return list<ActivityLine>
+     */
+    #[\Override]
+    public function lines(Person $person, ActivityBound $bound, int $limit): array
+    {
+        $this->asked[] = ['personKey' => $person->id, 'bound' => $bound, 'limit' => $limit];
+        if ($this->whenAsked !== null) {
+            ($this->whenAsked)();
+        }
+        $held = $this->lines[$person->id] ?? [];
+        $passed = false;
+        $given = [];
+        foreach ($held as $line) {
+            if ($bound->moment === null || $line->at < $bound->moment) {
+                $given[] = $line;
+            } elseif ($bound->momentIncluded && $line->at <= $bound->moment) {
+                if ($bound->afterRecordId === null || $passed) {
+                    $given[] = $line;
+                }
+                $passed = $passed || $line->recordId->value === $bound->afterRecordId?->value;
+            }
+        }
+
+        return array_slice($given, 0, $limit);
+    }
+}

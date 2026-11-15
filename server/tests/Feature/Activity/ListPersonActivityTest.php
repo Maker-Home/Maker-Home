@@ -1,0 +1,352 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Activity;
+
+use App\Contracts\Activity\ActivitySource;
+use App\Enums\Activity\ActivityKind;
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Requests\Activity\ListPersonActivityRequest;
+use App\Models\People\Person;
+use App\Services\Activity\ActivityReader;
+use App\Services\Activity\ActivitySources;
+use App\Support\Activity\ActivityLine;
+use Database\Fixtures\PrintedCodeFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Activity\FakeActivitySource;
+use Tests\Support\Activity\SampleActivityWhat;
+use Tests\Support\MemoryLogger;
+
+/**
+ * Listing a person's activity (docs/design.md ADM-2, R525, P6, SEC-10, SEC-59), through the whole API
+ * layer with sources of the test's own: the lines of every source merged newest first, and at one moment
+ * in the order of the kinds; two pages that neither repeat nor skip a line; a kind the caller may not see
+ * gives no line and is not offered; a kind that asks a proof is held back without one and named, and
+ * shown with one; a source that throws is left out and logged, and the others answer; nothing is
+ * stored, and no table holds the list. Beside those, the standards' cases: a person the caller may not
+ * see is answered as an id that names nobody, an undeclared field and a cursor this list did not give are
+ * refused, and the answer is marked not to be stored.
+ */
+final class ListPersonActivityTest extends MembershipsTestCase
+{
+    /** What an admin who reads the list holds, and the permissions of the message, payment and scan sources. */
+    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::MoneyPaymentView, Permission::AccessRecordView];
+
+    private FakeActivitySource $scans;
+
+    private FakeActivitySource $messages;
+
+    private FakeActivitySource $payments;
+
+    private MemoryLogger $log;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->scans = new FakeActivitySource(ActivityKind::Scan, Permission::AccessRecordView, asksProof: true);
+        $this->messages = new FakeActivitySource(ActivityKind::Message, Permission::MessagesRecordView);
+        $this->payments = new FakeActivitySource(ActivityKind::Payment, Permission::MoneyPaymentView);
+        $sources = $this->app->make(ActivitySources::class);
+        // Added out of the kinds' order, so the order of the answer is the kinds' and not the parts'.
+        $sources->add(ActivityKind::Payment, fn (): ActivitySource => $this->payments);
+        $sources->add(ActivityKind::Message, fn (): ActivitySource => $this->messages);
+        $sources->add(ActivityKind::Scan, fn (): ActivitySource => $this->scans);
+        $this->log = new MemoryLogger;
+        $this->app->when(ActivityReader::class)->needs(LoggerInterface::class)->give(fn (): LoggerInterface => $this->log);
+    }
+
+    /**
+     * Call an operation, as the base class does, forgetting the form request of the list after it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        $this->app->forgetInstance(ListPersonActivityRequest::class);
+
+        return $response;
+    }
+
+    public function test_the_lines_of_every_source_come_newest_first_and_at_one_moment_in_the_order_of_the_kinds(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $moment = now()->subHour()->toDateTimeImmutable();
+        $payment = $this->line($moment);
+        $message = $this->line($moment, SampleActivityWhat::AlsoHappened, ['channel' => 'email']);
+        $scan = $this->line($moment);
+        $newest = $this->line($moment->modify('+1 second'));
+        $oldest = $this->line($moment->modify('-1 second'));
+        $this->payments->hold($person, [$payment, $oldest]);
+        $this->messages->hold($person, [$message, $newest]);
+        $this->scans->hold($person, [$scan]);
+
+        $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+
+        $response->assertStatus(200);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'The answer is marked not to be stored.');
+        $this->assertSame([$newest->recordId->value, $scan->recordId->value, $message->recordId->value, $payment->recordId->value, $oldest->recordId->value], $response->json('items.*.recordId'));
+        $this->assertSame(['message', 'scan', 'message', 'payment', 'payment'], $response->json('items.*.kind'));
+        $this->assertSame(['kind', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
+        $response->assertJsonPath('items.2.what', 'alsoHappened')->assertJsonPath('items.2.facts', ['channel' => 'email'])->assertJsonPath('items.2.place', null)->assertJsonPath('items.2.byKey', null);
+        $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredKinds', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnProof', []);
+        $again = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+        $this->assertSame($response->json('items'), $again->json('items'), 'The order is fixed: the same call gives the same order.');
+    }
+
+    public function test_two_pages_neither_repeat_nor_skip_a_line_among_lines_at_one_moment(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $moment = now()->subDay()->toDateTimeImmutable();
+        $lines = [];
+        foreach ([$this->payments, $this->messages, $this->scans] as $source) {
+            $held = [$this->line($moment), $this->line($moment), $this->line($moment->modify('-1 minute'))];
+            $source->hold($person, $held);
+            $lines = [...$lines, ...$held];
+        }
+
+        $seen = [];
+        $pages = 0;
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', $this->activityOf($person).'?limit=2'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as);
+            $response->assertStatus(200);
+            $this->assertLessThanOrEqual(2, count((array) $response->json('items')));
+            $seen = [...$seen, ...$response->json('items.*.recordId')];
+            $cursor = $response->json('nextCursor');
+            $pages++;
+        } while (is_string($cursor) && $pages < 10);
+
+        $this->assertSame(5, $pages, 'Nine lines, two to a page.');
+        $this->assertSame(count($seen), count(array_unique($seen)), 'No line is given twice.');
+        $this->assertEqualsCanonicalizing(array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines), $seen, 'No line is skipped.');
+        $this->assertSame([3], array_values(array_unique(array_map(static fn (array $asked): int => $asked['limit'], $this->payments->asked))), 'Each source is asked for one line more than the page holds.');
+        $this->assertCount(5, $this->payments->asked, 'Once a page.');
+        $whole = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+        $this->assertSame($whole->json('items.*.recordId'), $seen, 'The pages together are the list in one page.');
+    }
+
+    public function test_a_kind_the_caller_may_not_see_gives_no_line_and_is_not_offered(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView]);
+        $person = $this->people->person();
+        $message = $this->line(now()->subHour()->toDateTimeImmutable());
+        $this->messages->hold($person, [$message]);
+        $this->payments->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
+        $this->scans->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
+
+        $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+        $narrowed = $this->callOperation('GET', $this->activityOf($person).'?kinds=payment', headers: $as);
+
+        $response->assertStatus(200)->assertJsonPath('offeredKinds', ['message'])->assertJsonPath('waitingOnProof', []);
+        $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
+        $narrowed->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('offeredKinds', ['message'])->assertJsonPath('waitingOnProof', []);
+        $this->assertSame([], $this->payments->asked, 'A source whose permission the caller lacks is never asked.');
+        $this->assertSame([], $this->scans->asked);
+        $this->assertSame([], $this->proofs->asked, 'No proof is asked of a caller who may not see the kind that asks one.');
+    }
+
+    public function test_a_kind_that_asks_a_proof_is_held_back_without_one_and_named_and_shown_with_one(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $scan = $this->line(now()->subMinutes(5)->toDateTimeImmutable(), facts: ['reason' => 'membershipLapsed']);
+        $message = $this->line(now()->subHour()->toDateTimeImmutable());
+        $this->scans->hold($person, [$scan]);
+        $this->messages->hold($person, [$message]);
+        $this->proofs->given = false;
+
+        $without = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+
+        $without->assertStatus(200)->assertJsonPath('waitingOnProof', ['scan'])->assertJsonPath('offeredKinds', ['scan', 'message', 'payment']);
+        $this->assertSame([$message->recordId->value], $without->json('items.*.recordId'));
+        $this->assertStringNotContainsString($scan->recordId->value, (string) $without->getContent());
+        $this->assertSame([], $this->scans->asked, 'The source is not asked without the proof.');
+        $this->assertSame([[FreshProof::Recent, 'listPersonActivity', [$person->public_id]]], $this->proofs->asked, 'A recent proof is asked, once.');
+        $this->callOperation('GET', $this->activityOf($person).'?kinds=message', headers: $as)->assertStatus(200)->assertJsonPath('waitingOnProof', []);
+        $this->assertCount(1, $this->proofs->asked, 'No proof is asked where no kind that asks one is asked for.');
+
+        $this->proofs->given = true;
+        $with = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+
+        $with->assertStatus(200)->assertJsonPath('waitingOnProof', [])->assertJsonPath('items.0.recordId', $scan->recordId->value)->assertJsonPath('items.0.facts.reason', 'membershipLapsed');
+    }
+
+    public function test_a_source_that_throws_is_left_out_and_logged_and_the_others_answer(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $message = $this->line(now()->subHour()->toDateTimeImmutable());
+        $this->messages->hold($person, [$message]);
+        $this->payments->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
+        $this->payments->whenAsked = static function (): void {
+            // A read that fails in the database, which would spoil the call's transaction were it not under a savepoint.
+            DB::select('select * from a_table_nobody_made_sample_secret');
+        };
+
+        $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+
+        $response->assertStatus(200)->assertJsonPath('offeredKinds', ['scan', 'message', 'payment']);
+        $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
+        $this->assertCount(1, $this->payments->asked, 'It was asked, and failed.');
+        $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
+        $this->assertCount(1, $errors);
+        $this->assertSame('An activity source failed and its lines are left out', $errors[0]['message']);
+        $this->assertSame('payment', $errors[0]['context']['kind'] ?? null);
+        $this->assertStringNotContainsString('sample_secret', (string) json_encode($errors[0]), 'The fault\'s message, which carries its statement, is not logged.');
+    }
+
+    public function test_a_source_is_asked_under_a_savepoint_and_nothing_it_writes_is_kept(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $this->messages->hold($person, [$this->line(now()->subHour()->toDateTimeImmutable())]);
+        $entries = $this->auditEntries();
+        $this->messages->whenAsked = function (): void {
+            $this->people->person(name: 'Sample Written Person');
+        };
+
+        $this->callOperation('GET', $this->activityOf($person), headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
+
+        $this->assertSame(0, $this->stored(Person::class)->where('name', 'Sample Written Person')->count(), 'What a source wrote is rolled back.');
+        $this->assertSame($entries, $this->auditEntries(), 'Reading the list stores nothing.');
+    }
+
+    public function test_no_table_holds_the_list(): void
+    {
+        $tables = array_map(static fn (mixed $name): string => is_string($name) ? $name : '', DB::table('information_schema.tables')->whereRaw('table_schema = current_schema()')->pluck('table_name')->all());
+
+        $this->assertContains('people', $tables, 'The place read is the run\'s own schema.');
+        // The one such table is where an integration key's own last calls are kept, which is not this list.
+        $this->assertSame(['key_activity'], array_values(array_filter($tables, static fn (string $table): bool => str_contains($table, 'activit'))));
+    }
+
+    public function test_a_person_the_caller_may_not_see_is_answered_exactly_as_an_id_nobody_has(): void
+    {
+        // A role at a level of members gives every person's name, so the caller is a key given the list alone.
+        $as = $this->key([Permission::MembersActivityView, Permission::MessagesRecordView]);
+        $hidden = $this->people->person(name: 'Sample Hidden Person');
+        $this->messages->hold($hidden, [$this->line(now()->subHour()->toDateTimeImmutable())]);
+
+        $toHidden = $this->callOperation('GET', $this->activityOf($hidden), headers: $as);
+        $toNobody = $this->callOperation('GET', $this->activityOf($this->unknownId()->value), headers: $as);
+
+        $toNobody->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame([$toNobody->getStatusCode(), $toNobody->getContent()], [$toHidden->getStatusCode(), $toHidden->getContent()]);
+        $this->assertSame([], $this->messages->asked);
+    }
+
+    public function test_a_member_reading_their_own_activity_is_refused_since_no_relationship_gives_it(): void
+    {
+        [$member, $as] = $this->signedIn();
+        $this->messages->hold($member, [$this->line(now()->subHour()->toDateTimeImmutable())]);
+
+        $this->callOperation('GET', $this->activityOf($member), headers: $as)->assertStatus(403)->assertJsonPath('error.permission', 'members.activity.view');
+        $this->assertSame([], $this->messages->asked);
+    }
+
+    public function test_a_personal_token_is_refused(): void
+    {
+        [$member, $personal] = $this->signedIn(scope: TokenScope::PersonalToken);
+        $this->give($member, self::READER);
+
+        $this->callOperation('GET', $this->activityOf($this->people->person()), headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+    }
+
+    public function test_an_undeclared_field_a_kind_not_in_the_list_a_limit_over_fifty_and_a_cursor_this_list_did_not_give_are_refused(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+
+        $this->callOperation('GET', $this->activityOf($person).'?since=yesterday', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['since']]]);
+        foreach (['kinds=door', 'kinds=scan,', 'kinds=scan%20message', 'limit=51', 'limit=0'] as $query) {
+            $this->callOperation('GET', $this->activityOf($person).'?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        }
+        $this->callOperation('GET', $this->activityOf($person).'?cursor=notOneThisListGave', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+        $this->callOperation('GET', $this->activityOf($person).'?limit=50&kinds=scan,message', headers: $as)->assertStatus(200);
+    }
+
+    public function test_a_cursor_another_list_sealed_is_refused(): void
+    {
+        [, $as] = $this->signedIn([...self::READER, Permission::AccessPrintedCodeView]);
+        $person = $this->people->person();
+        $codes = $this->app->make(PrintedCodeFixture::class);
+        $codes->code($person);
+        $codes->code($person);
+        $other = (string) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/printedCodes?limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
+        $this->assertNotSame('', $other);
+
+        $this->callOperation('GET', $this->activityOf($person).'?cursor='.urlencode($other), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+    }
+
+    public function test_a_key_given_the_list_and_a_kinds_permission_reads_it_and_is_never_shown_a_kind_that_asks_a_proof(): void
+    {
+        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::AccessRecordView]);
+        $person = $this->people->person();
+        $message = $this->line(now()->subHour()->toDateTimeImmutable());
+        $this->messages->hold($person, [$message]);
+        $this->scans->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
+        $this->proofs->given = false;
+
+        $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
+
+        $response->assertStatus(200)->assertJsonPath('offeredKinds', ['scan', 'message'])->assertJsonPath('waitingOnProof', ['scan']);
+        $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
+    }
+
+    /**
+     * An integration key given some permissions, made through the operation by an admin who holds them.
+     *
+     * @param  list<Permission>  $permissions  What it is given.
+     * @return array<string, string> The header that presents it.
+     */
+    private function key(array $permissions): array
+    {
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...self::READER]);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
+            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ], $admin);
+        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
+
+        return ['MH-Integration-Key' => (string) $made->json('key')];
+    }
+
+    /**
+     * The path of a person's activity.
+     *
+     * @param  Person|string  $person  The person, or an id in their place.
+     */
+    private function activityOf(Person|string $person): string
+    {
+        return '/api/v1/people/'.($person instanceof Person ? $person->public_id : $person).'/activity';
+    }
+
+    /**
+     * A line of a record of the test's own.
+     *
+     * @param  \DateTimeImmutable  $at  Its moment.
+     * @param  SampleActivityWhat  $what  What happened.
+     * @param  array<string, string>  $facts  Its facts.
+     */
+    private function line(\DateTimeImmutable $at, SampleActivityWhat $what = SampleActivityWhat::Happened, array $facts = []): ActivityLine
+    {
+        return new ActivityLine($what, $at, $this->ids->next(), $facts);
+    }
+}

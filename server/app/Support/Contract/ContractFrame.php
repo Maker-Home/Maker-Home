@@ -272,6 +272,8 @@ TEXT;
         'calendar' => 'The published events as anyone reads them (EVT-2).',
         // The search part.
         'search' => 'Searching across the system for what the caller may read, the results grouped by kind (ADM-13).',
+        // The activity part.
+        'activity' => 'A person\'s activity, one list in time order, merged from the records each part keeps (ADM-2).',
     ];
 
     /**

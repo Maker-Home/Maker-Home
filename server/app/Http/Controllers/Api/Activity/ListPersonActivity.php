@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Activity;
+
+use App\Http\Requests\Activity\ListPersonActivityRequest;
+use App\Http\Resources\Activity\PersonActivity;
+use App\Models\People\Person;
+use App\Services\Activity\ActivityReader;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * List a person's activity, one list in time order (docs/design.md ADM-2, R525, P6): every scan with its
+ * answer, a message sent, an invoice, a payment, a change of standing, an agreement signed, a change to
+ * the record, newest first, read from the records each part keeps and merged when asked. Nothing new is
+ * stored. No relationship gives the list, so it is an admin's. Each kind is shown only to a caller who
+ * also holds that kind's own permission for the person; a kind that asks a recent proof, as the scans
+ * do, is held back without one and named in `waitingOnProof`, and the same call shows it once the proof
+ * is given. A kind whose part fails to answer is left out, and the others answer.
+ */
+final readonly class ListPersonActivity
+{
+    /**
+     * @param  ActivityReader  $reader  Merges the kinds' lines.
+     */
+    public function __construct(private ActivityReader $reader) {}
+
+    /**
+     * One page of the person's activity.
+     *
+     * @param  ListPersonActivityRequest  $request  The kinds and the page, and the caller.
+     * @param  Person  $personId  The person the path named.
+     * @return PersonActivity|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListPersonActivityRequest $request, Person $personId): PersonActivity|Refusal
+    {
+        $page = $this->reader->page(Caller::of($request), $personId, $request->kinds(), $request->cursor(), $request->limit());
+
+        return $page instanceof Refusal ? $page : PersonActivity::of($page);
+    }
+}
