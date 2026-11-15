@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessWords;
@@ -21,6 +23,11 @@ use Psr\Log\LoggerInterface;
  * scanned, and the caller acts on the answer. It asks the registry whose the credential is, then the
  * people part for that person if they still stand, then the one decider, writes the record, logs the
  * answer and words it. It decides nothing itself.
+ *
+ * A key in a demonstration is refused before anything is asked (R576, D240): the thing behind it plays
+ * the demonstration by itself, so no credential it sends is looked up and the decider is not asked, and
+ * no made-up answer comes from it. The check is recorded and logged as any is, with no person and no
+ * kind, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
  *
  * Nobody's is one answer. Text that is no credential, a credential nobody holds and a credential of a
  * person no longer on record (one merged into another) each leave by the same path: the registry is
@@ -59,21 +66,28 @@ final readonly class AccessCheck
      * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
      * @param  ?PublicId  $integrationKeyId  The key that asked; null where a signed-in admin asked.
      *
-     * @throws \InvalidArgumentException When no text is given.
+     * @throws \InvalidArgumentException When no text is given, or the key's demonstration holds what no
+     *                                   setting of it writes.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
      */
     public function start(#[\SensitiveParameter] string $presented, ?PublicId $integrationKeyId): AccessCheckOutcome
     {
         $at = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $resolved = $this->resolvers->resolve($presented, $at);
-        $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
-        $kind = $person === null ? null : $resolved?->kind;
-        $answer = $this->decision->decide(new AccessQuestion($person, $at));
-
         $key = null;
         if ($integrationKeyId !== null) {
             $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
         }
+        $person = null;
+        $kind = null;
+        if ($key instanceof IntegrationKey && $key->demonstrationAt($at) !== null) {
+            $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
+        } else {
+            $resolved = $this->resolvers->resolve($presented, $at);
+            $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
+            $kind = $person === null ? null : $resolved?->kind;
+            $answer = $this->decision->decide(new AccessQuestion($person, $at));
+        }
+
         $record = new AccessRecord([
             'integration_key_id' => $key instanceof IntegrationKey ? $key->id : null,
             'person_id' => $person?->id,

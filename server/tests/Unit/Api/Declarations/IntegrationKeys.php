@@ -27,6 +27,16 @@ final class IntegrationKeys
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'clearIntegrationKeyDemonstration' => [
+            'permission' => 'system.integrationKey.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'listIntegrationKeys' => [
             'permission' => 'system.integrationKey.view',
             'rateLimitClass' => 'admin',
@@ -81,6 +91,16 @@ final class IntegrationKeys
             'answerStatus' => 201,
         ],
         'revokeIntegrationKey' => [
+            'permission' => 'system.integrationKey.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'setIntegrationKeyDemonstration' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
             'freshProof' => 'recent',

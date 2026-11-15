@@ -189,6 +189,7 @@ final class ContractAnswers
             'kind' => $permissions === ['system.callerAddress.state'] ? 'frontend' : 'general',
             'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false, 'unusualUses' => [],
             'firstParty' => false, 'clientId' => null, 'screen' => ['layout' => '', 'values' => new \stdClass], 'clientName' => null, 'clientVersion' => null,
+            'demonstration' => null,
         ];
     }
 

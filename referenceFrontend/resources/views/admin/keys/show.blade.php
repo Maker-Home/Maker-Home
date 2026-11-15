@@ -12,7 +12,8 @@
     main column holds what it was given and what it can use now, each by its meaning ($meanings, by key;
     the key itself where the catalogue gives no meaning), and its recent unusual activity. Where the key
     is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
-    act on the server.
+    act on the server. A key in a demonstration says so above all, with a sentence that it lets nobody in
+    until the demonstration ends, and leads to the Readers page, where it is started and ended.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Admin\Words')
@@ -48,6 +49,9 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
+    @if ($key->demonstration !== null)
+        <div class="alert alert-danger" role="note" data-testid="keyInDemonstration">This reader is showing the demonstration {{ \App\Support\Admin\ReaderDemonstrations::titleOf($key->demonstration->name) }} until {{ $moments->show($key->demonstration->endsAt) }}. It lets nobody in until the demonstration ends. It is started and ended on the <a href="{{ route('admin.readers.index') }}">Readers</a> page.</div>
+    @endif
     @if ($ownKey)
         <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site at once.</div>
     @endif

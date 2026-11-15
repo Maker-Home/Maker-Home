@@ -31,4 +31,7 @@ enum AccessReason: string
 
     /** The membership is paused. */
     case MembershipPaused = 'membershipPaused';
+
+    /** The key that asked is in a demonstration, during which every check from it is refused, whoever's the credential is (R576). */
+    case KeyInDemonstration = 'keyInDemonstration';
 }

@@ -30,6 +30,7 @@ use App\Services\Queues\Facts\GoneQuiet;
 use App\Support\Api\PathRecords;
 use App\Support\IntegrationKeys\HashedSecretCheck;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\IntegrationKeys\KeyDemonstration;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\Queues\QueueDeclaration;
@@ -92,6 +93,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $checks->add(IntegrationKeySettings::ADDRESS_KEEP_DAYS, SettingChecks::atLeast(1));
         $checks->add(IntegrationKeySettings::VOLUME_HISTORY_DAYS, SettingChecks::atLeast(IntegrationKeySettings::LEAST_HISTORY_DAYS));
         $checks->add(IntegrationKeySettings::VOLUME_FACTOR, SettingChecks::atLeast(IntegrationKeySettings::LEAST_VOLUME_FACTOR));
+        $checks->add(IntegrationKeySettings::DEMONSTRATION_MINUTES, SettingChecks::between(1, KeyDemonstration::MOST_MINUTES));
 
         $this->app->make(PathRecords::class)->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
 

@@ -35,7 +35,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}', $read->getContent());
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}', $read->getContent());
     }
 
     public function test_with_the_sample_words_the_answer_is_the_contracts_second_text_byte_for_byte(): void
@@ -47,7 +47,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}', $read->getContent());
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}', $read->getContent());
     }
 
     public function test_it_answers_how_often_the_key_is_expected_to_call_and_when_it_ends(): void
@@ -129,8 +129,8 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen'], array_keys((array) $read->json()));
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen', 'demonstration'], array_keys((array) $read->json()));
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen', 'demonstration'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
         $this->assertSame(['layout', 'values'], array_keys($schemas['components']['schemas']['integrationKeyScreen']['properties']));
         $content = (string) $read->getContent();
         foreach ([$admin['personId'], $made['id'], 'Another key', $this->address] as $absent) {

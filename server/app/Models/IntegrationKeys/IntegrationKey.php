@@ -12,8 +12,10 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyDemonstrations;
 use App\Services\IntegrationKeys\KeyScreens;
 use App\Support\Audit\AuditReference;
+use App\Support\IntegrationKeys\KeyDemonstration;
 use App\Support\IntegrationKeys\KeyScreen;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,7 +36,9 @@ use Illuminate\Database\Eloquent\Model;
  * client it serves, set when it is made and never changed; no other key names one (API-17, API-13).
  * What it is told to show while it waits is a layout's name and its values ({@see KeyScreen}), kept in
  * two columns, the values as a list of name and value in the order given, as its permissions are a list;
- * both are null while nothing is set. That is set only through {@see KeyScreens}.
+ * both are null while nothing is set. That is set only through {@see KeyScreens}. A demonstration it is
+ * in ({@see KeyDemonstration}) is its name and its end, both null while it is in none, set only through
+ * {@see KeyDemonstrations}; one past its end is none, read from the clock, and the columns stay.
  *
  * @property int $id
  * @property string $public_id
@@ -49,11 +53,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
  * @property ?string $screen_layout The layout its screen is told to show; null while nothing is set.
  * @property ?list<array{0: string, 1: string}> $screen_values Each value its screen is told to show, as its name and the value, in the order given; null while nothing is set.
+ * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
+ * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('integration_keys')]
-#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'client_id', 'revoked_at', 'screen_layout', 'screen_values'])]
+#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'client_id', 'revoked_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at'])]
 final class IntegrationKey extends Model implements AuditedRecord
 {
     use Audited;
@@ -95,6 +101,8 @@ final class IntegrationKey extends Model implements AuditedRecord
             'revoked_at' => AuditClass::Ordinary,
             'screen_layout' => AuditClass::Ordinary,
             'screen_values' => AuditClass::Ordinary,
+            'demonstration_name' => AuditClass::Ordinary,
+            'demonstration_ends_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -183,6 +191,34 @@ final class IntegrationKey extends Model implements AuditedRecord
     }
 
     /**
+     * The demonstration it is in at a moment; null where it is in none, or the one it was in has ended.
+     *
+     * @param  \DateTimeInterface  $now  The moment.
+     *
+     * @throws \InvalidArgumentException When the columns hold a name no setting of them writes.
+     */
+    public function demonstrationAt(\DateTimeInterface $now): ?KeyDemonstration
+    {
+        if ($this->demonstration_name === null || $this->demonstration_ends_at === null) {
+            return null;
+        }
+        $demonstration = new KeyDemonstration($this->demonstration_name, $this->demonstration_ends_at->toDateTimeImmutable());
+
+        return $demonstration->lastsAt($now) ? $demonstration : null;
+    }
+
+    /**
+     * Put it in a demonstration, or in none: both columns null for none.
+     *
+     * @param  ?KeyDemonstration  $demonstration  The demonstration; null for none.
+     */
+    public function demonstrate(?KeyDemonstration $demonstration): void
+    {
+        $this->demonstration_name = $demonstration?->name;
+        $this->demonstration_ends_at = $demonstration === null ? null : CarbonImmutable::instance($demonstration->endsAt)->utc();
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -196,6 +232,7 @@ final class IntegrationKey extends Model implements AuditedRecord
             'expected_every_seconds' => 'integer',
             'ends_at' => 'immutable_datetime',
             'revoked_at' => 'immutable_datetime',
+            'demonstration_ends_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

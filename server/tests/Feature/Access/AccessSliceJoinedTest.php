@@ -46,10 +46,10 @@ final class AccessSliceJoinedTest extends AccessTestCase
     private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0];
 
     /** The own-state read of a key named Sample reader with no words set, byte for byte (section 3.3). */
-    private const string NO_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}';
+    private const string NO_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}';
 
     /** The own-state read of the bench's key with its sample words, byte for byte (section 3.3). */
-    private const string BENCH_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}';
+    private const string BENCH_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}';
 
     public function test_the_slice_joined_answers_as_the_readers_contract_says_and_keeps_nothing_scanned(): void
     {

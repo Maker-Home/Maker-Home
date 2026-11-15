@@ -48,6 +48,7 @@ final readonly class IntegrationKey
      * @param  IntegrationKeyScreen  $screen  What the thing behind the key is told to show while it waits, as an admin set it.
      * @param  ?string  $clientName  The name of the program that made the key's last call, as the call stated it, the first product of its `User-Agent`; null where it stated none that fits, or the key never called. Text the caller chose: shown as it is, and never a judgment of the program. Stamped with the last call, at most once a minute.
      * @param  ?string  $clientVersion  The version that program stated beside its name; null where it stated none, or no name.
+     * @param  ?IntegrationKeyDemonstration  $demonstration  The demonstration the key is in, during which every access check from it is refused; null where it is in none, or the one it was in has ended.
      */
     public function __construct(
         public PublicId $id,
@@ -72,6 +73,7 @@ final readonly class IntegrationKey
         public IntegrationKeyScreen $screen,
         public ?string $clientName,
         public ?string $clientVersion,
+        public ?IntegrationKeyDemonstration $demonstration,
     ) {}
 
     /**
@@ -82,11 +84,12 @@ final readonly class IntegrationKey
      * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
      * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
      * @param  list<KeyUnusualUse>  $unusualUses  Its recent unusual uses, the newest first.
+     * @param  \DateTimeInterface  $now  The moment of the answer, against which a demonstration lasts.
      *
      * @throws \LogicException When the client the key names has an id of a shape no client is given.
-     * @throws \InvalidArgumentException When the key's screen holds what no setting of it writes.
+     * @throws \InvalidArgumentException When the key's screen or demonstration holds what no setting of it writes.
      */
-    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses): self
+    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses, \DateTimeInterface $now): self
     {
         return new self(
             $key->publicId(),
@@ -111,6 +114,7 @@ final readonly class IntegrationKey
             IntegrationKeyScreen::of($key->screen()),
             $health->clientName,
             $health->clientVersion,
+            IntegrationKeyDemonstration::of($key->demonstrationAt($now)),
         );
     }
 

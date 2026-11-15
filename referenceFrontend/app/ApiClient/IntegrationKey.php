@@ -36,6 +36,7 @@ final readonly class IntegrationKey
      * @param  IntegrationKeyScreen  $screen  What the thing behind the key is told to show while it waits, as an admin set it.
      * @param  string|null  $clientName  The name of the program that made the key's last call, as the call stated it, the first product of its `User-Agent`; null where it stated none that fits, or the key never called. Text the caller chose: shown as it is, and never a judgment of the program. Stamped with the last call, at most once a minute.
      * @param  string|null  $clientVersion  The version that program stated beside its name; null where it stated none, or no name.
+     * @param  IntegrationKeyDemonstration|null  $demonstration  The demonstration the key is in, during which every access check from it is refused; null where it is in none, or the one it was in has ended.
      */
     public function __construct(
         public string $id,
@@ -60,6 +61,7 @@ final readonly class IntegrationKey
         public IntegrationKeyScreen $screen,
         public ?string $clientName,
         public ?string $clientVersion,
+        public ?IntegrationKeyDemonstration $demonstration,
     ) {}
 
     /**
@@ -94,6 +96,7 @@ final readonly class IntegrationKey
             screen: IntegrationKeyScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
             clientName: (Decode::field($data, 'clientName')) === null ? null : Decode::asString(Decode::field($data, 'clientName')),
             clientVersion: (Decode::field($data, 'clientVersion')) === null ? null : Decode::asString(Decode::field($data, 'clientVersion')),
+            demonstration: (Decode::field($data, 'demonstration')) === null ? null : IntegrationKeyDemonstration::fromArray(Decode::asObject(Decode::field($data, 'demonstration'))),
         );
     }
 
@@ -127,6 +130,7 @@ final readonly class IntegrationKey
         $fields['screen'] = $this->screen->toArray();
         $fields['clientName'] = $this->clientName;
         $fields['clientVersion'] = $this->clientVersion;
+        $fields['demonstration'] = $this->demonstration === null ? null : $this->demonstration->toArray();
 
         return $fields;
     }

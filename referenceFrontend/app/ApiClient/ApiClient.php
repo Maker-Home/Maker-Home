@@ -2623,6 +2623,45 @@ final readonly class ApiClient
     }
 
     /**
+     * Put an integration key in a demonstration.
+     *
+     * `PUT /api/v1/integrationKeys/{integrationKeyId}/demonstration`, permission system.integrationKey.manage.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     * @param  SetIntegrationKeyDemonstrationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setIntegrationKeyDemonstration(string $integrationKeyId, SetIntegrationKeyDemonstrationRequest $body): IntegrationKey|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/integrationKeys/{integrationKeyId}/demonstration', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take an integration key out of a demonstration.
+     *
+     * `DELETE /api/v1/integrationKeys/{integrationKeyId}/demonstration`, permission system.integrationKey.manage.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearIntegrationKeyDemonstration(string $integrationKeyId): IntegrationKey|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/integrationKeys/{integrationKeyId}/demonstration', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Replace an integration key, behind a fresh proof each time.
      *
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.

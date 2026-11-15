@@ -128,6 +128,8 @@ final class OperationProofs
         'readIntegrationKey' => FreshProof::None,
         'changeIntegrationKey' => FreshProof::None,
         'revokeIntegrationKey' => FreshProof::Recent,
+        'setIntegrationKeyDemonstration' => FreshProof::Recent,
+        'clearIntegrationKeyDemonstration' => FreshProof::None,
         'replaceIntegrationKey' => FreshProof::Each,
         'setIntegrationKeyScreen' => FreshProof::None,
         'listPlugins' => FreshProof::None,

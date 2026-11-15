@@ -26,6 +26,7 @@ final class AccessWordsTest extends TestCase
             'membershipPending' => ['Not a member yet', 'Finish joining'],
             'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
             'membershipPaused' => ['Membership paused', 'Resume to use this'],
+            'keyInDemonstration' => ['Demonstration only', 'Nobody is let in'],
         ];
         $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()))));
 

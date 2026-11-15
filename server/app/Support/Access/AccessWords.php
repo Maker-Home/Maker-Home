@@ -61,6 +61,7 @@ final readonly class AccessWords
             AccessReason::MembershipPending => new AccessLines('Not a member yet', 'Finish joining'),
             AccessReason::MembershipLapsed => new AccessLines('Dues not paid', 'Pay to use this'),
             AccessReason::MembershipPaused => new AccessLines('Membership paused', 'Resume to use this'),
+            AccessReason::KeyInDemonstration => new AccessLines('Demonstration only', 'Nobody is let in'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };
     }

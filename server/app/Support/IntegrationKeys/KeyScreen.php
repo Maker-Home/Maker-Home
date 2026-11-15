@@ -73,6 +73,17 @@ final readonly class KeyScreen
     }
 
     /**
+     * Whether a text is of the shape a layout's name has, not empty: a letter followed by letters and
+     * digits, at most {@see LAYOUT_LENGTH} of them. A demonstration's name has it too.
+     *
+     * @param  string  $name  The text.
+     */
+    public static function isName(string $name): bool
+    {
+        return preg_match(self::NAME_PATTERN, $name) === 1;
+    }
+
+    /**
      * Whether nothing is set.
      */
     public function isNone(): bool
