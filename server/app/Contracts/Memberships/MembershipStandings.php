@@ -94,6 +94,16 @@ interface MembershipStandings
     public function peopleNow(array $people): array;
 
     /**
+     * Where each of some people stands now, whole, as {@see personNow()} answers for one: the standing,
+     * the membership it comes from and that membership's paid-through day, in the same few reads for
+     * them all that {@see peopleNow()} makes.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, PersonStanding> By the people's row keys.
+     */
+    public function peopleStandingsNow(array $people): array;
+
+    /**
      * Where each of some people stood at a moment, as {@see personAt()} answers for one, in the same few
      * reads for them all that {@see peopleNow()} makes: a list of people for a past day reads its
      * standings a batch at a time.

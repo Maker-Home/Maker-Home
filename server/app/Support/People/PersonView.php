@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 use App\Enums\Memberships\Standing;
+use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Support\PublicId;
@@ -13,7 +14,8 @@ use App\Support\PublicId;
  * Everything an answer says about one person (docs/design.md MEM-1, MEM-13, SEC-10), read together when
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
- * holds, where they stand now and the chat accounts an admin untied from them by hand. The people named in it are only those whose name the caller may see.
+ * holds, where they stand now, with the plan and the paid-through day of the membership that standing
+ * comes from, and the chat accounts an admin untied from them by hand. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -35,6 +37,8 @@ final readonly class PersonView
      * @param  bool  $emailConfirmed  Whether the address messages go to is known to be theirs: their sign-in
      *                                address, confirmed by its link, or brought by the import.
      * @param  list<UntiedChatAccountView>  $untiedChatAccounts  The chat accounts an admin untied from them by hand.
+     * @param  ?Plan  $plan  The plan of the membership their standing comes from; null where none covers them.
+     * @param  ?string  $paidThrough  That membership's paid-through day, `Y-m-d`; null where none covers them or none is recorded.
      */
     public function __construct(
         public Person $person,
@@ -53,5 +57,7 @@ final readonly class PersonView
         public ?Standing $standing,
         public bool $emailConfirmed = false,
         public array $untiedChatAccounts = [],
+        public ?Plan $plan = null,
+        public ?string $paidThrough = null,
     ) {}
 }

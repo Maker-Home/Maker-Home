@@ -9,7 +9,10 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Support\Refusal;
 use Illuminate\Database\Events\QueryExecuted;
@@ -19,7 +22,8 @@ use Illuminate\Support\Facades\DB;
  * A person's own standing and a household's plan in the people part's answers (docs/design.md MEM-6,
  * MEM-2, PRM-15, D187, ADM-2): readPerson and listPeople carry where the person stands now, derived as
  * it is read, to whoever may see the person's memberships; readHousehold carries the plan the account is
- * on, which a person under 18 on it reads too. Nothing read is stored. A key sees standing only as its
+ * on, which a person under 18 on it reads too. With the standing come the plan and the paid-through day of
+ * the membership it comes from, read in the same batches and to the same callers. Nothing read is stored. A key sees standing only as its
  * permissions show the account, and cannot learn it from a list's filters either (SEC-10, PRM-12).
  */
 final class StandingInAnswersTest extends MembershipsTestCase
@@ -98,7 +102,72 @@ final class StandingInAnswersTest extends MembershipsTestCase
         }
         $this->assertCount(6, (array) $many['answer']);
         $this->assertSame($few['reads'], $many['reads'], 'Twice the people, the same reads of the memberships.');
+        $this->assertSame($few['planReads'], $many['planReads'], 'Twice the people, the same reads of the plans.');
+        $this->assertNotNull(array_column((array) $few['answer'], 'plan', 'id')[$good->public_id], 'The plan is answered from the batch.');
+        $this->assertNotNull(array_column((array) $few['answer'], 'paidThrough', 'id')[$good->public_id], 'So is the paid-through day.');
+        foreach ((array) $many['answer'] as $item) {
+            $this->assertIsArray($item['plan'] ?? null);
+            $this->assertIsString($item['paidThrough'] ?? null);
+        }
         $this->assertSame([$suspended->public_id], array_column((array) $kept->json('items'), 'id'));
+    }
+
+    public function test_the_people_list_carries_the_plan_and_the_paid_through_day_of_the_membership_each_person_stands_by(): void
+    {
+        $tag = 'Plans'.bin2hex(random_bytes(4));
+        $member = $this->people->person(name: "{$tag} Member");
+        $own = $this->fixture->inGoodStanding(holder: $member);
+        ['adult' => $adult, 'membership' => $family] = $this->fixture->family();
+        $none = $this->people->person(name: "{$tag} None");
+        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        $plan = function (Membership $membership): array {
+            $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
+
+            return ['id' => $plan->public_id, 'name' => $plan->name];
+        };
+        $entries = $this->auditEntries();
+
+        $items = array_column((array) $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items'), null, 'id');
+        $covered = (array) $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->name), headers: $as)->assertStatus(200)->json('items.0');
+
+        $this->assertSame($plan($own), $items[$member->public_id]['plan']);
+        $this->assertSame($this->fixture->day(20), $items[$member->public_id]['paidThrough']);
+        $this->assertSame([null, null], [$items[$none->public_id]['plan'], $items[$none->public_id]['paidThrough']], 'A person no membership covers has neither.');
+        $this->assertSame([$adult->public_id, $plan($family), $this->fixture->day(20)], [$covered['id'] ?? null, $covered['plan'] ?? null, $covered['paidThrough'] ?? null], 'A person their household\'s membership covers carries its plan and day.');
+        $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
+        $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('plan', $plan($own))->assertJsonPath('paidThrough', $this->fixture->day(20));
+    }
+
+    public function test_the_paid_through_day_follows_a_correction_that_shortens_a_period(): void
+    {
+        $member = $this->people->person(name: 'Shortened '.bin2hex(random_bytes(4)));
+        $membership = $this->fixture->inGoodStanding(holder: $member);
+        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
+
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->app->make(Memberships::class)->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
+
+        $this->callOperation('GET', '/api/v1/people?search='.urlencode($member->name), headers: $as)->assertStatus(200)
+            ->assertJsonPath('items.0.paidThrough', $this->fixture->day(5))->assertJsonPath('items.0.standing', 'good');
+    }
+
+    public function test_a_caller_who_may_not_see_a_person_s_membership_is_given_neither_its_plan_nor_its_day(): void
+    {
+        $tag = 'Unseen'.bin2hex(random_bytes(4));
+        $member = $this->people->person(name: "{$tag} Member");
+        $this->fixture->inGoodStanding(holder: $member);
+        $key = $this->key([Permission::MembersPersonList, Permission::MembersPersonView]);
+
+        $listed = (array) $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $key)->assertStatus(200)->json('items.0');
+        $read = (array) $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $key)->assertStatus(200)->json();
+
+        foreach ([$listed, $read] as $answer) {
+            $this->assertSame($member->public_id, $answer['id'] ?? null, 'The person is answered.');
+            foreach (['standing', 'plan', 'paidThrough'] as $field) {
+                $this->assertArrayNotHasKey($field, $answer);
+            }
+        }
     }
 
     public function test_a_household_names_the_plan_its_account_is_on_for_everyone_on_it_and_none_where_nothing_covers_it(): void
@@ -183,21 +252,25 @@ final class StandingInAnswersTest extends MembershipsTestCase
     }
 
     /**
-     * What a call answers, and how many statements it ran that read the memberships table.
+     * What a call answers, and how many statements it ran that read the memberships table and the plans.
      *
      * @param  \Closure(): mixed  $call  The call.
-     * @return array{answer: mixed, reads: int}
+     * @return array{answer: mixed, reads: int, planReads: int}
      */
     private function membershipReads(\Closure $call): array
     {
         $reads = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$reads): void {
+        $planReads = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$reads, &$planReads): void {
             if (str_contains($query->sql, 'from "memberships"')) {
                 $reads++;
+            }
+            if (str_contains($query->sql, 'from "plans"')) {
+                $planReads++;
             }
         });
         $answer = $call();
 
-        return ['answer' => $answer, 'reads' => $reads];
+        return ['answer' => $answer, 'reads' => $reads, 'planReads' => $planReads];
     }
 }

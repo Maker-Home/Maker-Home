@@ -6,8 +6,9 @@
     nothing to submit and they work with script off; the yes-or-no filters are plain choices, folded under
     "Filters" on a phone. The list is a table that stacks on a phone, paged by the API's cursor. Each
     search, filter and sort is the operation's own. A column beside the name is drawn only where the API
-    answered its field for someone on the page, so nothing is shown that the person may not see. A
-    person's page holds their membership. $people is null where the API refused, with $refusal then. New
+    answered its field for someone on the page, so nothing is shown that the person may not see: the plan
+    and the paid-through day of the membership each member stands by, then the standing, each empty for a
+    person no membership covers. A person's page holds their membership. $people is null where the API refused, with $refusal then. New
     person opens in a modal, and is a page of its own with script off.
 --}}
 @use('App\ApiClient\PersonSort')
@@ -43,6 +44,8 @@
     $items = $people !== null ? $people->items : [];
     $answered = static fn (string $field): bool => array_filter($items, static fn ($listed): bool => $listed->{$field} !== null) !== [];
     $columns = array_filter([
+        'plan' => $answered('plan') ? 'Plan' : null,
+        'paidThrough' => $answered('paidThrough') ? 'Paid through' : null,
         'standing' => $answered('standing') ? 'Standing' : null,
         'email' => $answered('email') ? 'Email for messages' : null,
         'phone' => $answered('phone') ? 'Phone' : null,
@@ -114,6 +117,12 @@
                                 <span class="badge bg-danger-lt ms-1">Suspended</span>
                             @endif
                         </td>
+                        @isset($columns['plan'])
+                            <td>{{ $listed->plan?->name ?? '' }}</td>
+                        @endisset
+                        @isset($columns['paidThrough'])
+                            <td>{{ $listed->paidThrough === null ? '' : MembershipWords::day($listed->paidThrough) }}</td>
+                        @endisset
                         @isset($columns['standing'])
                             <td>@if ($listed->standing !== null)@include('admin.people.standing', ['standing' => $listed->standing])@endif</td>
                         @endisset

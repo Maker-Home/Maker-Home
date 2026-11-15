@@ -128,6 +128,20 @@ final class ScriptedStandings implements MembershipStandings
      * Not asked by the decider.
      *
      * @param  list<Person>  $people  The people.
+     * @return array<int, PersonStanding>
+     *
+     * @throws \LogicException Always.
+     */
+    #[\Override]
+    public function peopleStandingsNow(array $people): array
+    {
+        throw new \LogicException('The decider asks only where a person stands at a moment.');
+    }
+
+    /**
+     * Not asked by the decider.
+     *
+     * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, ?Standing>
      *

@@ -57,6 +57,30 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');
     }
 
+    public function test_a_member_shows_their_plan_and_paid_through_day_and_a_person_with_no_membership_shows_neither(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList);
+        $paidThrough = (new \DateTimeImmutable('today'))->modify('+20 days');
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([
+            self::person(self::OTHER, ['name' => 'Ada Sample', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough->format('Y-m-d')]),
+            self::person(self::THIRD, ['name' => 'Bo Sample', 'standing' => null, 'plan' => null, 'paidThrough' => null]),
+        ]));
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['name' => 'Bo Sample', 'standing' => null, 'plan' => null, 'paidThrough' => null])]));
+
+        $full = (string) $this->get('/admin/people')->assertOk()->getContent();
+        $nobodyCovered = (string) $this->get('/admin/people')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#<thead>.*?</thead>#s', $full, $head));
+        $this->assertMatchesRegularExpression('#Name</th>\s*<th scope="col">Plan</th>\s*<th scope="col">Paid through</th>\s*<th scope="col">Standing</th>#', $head[0] ?? '', 'The plan and the day stand between the name and the standing.');
+        $this->assertStringContainsString('<td data-label="Plan">Sample plan</td>', $full);
+        $this->assertStringContainsString('<td data-label="Paid through">'.$paidThrough->format('j M Y').'</td>', $full);
+        $this->assertStringContainsString('<td data-label="Plan"></td>', $full, 'A person no membership covers has an empty plan.');
+        $this->assertStringContainsString('<td data-label="Paid through"></td>', $full);
+        $this->assertStringNotContainsString('<th scope="col">Plan</th>', $nobodyCovered, 'No column where nobody on the page has a membership.');
+        $this->assertStringNotContainsString('<th scope="col">Paid through</th>', $nobodyCovered);
+        $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone, as the kit narrows it.');
+    }
+
     public function test_standing_plan_and_order_are_chips_that_keep_the_others_drop_the_page_and_mark_what_is_chosen(): void
     {
         $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPlanView);

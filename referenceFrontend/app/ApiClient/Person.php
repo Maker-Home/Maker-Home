@@ -32,6 +32,8 @@ final readonly class Person
      * @param  string|null  $householdId  The household the person is in.
      * @param  bool|null  $suspended  Whether the person is suspended now.
      * @param  Standing|string|null  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
+     * @param  PlanSummary|null  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
+     * @param  string|null  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
      * @param  Suspension|null  $suspension  The suspension that holds now.
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
@@ -56,6 +58,8 @@ final readonly class Person
         public ?string $householdId,
         public ?bool $suspended,
         public Standing|string|null $standing,
+        public ?PlanSummary $plan,
+        public ?string $paidThrough,
         public ?Suspension $suspension,
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
@@ -90,6 +94,8 @@ final readonly class Person
             householdId: ($data['householdId'] ?? null) === null ? null : Decode::asString($data['householdId'] ?? null),
             suspended: ($data['suspended'] ?? null) === null ? null : Decode::asBool($data['suspended'] ?? null),
             standing: ($data['standing'] ?? null) === null ? null : Decode::caseOrValue(Standing::class, Decode::asString($data['standing'] ?? null)),
+            plan: ($data['plan'] ?? null) === null ? null : PlanSummary::fromArray(Decode::asObject($data['plan'] ?? null)),
+            paidThrough: ($data['paidThrough'] ?? null) === null ? null : Decode::asString($data['paidThrough'] ?? null),
             suspension: ($data['suspension'] ?? null) === null ? null : Suspension::fromArray(Decode::asObject($data['suspension'] ?? null)),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
@@ -123,6 +129,8 @@ final readonly class Person
         $fields['householdId'] = $this->householdId;
         $fields['suspended'] = $this->suspended;
         $fields['standing'] = $this->standing === null ? null : ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
+        $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
+        $fields['paidThrough'] = $this->paidThrough;
         $fields['suspension'] = $this->suspension === null ? null : $this->suspension->toArray();
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);

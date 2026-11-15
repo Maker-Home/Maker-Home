@@ -96,8 +96,9 @@ final readonly class StandingService implements MembershipStandings
     {
         $day = $this->days->dayOf($at);
         $memberships = $this->covering($person, $day);
+        $facts = $this->factsOf($memberships);
 
-        return self::standingFrom($memberships, $this->personalStandingsAt([$person->id => $memberships], $at)[$person->id], $this->suspendedAt([$person->id], $at)[$person->id]);
+        return self::standingFrom($memberships, $this->personalStandingsAt([$person->id => $memberships], $at, $facts)[$person->id], $this->suspendedAt([$person->id], $at)[$person->id], $facts);
     }
 
     /**
@@ -128,7 +129,7 @@ final readonly class StandingService implements MembershipStandings
             return false;
         }
         // A membership a standing condition holds the person at pending for makes them no member through it.
-        foreach ($this->personalStandingsAt([$person->id => $memberships], $at)[$person->id] as $standing) {
+        foreach ($this->personalStandingsAt([$person->id => $memberships], $at, $this->factsOf($memberships))[$person->id] as $standing) {
             if ($standing->isMember()) {
                 return true;
             }
@@ -172,16 +173,50 @@ final readonly class StandingService implements MembershipStandings
     #[\Override]
     public function peopleAt(array $people, \DateTimeImmutable $at): array
     {
+        return array_map(static fn (PersonStanding $standing): ?Standing => $standing->standing, $this->peopleStandingsAt($people, $at));
+    }
+
+    /**
+     * Where each of some people stands now, with the membership it comes from and that membership's
+     * paid-through day, in the same few reads as {@see peopleNow()}.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, PersonStanding> By the people's row keys.
+     */
+    #[\Override]
+    public function peopleStandingsNow(array $people): array
+    {
+        return $this->peopleStandingsAt($people, $this->days->now());
+    }
+
+    /**
+     * Where each of some people stood at a moment, whole: the standing, the membership it came from and
+     * its paid-through day. The memberships that cover them, those memberships' facts and the
+     * suspensions are each read once for them all.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, PersonStanding> By the people's row keys.
+     */
+    private function peopleStandingsAt(array $people, \DateTimeImmutable $at): array
+    {
         if ($people === []) {
             return [];
         }
         $personKeys = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
         $covering = $this->coveringEach($personKeys, $this->days->dayOf($at));
-        $personal = $this->personalStandingsAt($covering, $at);
+        $memberships = [];
+        foreach ($covering as $theirs) {
+            foreach ($theirs as $membership) {
+                $memberships[$membership->id] = $membership;
+            }
+        }
+        $facts = $this->factsOf(array_values($memberships));
+        $personal = $this->personalStandingsAt($covering, $at, $facts);
         $suspended = $this->suspendedAt($personKeys, $at);
         $standings = [];
         foreach ($personKeys as $personKey) {
-            $standings[$personKey] = self::standingFrom($covering[$personKey], $personal[$personKey], $suspended[$personKey])->standing;
+            $standings[$personKey] = self::standingFrom($covering[$personKey], $personal[$personKey], $suspended[$personKey], $facts);
         }
 
         return $standings;
@@ -352,22 +387,16 @@ final readonly class StandingService implements MembershipStandings
     /**
      * The standing of each membership that covers each of some people, for that person, at one moment:
      * its own standing, holders' suspensions left out, made pending where a standing condition holds the
-     * person for it. The facts are read once for every membership and the conditions are asked once for
-     * every person.
+     * person for it. The facts are read once for every membership, by the caller, and the conditions are
+     * asked once for every person.
      *
      * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  array<int, MembershipFacts>  $facts  The facts of every membership in `covering`, by row key ({@see factsOf()}).
      * @return array<int, array<int, Standing>> By the people's row keys, then by the memberships'.
      */
-    private function personalStandingsAt(array $covering, \DateTimeImmutable $at): array
+    private function personalStandingsAt(array $covering, \DateTimeImmutable $at, array $facts): array
     {
-        $memberships = [];
-        foreach ($covering as $theirs) {
-            foreach ($theirs as $membership) {
-                $memberships[$membership->id] = $membership;
-            }
-        }
-        $facts = $this->factsOf(array_values($memberships));
         $day = $this->days->dayOf($at);
         $placesBegan = $this->households->placesBeganBy(array_keys($covering), $day);
         $covers = [];
@@ -458,14 +487,16 @@ final readonly class StandingService implements MembershipStandings
     /**
      * A person's standing from the memberships that cover them, the one rule a person's read and a list
      * both use (MEM-6, MEM-10): the best of those memberships' standings for the person, the later of two
-     * that rank the same, and suspended whenever the person is, whatever those say.
+     * that rank the same, and suspended whenever the person is, whatever those say. The paid-through day
+     * is that of the membership the standing comes from, from the same facts (MEM-6).
      *
      * @param  list<Membership>  $covering  The memberships that cover the person, in row-key order.
      * @param  array<int, Standing>  $own  Each one's standing for the person, by row key: its own, made
      *                                     pending where a standing condition holds the person for it.
      * @param  bool  $suspended  Whether the person is suspended at the moment asked about.
+     * @param  array<int, MembershipFacts>  $facts  The facts of the memberships in `covering`, by row key.
      */
-    private static function standingFrom(array $covering, array $own, bool $suspended): PersonStanding
+    private static function standingFrom(array $covering, array $own, bool $suspended, array $facts): PersonStanding
     {
         $best = null;
         $bestStanding = null;
@@ -476,7 +507,7 @@ final readonly class StandingService implements MembershipStandings
             }
         }
 
-        return new PersonStanding($suspended ? Standing::Suspended : $bestStanding, $best);
+        return new PersonStanding($suspended ? Standing::Suspended : $bestStanding, $best, $best === null ? null : $facts[$best->id]->paidThrough());
     }
 
     /**

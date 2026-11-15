@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
+use App\Http\Resources\Memberships\PlanSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -19,8 +20,8 @@ use App\Support\PublicId;
 /**
  * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15): one operation's answer for every
  * caller, carrying only the fields whose visibility class the caller may see for this person, so every
- * field but the id and the name can be absent. The age, the standing and whether the person works at a
- * channel are derived when read.
+ * field but the id and the name can be absent. The age, the standing with its plan and paid-through day,
+ * and whether the person works at a channel are derived when read.
  */
 final readonly class Person implements PersonRecordAnswer
 {
@@ -43,6 +44,8 @@ final readonly class Person implements PersonRecordAnswer
      * @param  ?PublicId  $householdId  The household the person is in.
      * @param  bool  $suspended  Whether the person is suspended now.
      * @param  ?Standing  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
+     * @param  ?PlanSummary  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
+     * @param  ?string  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
      * @param  ?Suspension  $suspension  The suspension that holds now.
      * @param  \DateTimeInterface  $createdAt  When the record was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -67,6 +70,8 @@ final readonly class Person implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,
         #[Visibility(VisibilityClass::Account)] public bool $suspended,
         #[Visibility(VisibilityClass::Account)] public ?Standing $standing,
+        #[Visibility(VisibilityClass::Account)] public ?PlanSummary $plan,
+        #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)] public ?string $paidThrough,
         #[Visibility(VisibilityClass::Admin)] public ?Suspension $suspension,
         #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $updatedAt,
@@ -101,6 +106,8 @@ final readonly class Person implements PersonRecordAnswer
             $view->householdId,
             $view->suspension !== null,
             $view->standing,
+            $view->plan === null ? null : PlanSummary::of($view->plan),
+            $view->paidThrough,
             Suspension::of($view->suspension, $view->suspendedById),
             $person->created_at,
             $person->updated_at,

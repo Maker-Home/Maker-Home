@@ -16,10 +16,11 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
 use App\Enums\Notifications\Channel;
+use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Memberships\PersonStanding;
 use App\Support\People\GuardianView;
 use App\Support\People\PersonView;
 use App\Support\People\ReachablePoint;
@@ -40,7 +41,9 @@ use App\Support\People\ReachablePoint;
  *
  * A person's standing is derived as it is read, by the memberships part's one answer (MEM-6): the best
  * of the memberships that cover them, as holder or through their household, and suspended while they
- * are. Whether it leaves is the visibility class `account`, the class of the person's memberships.
+ * are; with it, the plan and the paid-through day of the membership it comes from, read from the same
+ * facts and never stored. Whether they leave is the visibility class `account`, the class of the
+ * person's memberships. A page of a list reads its plans in one read.
  */
 final readonly class PersonViews
 {
@@ -79,7 +82,10 @@ final readonly class PersonViews
      */
     public function of(Person $person, Caller $caller): PersonView
     {
-        return $this->built($person, $caller, $this->standings->personNow($person)->standing);
+        $standing = $this->standings->personNow($person);
+        $planId = $standing->membership?->plan_id;
+
+        return $this->built($person, $caller, $standing, $planId === null ? null : Plan::query()->whereKey($planId)->first());
     }
 
     /**
@@ -92,9 +98,21 @@ final readonly class PersonViews
      */
     public function many(array $people, Caller $caller): array
     {
-        $standings = $this->standings->peopleNow($people);
+        $standings = $this->standings->peopleStandingsNow($people);
+        $planIds = [];
+        foreach ($standings as $standing) {
+            if ($standing->membership !== null) {
+                $planIds[$standing->membership->plan_id] = true;
+            }
+        }
+        $plans = $planIds === [] ? [] : Plan::query()->whereIn('id', array_keys($planIds))->get()->keyBy('id')->all();
 
-        return array_map(fn (Person $person): PersonView => $this->built($person, $caller, $standings[$person->id] ?? null), $people);
+        return array_map(function (Person $person) use ($caller, $standings, $plans): PersonView {
+            $standing = $standings[$person->id] ?? new PersonStanding(null, null);
+            $planId = $standing->membership?->plan_id;
+
+            return $this->built($person, $caller, $standing, $planId === null ? null : ($plans[$planId] ?? null));
+        }, $people);
     }
 
     /**
@@ -102,9 +120,10 @@ final readonly class PersonViews
      *
      * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
-     * @param  ?Standing  $standing  Where they stand now; null for nowhere.
+     * @param  PersonStanding  $standing  Where they stand now, with the membership it comes from.
+     * @param  ?Plan  $plan  That membership's plan; null where none covers them.
      */
-    private function built(Person $person, Caller $caller, ?Standing $standing): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -128,9 +147,11 @@ final readonly class PersonViews
             $this->households->of($person)?->publicId(),
             $suspension,
             $suspendedBy?->publicId(),
-            $standing,
+            $standing->standing,
             $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
             $this->chatAccounts->untiedOf($person),
+            $plan,
+            $standing->membership === null ? null : $standing->paidThrough,
         );
     }
 
