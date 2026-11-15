@@ -74,6 +74,10 @@ final class ReportResultsTest extends ReportsTestCase
 
     public function test_the_people_list_grouped_by_standing_gives_how_many_rows_each_group_holds(): void
     {
+        // The two runs read every person the run's database holds, and one an earlier test left with a
+        // suspension or a hold that ends in a moment would stand otherwise at the second run than at the
+        // first: the test's own clock stands still, so both runs are of one moment.
+        $this->freezeTime();
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
         $this->fixture->lapsed();
@@ -99,6 +103,7 @@ final class ReportResultsTest extends ReportsTestCase
         $this->assertSame($expected, $counts);
         $this->assertGreaterThanOrEqual(2, $counts['good']);
         $this->assertNull($rows[0]['groupCount'], 'A row that is not a group carries no count.');
+        $this->travelBack();
     }
 
     public function test_money_carries_its_currency_and_its_totals_are_the_reports_own_each_currency_apart(): void

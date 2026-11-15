@@ -201,25 +201,30 @@ final readonly class MoneySamples implements SampleChapter
         $today = $context->today();
         $joined = $context->at($sample->joins);
         $phase = CarbonImmutable::parse($today, $context->zone)->subDays($sample->phase)->format('Y-m-d');
-        if ($sample->joins > 0.0) {
-            $first = $context->dayOf($joined);
-        } else {
-            $first = $phase;
-            while ($first > $context->dayOf($context->walkStart)) {
-                $first = self::termStart($first, $plan->term, -1);
-            }
+        // Every term begins a whole number of terms from one day, the day they joined or the day their
+        // term begins this month, so a term that begins on the 31st never slips to the 30th by a short
+        // month on the way and a member in grace has their unpaid term begin on that day.
+        $anchor = $sample->joins > 0.0 ? $context->dayOf($joined) : $phase;
+        $back = 0;
+        while ($sample->joins <= 0.0 && self::termStart($anchor, $plan->term, -$back) > $context->dayOf($context->walkStart)) {
+            $back++;
         }
         $boundaries = [];
-        for ($day = $first; $day <= $today; $day = self::termStart($day, $plan->term, 1)) {
+        for ($terms = -$back; ($day = self::termStart($anchor, $plan->term, $terms)) <= $today; $terms++) {
             $boundaries[] = $day;
         }
         $stop = null;
         if ($sample->standing === SamplePerson::LAPSED) {
+            // A lapsed member stops paying at the first term to begin on or after a day of the walk, and
+            // never at one so late that their grace has not run out today: then at the last that is not.
             $from = $context->dayOf($context->at(0.15 + 0.06 * ($sample->number % 5)));
+            $latest = CarbonImmutable::parse($today)->subDays(SampleSetWords::GRACE_DAYS + 1)->format('Y-m-d');
             foreach ($boundaries as $place => $day) {
-                if ($place > 0 && $day >= $from) {
+                if ($place > 0 && $day <= $latest) {
                     $stop = $day;
-                    break;
+                    if ($day >= $from) {
+                        break;
+                    }
                 }
             }
         }
@@ -238,7 +243,7 @@ final readonly class MoneySamples implements SampleChapter
                 $pay = false;
                 $unpaid++;
             }
-            $end = self::termEnd($day, $plan->term);
+            $end = CarbonImmutable::parse(self::termStart($anchor, $plan->term, $place - $back + 1))->subDay()->format('Y-m-d');
             $kind = $place === 0 && $sample->joins > 0.0 ? LedgerInvoiceKind::Joining : LedgerInvoiceKind::Renewal;
             $actions[] = new SampleAction($at, $this->key(), function () use ($context, $sample, $plan, $day, $end, $kind, $pay, $outside): int {
                 $byHand = $pay && $plan->term === PlanTerm::Yearly && $outside['left'] > 0;
