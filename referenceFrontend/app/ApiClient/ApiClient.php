@@ -5849,6 +5849,567 @@ final readonly class ApiClient
     }
 
     /**
+     * List the rooms events are held in.
+     *
+     * `GET /api/v1/rooms`, permission events.room.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRooms(?string $cursor = null, ?int $limit = null): RoomList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/rooms', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RoomList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a room events are held in.
+     *
+     * `POST /api/v1/rooms`, permission events.room.manage.
+     *
+     * @param  CreateRoomRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createRoom(CreateRoomRequest $body, string $idempotencyKey): Room|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/rooms', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Room::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Rename a room.
+     *
+     * `PATCH /api/v1/rooms/{roomId}`, permission events.room.manage.
+     *
+     * @param  string  $roomId  The room's id.
+     * @param  ChangeRoomRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeRoom(string $roomId, ChangeRoomRequest $body): Room|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/rooms/{roomId}', ['{roomId}' => rawurlencode((string) $roomId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Room::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a room.
+     *
+     * `DELETE /api/v1/rooms/{roomId}`, permission events.room.manage.
+     *
+     * @param  string  $roomId  The room's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireRoom(string $roomId): Room|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/rooms/{roomId}', ['{roomId}' => rawurlencode((string) $roomId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Room::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the categories of event.
+     *
+     * `GET /api/v1/eventCategories`, public.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventCategories(?string $cursor = null, ?int $limit = null): EventCategoryHeadingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/eventCategories', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCategoryHeadingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a category of event.
+     *
+     * `POST /api/v1/eventCategories`, permission events.category.manage.
+     *
+     * @param  CreateEventCategoryRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createEventCategory(CreateEventCategoryRequest $body, string $idempotencyKey): EventCategory|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/eventCategories', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCategory::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Rename a category of event.
+     *
+     * `PATCH /api/v1/eventCategories/{eventCategoryId}`, permission events.category.manage.
+     *
+     * @param  string  $eventCategoryId  The event category's id.
+     * @param  ChangeEventCategoryRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeEventCategory(string $eventCategoryId, ChangeEventCategoryRequest $body): EventCategory|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/eventCategories/{eventCategoryId}', ['{eventCategoryId}' => rawurlencode((string) $eventCategoryId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCategory::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a category of event.
+     *
+     * `DELETE /api/v1/eventCategories/{eventCategoryId}`, permission events.category.manage.
+     *
+     * @param  string  $eventCategoryId  The event category's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireEventCategory(string $eventCategoryId): EventCategory|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventCategories/{eventCategoryId}', ['{eventCategoryId}' => rawurlencode((string) $eventCategoryId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCategory::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the courses.
+     *
+     * `GET /api/v1/courses`, permission events.course.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCourses(?string $cursor = null, ?int $limit = null): CourseList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/courses', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CourseList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a course.
+     *
+     * `POST /api/v1/courses`, permission events.course.manage.
+     *
+     * @param  CreateCourseRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createCourse(CreateCourseRequest $body, string $idempotencyKey): Course|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/courses', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Course::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a course.
+     *
+     * `GET /api/v1/courses/{courseId}`, permission events.course.view.
+     *
+     * @param  string  $courseId  The course's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCourse(string $courseId): Course|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Course::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a course.
+     *
+     * `PATCH /api/v1/courses/{courseId}`, permission events.course.manage.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  ChangeCourseRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeCourse(string $courseId, ChangeCourseRequest $body): Course|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Course::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a course.
+     *
+     * `DELETE /api/v1/courses/{courseId}`, permission events.course.manage.
+     *
+     * @param  string  $courseId  The course's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireCourse(string $courseId): Course|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Course::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read the calendar.
+     *
+     * `GET /api/v1/events`, public.
+     *
+     * @param  string  $from  The span's first day, where the organization is.
+     * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
+     * @param  string|null  $categoryId  Only events that name this category.
+     * @param  EventKind|null  $kind  Only events of this kind.
+     * @param  string|null  $courseId  Only classes of this course.
+     * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
+     * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventKind $kind = null, ?string $courseId = null, ?bool $free = null, ?EventRegistration $registration = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    {
+        $query = [];
+        $query['from'] = $from;
+        $query['until'] = $until;
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
+        }
+        if ($kind !== null) {
+            $query['kind'] = $kind->value;
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($free !== null) {
+            $query['free'] = $free ? 'true' : 'false';
+        }
+        if ($registration !== null) {
+            $query['registration'] = $registration->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/events', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEventList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make an event.
+     *
+     * `POST /api/v1/events`, permission events.event.manage.
+     *
+     * @param  CreateEventRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createEvent(CreateEventRequest $body, string $idempotencyKey): ManagedEvent|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/events', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one event's page.
+     *
+     * `GET /api/v1/events/{eventId}`, public.
+     *
+     * @param  string  $eventId  The event's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEvent(string $eventId): CalendarEvent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change an event's facts.
+     *
+     * `PATCH /api/v1/events/{eventId}`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  ChangeEventRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeEvent(string $eventId, ChangeEventRequest $body): ManagedEvent|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Cancel an event, with a reason.
+     *
+     * `POST /api/v1/events/{eventId}/cancellation`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  CancelEventRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelEvent(string $eventId, CancelEventRequest $body, ?string $idempotencyKey = null): ManagedEvent|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/cancellation', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Give an event its meetings and its place.
+     *
+     * `PUT /api/v1/events/{eventId}/meetings`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  SetEventMeetingsRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventMeetings(string $eventId, SetEventMeetingsRequest $body): ManagedEvent|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/meetings', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Publish an event.
+     *
+     * `POST /api/v1/events/{eventId}/publication`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function publishEvent(string $eventId, ?string $idempotencyKey = null): ManagedEvent|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/publication', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Repeat an event as one act.
+     *
+     * `POST /api/v1/events/{eventId}/repeats`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  RepeatEventRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function repeatEvent(string $eventId, RepeatEventRequest $body, string $idempotencyKey): RepeatedEvents|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/repeats', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RepeatedEvents::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List every event, drafts and private ones included.
+     *
+     * `GET /api/v1/managedEvents`, permission events.event.viewAll.
+     *
+     * @param  EventState|null  $state  Only events in this state.
+     * @param  EventAudience|null  $audience  Only events for this audience.
+     * @param  string|null  $from  Only events with a meeting that starts on this day or later, where the organization is.
+     * @param  string|null  $until  Only events with a meeting that starts on this day or earlier, where the organization is; not before from.
+     * @param  string|null  $categoryId  Only events that name this category.
+     * @param  string|null  $courseId  Only classes of this course.
+     * @param  string|null  $roomId  Only events in this room.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $roomId = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($audience !== null) {
+            $query['audience'] = $audience->value;
+        }
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($roomId !== null) {
+            $query['roomId'] = $roomId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/managedEvents', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEventList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read any event, a draft or a private one included.
+     *
+     * `GET /api/v1/managedEvents/{eventId}`, permission events.event.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readManagedEvent(string $eventId): ManagedEvent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

@@ -111,7 +111,8 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     public function test_a_person_reads_their_own_roles_and_permissions_and_another_person_s_are_not_found(): void
     {
         $person = $this->person();
-        $role = $this->role(['events' => 'work']);
+        // An area that holds no key yet, so the role gives no permission to list.
+        $role = $this->role(['certifications' => 'work']);
         $grant = $this->give($person, $role);
         $other = $this->person();
         $this->give($other, $this->role());

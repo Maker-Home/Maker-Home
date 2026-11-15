@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Contracts\RandomSource;
+use App\Contracts\SettingsReader;
+use App\Enums\EventGround\AgeLine;
+use App\Models\Courses\Course;
+use App\Services\Courses\Courses;
+use App\Support\Courses\NewCourse;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+
+/**
+ * Courses for tests and samples (docs/codingStandards.md, Tests), built through the courses part's
+ * service as an operation would build them, never by writing rows, and shaped like the classes run today:
+ * a class for members with a member's price alone, often free, and a few seats; and a class with a
+ * member's price, a nonmember's price and a materials fee.
+ *
+ * Every name is a placeholder with a random tail, so what one test makes never meets what another made.
+ * Every price is in the organization's currency as the settings hold it; the caller sets who is acting.
+ */
+final readonly class CourseFixture
+{
+    /**
+     * @param  Courses  $courses  The courses.
+     * @param  SettingsReader  $settings  The organization's currency.
+     * @param  RandomSource  $random  The tail of every name.
+     */
+    public function __construct(
+        private Courses $courses,
+        private SettingsReader $settings,
+        private RandomSource $random,
+    ) {}
+
+    /**
+     * A class for members: a member's price alone, free unless one is given, no nonmember's price and no
+     * materials fee, a few seats, two hours, and closed to the youngest band.
+     *
+     * @param  int  $seats  Its seats: three to eight, as today.
+     * @param  int  $memberPrice  The member's price, in minor units: zero is free.
+     */
+    public function forMembers(int $seats = 6, int $memberPrice = 0): Course
+    {
+        return $this->course(new NewCourse(
+            'Safety class one '.$this->tail(),
+            "How to use the sample machine safely.\nBring closed shoes.",
+            $this->money($memberPrice),
+            null,
+            null,
+            7200,
+            $seats,
+            [['fromAge' => 0, 'line' => AgeLine::NotAtAll]],
+        ));
+    }
+
+    /**
+     * A class with two prices and a materials fee, for everyone: a member's price, a higher nonmember's
+     * price and the fee for what each person takes home.
+     *
+     * @param  int  $memberPrice  The member's price, in minor units.
+     * @param  int  $nonmemberPrice  The nonmember's price, in minor units.
+     * @param  int  $materialsFee  The materials fee, in minor units.
+     * @param  int  $seats  Its seats.
+     */
+    public function withTwoPrices(int $memberPrice = 2000, int $nonmemberPrice = 3500, int $materialsFee = 1500, int $seats = 12): Course
+    {
+        return $this->course(new NewCourse(
+            'Make and take class '.$this->tail(),
+            'Make a sample piece and take it home.',
+            $this->money($memberPrice),
+            $this->money($nonmemberPrice),
+            $this->money($materialsFee),
+            10800,
+            $seats,
+            [],
+        ));
+    }
+
+    /**
+     * A course of the facts given.
+     *
+     * @param  NewCourse  $course  Its facts.
+     *
+     * @throws \LogicException When the courses refuse it.
+     */
+    public function course(NewCourse $course): Course
+    {
+        $made = $this->courses->create($course);
+        if ($made instanceof Refusal) {
+            throw new \LogicException("The fixture was refused: {$made->code->value}, {$made->devMessage}");
+        }
+
+        return $made;
+    }
+
+    /**
+     * An amount in the organization's currency.
+     *
+     * @param  int  $amount  The minor units.
+     */
+    private function money(int $amount): Money
+    {
+        return new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY));
+    }
+
+    /**
+     * A random tail for a name.
+     */
+    private function tail(): string
+    {
+        return bin2hex($this->random->bytes(4));
+    }
+}

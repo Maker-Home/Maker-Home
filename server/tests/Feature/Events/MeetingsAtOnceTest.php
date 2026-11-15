@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Models\Events\EventMeeting;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Events\ConcurrentMeetings;
+
+/**
+ * Two events given meetings in one room at overlapping times, sent at once (docs/design.md EVT-25, R228):
+ * each call runs in a process of its own, released together from a gate, so the two truly meet on the real
+ * lock of the room and the real commit. One is saved; the other waits for it, sees it and is refused with
+ * `roomClash`, and saves nothing.
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
+ */
+#[Group('races')]
+final class MeetingsAtOnceTest extends EventsTestCase
+{
+    public function test_two_events_given_one_room_at_once_save_one(): void
+    {
+        [, $as] = $this->admin();
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $first = $this->events->event('First', [$category], self::elsewhere(), $this->at(9), publish: false);
+        $second = $this->events->event('Second', [$category], self::elsewhere(), $this->at(9), publish: false);
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21))]], 'place' => ['kind' => 'room', 'roomId' => $room->id]];
+
+        $answers = $this->sendTogether([$first->public_id, $second->public_id], $body, $as);
+
+        $statuses = array_map(static fn (array $answer): int => $answer[0], $answers);
+        sort($statuses);
+        $this->assertSame([200, 409], $statuses);
+        foreach ($answers as [$status, $answer]) {
+            if ($status === 409) {
+                $this->assertSame('roomClash', $answer['error']['code'] ?? null);
+            }
+        }
+        $inRoom = DB::table('events')->whereIn('id', [$first->id, $second->id])->where('room_id', $room->key)->count();
+        $this->assertSame(1, $inRoom, 'One event holds the room.');
+        $this->assertSame(1, $this->stored(EventMeeting::class)->whereIn('event_id', [$first->id, $second->id])->where('starts_at', $this->at(5, 18)->format('Y-m-d H:i:s.uP'))->count());
+    }
+
+    /**
+     * Give each event its meetings from a process of its own, all released from one gate, and give each
+     * answer.
+     *
+     * @param  list<string>  $eventIds  The events.
+     * @param  array<string, mixed>  $body  The call's body.
+     * @param  array<string, string>  $headers  Its headers, the token among them.
+     * @return list<array{0: int, 1: array<string, mixed>}> Each answer's status and body.
+     */
+    private function sendTogether(array $eventIds, array $body, array $headers): array
+    {
+        $gate = 'test.gate:meetings-'.bin2hex(random_bytes(4));
+        $gatekeeper = new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
+        $started = [];
+        foreach ($eventIds as $index => $eventId) {
+            $call = ['path' => "/api/v1/events/{$eventId}/meetings", 'body' => $body, 'headers' => $headers, 'address' => '2001:db8:51:ff::'.dechex($index + 1), 'gate' => $gate];
+            $process = proc_open([PHP_BINARY, '-r', ConcurrentMeetings::command($call)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $this->assertIsResource($process);
+            $started[] = [$process, $pipes];
+        }
+        foreach ($started as [, $pipes]) {
+            $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
+        }
+        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
+        $answers = [];
+        foreach ($started as [$process, $pipes]) {
+            $printed = (string) stream_get_contents($pipes[1]);
+            $errors = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $this->assertSame(0, proc_close($process), "A process failed: {$printed} {$errors}");
+            [$status, $json] = explode(' ', $printed, 2) + [1 => ''];
+            $decoded = json_decode($json, true);
+            $answers[] = [(int) $status, is_array($decoded) ? $decoded : []];
+        }
+
+        return $answers;
+    }
+}

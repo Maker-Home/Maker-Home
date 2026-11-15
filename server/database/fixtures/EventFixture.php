@@ -1,0 +1,289 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Contracts\SettingsReader;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventRepeatPattern;
+use App\Models\Events\Event;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventRepeats;
+use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventCategoryFacts;
+use App\Support\EventGround\RoomFacts;
+use App\Support\Events\EventInput;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\MeetingInput;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+
+/**
+ * Events for tests and samples (docs/codingStandards.md, Tests; section 0.1 of the events plan), built
+ * through the events part's services as an operation would build them, never by writing rows. Each kind of
+ * event the organization runs has a method of its own, under a placeholder name: a weekly open night that
+ * nobody registers for, a class for members with few seats and no nonmember's price, a class with two
+ * prices and a materials fee, a free public meetup every other week, a members' social, a monthly work
+ * day, an online class and a private booking of a room, and {@see todaysMix()} makes all of them.
+ *
+ * The rooms, categories and courses an event names are another part's: the caller makes them and passes
+ * their facts. The caller sets who is acting, and the clock.
+ */
+final readonly class EventFixture
+{
+    /**
+     * @param  EventBook  $book  The events.
+     * @param  EventRepeats  $repeats  Their repeats.
+     * @param  SettingsReader  $settings  The organization's currency.
+     */
+    public function __construct(
+        private EventBook $book,
+        private EventRepeats $repeats,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * An event made through the part, published unless told otherwise.
+     *
+     * @param  string  $title  What it is called.
+     * @param  list<EventCategoryFacts>  $categories  Its categories.
+     * @param  ?EventPlaceInput  $place  Where it is; null for none.
+     * @param  \DateTimeImmutable  $start  Its first meeting's start.
+     * @param  array<string, mixed>  $facts  Any other facts, by the names {@see EventInput} takes, with
+     *                                       `prices.member` and the like as {@see Money}.
+     * @param  int  $minutes  How long each meeting lasts.
+     * @param  int  $meetings  How many meetings, a week apart.
+     * @param  bool  $publish  Whether it is published.
+     *
+     * @throws \LogicException When the part refuses it.
+     */
+    public function event(string $title, array $categories, ?EventPlaceInput $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true): Event
+    {
+        $input = new EventInput(
+            sent: ['title', 'categoryIds', ...array_keys($facts)],
+            title: $title,
+            categoryIds: array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories),
+            courseId: is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null,
+            audience: ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null,
+            registration: ($facts['registration'] ?? null) instanceof EventRegistration ? $facts['registration'] : null,
+            seats: is_int($facts['seats'] ?? null) ? $facts['seats'] : null,
+            memberPrice: ($facts['prices.member'] ?? null) instanceof Money ? $facts['prices.member'] : null,
+            nonmemberPrice: ($facts['prices.nonmember'] ?? null) instanceof Money ? $facts['prices.nonmember'] : null,
+            materialsFee: ($facts['prices.materialsFee'] ?? null) instanceof Money ? $facts['prices.materialsFee'] : null,
+            waiverAsked: is_bool($facts['waiverAsked'] ?? null) ? $facts['waiverAsked'] : null,
+            description: is_string($facts['description'] ?? null) ? $facts['description'] : null,
+        );
+        $times = [];
+        for ($meeting = 0; $meeting < $meetings; $meeting++) {
+            $begins = $start->modify('+'.(7 * $meeting).' days');
+            $times[] = new MeetingInput(null, $begins, $begins->modify("+{$minutes} minutes"));
+        }
+        $event = self::made($this->book->create($input, null, $place, $times));
+
+        return $publish ? self::made($this->book->publish($event)) : $event;
+    }
+
+    /**
+     * The weekly open night, the open house (survey 1.3): for everyone, nobody registers, free, in its room,
+     * repeated weekly.
+     *
+     * @param  RoomFacts  $room  Its room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  \DateTimeImmutable  $start  The first night's start.
+     * @param  int  $weeks  How many nights, the first among them.
+     * @return list<Event> The nights, the first first.
+     */
+    public function openNights(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start, int $weeks = 4): array
+    {
+        $first = $this->event('Open night', [$category], self::room($room), $start, ['registration' => EventRegistration::None, 'description' => 'Come and see the space. Tours are given through the evening.'], 180);
+
+        return [$first, ...$this->repeated($first, EventRepeatPattern::EveryWeeks, 1, $weeks - 1)];
+    }
+
+    /**
+     * A class for members that gives a sign-off (survey 1.1): its course's seats and member's price, no
+     * nonmember's price, the waiver asked.
+     *
+     * @param  RoomFacts  $room  Its room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  CourseFacts  $course  Its course.
+     * @param  \DateTimeImmutable  $start  Its start.
+     */
+    public function membersClass(RoomFacts $room, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    {
+        return $this->event('Safety class one', [$category], self::room($room), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members]);
+    }
+
+    /**
+     * A class with two prices and a materials fee (survey 1.2), for everyone.
+     *
+     * @param  RoomFacts  $room  Its room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  CourseFacts  $course  Its course, which gives both prices.
+     * @param  \DateTimeImmutable  $start  Its start.
+     */
+    public function twoPriceClass(RoomFacts $room, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    {
+        return $this->event('Make and take one', [$category], self::room($room), $start, ['courseId' => $course->id]);
+    }
+
+    /**
+     * A free public meetup every other week (survey 1.4): for everyone, nobody registers.
+     *
+     * @param  RoomFacts  $room  Its room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  \DateTimeImmutable  $start  The first meetup's start.
+     * @param  int  $times  How many meetups, the first among them.
+     * @return list<Event>
+     */
+    public function publicMeetups(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start, int $times = 2): array
+    {
+        $first = $this->event('Meetup one', [$category], self::room($room), $start, ['registration' => EventRegistration::None]);
+
+        return [$first, ...$this->repeated($first, EventRepeatPattern::EveryWeeks, 2, $times - 1)];
+    }
+
+    /**
+     * A members' social (survey 1.5): for members, nobody registers.
+     *
+     * @param  RoomFacts  $room  Its room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  \DateTimeImmutable  $start  Its start.
+     */
+    public function membersSocial(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start): Event
+    {
+        return $this->event('Members social', [$category], self::room($room), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
+    }
+
+    /**
+     * The monthly work day (survey 1.6): for members, nobody registers, each month on the same weekday.
+     *
+     * @param  RoomFacts  $room  Its room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  \DateTimeImmutable  $start  The first work day's start.
+     * @param  int  $months  How many work days, the first among them.
+     * @return list<Event>
+     */
+    public function workDays(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start, int $months = 2): array
+    {
+        $first = $this->event('Work day', [$category], self::room($room), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None], 240);
+
+        return [$first, ...$this->repeated($first, EventRepeatPattern::MonthlyLastWeekday, 1, $months - 1)];
+    }
+
+    /**
+     * An online class (survey 1.2): for everyone, two prices, online at a link.
+     *
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  CourseFacts  $course  Its course, which gives both prices.
+     * @param  \DateTimeImmutable  $start  Its start.
+     */
+    public function onlineClass(EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    {
+        return $this->event('Online class one', [$category], new EventPlaceInput(EventPlaceKind::Online, onlineLink: 'https://meet.example.org/class-one'), $start, ['courseId' => $course->id, 'waiverAsked' => false]);
+    }
+
+    /**
+     * A private booking of a room (survey 1.8; decision 25 of the plan): it holds the room and is never
+     * published.
+     *
+     * @param  RoomFacts  $room  The room.
+     * @param  EventCategoryFacts  $category  Its category.
+     * @param  \DateTimeImmutable  $start  Its start.
+     */
+    public function privateBooking(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start): Event
+    {
+        return $this->event('Private booking', [$category], self::room($room), $start, ['audience' => EventAudience::Private, 'registration' => EventRegistration::None], 180, publish: false);
+    }
+
+    /**
+     * Today's mix (section 0.1 of the events plan), from a moment on: an open night every week for four
+     * weeks, a class for members, a class with two prices, two public meetups, a members' social, two work
+     * days, an online class and a private booking, each at a time of its own so none clashes.
+     *
+     * @param  RoomFacts  $room  The main room.
+     * @param  RoomFacts  $classroom  A second room, for the classes.
+     * @param  EventCategoryFacts  $category  The category every event names.
+     * @param  CourseFacts  $membersCourse  A course for members, with a member's price alone.
+     * @param  CourseFacts  $twoPriceCourse  A course with two prices and a materials fee.
+     * @param  \DateTimeImmutable  $from  The first day's midnight in UTC; every event is after it.
+     * @return array{openNights: list<Event>, membersClass: Event, twoPriceClass: Event, meetups: list<Event>, membersSocial: Event, workDays: list<Event>, onlineClass: Event, privateBooking: Event}
+     */
+    public function todaysMix(RoomFacts $room, RoomFacts $classroom, EventCategoryFacts $category, CourseFacts $membersCourse, CourseFacts $twoPriceCourse, \DateTimeImmutable $from): array
+    {
+        return [
+            'openNights' => $this->openNights($room, $category, $from->modify('+1 day 18 hours')),
+            'membersClass' => $this->membersClass($classroom, $category, $membersCourse, $from->modify('+2 days 18 hours')),
+            'twoPriceClass' => $this->twoPriceClass($classroom, $category, $twoPriceCourse, $from->modify('+3 days 18 hours')),
+            'meetups' => $this->publicMeetups($room, $category, $from->modify('+4 days 18 hours')),
+            'membersSocial' => $this->membersSocial($room, $category, $from->modify('+5 days 18 hours')),
+            'workDays' => $this->workDays($room, $category, $from->modify('+6 days 10 hours')),
+            'onlineClass' => $this->onlineClass($category, $twoPriceCourse, $from->modify('+2 days 12 hours')),
+            'privateBooking' => $this->privateBooking($room, $category, $from->modify('+3 days 12 hours')),
+        ];
+    }
+
+    /**
+     * A price in the organization's currency.
+     *
+     * @param  int  $amount  Minor units.
+     */
+    public function money(int $amount): Money
+    {
+        return new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY));
+    }
+
+    /**
+     * A place in a room.
+     *
+     * @param  RoomFacts  $room  The room.
+     */
+    public static function room(RoomFacts $room): EventPlaceInput
+    {
+        return new EventPlaceInput(EventPlaceKind::Room, roomId: $room->id);
+    }
+
+    /**
+     * Repeats of an event, none where none are asked.
+     *
+     * @param  Event  $event  The event.
+     * @param  EventRepeatPattern  $pattern  How.
+     * @param  int  $weeks  The weeks between, for every so many weeks.
+     * @param  int  $times  How many.
+     * @return list<Event>
+     *
+     * @throws \LogicException When the part refuses them.
+     */
+    private function repeated(Event $event, EventRepeatPattern $pattern, int $weeks, int $times): array
+    {
+        if ($times < 1) {
+            return [];
+        }
+        $made = $this->repeats->repeat($event, $pattern, $weeks, $times);
+        if ($made instanceof Refusal) {
+            throw new \LogicException("The sample repeats were refused: {$made->devMessage}");
+        }
+
+        return $made;
+    }
+
+    /**
+     * What the part made; fails for a refusal.
+     *
+     * @param  Event|Refusal  $made  The answer.
+     *
+     * @throws \LogicException When it is a refusal.
+     */
+    private static function made(Event|Refusal $made): Event
+    {
+        if ($made instanceof Refusal) {
+            throw new \LogicException("The sample event was refused: {$made->devMessage}");
+        }
+
+        return $made;
+    }
+}

@@ -1,0 +1,334 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Contracts\HookAnnouncer;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventRegistration;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Services\Events\EventBook;
+use App\Services\Hooks\OutboxHookAnnouncer;
+use Database\Fixtures\EventFixture;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The admins' operations on events (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-26, EVT-28,
+ * EVT-29): an event is made a draft or a private event, filled from a previous event or its course, its
+ * facts kept consistent with how a person comes; it is published once it is whole, moved and canceled
+ * with a reason, and never made private once published; each answered as it declares, refusing a field it
+ * does not declare and an id it does not know, never stored along the way; and the three hooks are
+ * announced for a published event alone, once each, and never by a change rolled back.
+ */
+final class EventOperationsTest extends EventsTestCase
+{
+    public function test_an_event_is_made_a_draft_under_the_admin_audited_and_answered_as_declared(): void
+    {
+        [$admin, $as] = $this->admin();
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+
+        $response = $this->callOperation('POST', '/api/v1/events', [
+            'title' => 'Sample event',
+            'categoryIds' => [$category->id],
+            'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 1500, 'currency' => $this->money(0)->currency]],
+            'place' => ['kind' => 'room', 'roomId' => $room->id],
+            'meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 20))]],
+        ], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
+
+        $response->assertStatus(201);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame(['event', 'state', 'onlineLink', 'lengthSeconds', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn'], array_keys((array) $response->json()));
+        $response->assertJsonPath('state', 'draft')->assertJsonPath('event.kind', 'generalEvent')->assertJsonPath('event.audience', 'everyone')
+            ->assertJsonPath('event.place.room.name', $room->name)->assertJsonPath('event.categories.0.name', $category->name)
+            ->assertJsonPath('event.prices.member.amount', 500)->assertJsonPath('event.prices.nonmember.amount', 1500)->assertJsonPath('event.waiverAsked', true)
+            ->assertJsonPath('event.seats.standing', 'noLimit')->assertJsonPath('event.meetings.0.day', $this->at(3)->format('Y-m-d'));
+        $id = (string) $response->json('event.id');
+        $entry = DB::table('audit_entries')->where('record_kind', 'event')->where('record_public_id', $id)->sole();
+        $this->assertSame(['created', $admin->public_id, 'createEvent'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
+        $this->assertSame([], $this->eventHooks());
+    }
+
+    public function test_an_event_is_made_once_under_one_idempotency_key_and_not_at_all_without_one(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $body = ['title' => 'Once '.$this->unknownId()->value, 'categoryIds' => [$category->id]];
+        $headers = [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+
+        $this->callOperation('POST', '/api/v1/events', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $first = $this->callOperation('POST', '/api/v1/events', $body, $headers)->assertStatus(201);
+        $second = $this->callOperation('POST', '/api/v1/events', $body, $headers)->assertStatus(201);
+
+        $this->assertSame($first->json('event.id'), $second->json('event.id'));
+        $this->assertSame(1, DB::table('events')->where('title', $body['title'])->count());
+    }
+
+    public function test_an_input_the_event_does_not_take_is_refused_and_changes_nothing(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $headers = [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+        $body = ['title' => 'Refused '.$this->unknownId()->value, 'categoryIds' => [$category->id]];
+        $event = $this->events->event('Kept', [$category], null, $this->at(5), publish: false);
+
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'status' => 'published'], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'place' => ['kind' => 'room', 'words' => 'A hall']], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'ageLines' => [['fromAge' => 0, 'line' => 'alone'], ['fromAge' => 0, 'line' => 'notAtAll']]], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ageLines']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3))]]], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'meetings' => [['startsAt' => self::iso($this->at(3))]]], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['meetings.0.endsAt']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'categoryIds' => [$this->unknownId()->value]], $headers)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'ageLines' => [['fromAge' => 7, 'line' => 'alone']]], $headers)->assertStatus(422)->assertJsonPath('error.code', 'ageBandUnknown')->assertJsonStructure(['error' => ['fields' => ['ageLines.0.fromAge']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'prices' => ['member' => ['amount' => 100, 'currency' => 'ZZZ']]], $headers)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['prices.member']]]);
+        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, [], $as)->assertStatus(400);
+        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['meetings' => []], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+
+        $this->assertSame(0, DB::table('events')->where('title', $body['title'])->count());
+        $this->assertSame('Kept', $this->fresh($event)->title);
+    }
+
+    public function test_an_unknown_event_is_not_found_and_a_caller_without_the_permission_is_refused(): void
+    {
+        [, $as] = $this->admin();
+        [, $member] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $personal] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll], TokenScope::PersonalToken);
+        $category = $this->ground->category();
+        $event = $this->events->event('Guarded', [$category], null, $this->at(5), publish: false);
+        $unknown = $this->unknownId()->value;
+
+        foreach ([['GET', "/api/v1/managedEvents/{$unknown}", null], ['PATCH', "/api/v1/events/{$unknown}", ['title' => 'New']], ['POST', "/api/v1/events/{$unknown}/publication", null], ['POST', "/api/v1/events/{$unknown}/cancellation", ['reason' => 'Gone.']]] as [$method, $path, $body]) {
+            $this->callOperation($method, $path, $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        }
+        $this->callOperation('GET', '/api/v1/events/'.$unknown)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $member)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['title' => 'New'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/publication', null, $member)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/managedEvents', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id)->assertStatus(401);
+
+        $this->assertSame('Guarded', $this->fresh($event)->title);
+    }
+
+    public function test_a_class_takes_its_courses_facts_and_a_later_change_to_the_course_changes_none_of_them(): void
+    {
+        [, $as] = $this->admin();
+        $course = $this->ground->membersCourse($this->money(2500), seats: 4);
+        $category = $this->ground->category();
+
+        $made = $this->callOperation('POST', '/api/v1/events', ['title' => 'A class', 'categoryIds' => [$category->id], 'courseId' => $course->id, 'audience' => 'members', 'meetings' => [['startsAt' => self::iso($this->at(4))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made->assertJsonPath('event.kind', 'class')->assertJsonPath('event.course.id', $course->id)->assertJsonPath('event.description', $course->description)
+            ->assertJsonPath('event.prices.member.amount', 2500)->assertJsonPath('event.prices.nonmember', null)->assertJsonPath('event.seats.limit', 4)
+            ->assertJsonPath('lengthSeconds', 7200)->assertJsonPath('event.meetings.0.endsAt', self::iso($this->at(4, 20)))
+            ->assertJsonPath('event.ageLines.0.line', 'notAtAll')->assertJsonPath('event.ageLines.1.line', 'alone');
+        $this->assertContains('It is not open to people aged 0 to 15.', array_column((array) $made->json('event.asks'), 'words'));
+        $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 10);
+
+        $read = $this->callOperation('GET', '/api/v1/managedEvents/'.$made->json('event.id'), headers: $as)->assertStatus(200);
+        $read->assertJsonPath('event.description', $course->description)->assertJsonPath('event.prices.member.amount', 2500)->assertJsonPath('event.seats.limit', 4);
+    }
+
+    public function test_an_event_started_from_a_previous_one_takes_its_facts_and_place_but_not_its_meetings(): void
+    {
+        [, $as] = $this->admin();
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(300));
+        $previous = $this->events->twoPriceClass($room, $category, $course, $this->at(2));
+
+        $made = $this->callOperation('POST', '/api/v1/events', ['title' => 'Make and take two', 'fromEventId' => $previous->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+
+        $made->assertJsonPath('state', 'draft')->assertJsonPath('event.course.id', $course->id)->assertJsonPath('event.categories.0.id', $category->id)
+            ->assertJsonPath('event.place.room.id', $room->id)->assertJsonPath('event.prices.nonmember.amount', 2000)->assertJsonPath('event.prices.materialsFee.amount', 300)
+            ->assertJsonPath('event.seats.limit', 12)->assertJsonPath('event.meetings', [])->assertJsonPath('event.title', 'Make and take two');
+        $this->callOperation('POST', '/api/v1/events', ['title' => 'From nothing', 'fromEventId' => $this->unknownId()->value], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['fromEventId']]]);
+    }
+
+    public function test_an_event_nobody_registers_for_is_free_with_no_seats_and_one_signed_up_for_elsewhere_states_no_price(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+
+        $none = $this->callOperation('POST', '/api/v1/events', ['title' => 'Just come', 'categoryIds' => [$category->id], 'registration' => 'none', 'seats' => 20, 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
+        $none->assertJsonPath('event.prices.member.amount', 0)->assertJsonPath('event.prices.nonmember.amount', 0)->assertJsonPath('event.prices.materialsFee', null)
+            ->assertJsonPath('event.seats', ['limit' => null, 'left' => null, 'standing' => 'notNeeded']);
+        $elsewhere = $this->callOperation('POST', '/api/v1/events', ['title' => 'A fair', 'categoryIds' => [$category->id], 'registration' => 'elsewhere', 'place' => ['kind' => 'elsewhere', 'words' => 'The parking lot'], 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
+        $elsewhere->assertJsonPath('event.prices', ['member' => null, 'nonmember' => null, 'materialsFee' => null])->assertJsonPath('event.place', ['kind' => 'elsewhere', 'room' => null, 'words' => 'The parking lot']);
+        $members = $this->callOperation('POST', '/api/v1/events', ['title' => 'For members', 'categoryIds' => [$category->id], 'audience' => 'members', 'prices' => ['nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
+        $members->assertJsonPath('event.prices.nonmember', null);
+        $this->assertContains(['kind' => 'membersOnly', 'words' => 'It is for members only.'], (array) $members->json('event.asks'));
+    }
+
+    public function test_publishing_asks_a_whole_event_and_announces_once(): void
+    {
+        [, $as] = $this->admin();
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $id = (string) $this->callOperation('POST', '/api/v1/events', ['title' => 'Not whole', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('event.id');
+        $path = '/api/v1/events/'.$id;
+
+        $refused = $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete');
+        $this->assertEqualsCanonicalizing(['meetings', 'place', 'prices.member', 'prices.nonmember'], array_keys((array) $refused->json('error.fields')));
+        $this->callOperation('PUT', $path.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))]], 'place' => ['kind' => 'room', 'roomId' => $room->id]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['prices' => ['member' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 1000, 'currency' => $this->money(0)->currency]]], $as)->assertStatus(200);
+        $this->assertSame([], $this->eventHooks(), 'Nothing is announced for a draft.');
+
+        $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+        $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+
+        $this->assertSame([[HookName::EventPublished, ['eventId' => $id], []]], $this->eventHooks());
+        $this->assertContains($id, $this->listed($this->span($category->id)));
+    }
+
+    public function test_a_change_to_a_published_event_announces_the_fields_that_changed_and_one_that_changes_nothing_announces_nothing(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $other = $this->ground->category('Second category');
+        $event = $this->events->event('Published', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None]);
+        $this->hooks->announced = [];
+        $path = '/api/v1/events/'.$event->public_id;
+
+        $this->callOperation('PATCH', $path, ['title' => 'Renamed', 'categoryIds' => [$category->id, $other->id]], $as)->assertStatus(200)->assertJsonPath('event.title', 'Renamed');
+        $this->callOperation('PATCH', $path, ['title' => 'Renamed'], $as)->assertStatus(200);
+
+        $this->assertSame([[HookName::EventChanged, ['eventId' => $event->public_id], ['title', 'categoryIds']]], $this->eventHooks());
+        $this->assertContains($event->public_id, $this->listed($this->span($other->id)), 'An event of two categories is listed under each.');
+        $this->assertContains($event->public_id, $this->listed($this->span($category->id)));
+    }
+
+    public function test_a_move_after_publishing_keeps_its_reason_which_the_calendar_shows_and_a_published_event_is_never_made_private(): void
+    {
+        [, $as] = $this->admin();
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $event = $this->events->event('Moved', [$category], EventFixture::room($room), $this->at(3), ['registration' => EventRegistration::None]);
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
+        $this->hooks->announced = [];
+        $path = '/api/v1/events/'.$event->public_id;
+        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20))]], 'place' => ['kind' => 'room', 'roomId' => $room->id]];
+
+        $this->callOperation('PUT', $path.'/meetings', $later, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $moved = $this->callOperation('PUT', $path.'/meetings', [...$later, 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
+
+        $moved->assertJsonPath('event.meetings.0.id', $meeting->public_id)->assertJsonPath('event.move.reason', 'The room is being painted.');
+        $this->assertSame([[HookName::EventChanged, ['eventId' => $event->public_id], ['meetings']]], $this->eventHooks());
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('move.reason', 'The room is being painted.');
+        $this->callOperation('PATCH', $path, ['audience' => 'private'], $as)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
+        $this->assertSame(EventAudience::Everyone, $this->fresh($event)->audience);
+    }
+
+    public function test_a_canceled_event_keeps_its_reason_announces_once_and_changes_no_more(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $event = $this->events->event('Canceled', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None]);
+        $draft = $this->events->event('Draft canceled', [$category], null, $this->at(3), publish: false);
+        $this->hooks->announced = [];
+        $path = '/api/v1/events/'.$event->public_id;
+
+        $this->callOperation('POST', $path.'/cancellation', ['reason' => 'The instructor is ill.'], $as)->assertStatus(200)->assertJsonPath('state', 'canceled')->assertJsonPath('event.cancellation.reason', 'The instructor is ill.');
+        $this->callOperation('POST', $path.'/cancellation', ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('event.cancellation.reason', 'The instructor is ill.');
+        $this->callOperation('POST', '/api/v1/events/'.$draft->public_id.'/cancellation', ['reason' => 'Not needed.'], $as)->assertStatus(200);
+
+        $this->assertSame([[HookName::EventCanceled, ['eventId' => $event->public_id], []]], $this->eventHooks());
+        $this->callOperation('PATCH', $path, ['title' => 'Back'], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('cancellation.reason', 'The instructor is ill.');
+        $this->assertContains($event->public_id, $this->listed($this->span($category->id)), 'A canceled event stays on the calendar, marked, until it is over.');
+    }
+
+    public function test_an_event_that_is_over_is_not_moved_or_canceled(): void
+    {
+        $category = $this->ground->category();
+        $event = $this->events->event('Over', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None]);
+        $this->travelTo($this->at(3));
+        [, $as] = $this->admin();
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'Late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
+        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 20))]], 'place' => ['kind' => 'online', 'onlineLink' => 'https://meet.example.org/x'], 'reason' => 'Again.'], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('over', true);
+    }
+
+    public function test_a_hook_is_never_announced_by_a_change_rolled_back_and_once_by_one_committed(): void
+    {
+        $category = $this->ground->category();
+        $rolledBack = $this->events->event('Rolled back', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);
+        $committed = $this->events->event('Committed', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);
+        $this->app->instance(HookAnnouncer::class, $this->app->make(OutboxHookAnnouncer::class));
+        $book = $this->app->make(EventBook::class);
+
+        try {
+            DB::transaction(static function () use ($book, $rolledBack): void {
+                $book->publish($rolledBack);
+
+                throw new \RuntimeException('Rolled back.');
+            });
+        } catch (\RuntimeException) {
+        }
+        $book->publish($committed);
+
+        $this->assertNull($this->fresh($rolledBack)->published_at);
+        $outbox = static fn (Event $event): int => DB::table('hook_outbox')->where('name', HookName::EventPublished->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count();
+        $this->assertSame([0, 1], [$outbox($rolledBack), $outbox($committed)]);
+    }
+
+    public function test_the_other_writes_refuse_a_field_they_do_not_take_and_an_event_or_meeting_they_do_not_know(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $event = $this->events->event('Kept', [$category], self::elsewhere(), $this->at(5), ['registration' => EventRegistration::None], publish: false);
+        $path = '/api/v1/events/'.$event->public_id;
+        $unknown = $this->unknownId()->value;
+        $meetings = ['meetings' => [['startsAt' => self::iso($this->at(6)), 'endsAt' => self::iso($this->at(6, 20))]], 'place' => ['kind' => 'elsewhere', 'words' => 'A hall']];
+
+        $this->callOperation('PUT', $path.'/meetings', [...$meetings, 'title' => 'New'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
+        $this->callOperation('PUT', $path.'/meetings', ['meetings' => [['id' => $unknown, 'startsAt' => self::iso($this->at(6)), 'endsAt' => self::iso($this->at(6, 20))]], 'place' => $meetings['place']], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['meetings.0.id']]]);
+        $this->callOperation('PUT', "/api/v1/events/{$unknown}/meetings", $meetings, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $path.'/cancellation', ['reason' => 'No.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
+        $this->callOperation('POST', $path.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 53], [...$as, 'Idempotency-Key' => 'repeat-'.$unknown])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['times']]]);
+        $this->callOperation('POST', "/api/v1/events/{$unknown}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/managedEvents?status=draft', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
+
+        $this->assertNull($this->fresh($event)->canceled_at);
+        $this->assertSame(1, $this->stored(EventMeeting::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_an_online_events_link_is_answered_to_admins_alone(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
+        $event = $this->events->onlineClass($category, $course, $this->at(3));
+
+        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('onlineLink', 'https://meet.example.org/class-one')->assertJsonPath('event.waiverAsked', false);
+        $public = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200);
+        $public->assertJsonPath('place', ['kind' => 'online', 'room' => null, 'words' => null]);
+        $this->assertStringNotContainsString('meet.example.org', (string) $public->getContent());
+    }
+
+    public function test_the_admins_list_holds_every_event_private_ones_included_and_filters_by_state(): void
+    {
+        [, $as] = $this->admin();
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $published = $this->events->event('Listed', [$category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None]);
+        $private = $this->events->privateBooking($room, $category, $this->at(3));
+        $draft = $this->events->event('Draft', [$category], null, $this->at(1), publish: false);
+        $query = '/api/v1/managedEvents?categoryId='.$category->id;
+
+        $all = $this->callOperation('GET', $query, headers: $as)->assertStatus(200);
+        $this->assertSame([$draft->public_id, $published->public_id, $private->public_id], array_column(array_column((array) $all->json('items'), 'event'), 'id'));
+        $this->assertSame([$private->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=private', headers: $as)->json('items'), 'event'), 'id'));
+        $this->assertSame([$published->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=published&roomId='.$room->id, headers: $as)->json('items'), 'event'), 'id'));
+        $this->callOperation('GET', $query.'&from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+    }
+}

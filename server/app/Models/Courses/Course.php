@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Courses;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\WritesMoments;
+use App\Services\Courses\Courses;
+use App\Support\Memberships\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A course: what every class of it shares (docs/design.md EVT-1, EVT-5). Its name, its description as
+ * plain text, and its defaults, each null where it gives none: a member's price, a nonmember's price and a
+ * materials fee, each with its currency, the length of a meeting and the number of seats. Null is no
+ * default and zero is free. Its lines for the age bands are {@see CourseAgeLine} rows. It is retired,
+ * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $name
+ * @property string $description Plain text, every line ended by a line feed.
+ * @property ?int $member_price_amount The default price for a member, in minor units; null for none.
+ * @property ?string $member_price_currency Its ISO 4217 code; null exactly where the amount is.
+ * @property ?int $nonmember_price_amount The default price for a nonmember, in minor units; null for none.
+ * @property ?string $nonmember_price_currency Its ISO 4217 code; null exactly where the amount is.
+ * @property ?int $materials_fee_amount The default materials fee, in minor units; null for none.
+ * @property ?string $materials_fee_currency Its ISO 4217 code; null exactly where the amount is.
+ * @property ?int $length_seconds The default length of a meeting, in seconds; null for none.
+ * @property ?int $seats The default number of seats; null for none.
+ * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('courses')]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'retired_at'])]
+final class Course extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'description' => AuditClass::Ordinary,
+            'member_price_amount' => AuditClass::Ordinary,
+            'member_price_currency' => AuditClass::Ordinary,
+            'nonmember_price_amount' => AuditClass::Ordinary,
+            'nonmember_price_currency' => AuditClass::Ordinary,
+            'materials_fee_amount' => AuditClass::Ordinary,
+            'materials_fee_currency' => AuditClass::Ordinary,
+            'length_seconds' => AuditClass::Ordinary,
+            'seats' => AuditClass::Ordinary,
+            'retired_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * The name names the course in every entry of a change.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['name'];
+    }
+
+    /**
+     * The default price for a member, or null for none.
+     */
+    public function memberPrice(): ?Money
+    {
+        return self::money($this->member_price_amount, $this->member_price_currency);
+    }
+
+    /**
+     * The default price for a nonmember, or null for none.
+     */
+    public function nonmemberPrice(): ?Money
+    {
+        return self::money($this->nonmember_price_amount, $this->nonmember_price_currency);
+    }
+
+    /**
+     * The default materials fee, or null for none.
+     */
+    public function materialsFee(): ?Money
+    {
+        return self::money($this->materials_fee_amount, $this->materials_fee_currency);
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'member_price_amount' => 'integer',
+            'nonmember_price_amount' => 'integer',
+            'materials_fee_amount' => 'integer',
+            'length_seconds' => 'integer',
+            'seats' => 'integer',
+            'retired_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+
+    /**
+     * An amount as two columns hold it: null where the course gives none.
+     *
+     * @param  ?int  $amount  The minor units.
+     * @param  ?string  $currency  The ISO 4217 code.
+     */
+    private static function money(?int $amount, ?string $currency): ?Money
+    {
+        return $amount === null || $currency === null ? null : new Money($amount, $currency);
+    }
+}

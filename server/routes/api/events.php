@@ -1,0 +1,97 @@
+<?php
+
+/*
+ * The operations of the events tag (docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26, ADM-1): the admins
+ * who run events make them, change them, give them their meetings and place, publish, cancel and repeat
+ * them, and read every one, drafts and private ones included. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Events\CancelEvent;
+use App\Http\Controllers\Api\Events\ChangeEvent;
+use App\Http\Controllers\Api\Events\CreateEvent;
+use App\Http\Controllers\Api\Events\ListManagedEvents;
+use App\Http\Controllers\Api\Events\PublishEvent;
+use App\Http\Controllers\Api\Events\ReadManagedEvent;
+use App\Http\Controllers\Api\Events\RepeatEvent;
+use App\Http\Controllers\Api\Events\SetEventMeetings;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown),
+    KeepIdempotency::class,
+    // An event sent twice by a person's hand is made once (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::EventCanceled, RefusalCode::PrivateNotPublished),
+]);
+Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+]);
+Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventIncomplete, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::PrivateNotPublished),
+    KeepIdempotency::class,
+]);
+Route::post('/events/{eventId}/cancellation', [CancelEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventEnded),
+    KeepIdempotency::class,
+]);
+Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
+    KeepIdempotency::class,
+    // A repeat sent twice by a person's hand makes one set (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/managedEvents', [ListManagedEvents::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/managedEvents/{eventId}', [ReadManagedEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);

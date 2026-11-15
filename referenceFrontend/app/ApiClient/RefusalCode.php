@@ -119,4 +119,10 @@ enum RefusalCode: string
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
     case CallNotKept = 'callNotKept';
     case PluginSwitchedOff = 'pluginSwitchedOff';
+    case RoomClash = 'roomClash';
+    case EventCanceled = 'eventCanceled';
+    case EventEnded = 'eventEnded';
+    case EventIncomplete = 'eventIncomplete';
+    case AgeBandUnknown = 'ageBandUnknown';
+    case PrivateNotPublished = 'privateNotPublished';
 }

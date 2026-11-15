@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Events;
+
+use App\Models\Courses\Course;
+use App\Services\Courses\Courses;
+use App\Support\Courses\CourseChange;
+use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventCategoryFacts;
+use App\Support\EventGround\RoomFacts;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use Database\Fixtures\CourseFixture;
+use Database\Fixtures\EventCategoryFixture;
+use Database\Fixtures\RoomFixture;
+
+/**
+ * The one way the events part's tests make the rooms, categories and courses events name (section 3.3 of
+ * the events plan): those are other parts' records, so this stands between the tests and those parts, and
+ * makes each through that part's own fixture and service, as an operation would. Every name has a random
+ * tail, so a test reads a name from the facts it was given and never types one.
+ */
+final readonly class SetUpForEvents
+{
+    /**
+     * @param  RoomFixture  $rooms  The rooms.
+     * @param  EventCategoryFixture  $categories  The categories.
+     * @param  CourseFixture  $courseFixture  The courses' shapes.
+     * @param  Courses  $courses  The courses part, which answers a course's facts and changes one.
+     */
+    public function __construct(
+        private RoomFixture $rooms,
+        private EventCategoryFixture $categories,
+        private CourseFixture $courseFixture,
+        private Courses $courses,
+    ) {}
+
+    /**
+     * A room.
+     *
+     * @param  string  $name  The start of its name.
+     * @param  bool  $retired  Whether it is retired.
+     */
+    public function room(string $name = 'Room one', bool $retired = false): RoomFacts
+    {
+        return $retired ? $this->rooms->retiredRoom($name) : $this->rooms->room($name);
+    }
+
+    /**
+     * A category.
+     *
+     * @param  string  $name  The start of its name.
+     * @param  bool  $retired  Whether it is retired.
+     */
+    public function category(string $name = 'Sample category', bool $retired = false): EventCategoryFacts
+    {
+        return $retired ? $this->categories->retiredCategory($name) : $this->categories->category($name);
+    }
+
+    /**
+     * A course for members that gives a sign-off: a member's price alone, two hours and few seats, and
+     * closed to the youngest band.
+     *
+     * @param  Money  $memberPrice  The member's price, zero where it is free.
+     * @param  int  $seats  Its seats.
+     * @param  bool  $retired  Whether it is retired.
+     */
+    public function membersCourse(Money $memberPrice, int $seats = 6, bool $retired = false): CourseFacts
+    {
+        $course = $this->courseFixture->forMembers($seats, $memberPrice->amount);
+        if ($retired) {
+            $this->courses->retire($course);
+        }
+
+        return $this->facts($course);
+    }
+
+    /**
+     * A course with two prices and a materials fee, three hours and twelve seats.
+     *
+     * @param  Money  $memberPrice  The member's price.
+     * @param  Money  $nonmemberPrice  The nonmember's price.
+     * @param  Money  $materialsFee  The materials fee.
+     */
+    public function twoPriceCourse(Money $memberPrice, Money $nonmemberPrice, Money $materialsFee): CourseFacts
+    {
+        return $this->facts($this->courseFixture->withTwoPrices($memberPrice->amount, $nonmemberPrice->amount, $materialsFee->amount));
+    }
+
+    /**
+     * A course changed after classes of it were made: its description, its member's price and its seats,
+     * through the courses part.
+     *
+     * @param  CourseFacts  $course  The course.
+     * @param  string  $description  Its new description.
+     * @param  ?Money  $memberPrice  Its new member's price.
+     * @param  ?int  $seats  Its new seats.
+     *
+     * @throws \LogicException When the course is not on record, or the change is refused.
+     */
+    public function changeCourse(CourseFacts $course, string $description, ?Money $memberPrice, ?int $seats): CourseFacts
+    {
+        $record = $this->courses->record($course->id) ?? throw new \LogicException('The sample course is not on record.');
+        $changed = $this->courses->change($record, new CourseChange(null, $description, true, $memberPrice, false, null, false, null, false, null, true, $seats, null));
+        if ($changed instanceof Refusal) {
+            throw new \LogicException("The change was refused: {$changed->code->value}, {$changed->devMessage}");
+        }
+
+        return $this->facts($changed);
+    }
+
+    /**
+     * A course's facts, as the events part reads them.
+     *
+     * @param  Course  $course  The course.
+     *
+     * @throws \LogicException When the course is not on record.
+     */
+    private function facts(Course $course): CourseFacts
+    {
+        return $this->courses->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
+    }
+}

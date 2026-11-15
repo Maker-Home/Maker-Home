@@ -543,6 +543,37 @@ enum Permission: string
      * for a key, as making a key is not (PRM-14).
      */
     case AccessPrintedCodeManage = 'access.printedCode.manage';
+    // The events part.
+
+    /** Read the rooms events are held in (EVT-25). */
+    case EventsRoomView = 'events.room.view';
+
+    /** Add, rename and retire a room events are held in (EVT-25). */
+    case EventsRoomManage = 'events.room.manage';
+
+    /** Add, rename and retire the organization's own categories of event (EVT-29). */
+    case EventsCategoryManage = 'events.category.manage';
+
+    /** Read the courses, the reusable definitions of classes, with their defaults and age lines (EVT-1, AGE-4). */
+    case EventsCourseView = 'events.course.view';
+
+    /** Add, change and retire a course, with its default prices, length, seats and age lines (EVT-1, AGE-4, PRM-13). */
+    case EventsCourseManage = 'events.course.manage';
+
+    /** Read every event as admins see it, drafts and private events included, with an online event's link (ADM-1, EVT-26). */
+    case EventsEventViewAll = 'events.event.viewAll';
+
+    /**
+     * Schedule, change, publish, move, cancel and repeat an event, and hold a room for a private use
+     * (EVT-1, EVT-8, EVT-15, EVT-25, EVT-26).
+     */
+    case EventsEventManage = 'events.event.manage';
+
+    /**
+     * Read a published event made for an audience one is in, as an event for members is for the members
+     * (EVT-2, EVT-12). No role gives it: a person in the event's audience holds it for that event.
+     */
+    case EventsEventRead = 'events.event.read';
 
     /**
      * The area the permission belongs to.
@@ -721,6 +752,15 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => Area::Access,
+            // The events part.
+            self::EventsRoomView,
+            self::EventsRoomManage,
+            self::EventsCategoryManage,
+            self::EventsCourseView,
+            self::EventsCourseManage,
+            self::EventsEventViewAll,
+            self::EventsEventManage,
+            self::EventsEventRead => Area::Events,
         };
     }
 
@@ -901,6 +941,15 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView => Level::View,
             self::AccessPrintedCodeManage => Level::Manage,
+            // The events part.
+            self::EventsRoomView,
+            self::EventsCourseView,
+            self::EventsEventViewAll => Level::View,
+            self::EventsRoomManage,
+            self::EventsCategoryManage,
+            self::EventsCourseManage,
+            self::EventsEventManage => Level::Manage,
+            self::EventsEventRead => Level::None,
         };
     }
 
@@ -967,6 +1016,8 @@ enum Permission: string
             // The printed codes part: a person neither lists nor makes their own.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
+            // The events part.
+            self::EventsEventRead => [Relationship::Audience],
             default => [],
         };
     }
@@ -1264,6 +1315,15 @@ enum Permission: string
             // The printed codes part: making a way in is not for a key, as making a key is not.
             self::AccessPrintedCodeManage => true,
             self::AccessPrintedCodeView => false,
+            // The events part.
+            self::EventsRoomView,
+            self::EventsRoomManage,
+            self::EventsCategoryManage,
+            self::EventsCourseView,
+            self::EventsCourseManage,
+            self::EventsEventViewAll,
+            self::EventsEventManage,
+            self::EventsEventRead => false,
         };
     }
 }

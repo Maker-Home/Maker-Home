@@ -261,6 +261,12 @@ TEXT;
         'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
         'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
         'printedCodes' => 'The printed codes people carry, which an admin makes for a person and revokes (ACC-4).',
+        // The events part.
+        'rooms' => 'The rooms events happen in (EVT-25).',
+        'eventCategories' => 'The organization\'s own categories of event (EVT-29).',
+        'courses' => 'The reusable definitions of classes (EVT-1).',
+        'events' => 'Scheduling, publishing, moving, canceling and repeating events, for admins (EVT-1, EVT-8, EVT-15).',
+        'calendar' => 'The published events as anyone reads them (EVT-2).',
     ];
 
     /**

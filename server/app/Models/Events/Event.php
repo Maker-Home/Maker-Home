@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Events;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\Courses\Course;
+use App\Models\People\WritesMoments;
+use App\Models\Rooms\Room;
+use App\Services\Events\EventBook;
+use App\Support\Audit\AuditReference;
+use App\Support\Memberships\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * An event on the calendar (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28, EVT-29): its text,
+ * the course it teaches or none, who it is for, its place, how a person comes, its seats and prices,
+ * whether it asks the waiver, and the moments it was published, moved and canceled. Its meetings are
+ * {@see EventMeeting}s, its age lines {@see EventAgeLine}s and its categories {@see EventCategoryLink}s.
+ * Its state is worked out from those moments and its audience, never stored. Written only through
+ * {@see EventBook}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $title
+ * @property string $description Plain text.
+ * @property ?int $course_id The row key of the course it teaches; null for a general event.
+ * @property EventAudience $audience
+ * @property ?EventPlaceKind $place_kind Null while a draft has no place.
+ * @property ?int $room_id The row key of its room, for a place that is a room.
+ * @property ?string $online_link The link of an online event, answered to admins alone.
+ * @property ?string $place_words The words of a place elsewhere.
+ * @property EventRegistration $registration
+ * @property ?int $seat_limit How many people may attend, an instructor never among them; null for no limit.
+ * @property ?int $member_price_amount
+ * @property ?string $member_price_currency
+ * @property ?int $nonmember_price_amount
+ * @property ?string $nonmember_price_currency
+ * @property ?int $materials_fee_amount
+ * @property ?string $materials_fee_currency
+ * @property ?int $length_seconds How long a meeting lasts where its end is not given.
+ * @property bool $waiver_asked
+ * @property ?CarbonImmutable $published_at
+ * @property ?CarbonImmutable $moved_at The last move after it was published.
+ * @property ?string $move_reason
+ * @property ?CarbonImmutable $canceled_at
+ * @property ?string $cancel_reason
+ * @property ?int $first_of_run_event_id The first event of its run, for a repeat.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('events')]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id'])]
+final class Event extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: nothing of an event is a person's.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        $classes = [];
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'created_at', 'updated_at'] as $column) {
+            $classes[$column] = AuditClass::Ordinary;
+        }
+
+        return $classes;
+    }
+
+    /**
+     * What each reference column refers to: the course it teaches, the room it holds and the first event of
+     * its run.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'course_id' => AuditReference::toRecord(Course::class),
+            'room_id' => AuditReference::toRecord(Room::class),
+            'first_of_run_event_id' => AuditReference::toRecord(self::class),
+        ];
+    }
+
+    /**
+     * Where it stands: canceled from its moment of canceling, private while it is for nobody but the
+     * admins, published from its moment of publishing, and a draft before that.
+     */
+    public function state(): EventState
+    {
+        return match (true) {
+            $this->canceled_at !== null => EventState::Canceled,
+            $this->audience === EventAudience::Private => EventState::Private,
+            $this->published_at !== null => EventState::Published,
+            default => EventState::Draft,
+        };
+    }
+
+    /**
+     * A member's price; null for none.
+     */
+    public function memberPrice(): ?Money
+    {
+        return self::money($this->member_price_amount, $this->member_price_currency);
+    }
+
+    /**
+     * A nonmember's price; null for none.
+     */
+    public function nonmemberPrice(): ?Money
+    {
+        return self::money($this->nonmember_price_amount, $this->nonmember_price_currency);
+    }
+
+    /**
+     * The materials fee; null for none.
+     */
+    public function materialsFee(): ?Money
+    {
+        return self::money($this->materials_fee_amount, $this->materials_fee_currency);
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'course_id' => 'integer',
+            'audience' => EventAudience::class,
+            'place_kind' => EventPlaceKind::class,
+            'room_id' => 'integer',
+            'registration' => EventRegistration::class,
+            'seat_limit' => 'integer',
+            'member_price_amount' => 'integer',
+            'nonmember_price_amount' => 'integer',
+            'materials_fee_amount' => 'integer',
+            'length_seconds' => 'integer',
+            'waiver_asked' => 'boolean',
+            'published_at' => 'immutable_datetime',
+            'moved_at' => 'immutable_datetime',
+            'canceled_at' => 'immutable_datetime',
+            'first_of_run_event_id' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+
+    /**
+     * An amount from its two columns.
+     *
+     * @param  ?int  $amount  Minor units.
+     * @param  ?string  $currency  The ISO 4217 code.
+     */
+    private static function money(?int $amount, ?string $currency): ?Money
+    {
+        return $amount === null || $currency === null ? null : new Money($amount, $currency);
+    }
+}

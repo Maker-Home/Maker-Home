@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events;
+
+use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\EventGround\RoomBook;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventKind;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
+use App\Models\Events\Event;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page as ListPage;
+use App\Support\Api\PageRequest;
+use App\Support\Events\CalendarFilter;
+use App\Support\Events\ManagedFilter;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * The lists of events (docs/design.md EVT-2, ADM-1, API-5): the calendar, and every event for the admins.
+ *
+ * The calendar holds the published events with a meeting that starts on a day of the span, a day where
+ * the organization is ({@see EventDays}), so a meeting late in the evening there is on that evening's day
+ * whatever the day is in UTC. Each event is listed once, in the order of the first meeting it has in the
+ * span, so a series is one line and two pages neither repeat nor skip one. A canceled event is listed,
+ * marked, until it is over. An event for members is listed only to a member, and never counted for anyone
+ * else; a draft and a private event are on no calendar. The admins' list holds every event, private ones
+ * included, by its first meeting, those with none last.
+ */
+final readonly class EventLists
+{
+    /** How a moment is written into a query, with its microseconds and its offset. */
+    private const string MOMENT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * @param  ConnectionInterface  $database  The records.
+     * @param  CursorPager  $pager  Pages the lists.
+     * @param  EventBook  $book  The events a page names.
+     * @param  EventDays  $days  The organization's days.
+     * @param  EventCategoryBook  $categories  A category asked for by its id.
+     * @param  CourseBook  $courses  A course asked for by its id.
+     * @param  RoomBook  $rooms  A room asked for by its id.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private CursorPager $pager,
+        private EventBook $book,
+        private EventDays $days,
+        private EventCategoryBook $categories,
+        private CourseBook $courses,
+        private RoomBook $rooms,
+    ) {}
+
+    /**
+     * One page of the calendar.
+     *
+     * @param  CalendarFilter  $filter  The span and the filters.
+     * @param  bool  $members  Whether the caller is a member, who also sees the events for members.
+     * @param  PageRequest  $request  The page of the list asked for.
+     * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function calendar(CalendarFilter $filter, bool $members, PageRequest $request): ListPage|Refusal
+    {
+        $from = $this->days->startOf($filter->from)->format(self::MOMENT);
+        $until = $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
+        $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
+        $audiences = $members ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
+        $inner = $this->database->table('events')
+            ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
+            ->whereNotNull('events.published_at')
+            ->whereIn('events.audience', $audiences)
+            ->where('event_meetings.starts_at', '>=', $from)
+            ->where('event_meetings.starts_at', '<', $until)
+            ->where(static function (QueryBuilder $shown) use ($now): void {
+                $shown->whereNull('events.canceled_at')->orWhereExists(static function (QueryBuilder $later) use ($now): void {
+                    $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
+                });
+            });
+        if ($filter->categoryId !== null) {
+            $category = $this->categories->find($filter->categoryId);
+            if ($category === null) {
+                return new ListPage([], null);
+            }
+            self::naming($inner, $category->key);
+        }
+        if ($filter->courseId !== null) {
+            $course = $this->courses->find($filter->courseId);
+            if ($course === null) {
+                return new ListPage([], null);
+            }
+            $inner->where('events.course_id', $course->key);
+        }
+        if ($filter->kind !== null) {
+            $filter->kind === EventKind::ClassOfCourse ? $inner->whereNotNull('events.course_id') : $inner->whereNull('events.course_id');
+        }
+        if ($filter->registration !== null) {
+            $inner->where('events.registration', $filter->registration->value);
+        }
+        if ($filter->free !== null) {
+            $filter->free ? self::free($inner) : self::notFree($inner);
+        }
+        $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw('min(event_meetings.starts_at) as first_start')]);
+
+        return $this->paged($inner, $request);
+    }
+
+    /**
+     * One page of every event, private ones included, by its first meeting, those with none last.
+     *
+     * @param  ManagedFilter  $filter  The filters.
+     * @param  PageRequest  $request  The page of the list asked for.
+     * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function managed(ManagedFilter $filter, PageRequest $request): ListPage|Refusal
+    {
+        $inner = $this->database->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
+        match ($filter->state) {
+            null => null,
+            EventState::Draft => $inner->whereNull('events.published_at')->whereNull('events.canceled_at')->where('events.audience', '<>', EventAudience::Private->value),
+            EventState::Published => $inner->whereNotNull('events.published_at')->whereNull('events.canceled_at'),
+            EventState::Private => $inner->where('events.audience', EventAudience::Private->value)->whereNull('events.canceled_at'),
+            EventState::Canceled => $inner->whereNotNull('events.canceled_at'),
+        };
+        if ($filter->audience !== null) {
+            $inner->where('events.audience', $filter->audience->value);
+        }
+        if ($filter->from !== null || $filter->until !== null) {
+            $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
+            $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
+            $inner->whereExists(static function (QueryBuilder $meetings) use ($from, $until): void {
+                $meetings->from('event_meetings as span_meetings')->whereColumn('span_meetings.event_id', 'events.id');
+                if ($from !== null) {
+                    $meetings->where('span_meetings.starts_at', '>=', $from);
+                }
+                if ($until !== null) {
+                    $meetings->where('span_meetings.starts_at', '<', $until);
+                }
+            });
+        }
+        if ($filter->categoryId !== null) {
+            $category = $this->categories->find($filter->categoryId);
+            if ($category === null) {
+                return new ListPage([], null);
+            }
+            self::naming($inner, $category->key);
+        }
+        if ($filter->courseId !== null) {
+            $course = $this->courses->find($filter->courseId);
+            if ($course === null) {
+                return new ListPage([], null);
+            }
+            $inner->where('events.course_id', $course->key);
+        }
+        if ($filter->roomId !== null) {
+            $room = $this->rooms->find($filter->roomId);
+            if ($room === null) {
+                return new ListPage([], null);
+            }
+            $inner->where('events.place_kind', EventPlaceKind::Room->value)->where('events.room_id', $room->key);
+        }
+        $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw("coalesce(min(event_meetings.starts_at), 'infinity'::timestamptz) as first_start")]);
+
+        return $this->paged($inner, $request);
+    }
+
+    /**
+     * One page of the events a query of `event_id` and `first_start` names, by its first start and then by
+     * its key.
+     *
+     * @param  QueryBuilder  $inner  The query.
+     * @param  PageRequest  $request  The page.
+     * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    private function paged(QueryBuilder $inner, PageRequest $request): ListPage|Refusal
+    {
+        $query = $inner->newQuery()->fromSub($inner, 'listed')->orderBy('first_start')->orderBy('event_id');
+        $page = $this->pager->page($query, $request);
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+        $keys = [];
+        foreach ($page->items as $row) {
+            /** @var object{event_id: int} $row */
+            $keys[] = (int) $row->event_id;
+        }
+
+        return new ListPage($this->book->byKeys($keys), $page->nextCursor);
+    }
+
+    /**
+     * Keep a query of events to those that name a category.
+     *
+     * @param  QueryBuilder  $events  The query; changed in place.
+     * @param  int  $categoryKey  The category's row key.
+     */
+    private static function naming(QueryBuilder $events, int $categoryKey): void
+    {
+        $events->whereExists(static function (QueryBuilder $links) use ($categoryKey): void {
+            $links->from('event_category_links')->whereColumn('event_category_links.event_id', 'events.id')->where('event_category_links.event_category_id', $categoryKey);
+        });
+    }
+
+    /**
+     * Keep a query of events to those that are free: a person comes here or just comes, and every price
+     * it states is zero.
+     *
+     * @param  QueryBuilder  $events  The query; changed in place.
+     */
+    private static function free(QueryBuilder $events): void
+    {
+        $events->where('events.registration', '<>', EventRegistration::Elsewhere->value)
+            ->where('events.member_price_amount', 0)
+            ->where(static fn (QueryBuilder $price): QueryBuilder => $price->whereNull('events.nonmember_price_amount')->orWhere('events.nonmember_price_amount', 0))
+            ->where(static fn (QueryBuilder $price): QueryBuilder => $price->whereNull('events.materials_fee_amount')->orWhere('events.materials_fee_amount', 0));
+    }
+
+    /**
+     * Keep a query of events to those that are not free.
+     *
+     * @param  QueryBuilder  $events  The query; changed in place.
+     */
+    private static function notFree(QueryBuilder $events): void
+    {
+        $events->where(static fn (QueryBuilder $priced): QueryBuilder => $priced
+            ->where('events.registration', EventRegistration::Elsewhere->value)
+            ->orWhereNull('events.member_price_amount')
+            ->orWhere('events.member_price_amount', '>', 0)
+            ->orWhere('events.nonmember_price_amount', '>', 0)
+            ->orWhere('events.materials_fee_amount', '>', 0));
+    }
+}

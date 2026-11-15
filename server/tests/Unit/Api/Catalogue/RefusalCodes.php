@@ -124,5 +124,12 @@ final class RefusalCodes
         // The incoming webhooks part.
         'callNotKept' => 409,
         'pluginSwitchedOff' => 409,
+        // The events part.
+        'roomClash' => 409,
+        'eventCanceled' => 409,
+        'eventEnded' => 409,
+        'eventIncomplete' => 422,
+        'ageBandUnknown' => 422,
+        'privateNotPublished' => 422,
     ];
 }

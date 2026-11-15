@@ -155,4 +155,12 @@ enum PermissionKey: string
     case AccessCheckStart = 'access.check.start';
     case AccessPrintedCodeView = 'access.printedCode.view';
     case AccessPrintedCodeManage = 'access.printedCode.manage';
+    case EventsRoomView = 'events.room.view';
+    case EventsRoomManage = 'events.room.manage';
+    case EventsCategoryManage = 'events.category.manage';
+    case EventsCourseView = 'events.course.view';
+    case EventsCourseManage = 'events.course.manage';
+    case EventsEventViewAll = 'events.event.viewAll';
+    case EventsEventManage = 'events.event.manage';
+    case EventsEventRead = 'events.event.read';
 }

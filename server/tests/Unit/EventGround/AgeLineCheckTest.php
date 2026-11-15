@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\EventGround;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\EventGround\AgeLine;
+use App\Services\EventGround\AgeLineCheck;
+use App\Services\People\PersonAgeService;
+use App\Support\CarbonClock;
+use App\Support\EventGround\AgeLines;
+use App\Support\People\AgeBand;
+use App\Support\People\PeopleSettings;
+use App\Support\Refusal;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\StaticSettings;
+
+final class AgeLineCheckTest extends TestCase
+{
+    private StaticSettings $settings;
+
+    private AgeLineCheck $check;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->settings = new StaticSettings([PeopleSettings::AGE_BANDS => [0, 16, 18], PeopleSettings::TIME_ZONE => 'Etc/UTC']);
+        $this->check = new AgeLineCheck(new PersonAgeService(new CarbonClock, $this->settings));
+    }
+
+    public function test_lines_for_the_ages_the_bands_start_at_are_taken(): void
+    {
+        $lines = $this->check->check([
+            ['fromAge' => 16, 'line' => AgeLine::WithGuardian],
+            ['fromAge' => 0, 'line' => AgeLine::NotAtAll],
+        ]);
+
+        $this->assertInstanceOf(AgeLines::class, $lines);
+        $this->assertSame([0 => AgeLine::NotAtAll, 16 => AgeLine::WithGuardian], $lines->all());
+        $this->assertSame(AgeLine::Alone, $lines->lineFor(18));
+        $none = $this->check->check([]);
+        $this->assertInstanceOf(AgeLines::class, $none);
+        $this->assertSame([], $none->all());
+    }
+
+    public function test_a_line_for_an_age_that_starts_no_band_is_refused_and_names_its_field(): void
+    {
+        $refusal = $this->check->check([
+            ['fromAge' => 0, 'line' => AgeLine::NotAtAll],
+            ['fromAge' => 12, 'line' => AgeLine::WithGuardian],
+        ]);
+
+        $this->assertInstanceOf(Refusal::class, $refusal);
+        $this->assertSame(RefusalCode::AgeBandUnknown, $refusal->code);
+        $this->assertSame(['ageLines.1.fromAge'], array_keys($refusal->fields));
+        $this->assertStringContainsString('0, 16, 18', $refusal->message);
+    }
+
+    public function test_a_band_given_two_lines_is_refused_and_names_the_second(): void
+    {
+        $refusal = $this->check->check([
+            ['fromAge' => 16, 'line' => AgeLine::WithGuardian],
+            ['fromAge' => 16, 'line' => AgeLine::Alone],
+        ]);
+
+        $this->assertInstanceOf(Refusal::class, $refusal);
+        $this->assertSame(RefusalCode::Malformed, $refusal->code);
+        $this->assertSame(['ageLines.1.fromAge'], array_keys($refusal->fields));
+    }
+
+    public function test_every_band_has_a_line_youngest_first_and_one_with_none_reads_alone(): void
+    {
+        $every = $this->check->forEveryBand(new AgeLines([16 => AgeLine::WithGuardian]));
+
+        $this->assertEquals([
+            ['band' => new AgeBand(0, 16), 'line' => AgeLine::Alone],
+            ['band' => new AgeBand(16, 18), 'line' => AgeLine::WithGuardian],
+            ['band' => new AgeBand(18, null), 'line' => AgeLine::Alone],
+        ], $every);
+    }
+
+    public function test_the_bands_are_read_as_the_setting_gives_them_when_asked(): void
+    {
+        $lines = new AgeLines([0 => AgeLine::NotAtAll, 16 => AgeLine::WithGuardian]);
+        $this->assertInstanceOf(Refusal::class, $this->check->check([['fromAge' => 12, 'line' => AgeLine::NotAtAll]]));
+
+        $this->settings->set(PeopleSettings::AGE_BANDS, [0, 12, 18]);
+
+        $this->assertInstanceOf(AgeLines::class, $this->check->check([['fromAge' => 12, 'line' => AgeLine::NotAtAll]]));
+        $this->assertInstanceOf(Refusal::class, $this->check->check([['fromAge' => 16, 'line' => AgeLine::Alone]]));
+        $this->assertEquals([
+            ['band' => new AgeBand(0, 12), 'line' => AgeLine::NotAtAll],
+            ['band' => new AgeBand(12, 18), 'line' => AgeLine::Alone],
+            ['band' => new AgeBand(18, null), 'line' => AgeLine::Alone],
+        ], $this->check->forEveryBand($lines), 'A band added reads alone, and a line for an age that starts no band now is left out.');
+    }
+}

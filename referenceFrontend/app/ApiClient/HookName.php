@@ -59,4 +59,7 @@ enum HookName: string
     case RecoveryCaseClosed = 'recoveryCase.closed';
     case MailingListSubscribed = 'mailingList.subscribed';
     case MailingListUnsubscribed = 'mailingList.unsubscribed';
+    case EventPublished = 'event.published';
+    case EventChanged = 'event.changed';
+    case EventCanceled = 'event.canceled';
 }

@@ -1,0 +1,961 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events;
+
+use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\EventGround\RoomBook;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
+use App\Models\Events\Event;
+use App\Models\Events\EventAgeLine;
+use App\Models\Events\EventCategoryLink;
+use App\Models\Events\EventMeeting;
+use App\Services\EventGround\AgeLineCheck;
+use App\Support\Api\StandardRefusals;
+use App\Support\EventGround\AgeLines;
+use App\Support\EventGround\CourseFacts;
+use App\Support\Events\EventFacts;
+use App\Support\Events\EventInput;
+use App\Support\Events\EventPlace;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingInput;
+use App\Support\Events\MeetingSpan;
+use App\Support\Events\Spans;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * The events and their meetings (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-15, EVT-25, EVT-26,
+ * EVT-28, EVT-29, AGE-4, AGR-4): the one place an event is made, changed, given its times and place,
+ * published and canceled, and found. Who may do so is the permission function's; each change is audited.
+ *
+ * An event is made a draft, or a private event. What the call leaves out is filled from a previous event
+ * where one is named, else from its course, and is then the event's own: a later change to the course
+ * changes no event. Its facts are kept consistent with how a person comes ({@see EventFacts::settled()}).
+ * A new event names no retired room, category or course; a change keeps one the event names already.
+ *
+ * Every meeting of every event that is not canceled holds its room, a draft's and a private event's too. A
+ * save that would overlap another event's meeting in that room is refused with `roomClash`, naming the
+ * other event and its time, and saves nothing: the check is {@see Spans}, made under a lock on the room, so
+ * of two saves at once one waits for the other and then sees it. Two meetings that only touch do not
+ * clash. An event online or elsewhere holds no room.
+ *
+ * Its state is worked out from its moments ({@see Event::state()}). A published event is never taken back
+ * or made private: it is canceled, with a reason. A move after publishing keeps its moment and its reason.
+ * The hooks `event.published`, `event.changed`, with the fields that changed, and `event.canceled` are
+ * announced for a published event alone, in the transaction that made the change.
+ */
+final readonly class EventBook
+{
+    /** The fewest and most categories an event names. */
+    public const int MOST_CATEGORIES = 8;
+
+    /** The prefix of the lock a room is held under while a save checks it. */
+    private const string ROOM_LOCK = 'events.room.';
+
+    /** How long a save waits for another save of the room. */
+    private const float ROOM_LOCK_WAIT_SECONDS = 10.0;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  NamedLock  $locks  The lock on a room.
+     * @param  RoomBook  $rooms  The rooms.
+     * @param  EventCategoryBook  $categories  The categories.
+     * @param  CourseBook  $courses  The courses.
+     * @param  AgeLineCheck  $ageLines  Checks age lines against the bands.
+     * @param  HookAnnouncer  $hooks  Announces a published event's changes.
+     * @param  SettingsReader  $settings  The organization's currency.
+     * @param  EventDays  $days  The time now, and a moment's day and time where the organization is.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private NamedLock $locks,
+        private RoomBook $rooms,
+        private EventCategoryBook $categories,
+        private CourseBook $courses,
+        private AgeLineCheck $ageLines,
+        private HookAnnouncer $hooks,
+        private SettingsReader $settings,
+        private EventDays $days,
+    ) {}
+
+    /**
+     * Make an event: a draft, or a private event.
+     *
+     * @param  EventInput  $input  Its facts as sent.
+     * @param  ?string  $fromEventId  The public id of a previous event it starts from; null for none.
+     * @param  ?EventPlaceInput  $place  Where it is; null to take the previous event's, or none.
+     * @param  list<MeetingInput>  $meetings  Its meetings; none for none yet.
+     * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
+     *                       category, a course or a room that is not on record or is retired;
+     *                       `currencyRefused` naming the price in another currency than the
+     *                       organization's; `ageBandUnknown` naming `ageLines`; `malformed` naming the
+     *                       field for no category, a meeting with no end and nothing to take it from, or
+     *                       meetings that overlap; `roomClash` for a meeting at a time its room is held.
+     */
+    public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings): Event|Refusal
+    {
+        $from = null;
+        if ($fromEventId !== null) {
+            $from = $this->find($fromEventId);
+            if ($from === null) {
+                return self::unknown('fromEventId', 'No event has that id.');
+            }
+        }
+        $base = $from !== null ? $this->factsOf($from) : $this->blank($input);
+        if ($from === null && $input->has('courseId') && $input->courseId !== null) {
+            $course = $this->courses->find($input->courseId);
+            if ($course === null || $course->retired) {
+                return self::unknown('courseId', 'No course in use has that id.');
+            }
+            $base = self::fromCourse($base, $course);
+        }
+        $facts = $this->applied($base, $input, null);
+        if ($facts instanceof Refusal) {
+            return $facts;
+        }
+        $kept = $from !== null && ! $input->has('categoryIds') ? $this->refusalOfRetired($facts) : null;
+        if ($kept !== null) {
+            return $kept;
+        }
+        $resolvedPlace = $place !== null ? $this->placeOf($place, null) : ($from !== null ? self::storedPlace($from) : null);
+        if ($resolvedPlace instanceof Refusal) {
+            return $resolvedPlace;
+        }
+        if ($place === null && $resolvedPlace !== null && $resolvedPlace->roomKey !== null && ($this->rooms->byKeys([$resolvedPlace->roomKey])[$resolvedPlace->roomKey] ?? null)?->retired !== false) {
+            return self::unknown('place.roomId', 'The previous event\'s room is retired: send a place.');
+        }
+        $spans = $this->spansOf($meetings, $facts->lengthSeconds);
+        if ($spans instanceof Refusal) {
+            return $spans;
+        }
+
+        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans): Event|Refusal {
+            $clash = $resolvedPlace?->roomKey !== null ? $this->roomClash($resolvedPlace->roomKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings') : null;
+            if ($clash !== null) {
+                return $clash;
+            }
+
+            return $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false);
+        });
+    }
+
+    /**
+     * Change an event's facts: everything but its times and its place. A change that changes nothing writes
+     * nothing.
+     *
+     * @param  Event  $event  The event; it is given the stored values after the change.
+     * @param  EventInput  $input  What changes.
+     * @return Event|Refusal A refusal: `eventCanceled` for a canceled event; `privateNotPublished` for a
+     *                       published event made private; and those of {@see create()} for its facts.
+     */
+    public function change(Event $event, EventInput $input): Event|Refusal
+    {
+        return $this->database->transaction(function () use ($event, $input): Event|Refusal {
+            $locked = self::lock($event);
+            if ($locked->canceled_at !== null) {
+                return self::canceled();
+            }
+            if ($input->audience === EventAudience::Private && $locked->published_at !== null) {
+                return self::privateNotPublished('A published event is never made private: cancel it instead.', 'audience');
+            }
+            $before = $this->factsOf($locked);
+            $after = $this->applied($before, $input, $before);
+            if ($after instanceof Refusal) {
+                return $after;
+            }
+            $changed = self::changedFields($before, $after);
+            if ($changed !== []) {
+                $this->writeFacts($locked, $after);
+                $locked->save();
+                $this->writeTies($locked, $after);
+                if ($locked->state() === EventState::Published) {
+                    $this->hooks->announce(HookName::EventChanged, ['eventId' => $locked->public_id], $changed);
+                }
+            }
+            $event->setRawAttributes($locked->getAttributes(), true);
+
+            return $event;
+        });
+    }
+
+    /**
+     * Give an event its times and its place: the one writer of either. A meeting sent with the id of one the
+     * event has moves that one, keeping its row; one sent with no id is new; one the event has that is not
+     * sent is removed. A published event moved keeps the moment and the reason.
+     *
+     * @param  Event  $event  The event; it is given the stored values after the change.
+     * @param  EventSchedule  $schedule  Its meetings, place and reason.
+     * @return Event|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
+     *                       `malformed` naming `reason` for a published event moved with none, or a
+     *                       meeting at fault; `unknownReference` naming the room or a meeting the event
+     *                       does not have; `roomClash`.
+     */
+    public function schedule(Event $event, EventSchedule $schedule): Event|Refusal
+    {
+        return $this->database->transaction(function () use ($event, $schedule): Event|Refusal {
+            $locked = self::lock($event);
+            if ($locked->canceled_at !== null) {
+                return self::canceled();
+            }
+            $existing = $this->meetingsOf([$locked])[$locked->id] ?? [];
+            if ($this->isOver($existing)) {
+                return self::ended();
+            }
+            $published = $locked->state() === EventState::Published;
+            if ($published && $schedule->reason === null) {
+                return StandardRefusals::malformed(['reason' => 'A published event says why it moves.']);
+            }
+            $place = $this->placeOf($schedule->place, self::storedPlace($locked)?->roomKey);
+            if ($place instanceof Refusal) {
+                return $place;
+            }
+            $byId = [];
+            foreach ($existing as $meeting) {
+                $byId[$meeting->public_id] = $meeting;
+            }
+            foreach ($schedule->meetings as $index => $meeting) {
+                if ($meeting->id !== null && ! isset($byId[$meeting->id])) {
+                    return self::unknown("meetings.{$index}.id", 'This event has no meeting with that id.');
+                }
+            }
+            $ids = array_values(array_filter(array_map(static fn (MeetingInput $meeting): ?string => $meeting->id, $schedule->meetings), static fn (?string $id): bool => $id !== null));
+            if (count($ids) !== count(array_unique($ids))) {
+                return StandardRefusals::malformed(['meetings' => 'A meeting is sent once.']);
+            }
+            $spans = $this->spansOf($schedule->meetings, $locked->length_seconds);
+            if ($spans instanceof Refusal) {
+                return $spans;
+            }
+            if ($place->roomKey !== null) {
+                $clash = $this->roomClash($place->roomKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings');
+                if ($clash !== null) {
+                    return $clash;
+                }
+            }
+            $changed = [];
+            if (! $place->sameAs(self::storedPlace($locked))) {
+                $changed[] = 'place';
+            }
+            if ($this->writeMeetings($locked, $spans, $byId)) {
+                $changed[] = 'meetings';
+            }
+            if (in_array('place', $changed, true)) {
+                self::writePlace($locked, $place);
+            }
+            if ($changed !== [] && $published) {
+                $locked->moved_at = CarbonImmutable::instance($this->days->now());
+                $locked->move_reason = $schedule->reason;
+            }
+            if ($locked->isDirty()) {
+                $locked->save();
+            }
+            if ($changed !== [] && $published) {
+                $this->hooks->announce(HookName::EventChanged, ['eventId' => $locked->public_id], $changed);
+            }
+            $event->setRawAttributes($locked->getAttributes(), true);
+
+            return $event;
+        });
+    }
+
+    /**
+     * Publish an event. One published already is answered as it stands, and nothing is announced again.
+     *
+     * @param  Event  $event  The event; it is given the stored values after the change.
+     * @return Event|Refusal A refusal: `eventCanceled`; `privateNotPublished` for a private event;
+     *                       `eventEnded` for an event whose every meeting has ended; `eventIncomplete`
+     *                       naming each thing missing: a meeting, a place, and where a person registers
+     *                       here, a member's price and, unless it is for members, a nonmember's.
+     */
+    public function publish(Event $event): Event|Refusal
+    {
+        return $this->database->transaction(function () use ($event): Event|Refusal {
+            $locked = self::lock($event);
+            $state = $locked->state();
+            if ($state === EventState::Canceled) {
+                return self::canceled();
+            }
+            if ($state === EventState::Private) {
+                return self::privateNotPublished('A private event is never published.', 'audience');
+            }
+            if ($state === EventState::Draft) {
+                $meetings = $this->meetingsOf([$locked])[$locked->id] ?? [];
+                if ($meetings !== [] && $this->isOver($meetings)) {
+                    return self::ended();
+                }
+                $missing = [];
+                if ($meetings === []) {
+                    $missing['meetings'] = 'It needs a meeting.';
+                }
+                if ($locked->place_kind === null) {
+                    $missing['place'] = 'It needs a place.';
+                }
+                if ($locked->registration === EventRegistration::Here && $locked->memberPrice() === null) {
+                    $missing['prices.member'] = 'People register here, so it needs a member\'s price, zero where it is free.';
+                }
+                if ($locked->registration === EventRegistration::Here && $locked->audience === EventAudience::Everyone && $locked->nonmemberPrice() === null) {
+                    $missing['prices.nonmember'] = 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.';
+                }
+                if ($missing !== []) {
+                    return new Refusal(RefusalCode::EventIncomplete, 'This event lacks what publishing it needs.', 'The event lacks '.implode(', ', array_keys($missing)).'.', $missing);
+                }
+                $locked->published_at = CarbonImmutable::instance($this->days->now());
+                $locked->save();
+                $this->hooks->announce(HookName::EventPublished, ['eventId' => $locked->public_id]);
+            }
+            $event->setRawAttributes($locked->getAttributes(), true);
+
+            return $event;
+        });
+    }
+
+    /**
+     * Cancel an event, with a reason: it frees its room, and a published one stays on the calendar,
+     * marked, until it is over. One canceled already is answered as it stands.
+     *
+     * @param  Event  $event  The event; it is given the stored values after the change.
+     * @param  string  $reason  Why, as people will read it.
+     * @return Event|Refusal A refusal with code `eventEnded` for an event that is over.
+     */
+    public function cancel(Event $event, string $reason): Event|Refusal
+    {
+        return $this->database->transaction(function () use ($event, $reason): Event|Refusal {
+            $locked = self::lock($event);
+            if ($locked->canceled_at === null) {
+                if ($this->isOver($this->meetingsOf([$locked])[$locked->id] ?? [])) {
+                    return self::ended();
+                }
+                $published = $locked->state() === EventState::Published;
+                $locked->canceled_at = CarbonImmutable::instance($this->days->now());
+                $locked->cancel_reason = $reason;
+                $locked->save();
+                if ($published) {
+                    $this->hooks->announce(HookName::EventCanceled, ['eventId' => $locked->public_id]);
+                }
+            }
+            $event->setRawAttributes($locked->getAttributes(), true);
+
+            return $event;
+        });
+    }
+
+    /**
+     * Write an event whose facts, place and times were checked, in the open transaction: for a repeat and
+     * for a new event. A published one is announced.
+     *
+     * @param  EventFacts  $facts  Its facts, settled.
+     * @param  ?EventPlace  $place  Its place; null for none.
+     * @param  list<MeetingSpan>  $spans  Its meetings.
+     * @param  ?int  $firstOfRun  The row key of the first event of its run, for a repeat.
+     * @param  bool  $published  Whether it is published as it is made.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function make(EventFacts $facts, ?EventPlace $place, array $spans, ?int $firstOfRun, bool $published): Event
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('An event is made inside a transaction.');
+        }
+        $event = new Event(['first_of_run_event_id' => $firstOfRun, 'published_at' => $published ? CarbonImmutable::instance($this->days->now()) : null]);
+        $this->writeFacts($event, $facts);
+        self::writePlace($event, $place);
+        $event->save();
+        $this->writeTies($event, $facts);
+        foreach ($spans as $span) {
+            (new EventMeeting(['event_id' => $event->id, 'starts_at' => CarbonImmutable::instance($span->start), 'ends_at' => CarbonImmutable::instance($span->end)]))->save();
+        }
+        if ($published) {
+            $this->hooks->announce(HookName::EventPublished, ['eventId' => $event->public_id]);
+        }
+
+        return $event;
+    }
+
+    /**
+     * Whether some spans would clash in a room with what its events hold, checked under the room's lock,
+     * which is held to the end of the transaction so the save that follows is seen by the next check.
+     *
+     * @param  int  $roomKey  The room's row key.
+     * @param  list<MeetingSpan>  $wanted  The spans wanted, each with its holder.
+     * @param  ?int  $except  The row key of an event whose own meetings are not counted; null for none.
+     * @param  string  $field  The field the refusal names.
+     * @return ?Refusal A refusal with code `roomClash` naming the other event and its time; null for none.
+     *
+     * @throws \RuntimeException When another save of the room did not finish in time.
+     */
+    public function roomClash(int $roomKey, array $wanted, ?int $except, string $field): ?Refusal
+    {
+        if ($wanted === []) {
+            return null;
+        }
+        if (! $this->locks->takeForTransaction(self::ROOM_LOCK.$roomKey, self::ROOM_LOCK_WAIT_SECONDS, $this->database)) {
+            throw new \RuntimeException('Another save of the room did not finish in time.');
+        }
+        $from = min(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->start, $wanted));
+        $until = max(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->end, $wanted));
+        $query = EventMeeting::query()
+            ->join('events', 'events.id', '=', 'event_meetings.event_id')
+            ->where('events.place_kind', EventPlaceKind::Room->value)
+            ->where('events.room_id', $roomKey)
+            ->whereNull('events.canceled_at')
+            ->where('event_meetings.starts_at', '<', CarbonImmutable::instance($until)->format('Y-m-d H:i:s.uP'))
+            ->where('event_meetings.ends_at', '>', CarbonImmutable::instance($from)->format('Y-m-d H:i:s.uP'))
+            ->select(['event_meetings.*', 'events.title as event_title']);
+        if ($except !== null) {
+            $query->where('events.id', '<>', $except);
+        }
+        $held = [];
+        $titles = [];
+        foreach ($query->get() as $meeting) {
+            $held[] = new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), $meeting->event_id);
+            $titles[$meeting->event_id] = (string) $meeting->getAttribute('event_title');
+        }
+        $clash = Spans::firstClash($wanted, $held);
+        if ($clash === null) {
+            return null;
+        }
+        [, $other] = $clash;
+        $room = $this->rooms->byKeys([$roomKey])[$roomKey] ?? null;
+        $what = isset($titles[$other->holder]) ? $titles[$other->holder] : 'another of these meetings';
+        $words = ($room === null ? 'That room' : $room->name).' is held then by '.$what.', from '.$this->shown($other->start).' to '.$this->shown($other->end).'.';
+
+        return new Refusal(RefusalCode::RoomClash, $words, 'A meeting overlaps a meeting the room is held for: '.$words, [$field => $words]);
+    }
+
+    /**
+     * An event by its public id; null for none.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function find(string $publicId): ?Event
+    {
+        return Event::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * Events by their row keys, in the order given.
+     *
+     * @param  list<int>  $keys  The row keys.
+     * @return list<Event>
+     */
+    public function byKeys(array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        $found = Event::query()->whereKey($keys)->get()->keyBy('id')->all();
+
+        return array_values(array_filter(array_map(static fn (int $key): ?Event => $found[$key] ?? null, $keys)));
+    }
+
+    /**
+     * The meetings of some events, each event's first first.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, list<EventMeeting>> By the events' row keys; an event with none is left out.
+     */
+    public function meetingsOf(array $events): array
+    {
+        $meetings = [];
+        if ($events === []) {
+            return $meetings;
+        }
+        foreach (EventMeeting::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->orderBy('starts_at')->orderBy('id')->get() as $meeting) {
+            $meetings[$meeting->event_id][] = $meeting;
+        }
+
+        return $meetings;
+    }
+
+    /**
+     * The row keys of the categories of some events, in the order they were named.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, list<int>> By the events' row keys.
+     */
+    public function categoryKeysOf(array $events): array
+    {
+        $keys = [];
+        if ($events === []) {
+            return $keys;
+        }
+        foreach (EventCategoryLink::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->orderBy('id')->get() as $link) {
+            $keys[$link->event_id][] = $link->event_category_id;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The age lines of some events.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, AgeLines> By the events' row keys, every event given among them.
+     */
+    public function ageLinesOf(array $events): array
+    {
+        $lines = [];
+        foreach ($events as $event) {
+            $lines[$event->id] = [];
+        }
+        if ($events === []) {
+            return [];
+        }
+        foreach (EventAgeLine::query()->whereIn('event_id', array_keys($lines))->orderBy('from_age')->get() as $row) {
+            $lines[$row->event_id][$row->from_age] = $row->line;
+        }
+
+        return array_map(static fn (array $byAge): AgeLines => new AgeLines($byAge), $lines);
+    }
+
+    /**
+     * An event's own facts as they stand.
+     *
+     * @param  Event  $event  The event.
+     */
+    public function factsOf(Event $event): EventFacts
+    {
+        return new EventFacts(
+            $event->title,
+            $event->description,
+            $this->categoryKeysOf([$event])[$event->id] ?? [],
+            $event->course_id,
+            $event->audience,
+            $event->registration,
+            $event->seat_limit,
+            $event->memberPrice(),
+            $event->nonmemberPrice(),
+            $event->materialsFee(),
+            $event->length_seconds,
+            $event->waiver_asked,
+            $this->ageLinesOf([$event])[$event->id],
+        );
+    }
+
+    /**
+     * Whether an event with these meetings is over: it has one, and the last has ended.
+     *
+     * @param  list<EventMeeting>  $meetings  Its meetings.
+     */
+    public function isOver(array $meetings): bool
+    {
+        if ($meetings === []) {
+            return false;
+        }
+        $now = $this->days->now();
+        foreach ($meetings as $meeting) {
+            if ($meeting->ends_at > $now) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * An event's place as it is stored; null for none.
+     *
+     * @param  Event  $event  The event.
+     */
+    public static function storedPlace(Event $event): ?EventPlace
+    {
+        return $event->place_kind === null ? null : new EventPlace($event->place_kind, $event->room_id, $event->online_link, $event->place_words);
+    }
+
+    /**
+     * The refusal of a reference that names nothing on record, or something retired.
+     *
+     * @param  string  $field  The field.
+     * @param  string  $why  What is wrong with it.
+     */
+    public static function unknown(string $field, string $why): Refusal
+    {
+        return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', "{$field} names nothing on record that is in use.", [$field => $why]);
+    }
+
+    /**
+     * The refusal of a change to a canceled event.
+     */
+    public static function canceled(): Refusal
+    {
+        return new Refusal(RefusalCode::EventCanceled, 'This event was canceled, and changes no more.', 'The event was canceled.');
+    }
+
+    /**
+     * The refusal of a change to an event that is over.
+     */
+    public static function ended(): Refusal
+    {
+        return new Refusal(RefusalCode::EventEnded, 'This event is over.', 'The last meeting of the event has ended.');
+    }
+
+    /**
+     * A meeting's moment as an admin reads it: the day and time where the organization is.
+     *
+     * @param  \DateTimeImmutable  $moment  The moment.
+     */
+    private function shown(\DateTimeImmutable $moment): string
+    {
+        return $this->days->local($moment)->format('Y-m-d H:i');
+    }
+
+    /**
+     * The facts a new event starts from with nothing to fill it: for everyone, registered for here, asking
+     * the waiver.
+     *
+     * @param  EventInput  $input  What was sent, for the title.
+     */
+    private function blank(EventInput $input): EventFacts
+    {
+        return new EventFacts((string) $input->title, '', [], null, EventAudience::Everyone, EventRegistration::Here, null, null, null, null, null, true, new AgeLines([]));
+    }
+
+    /**
+     * Facts filled from a course where the call leaves them out (decision 4 of the plan).
+     *
+     * @param  EventFacts  $base  The facts so far.
+     * @param  CourseFacts  $course  The course.
+     */
+    private static function fromCourse(EventFacts $base, CourseFacts $course): EventFacts
+    {
+        return new EventFacts($base->title, $course->description, $base->categoryKeys, $course->key, $base->audience, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->waiverAsked, $course->ageLines);
+    }
+
+    /**
+     * The facts after what was sent, checked and settled.
+     *
+     * @param  EventFacts  $base  The facts before.
+     * @param  EventInput  $input  What was sent.
+     * @param  ?EventFacts  $current  The event's facts as they stand, for a change: a retired category or
+     *                                course it names already is kept; null for a new event.
+     * @return EventFacts|Refusal The refusals of {@see create()} for its facts.
+     */
+    private function applied(EventFacts $base, EventInput $input, ?EventFacts $current): EventFacts|Refusal
+    {
+        $categoryKeys = $base->categoryKeys;
+        if ($input->has('categoryIds')) {
+            $categoryKeys = [];
+            foreach ($input->categoryIds ?? [] as $id) {
+                $category = $this->categories->find($id);
+                if ($category === null || ($category->retired && ! in_array($category->key, $current->categoryKeys ?? [], true))) {
+                    return self::unknown('categoryIds', 'No category in use has the id '.$id.'.');
+                }
+                $categoryKeys[] = $category->key;
+            }
+        }
+        $categoryKeys = array_values(array_unique($categoryKeys));
+        if ($categoryKeys === [] || count($categoryKeys) > self::MOST_CATEGORIES) {
+            return StandardRefusals::malformed(['categoryIds' => 'An event names one to '.self::MOST_CATEGORIES.' categories.']);
+        }
+        $courseKey = $base->courseKey;
+        if ($input->has('courseId')) {
+            $courseKey = null;
+            if ($input->courseId !== null) {
+                $course = $this->courses->find($input->courseId);
+                if ($course === null || ($course->retired && $course->key !== $current?->courseKey)) {
+                    return self::unknown('courseId', 'No course in use has that id.');
+                }
+                $courseKey = $course->key;
+            }
+        }
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        $prices = [];
+        foreach (['member' => $base->memberPrice, 'nonmember' => $base->nonmemberPrice, 'materialsFee' => $base->materialsFee] as $name => $price) {
+            $field = 'prices.'.$name;
+            if ($input->has($field)) {
+                $price = match ($name) {
+                    'member' => $input->memberPrice,
+                    'nonmember' => $input->nonmemberPrice,
+                    default => $input->materialsFee,
+                };
+                if ($price !== null && $price->currency !== $currency) {
+                    return new Refusal(RefusalCode::CurrencyRefused, "Prices here are in {$currency}.", "{$field} is in {$price->currency}; the organization charges in {$currency}.", [$field => "Prices here are in {$currency}."]);
+                }
+            }
+            $prices[$name] = $price;
+        }
+        $ageLines = $base->ageLines;
+        if ($input->has('ageLines')) {
+            $checked = $this->ageLines->check($input->ageLines ?? []);
+            if ($checked instanceof Refusal) {
+                return $checked;
+            }
+            $ageLines = $checked;
+        }
+
+        return (new EventFacts(
+            $input->has('title') ? (string) $input->title : $base->title,
+            $input->has('description') ? (string) $input->description : $base->description,
+            $categoryKeys,
+            $courseKey,
+            $input->has('audience') && $input->audience !== null ? $input->audience : $base->audience,
+            $input->has('registration') && $input->registration !== null ? $input->registration : $base->registration,
+            $input->has('seats') ? $input->seats : $base->seats,
+            $prices['member'],
+            $prices['nonmember'],
+            $prices['materialsFee'],
+            $base->lengthSeconds,
+            $input->has('waiverAsked') && $input->waiverAsked !== null ? $input->waiverAsked : $base->waiverAsked,
+            $ageLines,
+        ))->settled($currency);
+    }
+
+    /**
+     * Why facts copied from a previous event cannot be a new event's: a category or a course retired since.
+     *
+     * @param  EventFacts  $facts  The facts.
+     */
+    private function refusalOfRetired(EventFacts $facts): ?Refusal
+    {
+        foreach ($this->categories->byKeys($facts->categoryKeys) as $category) {
+            if ($category->retired) {
+                return self::unknown('categoryIds', 'The previous event names a retired category: send categoryIds.');
+            }
+        }
+        if ($facts->courseKey !== null && ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
+            return self::unknown('courseId', 'The previous event\'s course is retired: send courseId.');
+        }
+
+        return null;
+    }
+
+    /**
+     * A place as sent, resolved.
+     *
+     * @param  EventPlaceInput  $place  The place.
+     * @param  ?int  $currentRoomKey  The room the event holds already, which may be retired since; null for none.
+     * @return EventPlace|Refusal A refusal with code `unknownReference` naming `place.roomId` for a room
+     *                            not on record, or retired and not the event's.
+     */
+    private function placeOf(EventPlaceInput $place, ?int $currentRoomKey): EventPlace|Refusal
+    {
+        if ($place->kind !== EventPlaceKind::Room) {
+            return new EventPlace($place->kind, null, $place->kind === EventPlaceKind::Online ? $place->onlineLink : null, $place->kind === EventPlaceKind::Elsewhere ? $place->words : null);
+        }
+        $room = $place->roomId === null ? null : $this->rooms->find($place->roomId);
+        if ($room === null || ($room->retired && $room->key !== $currentRoomKey)) {
+            return self::unknown('place.roomId', 'No room in use has that id.');
+        }
+
+        return new EventPlace(EventPlaceKind::Room, $room->key);
+    }
+
+    /**
+     * Meetings as sent, each with its end, in order of their starts, with the index each was sent at.
+     *
+     * @param  list<MeetingInput>  $meetings  The meetings.
+     * @param  ?int  $lengthSeconds  The event's length, for a meeting sent with no end.
+     * @return list<array{0: MeetingInput, 1: MeetingSpan}>|Refusal A refusal with code `malformed` naming
+     *                                                              a meeting with no end and no length to
+     *                                                              take it from, or `meetings` for two that
+     *                                                              overlap.
+     */
+    private function spansOf(array $meetings, ?int $lengthSeconds): array|Refusal
+    {
+        $spans = [];
+        foreach ($meetings as $index => $meeting) {
+            $end = $meeting->endsAt;
+            if ($end === null) {
+                if ($lengthSeconds === null) {
+                    return StandardRefusals::malformed(["meetings.{$index}.endsAt" => 'Give its end: the event has no length to take it from.']);
+                }
+                $end = $meeting->startsAt->modify("+{$lengthSeconds} seconds");
+            }
+            if ($end <= $meeting->startsAt) {
+                return StandardRefusals::malformed(["meetings.{$index}.endsAt" => 'A meeting ends after it starts.']);
+            }
+            $spans[] = [$meeting, new MeetingSpan($meeting->startsAt, $end)];
+        }
+        usort($spans, static fn (array $a, array $b): int => $a[1]->start <=> $b[1]->start);
+        for ($index = 1; $index < count($spans); $index++) {
+            if ($spans[$index - 1][1]->overlaps($spans[$index][1])) {
+                return StandardRefusals::malformed(['meetings' => 'Two meetings of one event overlap.']);
+            }
+        }
+
+        return $spans;
+    }
+
+    /**
+     * Write an event's meetings: one sent with an id moves that one, one with none is new, one not sent is
+     * removed.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  list<array{0: MeetingInput, 1: MeetingSpan}>  $spans  The meetings sent, with their ends.
+     * @param  array<string, EventMeeting>  $existing  The meetings it has, by public id.
+     * @return bool Whether any meeting changed.
+     */
+    private function writeMeetings(Event $event, array $spans, array $existing): bool
+    {
+        $changed = false;
+        $kept = [];
+        foreach ($spans as [$input, $span]) {
+            $meeting = $input->id === null ? new EventMeeting(['event_id' => $event->id]) : $existing[$input->id];
+            $kept[] = $input->id;
+            $start = CarbonImmutable::instance($span->start);
+            $end = CarbonImmutable::instance($span->end);
+            if ($meeting->exists && $meeting->starts_at->equalTo($start) && $meeting->ends_at->equalTo($end)) {
+                continue;
+            }
+            $meeting->starts_at = $start;
+            $meeting->ends_at = $end;
+            $meeting->save();
+            $changed = true;
+        }
+        foreach ($existing as $id => $meeting) {
+            if (! in_array($id, $kept, true)) {
+                $meeting->delete();
+                $changed = true;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Put an event's facts on its record, unsaved.
+     *
+     * @param  Event  $event  The event.
+     * @param  EventFacts  $facts  Its facts, settled.
+     */
+    private function writeFacts(Event $event, EventFacts $facts): void
+    {
+        $event->fill([
+            'title' => $facts->title,
+            'description' => $facts->description,
+            'course_id' => $facts->courseKey,
+            'audience' => $facts->audience,
+            'registration' => $facts->registration,
+            'seat_limit' => $facts->seats,
+            'member_price_amount' => $facts->memberPrice?->amount,
+            'member_price_currency' => $facts->memberPrice?->currency,
+            'nonmember_price_amount' => $facts->nonmemberPrice?->amount,
+            'nonmember_price_currency' => $facts->nonmemberPrice?->currency,
+            'materials_fee_amount' => $facts->materialsFee?->amount,
+            'materials_fee_currency' => $facts->materialsFee?->currency,
+            'length_seconds' => $facts->lengthSeconds,
+            'waiver_asked' => $facts->waiverAsked,
+        ]);
+    }
+
+    /**
+     * Put an event's place on its record, unsaved.
+     *
+     * @param  Event  $event  The event.
+     * @param  ?EventPlace  $place  Its place; null for none.
+     */
+    private static function writePlace(Event $event, ?EventPlace $place): void
+    {
+        $event->fill(['place_kind' => $place?->kind, 'room_id' => $place?->roomKey, 'online_link' => $place?->onlineLink, 'place_words' => $place?->words]);
+    }
+
+    /**
+     * Write an event's categories and age lines as its facts name them, adding and removing rows.
+     *
+     * @param  Event  $event  The event, saved.
+     * @param  EventFacts  $facts  Its facts.
+     */
+    private function writeTies(Event $event, EventFacts $facts): void
+    {
+        $links = EventCategoryLink::query()->where('event_id', $event->id)->get();
+        foreach ($links as $link) {
+            if (! in_array($link->event_category_id, $facts->categoryKeys, true)) {
+                $link->delete();
+            }
+        }
+        $had = $links->pluck('event_category_id')->all();
+        foreach ($facts->categoryKeys as $key) {
+            if (! in_array($key, $had, true)) {
+                (new EventCategoryLink(['event_id' => $event->id, 'event_category_id' => $key]))->save();
+            }
+        }
+        $lines = $facts->ageLines->all();
+        foreach (EventAgeLine::query()->where('event_id', $event->id)->get() as $row) {
+            $line = $lines[$row->from_age] ?? null;
+            if ($line === null) {
+                $row->delete();
+            } elseif ($line !== $row->line) {
+                $row->line = $line;
+                $row->save();
+            }
+            unset($lines[$row->from_age]);
+        }
+        foreach ($lines as $fromAge => $line) {
+            (new EventAgeLine(['event_id' => $event->id, 'from_age' => $fromAge, 'line' => $line]))->save();
+        }
+    }
+
+    /**
+     * The API's names of the facts that differ between two.
+     *
+     * @param  EventFacts  $before  The facts before.
+     * @param  EventFacts  $after  The facts after.
+     * @return list<string>
+     */
+    private static function changedFields(EventFacts $before, EventFacts $after): array
+    {
+        $sameMoney = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
+        $lines = static function (AgeLines $lines): array {
+            $all = array_map(static fn (AgeLine $line): string => $line->value, $lines->all());
+            ksort($all);
+
+            return $all;
+        };
+        $sortedKeys = static function (array $keys): array {
+            sort($keys);
+
+            return $keys;
+        };
+        $changed = [
+            'title' => $before->title !== $after->title,
+            'description' => $before->description !== $after->description,
+            'categoryIds' => $sortedKeys($before->categoryKeys) !== $sortedKeys($after->categoryKeys),
+            'courseId' => $before->courseKey !== $after->courseKey,
+            'audience' => $before->audience !== $after->audience,
+            'registration' => $before->registration !== $after->registration,
+            'seats' => $before->seats !== $after->seats,
+            'prices' => ! $sameMoney($before->memberPrice, $after->memberPrice) || ! $sameMoney($before->nonmemberPrice, $after->nonmemberPrice) || ! $sameMoney($before->materialsFee, $after->materialsFee),
+            'waiverAsked' => $before->waiverAsked !== $after->waiverAsked,
+            'ageLines' => $lines($before->ageLines) !== $lines($after->ageLines),
+        ];
+
+        return array_keys(array_filter($changed));
+    }
+
+    /**
+     * The refusal of a private event published, or a published one made private.
+     *
+     * @param  string  $words  What the person reads.
+     * @param  string  $field  The field at fault.
+     */
+    private static function privateNotPublished(string $words, string $field): Refusal
+    {
+        return new Refusal(RefusalCode::PrivateNotPublished, $words, 'A private event is never published, and a published event is never made private.', [$field => $words]);
+    }
+
+    /**
+     * An event locked for a change, read again under the lock.
+     *
+     * @param  Event  $event  The event.
+     */
+    private static function lock(Event $event): Event
+    {
+        return Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+    }
+}

@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Events;
+
+use App\Http\Requests\Events\ListManagedEventsRequest;
+use App\Http\Resources\Events\ManagedEventList;
+use App\Services\Events\EventAnswers;
+use App\Services\Events\EventAudiences;
+use App\Services\Events\EventLists;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * List every event, drafts and private ones included (docs/design.md ADM-1, EVT-26): by its first meeting,
+ * those with none last, filtered by state, audience, a span of days, category, course and room.
+ */
+final readonly class ListManagedEvents
+{
+    /**
+     * @param  EventLists  $lists  The list.
+     * @param  EventAnswers  $answers  The answer for each.
+     * @param  EventAudiences  $audiences  Which price the caller would pay.
+     */
+    public function __construct(
+        private EventLists $lists,
+        private EventAnswers $answers,
+        private EventAudiences $audiences,
+    ) {}
+
+    /**
+     * One page of them.
+     *
+     * @param  ListManagedEventsRequest  $request  The filters and the page.
+     * @return ManagedEventList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListManagedEventsRequest $request): ManagedEventList|Refusal
+    {
+        $page = $this->lists->managed($request->filter(), $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new ManagedEventList($this->answers->managed($page->items, $this->audiences->viewerOf(Caller::of($request))), $page->nextCursor);
+    }
+}

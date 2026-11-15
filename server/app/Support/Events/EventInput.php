@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Events;
+
+use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventRegistration;
+use App\Support\Memberships\Money;
+
+/**
+ * What a caller sent of an event's facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28, EVT-29), to make
+ * one or to change one: each fact with whether it was sent at all, since a fact left out is filled from a
+ * previous event or a course where one is made, and left as it is where one is changed. A null that was
+ * sent means none: no course, no seat limit, no such price.
+ */
+final readonly class EventInput
+{
+    /** The facts that can be sent, by the API's names. */
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'audience', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'ageLines'];
+
+    /**
+     * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
+     * @param  ?string  $title  What it is called, one line.
+     * @param  ?string  $description  Plain text.
+     * @param  ?list<string>  $categoryIds  The public ids of its categories, one to eight.
+     * @param  ?string  $courseId  The public id of the course it teaches; null for none.
+     * @param  ?EventAudience  $audience  Who it is for.
+     * @param  ?EventRegistration  $registration  How a person comes.
+     * @param  ?int  $seats  How many people may attend; null for no limit.
+     * @param  ?Money  $memberPrice  A member's price.
+     * @param  ?Money  $nonmemberPrice  A nonmember's price.
+     * @param  ?Money  $materialsFee  The materials fee.
+     * @param  ?bool  $waiverAsked  Whether it asks the liability waiver.
+     * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named.
+     *
+     * @throws \InvalidArgumentException When a fact named as sent is not one of {@see FIELDS}.
+     */
+    public function __construct(
+        public array $sent,
+        public ?string $title = null,
+        public ?string $description = null,
+        public ?array $categoryIds = null,
+        public ?string $courseId = null,
+        public ?EventAudience $audience = null,
+        public ?EventRegistration $registration = null,
+        public ?int $seats = null,
+        public ?Money $memberPrice = null,
+        public ?Money $nonmemberPrice = null,
+        public ?Money $materialsFee = null,
+        public ?bool $waiverAsked = null,
+        public ?array $ageLines = null,
+    ) {
+        if (array_diff($sent, self::FIELDS) !== []) {
+            throw new \InvalidArgumentException('Only the facts of an event are sent.');
+        }
+    }
+
+    /**
+     * Whether a fact was sent.
+     *
+     * @param  string  $field  One of {@see FIELDS}.
+     */
+    public function has(string $field): bool
+    {
+        return in_array($field, $this->sent, true);
+    }
+}

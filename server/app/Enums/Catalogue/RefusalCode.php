@@ -425,6 +425,38 @@ enum RefusalCode: string
      */
     case PluginSwitchedOff = 'pluginSwitchedOff';
 
+    // The events part.
+
+    /**
+     * The room is held at that time by another event that is not canceled, a draft's or a private one's
+     * included. The message names that event and its time, and nothing was saved (EVT-25).
+     */
+    case RoomClash = 'roomClash';
+
+    /** The event is canceled, so it is changed, moved, published or repeated no more (EVT-8). */
+    case EventCanceled = 'eventCanceled';
+
+    /** The event is over: its last meeting has ended, so it is moved, published or canceled no more (EVT-8). */
+    case EventEnded = 'eventEnded';
+
+    /**
+     * The event lacks what publishing asks: a meeting that has not ended, a place, and, where people
+     * register here, its prices. fields names each thing missing (EVT-1, EVT-8).
+     */
+    case EventIncomplete = 'eventIncomplete';
+
+    /**
+     * An age line names an age that starts no age band as the bands are set now. fields names the line
+     * (AGE-2, AGE-4).
+     */
+    case AgeBandUnknown = 'ageBandUnknown';
+
+    /**
+     * A private event is never published, and a published event is never made private: it is canceled
+     * instead (EVT-26).
+     */
+    case PrivateNotPublished = 'privateNotPublished';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -558,6 +590,13 @@ enum RefusalCode: string
             // The incoming webhooks part.
             self::CallNotKept,
             self::PluginSwitchedOff => RefusalKind::Conflict,
+            // The events part.
+            self::RoomClash,
+            self::EventCanceled,
+            self::EventEnded => RefusalKind::Conflict,
+            self::EventIncomplete,
+            self::AgeBandUnknown,
+            self::PrivateNotPublished => RefusalKind::Rule,
         };
     }
 }

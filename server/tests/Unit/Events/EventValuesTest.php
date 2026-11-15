@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Events;
+
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Support\EventGround\AgeLines;
+use App\Support\Events\EventFacts;
+use App\Support\Events\EventInput;
+use App\Support\Events\EventPlace;
+use App\Support\Events\SeatsTaken;
+use App\Support\Memberships\Money;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The events part's values (docs/design.md EVT-5, EVT-6, EVT-28, EVT-29; decisions 11, 15 and 26 of the
+ * plan): an event's facts are kept consistent with how a person comes and who it is for; a place holds the
+ * one fact its kind names; and the seats taken are the sum of every counter, never below none, each
+ * counter added once.
+ */
+final class EventValuesTest extends TestCase
+{
+    public function test_an_event_nobody_registers_for_is_free_with_no_fee_and_no_limit(): void
+    {
+        $settled = self::facts(EventRegistration::None, EventAudience::Everyone)->settled('XXX');
+
+        $this->assertSame([0, 0, null, null], [$settled->memberPrice?->amount, $settled->nonmemberPrice?->amount, $settled->materialsFee, $settled->seats]);
+    }
+
+    public function test_an_event_signed_up_for_elsewhere_states_no_price_and_no_limit(): void
+    {
+        $settled = self::facts(EventRegistration::Elsewhere, EventAudience::Everyone)->settled('XXX');
+
+        $this->assertSame([null, null, null, null], [$settled->memberPrice, $settled->nonmemberPrice, $settled->materialsFee, $settled->seats]);
+    }
+
+    public function test_an_event_for_members_or_a_private_one_states_no_nonmembers_price(): void
+    {
+        foreach ([EventAudience::Members, EventAudience::Private] as $audience) {
+            $settled = self::facts(EventRegistration::Here, $audience)->settled('XXX');
+            $this->assertSame([500, null, 100, 6], [$settled->memberPrice?->amount, $settled->nonmemberPrice, $settled->materialsFee?->amount, $settled->seats]);
+        }
+        $this->assertSame(900, self::facts(EventRegistration::Here, EventAudience::Everyone)->settled('XXX')->nonmemberPrice?->amount);
+    }
+
+    public function test_a_place_holds_the_one_fact_its_kind_names(): void
+    {
+        $this->assertTrue((new EventPlace(EventPlaceKind::Room, 4))->sameAs(new EventPlace(EventPlaceKind::Room, 4)));
+        $this->assertFalse((new EventPlace(EventPlaceKind::Room, 4))->sameAs(new EventPlace(EventPlaceKind::Room, 5)));
+        $this->expectException(\InvalidArgumentException::class);
+
+        new EventPlace(EventPlaceKind::Online, 4, 'https://meet.example.org/a');
+    }
+
+    public function test_the_seats_taken_are_the_sum_of_every_counter_never_below_none(): void
+    {
+        $taken = new SeatsTaken;
+        $this->assertSame([1 => 0, 2 => 0], $taken->of([1, 2]));
+        $taken->add('one', static fn (array $keys): array => [1 => 2, 3 => 9]);
+        $taken->add('two', static fn (array $keys): array => [1 => 1, 2 => -4]);
+
+        $this->assertSame([1 => 3, 2 => 0], $taken->of([1, 2]));
+        $this->expectException(\LogicException::class);
+
+        $taken->add('one', static fn (array $keys): array => []);
+    }
+
+    public function test_the_input_names_only_the_facts_of_an_event(): void
+    {
+        $this->assertTrue((new EventInput(['title', 'prices.member']))->has('prices.member'));
+        $this->expectException(\InvalidArgumentException::class);
+
+        new EventInput(['status']);
+    }
+
+    /**
+     * Facts with every price, a fee and a limit.
+     *
+     * @param  EventRegistration  $registration  How a person comes.
+     * @param  EventAudience  $audience  Who it is for.
+     */
+    private static function facts(EventRegistration $registration, EventAudience $audience): EventFacts
+    {
+        return new EventFacts('Sample', '', [1], null, $audience, $registration, 6, new Money(500, 'XXX'), new Money(900, 'XXX'), new Money(100, 'XXX'), null, true, new AgeLines([]));
+    }
+}

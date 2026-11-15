@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events;
+
+use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\EventGround\RoomBook;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventRepeatPattern;
+use App\Enums\Events\EventState;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Support\Api\StandardRefusals;
+use App\Support\Events\MeetingSpan;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * Repeating an event as one act (docs/design.md EVT-15; decision 10 of the plan): up to 52 events, each an
+ * event of its own in the state of the one repeated, each naming the first event of its run, with every
+ * meeting moved by whole days on the organization's calendar and kept at its time of day there, across a
+ * change of the clocks. No seconds are added and no job makes events.
+ *
+ * Three patterns: every one to eight weeks; each month on the same numbered weekday as the first meeting,
+ * such as the second Saturday, which a fifth weekday cannot be; and each month on the last such weekday.
+ * Every repeat's meetings hold the event's room, and one clash, with another event or among the repeats,
+ * makes none of them.
+ */
+final readonly class EventRepeats
+{
+    /** The most repeats one act makes. */
+    public const int MOST_TIMES = 52;
+
+    /** The most weeks between two repeats. */
+    public const int MOST_WEEKS = 8;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction the repeats are made in.
+     * @param  EventBook  $book  The events.
+     * @param  EventDays  $days  The organization's calendar.
+     * @param  RoomBook  $rooms  Whether the room is retired.
+     * @param  EventCategoryBook  $categories  Whether a category is retired.
+     * @param  CourseBook  $courses  Whether the course is retired.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private EventBook $book,
+        private EventDays $days,
+        private RoomBook $rooms,
+        private EventCategoryBook $categories,
+        private CourseBook $courses,
+    ) {}
+
+    /**
+     * Repeat an event.
+     *
+     * @param  Event  $event  The event repeated.
+     * @param  EventRepeatPattern  $pattern  How.
+     * @param  int  $weeks  The weeks between repeats, for every so many weeks; from 1 to 8.
+     * @param  int  $times  How many repeats, from 1 to 52.
+     * @return list<Event>|Refusal The events made, in order; a refusal: `eventCanceled`; `eventIncomplete`
+     *                             naming `meetings` for an event with no meeting to repeat;
+     *                             `unknownReference` for a room, a category or a course retired since;
+     *                             `malformed` naming `pattern` for a fifth weekday repeated as the same
+     *                             one; `roomClash` naming `pattern`.
+     */
+    public function repeat(Event $event, EventRepeatPattern $pattern, int $weeks, int $times): array|Refusal
+    {
+        if ($event->canceled_at !== null) {
+            return EventBook::canceled();
+        }
+        $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
+        if ($meetings === []) {
+            return new Refusal(RefusalCode::EventIncomplete, 'This event has no meeting to repeat.', 'The event has no meeting.', ['meetings' => 'It needs a meeting to repeat.']);
+        }
+        $facts = $this->book->factsOf($event);
+        foreach ($this->categories->byKeys($facts->categoryKeys) as $category) {
+            if ($category->retired) {
+                return EventBook::unknown('categoryIds', 'The event names a retired category: change its categories first.');
+            }
+        }
+        if ($facts->courseKey !== null && ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
+            return EventBook::unknown('courseId', 'The event\'s course is retired.');
+        }
+        $place = EventBook::storedPlace($event);
+        if ($place?->roomKey !== null && ($this->rooms->byKeys([$place->roomKey])[$place->roomKey] ?? null)?->retired !== false) {
+            return EventBook::unknown('place.roomId', 'The event\'s room is retired: give it another place first.');
+        }
+        $shifts = $this->shifts($this->days->local($meetings[0]->starts_at), $pattern, $weeks, $times);
+        if ($shifts instanceof Refusal) {
+            return $shifts;
+        }
+        $repeats = [];
+        foreach ($shifts as $index => $days) {
+            $repeats[] = array_map(fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($this->days->movedByDays($meeting->starts_at, $days), $this->days->movedByDays($meeting->ends_at, $days), $index + 1), $meetings);
+        }
+        $firstOfRun = $event->first_of_run_event_id ?? $event->id;
+        $published = $event->state() === EventState::Published;
+
+        return $this->database->transaction(function () use ($repeats, $place, $facts, $firstOfRun, $published): array|Refusal {
+            if ($place?->roomKey !== null) {
+                $clash = $this->book->roomClash($place->roomKey, array_merge(...$repeats), null, 'pattern');
+                if ($clash !== null) {
+                    return $clash;
+                }
+            }
+            $made = [];
+            foreach ($repeats as $spans) {
+                $made[] = $this->book->make($facts, $place, $spans, $firstOfRun, $published);
+            }
+
+            return $made;
+        });
+    }
+
+    /**
+     * How many days each repeat lies after the event, on the organization's calendar.
+     *
+     * @param  \DateTimeImmutable  $first  The event's first meeting, as the organization's clock shows it.
+     * @param  EventRepeatPattern  $pattern  How.
+     * @param  int  $weeks  The weeks between repeats, for every so many weeks.
+     * @param  int  $times  How many repeats.
+     * @return list<int>|Refusal A refusal with code `malformed` naming `pattern` for a fifth weekday
+     *                           repeated as the same numbered one.
+     */
+    private function shifts(\DateTimeImmutable $first, EventRepeatPattern $pattern, int $weeks, int $times): array|Refusal
+    {
+        $day = (int) $first->format('j');
+        $ordinal = intdiv($day - 1, 7) + 1;
+        if ($pattern === EventRepeatPattern::MonthlySameWeekday && $ordinal === 5) {
+            return StandardRefusals::malformed(['pattern' => 'A fifth weekday repeats only as the last such weekday of each month.']);
+        }
+        $start = new \DateTimeImmutable($first->format('Y-m-d').' 12:00', new \DateTimeZone('UTC'));
+        $weekday = (int) $first->format('N');
+        $shifts = [];
+        for ($repeat = 1; $repeat <= $times; $repeat++) {
+            if ($pattern === EventRepeatPattern::EveryWeeks) {
+                $shifts[] = 7 * $weeks * $repeat;
+
+                continue;
+            }
+            $month = $start->modify('first day of this month')->modify("+{$repeat} months");
+            $target = $pattern === EventRepeatPattern::MonthlyLastWeekday
+                ? self::lastWeekday($month, $weekday)
+                : self::firstWeekday($month, $weekday)->modify('+'.(7 * ($ordinal - 1)).' days');
+            $shifts[] = (int) round(($target->getTimestamp() - $start->getTimestamp()) / 86400);
+        }
+
+        return $shifts;
+    }
+
+    /**
+     * The first day of a month that falls on a weekday.
+     *
+     * @param  \DateTimeImmutable  $month  The month's first day, at noon in UTC.
+     * @param  int  $weekday  The weekday, 1 for Monday to 7 for Sunday.
+     */
+    private static function firstWeekday(\DateTimeImmutable $month, int $weekday): \DateTimeImmutable
+    {
+        $offset = ($weekday - (int) $month->format('N') + 7) % 7;
+
+        return $month->modify("+{$offset} days");
+    }
+
+    /**
+     * The last day of a month that falls on a weekday.
+     *
+     * @param  \DateTimeImmutable  $month  The month's first day, at noon in UTC.
+     * @param  int  $weekday  The weekday, 1 for Monday to 7 for Sunday.
+     */
+    private static function lastWeekday(\DateTimeImmutable $month, int $weekday): \DateTimeImmutable
+    {
+        $last = $month->modify('last day of this month');
+        $offset = ((int) $last->format('N') - $weekday + 7) % 7;
+
+        return $last->modify("-{$offset} days");
+    }
+}

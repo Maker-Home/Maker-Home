@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Enums\Events\EventPriceFor;
+use App\Enums\Events\EventRegistration;
+use App\Models\Events\Event;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Services\Events\EventAudiences;
+use App\Support\Api\Caller;
+use App\Support\Events\EventsSettings;
+use App\Support\Events\SeatsTaken;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\CallerFixture;
+use Database\Fixtures\EventFixture;
+
+/**
+ * The calendar as anyone reads it (docs/design.md EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
+ * decisions 3, 11 to 15 and 25 of the plan): a visitor sees on today's mix the open nights and the classes
+ * for everyone and nothing for members and nothing private; a member, in good standing or in grace, sees
+ * the events for members too, and pays the member's price; a draft and a private event are on no list and
+ * not found by their ids; an event for members is left out for anyone else with no count, and refused by
+ * its id with its audience in words; a key alone, a personal token and a link's token for an address are
+ * visitors. The span is of the organization's days, an event is listed once in the order of its first
+ * meeting in the span, and pages neither repeat nor skip one. Seats left are the limit less what the
+ * registry of seats taken sums.
+ */
+final class CalendarTest extends EventsTestCase
+{
+    public function test_on_todays_mix_a_visitor_sees_the_open_nights_and_the_classes_for_everyone_and_nothing_for_members_or_private(): void
+    {
+        $category = $this->ground->category();
+        $mix = $this->events->todaysMix($this->ground->room(), $this->ground->room('Room two'), $category, $this->ground->membersCourse($this->money(0), seats: 4), $this->ground->twoPriceCourse($this->money(1500), $this->money(3000), $this->money(500)), $this->at(0, 0));
+
+        $listed = $this->listed($this->span($category->id));
+
+        $public = [...array_map(static fn (Event $event): string => $event->public_id, $mix['openNights']), $mix['twoPriceClass']->public_id, ...array_map(static fn (Event $event): string => $event->public_id, $mix['meetups']), $mix['onlineClass']->public_id];
+        $this->assertEqualsCanonicalizing($public, $listed);
+        foreach ([$mix['membersClass'], $mix['membersSocial'], $mix['privateBooking'], ...$mix['workDays']] as $hidden) {
+            $this->assertNotContains($hidden->public_id, $listed);
+        }
+        $justCome = $this->listed($this->span($category->id).'&registration=none');
+        $this->assertEqualsCanonicalizing([...array_map(static fn (Event $event): string => $event->public_id, $mix['openNights']), ...array_map(static fn (Event $event): string => $event->public_id, $mix['meetups'])], $justCome);
+        $this->assertEqualsCanonicalizing($justCome, $this->listed($this->span($category->id).'&free=true'));
+        $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id], $this->listed($this->span($category->id).'&kind=class'));
+        $priced = $this->callOperation('GET', '/api/v1/events/'.$mix['twoPriceClass']->public_id)->assertStatus(200);
+        $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('prices.member.amount', 1500)->assertJsonPath('prices.nonmember.amount', 3000)->assertJsonPath('prices.materialsFee.amount', 500);
+        $this->callOperation('GET', '/api/v1/events/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.standing', 'notNeeded');
+    }
+
+    public function test_a_member_in_good_standing_or_in_grace_sees_the_events_for_members_and_pays_the_members_price(): void
+    {
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $course = $this->ground->membersCourse($this->money(1000), seats: 4);
+        $class = $this->events->membersClass($room, $category, $course, $this->at(3));
+        [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [, $grace] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGrace());
+
+        foreach ([$good, $grace] as $member) {
+            $this->assertContains($class->public_id, $this->listed($this->span($category->id), $member));
+            $read = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $member)->assertStatus(200);
+            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('audience', 'members')->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'standing' => 'many']);
+            $this->assertSame('no-store', $read->headers->get('Cache-Control'), 'A signed-in caller\'s answer is not stored along the way.');
+        }
+    }
+
+    public function test_an_event_for_members_is_left_out_for_anyone_else_with_no_count_and_refused_by_its_id_with_its_audience_in_words(): void
+    {
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $social = $this->events->membersSocial($room, $category, $this->at(3));
+        [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
+        [, $nobody] = $this->signedIn();
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
+
+        foreach ([[], $lapsed, $nobody, $personal, $this->key()] as $visitor) {
+            $page = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id), headers: $visitor)->assertStatus(200);
+            $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+            $this->assertSame([], $page->json('items'));
+            $refused = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $visitor)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+            $this->assertSame('This is for members.', $refused->json('error.message'));
+        }
+    }
+
+    public function test_a_draft_and_a_private_event_are_on_no_list_and_not_found_by_their_ids_for_anyone(): void
+    {
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $draft = $this->events->event('Draft', [$category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None], publish: false);
+        $private = $this->events->privateBooking($room, $category, $this->at(3));
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+
+        foreach ([[], $member, $this->key()] as $caller) {
+            $this->assertSame([], $this->listed($this->span($category->id), $caller));
+            foreach ([$draft, $private] as $hidden) {
+                $this->callOperation('GET', '/api/v1/events/'.$hidden->public_id, headers: $caller)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            }
+        }
+        $this->assertSame([], $this->eventHooks(), 'A private event and a draft announce nothing.');
+        [, $admin] = $this->admin();
+        $this->callOperation('POST', '/api/v1/events/'.$private->public_id.'/publication', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
+    }
+
+    public function test_a_key_alone_and_a_links_token_for_an_address_are_visitors_and_only_a_member_pays_the_members_price(): void
+    {
+        $audiences = $this->app->make(EventAudiences::class);
+        $link = new Caller(CredentialKind::Link, null, $this->unknownId(), [TokenScope::SubscriptionsLink]);
+        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->unknownId());
+        $member = $this->app->make(CallerFixture::class)->caller($this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
+
+        foreach ([$link, $key, Caller::nobody()] as $visitor) {
+            $viewer = $audiences->viewerOf($visitor);
+            $this->assertFalse($viewer->isMember());
+            $this->assertSame(EventPriceFor::Nonmember, $viewer->priceFor());
+            $this->assertSame('This is for members.', $viewer->excluded?->message);
+        }
+        $this->assertSame(EventPriceFor::Member, $audiences->viewerOf($member)->priceFor());
+    }
+
+    public function test_with_nothing_registered_seats_left_are_the_limit_and_a_counter_lowers_them_never_below_none(): void
+    {
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $course = $this->ground->twoPriceCourse($this->money(100), $this->money(200), $this->money(0));
+        $class = $this->events->twoPriceClass($room, $category, $course, $this->at(3));
+        $path = '/api/v1/events/'.$class->public_id;
+
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'standing' => 'many']);
+        $taken = 9;
+        $this->app->make(SeatsTaken::class)->add('sample', static function (array $keys) use (&$taken, $class): array {
+            return in_array($class->id, $keys, true) ? [$class->id => $taken] : [];
+        });
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'standing' => 'few']);
+        $taken = 8;
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'many');
+        $this->settings->set(EventsSettings::FEW_SEATS, 4);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'few');
+        $taken = 40;
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'standing' => 'full']);
+        $taken = -5;
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.left', 12);
+    }
+
+    public function test_a_meeting_late_in_the_evening_where_the_organization_is_is_listed_on_that_evenings_day(): void
+    {
+        $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, 'America/New_York');
+        $category = $this->ground->category();
+        $day = CarbonImmutable::now('America/New_York')->addDays(10);
+        $late = $day->setTime(23, 30)->utc()->toDateTimeImmutable();
+        $event = $this->events->event('Late', [$category], self::elsewhere(), $late, ['registration' => EventRegistration::None], 60);
+        $this->assertNotSame($day->format('Y-m-d'), $late->format('Y-m-d'), 'In UTC it is already the next day.');
+        $on = static fn (string $date): string => 'from='.$date.'&until='.$date.'&categoryId='.$category->id;
+
+        $this->assertSame([$event->public_id], $this->listed($on($day->format('Y-m-d'))));
+        $this->assertSame([], $this->listed($on($day->addDay()->format('Y-m-d'))));
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertJsonPath('meetings.0.day', $day->format('Y-m-d'));
+    }
+
+    public function test_a_series_is_listed_once_and_two_pages_neither_repeat_nor_skip_an_event(): void
+    {
+        $category = $this->ground->category();
+        $series = $this->events->event('Four evenings', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None], 120, 4);
+        $made = [$series->public_id];
+        foreach ([2, 3, 4, 5] as $day) {
+            $made[] = $this->events->event('Evening '.$day, [$category], self::elsewhere(), $this->at($day, 12), ['registration' => EventRegistration::None])->public_id;
+        }
+
+        $first = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id).'&limit=2')->assertStatus(200);
+        $this->assertCount(2, (array) $first->json('items'));
+        $this->assertCount(4, (array) $first->json('items.0.meetings'));
+
+        $this->assertSame($made, $this->listed($this->span($category->id).'&limit=2'));
+        $this->assertSame($made, $this->listed($this->span($category->id)));
+    }
+
+    public function test_a_canceled_event_is_listed_marked_until_it_is_over(): void
+    {
+        $category = $this->ground->category();
+        $event = $this->events->event('Canceled', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None]);
+        [, $as] = $this->admin();
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'Snow.'], $as)->assertStatus(200);
+
+        $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
+        $listed->assertJsonPath('items.0.cancellation.reason', 'Snow.');
+        $this->travelTo($this->at(2));
+
+        $this->assertSame([], $this->listed($this->span($category->id, -3, 3)));
+    }
+
+    public function test_a_span_that_ends_before_it_starts_or_lasts_past_92_days_is_refused(): void
+    {
+        $today = CarbonImmutable::now()->utc();
+
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->subDay()->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(93)->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(92)->format('Y-m-d').'&categoryId='.$this->unknownId()->value)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->format('Y-m-d').'&mine=true')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['mine']]]);
+    }
+
+    public function test_the_public_answers_hold_no_field_of_a_person_and_no_online_link(): void
+    {
+        $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($contract);
+        $names = [];
+        $seen = [];
+        $walk = static function (array $schema) use (&$walk, &$names, &$seen, $contract): void {
+            foreach ($schema as $key => $value) {
+                if ($key === '$ref' && is_string($value) && str_starts_with($value, '#/components/schemas/')) {
+                    $name = substr($value, strlen('#/components/schemas/'));
+                    if (! isset($seen[$name])) {
+                        $seen[$name] = true;
+                        $walk((array) $contract['components']['schemas'][$name]);
+                    }
+                } elseif ($key === 'properties' && is_array($value)) {
+                    $names = [...$names, ...array_keys($value)];
+                    $walk($value);
+                } elseif (is_array($value)) {
+                    $walk($value);
+                }
+            }
+        };
+        foreach (['/api/v1/events', '/api/v1/events/{eventId}'] as $path) {
+            $walk((array) $contract['paths'][$path]['get']['responses']['200']['content']);
+        }
+
+        $this->assertContains('priceFor', $names);
+        foreach ($names as $name) {
+            $this->assertDoesNotMatchRegularExpression('/person|people|online|link|email|instructor/i', (string) $name);
+        }
+    }
+
+    /**
+     * A key made through the operation by an admin who may give it what it is given, which reads every
+     * event as an admin does: on the calendar it is still a visitor, since a key alone is never asked
+     * about.
+     *
+     * @return array<string, string> The header that names it.
+     */
+    private function key(): array
+    {
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventViewAll]);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'endsAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'permissions' => [Permission::EventsEventViewAll->value],
+        ], $admin)->assertStatus(201)->json('key');
+
+        return ['MH-Integration-Key' => (string) $key];
+    }
+}

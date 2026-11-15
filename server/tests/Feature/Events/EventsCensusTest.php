@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Models\Events\Event;
+use App\Models\Events\EventAgeLine;
+use App\Models\Events\EventCategoryLink;
+use App\Models\Events\EventMeeting;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Audit\AuditedModelCensus;
+
+/**
+ * The events part's records pass the audit census (docs/design.md AUD-9, R51): every column has its audit
+ * class and every reference is declared, no column has a default, and no reference acts by itself. An
+ * event keeps no status, no count of seats and no day (P6).
+ */
+final class EventsCensusTest extends EventsTestCase
+{
+    /** The part's records. */
+    private const array MODELS = [Event::class, EventMeeting::class, EventAgeLine::class, EventCategoryLink::class];
+
+    /** The part's record tables. */
+    private const array TABLES = ['events', 'event_meetings', 'event_age_lines', 'event_category_links'];
+
+    public function test_every_events_model_declares_every_column_and_reference(): void
+    {
+        foreach (self::MODELS as $model) {
+            $this->assertContains($model, AuditedModelCensus::applicationModels());
+        }
+        $this->assertSame([], AuditedModelCensus::findings(self::MODELS));
+    }
+
+    public function test_no_events_table_has_a_default_or_a_foreign_key_that_acts(): void
+    {
+        foreach (self::TABLES as $table) {
+            $this->assertContains($table, AuditedModelCensus::recordTables());
+        }
+        $this->assertSame([], AuditedModelCensus::tableFindings(self::TABLES));
+    }
+
+    public function test_an_event_keeps_no_status_no_count_of_seats_and_no_day(): void
+    {
+        foreach (self::TABLES as $table) {
+            foreach (DB::getSchemaBuilder()->getColumnListing($table) as $column) {
+                $this->assertDoesNotMatchRegularExpression('/status|state|taken|left|_day$|_on$/', $column, "{$table}.{$column}");
+            }
+        }
+    }
+}

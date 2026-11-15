@@ -24,4 +24,9 @@ enum HookArea: string
 
     /** Money taken, refunded or disputed, a saved method running out, and the cases of failed payments (PAY-21). */
     case Payments = 'payments';
+
+    // The events part.
+
+    /** An event on the calendar: published, changed or canceled (section 6.3, EVT-8). */
+    case Events = 'events';
 }

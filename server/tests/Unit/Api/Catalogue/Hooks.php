@@ -60,5 +60,9 @@ final class Hooks
         'recoveryCase.closed' => 'payments',
         'mailingList.subscribed' => 'messages',
         'mailingList.unsubscribed' => 'messages',
+        // The events part.
+        'event.published' => 'events',
+        'event.changed' => 'events',
+        'event.canceled' => 'events',
     ];
 }

@@ -171,6 +171,23 @@ enum HookName: string
     /** An address was unsubscribed from a mailing list (MSG-5). */
     case MailingListUnsubscribed = 'mailingList.unsubscribed';
 
+    // The events part.
+
+    /** An event was published, so it is on the calendar. It carries the event's id (EVT-2, EVT-8). */
+    case EventPublished = 'event.published';
+
+    /**
+     * A published event changed: its meetings, its place, its words or its prices. It carries the event's
+     * id and the names of the fields that changed (EVT-8).
+     */
+    case EventChanged = 'event.changed';
+
+    /**
+     * A published event was canceled. It stays on the calendar, marked canceled with its reason, until it
+     * is over. It carries the event's id (EVT-8).
+     */
+    case EventCanceled = 'event.canceled';
+
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -230,6 +247,10 @@ enum HookName: string
             // The mailing lists part.
             self::MailingListSubscribed,
             self::MailingListUnsubscribed => HookArea::Messages,
+            // The events part.
+            self::EventPublished,
+            self::EventChanged,
+            self::EventCanceled => HookArea::Events,
         };
     }
 }

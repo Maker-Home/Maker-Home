@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Events;
+
+use App\Enums\Events\EventState;
+use App\Http\Resources\Calendar\CalendarEvent;
+use App\Support\PublicId;
+
+/**
+ * An event as the admins who run events read it (docs/design.md EVT-1, EVT-15, EVT-26, EVT-29, ADM-1): what
+ * the calendar answers for it, and where it stands, its online link, when it was made, the first event of
+ * its run and the day that run ends. A private event and a draft are read here alone.
+ */
+final readonly class ManagedEvent
+{
+    /**
+     * @param  CalendarEvent  $event  The event as the calendar answers it.
+     * @param  EventState  $state  Where it stands, worked out from its moments.
+     * @param  ?string  $onlineLink  The link of an online event; null for any other.
+     * @param  ?int  $lengthSeconds  How long a meeting of it lasts where its end is not given; null for none.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none.
+     * @param  ?PublicId  $firstOfRunId  The first event of its run, for a repeat; null for any other.
+     * @param  ?string  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run.
+     */
+    public function __construct(
+        public CalendarEvent $event,
+        public EventState $state,
+        public ?string $onlineLink,
+        public ?int $lengthSeconds,
+        public \DateTimeInterface $createdAt,
+        public ?\DateTimeInterface $publishedAt,
+        public ?PublicId $firstOfRunId,
+        public ?string $runEndsOn,
+    ) {}
+}
