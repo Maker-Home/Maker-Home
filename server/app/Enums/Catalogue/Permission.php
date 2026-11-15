@@ -583,6 +583,15 @@ enum Permission: string
      */
     case EventsEventRead = 'events.event.read';
 
+    // The search part.
+
+    /**
+     * Search across the system for what one may read (ADM-13). It gives no record by itself: each kind is
+     * searched only for a caller who may list it, and each line is read through the record's own
+     * operation. For a person only, for their own search alone.
+     */
+    case SystemSearchOwn = 'system.search.own';
+
     /**
      * The area the permission belongs to.
      */
@@ -770,6 +779,8 @@ enum Permission: string
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => Area::Events,
+            // The search part.
+            self::SystemSearchOwn => Area::System,
         };
     }
 
@@ -960,6 +971,8 @@ enum Permission: string
             self::EventsCourseManage,
             self::EventsEventManage => Level::Manage,
             self::EventsEventRead => Level::None,
+            // The search part.
+            self::SystemSearchOwn => Level::None,
         };
     }
 
@@ -1029,6 +1042,8 @@ enum Permission: string
             self::AccessPrintedCodeManage => [],
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
+            // The search part.
+            self::SystemSearchOwn => [Relationship::Own],
             default => [],
         };
     }
@@ -1338,6 +1353,8 @@ enum Permission: string
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => false,
+            // The search part: a search is one person's own, so no key searches.
+            self::SystemSearchOwn => true,
         };
     }
 }

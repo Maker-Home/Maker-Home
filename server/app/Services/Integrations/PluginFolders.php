@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Contracts\OwnServiceHttp;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PaymentAbility;
@@ -55,12 +56,16 @@ final class PluginFolders
         DeliveryReports::class,
         Mailers::class,
         TextReplies::class,
+        OwnServiceHttp::class,
     ];
 
     /**
      * The services through which a plugin reaches an outside system among those it may be given. A
      * plugin whose manifest names none of them may still reach out another way (a library that opens
-     * its own connection), so naming none proves nothing: {@see runsOnDevelopment()} asks more.
+     * its own connection), so naming none proves nothing: {@see runsOnDevelopment()} asks more. The
+     * calls to a service of the system's own ({@see OwnServiceHttp}) are none of them: they reach only a
+     * host the environment names, on the system's own network, so a local plugin that takes them runs on
+     * a developer's machine (OPS-6).
      */
     public const array OUTSIDE_SERVICES = [
         OutboundHttp::class,

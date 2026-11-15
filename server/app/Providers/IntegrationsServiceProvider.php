@@ -8,11 +8,14 @@ use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\Hooks\HostResolver;
+use App\Contracts\OwnServiceHttp;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\SettingsReader;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgePluginFaults;
+use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\LaravelMailers;
 use App\Services\Integrations\PluginClaims;
 use App\Services\Integrations\PluginDependents;
@@ -37,6 +40,7 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
 
@@ -45,7 +49,8 @@ use Psr\Log\LoggerInterface;
  * plugin registry over the folders in `server/plugins` (and, on a developer's machine and on the
  * browser stage, the development plugins' folder), the guard every plugin call goes through, the
  * faults it records and their daily purge, the plugins' settings and secrets, what still depends on a
- * plugin, and the stand-ins for the core's takers of what plugins report.
+ * plugin, the one function that calls a service of the system's own, and the stand-ins for the core's
+ * takers of what plugins report.
  */
 final class IntegrationsServiceProvider extends ServiceProvider
 {
@@ -83,7 +88,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
 
     /**
      * Bind the registry and the folders it reads, the lists of what depends on a plugin and of what
-     * goes on once it is handed out again, the mailers a plugin may build, and the stand-in takers of
+     * goes on once it is handed out again, the mailers a plugin may build, the calls to the services the
+     * environment names as the system's own, and the stand-in takers of
      * delivery reports, payment reports and subscription reports until the parts that take them bind
      * their own.
      */
@@ -121,6 +127,11 @@ final class IntegrationsServiceProvider extends ServiceProvider
             static fn (): SettingChecks => $app->make(SettingChecks::class),
         ));
         $this->app->singleton(PluginResumption::class);
+        $this->app->singleton(OwnServiceHttp::class, static function (Application $app): CheckedOwnServiceHttp {
+            $named = config('app.own_services');
+
+            return new CheckedOwnServiceHttp($app->make(Factory::class), $app->make(HostResolver::class), is_array($named) ? array_values(array_filter($named, is_string(...))) : []);
+        });
         $this->app->singleton(Mailers::class, LaravelMailers::class);
         $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));
         if (! $this->app->bound(DeliveryReports::class)) {

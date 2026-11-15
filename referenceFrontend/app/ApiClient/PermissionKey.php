@@ -164,4 +164,5 @@ enum PermissionKey: string
     case EventsEventViewAll = 'events.event.viewAll';
     case EventsEventManage = 'events.event.manage';
     case EventsEventRead = 'events.event.read';
+    case SystemSearchOwn = 'system.search.own';
 }

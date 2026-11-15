@@ -18,6 +18,7 @@ use App\Contracts\Services\UnitOccupancy;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Channel;
@@ -28,6 +29,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Search\SearchSources;
 use App\Support\SignIn\LinkSubjects;
 
 /**
@@ -36,7 +38,8 @@ use App\Support\SignIn\LinkSubjects;
  * line the schedule bills that no source answers, each reason a renewal is held that no hold is
  * registered for, each kind of link nobody owns, each kind of link whose records no part finds, each
  * kind of order that claims discount codes no part answers for, each queue of the catalogue no part
- * declares, each kind of record a holding can be limited to that no part answers for, and each notice
+ * declares, each kind of record a holding can be limited to that no part answers for, each group of
+ * search no part offers a source for, and each notice
  * of the phase in hand that may go by text and that no notification declares with the text channel. It is
  * given every seam as the container binds it, so what it reads is what every caller is handed; and since
  * every seam is resolved before it is made, every default made by then is in the record it reads. `mh
@@ -84,6 +87,7 @@ final readonly class WaitingSeams
      * @param  HoldingLimitRecords  $limitRecords  Who answers for each kind of record a holding can be limited to.
      * @param  LinkSubjects  $linkSubjects  Who finds the records of each kind of link.
      * @param  NotificationCatalogue  $notifications  The notifications the parts declared.
+     * @param  SearchSources  $searchSources  The sources of search the parts added.
      * @param  SeamDefaultsMade  $made  Every default made so far.
      * @param  bool  $whole  Whether the phase is declared whole: the tree's {@see self::PHASE_WHOLE}, which
      *                       only a test of what follows from it gives otherwise.
@@ -108,6 +112,7 @@ final readonly class WaitingSeams
         private HoldingLimitRecords $limitRecords,
         private LinkSubjects $linkSubjects,
         private NotificationCatalogue $notifications,
+        private SearchSources $searchSources,
         private SeamDefaultsMade $made,
         private bool $whole = self::PHASE_WHOLE,
     ) {}
@@ -189,6 +194,11 @@ final readonly class WaitingSeams
         foreach (HoldingLimitKind::cases() as $kind) {
             if (! $this->limitRecords->isOwned($kind)) {
                 $waiting[] = "No part answers for the records of the kind {$kind->value}, so no holding can be limited to one.";
+            }
+        }
+        foreach (SearchGroup::cases() as $group) {
+            if (! $this->searchSources->has($group)) {
+                $waiting[] = "No part offers a source of the search group {$group->value}, so nothing of it is found.";
             }
         }
         foreach (self::TEXT_NOTICES_OF_PHASE as $notice) {

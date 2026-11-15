@@ -96,6 +96,7 @@ $retiredMasterKeys = is_string($retiredMasterKeys) ? $retiredMasterKeys : null;
 $operatorHost = env('MH_OPERATOR_HOST');
 $operatorAccount = env('MH_OPERATOR_ACCOUNT');
 $secondDevelopmentAddress = env('MH_DEV_SECOND_ADDRESS');
+$ownServices = env('MH_OWN_SERVICES');
 
 return [
     'name' => 'MakerHome',
@@ -127,6 +128,11 @@ return [
     'development' => [
         'second_address' => is_string($secondDevelopmentAddress) ? $secondDevelopmentAddress : null,
     ],
+    // The services of the system's own arrangement, such as its search engine, which the server and a
+    // plugin given the one function that calls them may reach (docs/design.md SEC-65): host names in lower
+    // case, each with a port after a colon where only that port is the service's, separated by commas.
+    // Empty, nothing is one (App\Services\Integrations\CheckedOwnServiceHttp).
+    'own_services' => array_values(array_filter(array_map(trim(...), explode(',', is_string($ownServices) ? $ownServices : '')), static fn (string $entry): bool => $entry !== '')),
     'key' => FrameworkKeys::current($masterKey),
     'previous_keys' => FrameworkKeys::previous($masterKey, $retiredMasterKeys),
     'maintenance' => [

@@ -12,11 +12,13 @@ use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditSensitiveValueSecrets;
+use App\Services\Audit\ChangedRecordsSeam;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
+use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Audit\RecordServices;
@@ -34,7 +36,7 @@ use Illuminate\Support\ServiceProvider;
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
  * context and the command line's actors, the working store, the trail's reader and verifier, and the
  * kinds of record whose kept-apart values are a person's, which each part registers its own models with,
- * and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
+ * the listeners told at each commit which records changed, and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
  * AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31, SEC-64).
  *
  * Every PostgreSQL connection the application makes is an {@see AuditedConnection}, each with its own
@@ -57,6 +59,8 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(AuditChainWriter::class);
         $this->app->singleton(PersonFieldRecords::class);
         $this->app->singleton(PersonRecordReferences::class);
+        $this->app->singleton(ChangedRecordsListeners::class);
+        $this->app->singleton(ChangedRecordsSeam::class);
         $this->app->singleton(OperatorFacts::class, function (): SystemOperatorFacts {
             $host = config('app.operator.host');
             $account = config('app.operator.account');
@@ -81,6 +85,7 @@ final class AuditServiceProvider extends ServiceProvider
                     $this->app->make(AuditPath::class),
                     $this->app->make(AuditChainWriter::class),
                     $this->app->make(PublicIdGenerator::class),
+                    $this->app->make(ChangedRecordsSeam::class),
                 ),
             );
         });

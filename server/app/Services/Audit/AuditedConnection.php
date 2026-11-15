@@ -23,9 +23,10 @@ use Illuminate\Database\PostgresConnection;
  * inside it are dropped, when a savepoint is released its entries join the level around it, and a new
  * outermost transaction starts with none. As the outermost transaction is about to commit, Laravel's own
  * `committing` step runs, which both `transaction()` and `commit()` take, so a commit cannot skip it:
- * its listeners run first, so a record one of them saves is held too, and then the held entries are
- * written to the trail inside the transaction ({@see AuditChainWriter}). Nothing runs between that write
- * and the commit itself.
+ * its listeners run first, so a record one of them saves is held too; then the records the held entries
+ * are about are handed to the listeners of changed records ({@see ChangedRecordsSeam}), each under a
+ * savepoint of its own; and then the held entries are written to the trail inside the transaction
+ * ({@see AuditChainWriter}). Nothing runs between that write and the commit itself.
  *
  * A record write whose statement was sent but whose entry was never held (the save failed after its
  * statement, or something else used the statement's opening) marks its level, and a mark is dropped with
@@ -178,6 +179,16 @@ final class AuditedConnection extends PostgresConnection
                 $this->rollBackWhole();
 
                 throw $failure;
+            }
+            if ($this->pendingEntries !== [] && $this->unrecordedWrites === []) {
+                try {
+                    $this->recordServices()->changedRecords->hand($this, array_column($this->pendingEntries, 'entry'));
+                } catch (\Throwable $failure) {
+                    // A listener's own failure is caught where it runs; this is the database's.
+                    $this->rollBackWhole();
+
+                    throw $failure;
+                }
             }
             $this->writeHeldEntries();
 

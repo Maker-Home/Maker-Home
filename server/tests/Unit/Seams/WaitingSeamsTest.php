@@ -13,6 +13,7 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\Seams\SeamDefault;
 use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Audience;
@@ -46,6 +47,7 @@ use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\Seams\WaitingSeams;
+use App\Support\Search\SearchSources;
 use App\Support\Services\NoUnitsHeld;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
@@ -60,6 +62,7 @@ use Tests\Support\Seams\FakeRecoveryCases;
 use Tests\Support\Seams\FakeSinglePurposeLinks;
 use Tests\Support\Seams\FakeTermPlans;
 use Tests\Support\Seams\SampleDueItemSource;
+use Tests\Support\Search\SampleSearchSource;
 use Tests\Support\Services\FakeUnitOccupancy;
 use Tests\TestCase;
 
@@ -79,7 +82,7 @@ final class WaitingSeamsTest extends TestCase
         $waiting = $this->atDefaults()->waiting();
 
         $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(ClaimingOrderKind::cases()) + count(QueueKey::cases()) + count(HoldingLimitKind::cases())
-            + count(SinglePurposeLinkKind::cases()) + 1, $waiting);
+            + count(SinglePurposeLinkKind::cases()) + count(SearchGroup::cases()) + 1, $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
@@ -93,6 +96,14 @@ final class WaitingSeamsTest extends TestCase
         $this->assertContains('No part answers for the records of the kind mailingList, so no holding can be limited to one.', $waiting);
         $this->assertContains('No part finds the records of the kind of link payOverdue, so no link of it is sent.', $waiting);
         $this->assertContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting);
+        $this->assertContains('No part offers a source of the search group people, so nothing of it is found.', $waiting);
+    }
+
+    public function test_a_group_of_search_no_part_offers_a_source_for_is_named(): void
+    {
+        $sources = $this->searchSources(except: SearchGroup::Plugins);
+
+        $this->assertSame(['No part offers a source of the search group plugins, so nothing of it is found.'], $this->whole(searchSources: $sources)->waiting());
     }
 
     public function test_a_kind_of_link_owned_and_whose_records_no_part_finds_is_named(): void
@@ -279,7 +290,7 @@ final class WaitingSeamsTest extends TestCase
             new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
             new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
             new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords,
-            new LinkSubjects, new NotificationCatalogue, new SeamDefaultsMade, $whole,
+            new LinkSubjects, new NotificationCatalogue, new SearchSources, new SeamDefaultsMade, $whole,
         );
     }
 
@@ -296,6 +307,7 @@ final class WaitingSeamsTest extends TestCase
      * @param  ?SeamDefaultsMade  $made  The defaults made, else none.
      * @param  ?LinkSubjects  $linkSubjects  The finders of links' records, else one for every kind.
      * @param  ?NotificationCatalogue  $notifications  The notifications, else each text notice of the phase by text.
+     * @param  ?SearchSources  $searchSources  The sources of search, else one for every group.
      */
     private function whole(
         ?PriceQuotes $prices = null,
@@ -308,6 +320,7 @@ final class WaitingSeamsTest extends TestCase
         ?SeamDefaultsMade $made = null,
         ?LinkSubjects $linkSubjects = null,
         ?NotificationCatalogue $notifications = null,
+        ?SearchSources $searchSources = null,
     ): WaitingSeams {
         if ($dueItems === null) {
             $dueItems = new DueItemSources;
@@ -318,8 +331,25 @@ final class WaitingSeamsTest extends TestCase
             new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
             $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
             $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(),
-            $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $made ?? new SeamDefaultsMade,
+            $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $made ?? new SeamDefaultsMade,
         );
+    }
+
+    /**
+     * A source added for every group of search, but for one a test leaves out.
+     *
+     * @param  ?SearchGroup  $except  The one left out, if any.
+     */
+    private function searchSources(?SearchGroup $except = null): SearchSources
+    {
+        $sources = new SearchSources;
+        foreach (SearchGroup::cases() as $group) {
+            if ($group !== $except) {
+                $sources->add($group, static fn (): SampleSearchSource => new SampleSearchSource($group));
+            }
+        }
+
+        return $sources;
     }
 
     /**

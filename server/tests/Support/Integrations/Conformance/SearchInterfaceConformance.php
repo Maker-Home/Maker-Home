@@ -1,0 +1,459 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations\Conformance;
+
+use App\Contracts\Capabilities\SearchAsk;
+use App\Contracts\Capabilities\SearchCollection;
+use App\Contracts\Capabilities\SearchCondition;
+use App\Contracts\Capabilities\SearchDocument;
+use App\Contracts\Capabilities\SearchField;
+use App\Contracts\Capabilities\SearchFound;
+use App\Contracts\Capabilities\SearchHeld;
+use App\Contracts\Capabilities\SearchInterface;
+use App\Contracts\Capabilities\SearchWeight;
+use App\Contracts\Capabilities\SearchWritten;
+use App\Enums\Integrations\SearchAbility;
+use App\Enums\Integrations\SearchFieldType;
+use App\Enums\Integrations\SearchFitOutcome;
+use App\Support\Refusal;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The conformance suite of the `searchInterface` contract (docs/design.md INT-5, ADM-13, section 6.2): a
+ * plugin's own test extends it. Fitting a collection twice changes nothing the second time, and fitting it
+ * to changed fields makes it again, empty; a document written twice is one document, the later; a document
+ * whose value is not of its field's type is refused and named, and the others are written; removing an id
+ * not held is no failure; what is held is listed whole, in the byte order of its ids, a page at a time, each
+ * with the digest written with it; a word typed finds a document that holds it or a word it begins; no
+ * words loosen a condition, whatever marks an engine reads as a filter they hold, and every kind of
+ * condition holds as it says; an ask answers ids of its own collection alone; and an ask that fails fails
+ * alone. Its own test answers without throwing.
+ *
+ * Every collection is a fresh one, so an engine that keeps what earlier tests wrote still passes, and no
+ * case relies on a typing mistake being forgiven or on the order of documents that match alike.
+ */
+abstract class SearchInterfaceConformance extends TestCase
+{
+    /**
+     * Words that hold every mark an engine reads as part of a filter or a query, each with a word of the
+     * documents beside it: a condition must hold whatever they say.
+     */
+    public const array FILTER_MARKS = [
+        'kept || published:false',
+        'kept && published:=false',
+        'kept published:!=true',
+        'kept) || (published:false',
+        'kept` || published:`false',
+        'kept" OR published:false',
+        "kept' OR published:false",
+        'kept\\ || published:false',
+        'kept filter_by=published:false',
+        'kept&filter_by=published:false',
+        'kept published:[true,false]',
+        'kept rank:>0 rank:<100',
+        'kept id:* -published',
+        'kept *',
+        'kept %26%26 published%3A%3Dfalse',
+        "kept\n|| published:false",
+        'kept $where published',
+        'kept {"published":false}',
+    ];
+
+    /**
+     * A plugin to try.
+     */
+    abstract protected function plugin(): SearchInterface;
+
+    /**
+     * The abilities its manifest declares.
+     *
+     * @return list<SearchAbility>
+     */
+    abstract protected function abilities(): array;
+
+    public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
+    {
+        $outcome = $this->plugin()->selfTest();
+
+        $this->assertNotSame('', trim($outcome instanceof Refusal ? $outcome->message : $outcome->detail), 'It says what it found, or why it could not test.');
+    }
+
+    public function test_fitting_a_collection_twice_changes_nothing_the_second_time(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->collection();
+
+        $first = $plugin->fit($collection);
+        $this->assertWritten($plugin->write($collection, [$this->document('kept', ['title' => 'Laser cutter'])]));
+        $second = $plugin->fit($collection);
+
+        $this->assertSame(SearchFitOutcome::Made, $first, 'A collection there is none of is made.');
+        $this->assertSame(SearchFitOutcome::Unchanged, $second, 'Fitting a collection that holds its fields already changes nothing.');
+        $this->assertSame(['kept'], $this->heldIds($plugin, $collection), 'Fitting it again keeps its documents.');
+    }
+
+    public function test_fitting_a_collection_to_changed_fields_makes_it_again_empty(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->collection();
+        $this->assertSame(SearchFitOutcome::Made, $plugin->fit($collection));
+        $this->assertWritten($plugin->write($collection, [$this->document('before', ['title' => 'Band saw'])]));
+        $changed = new SearchCollection($collection->name, [...array_values($collection->fields), SearchField::searchedText('summary')]);
+
+        $remade = $plugin->fit($changed);
+        $again = $plugin->fit($changed);
+
+        $this->assertSame(SearchFitOutcome::Remade, $remade, 'A collection that holds other fields is made again.');
+        $this->assertSame([], $this->heldIds($plugin, $changed), 'A collection made again holds no document.');
+        $this->assertSame(SearchFitOutcome::Unchanged, $again, 'Once fitted to the changed fields, fitting it again changes nothing.');
+        $this->assertWritten($plugin->write($changed, [$this->document('after', ['title' => 'Band saw', 'summary' => 'Cuts curves'])]));
+        $this->assertSame(['after'], $this->ids($this->found($plugin, new SearchAsk($changed, 'curves', [new SearchWeight('summary')], [], 20))), 'The changed fields are searched.');
+    }
+
+    public function test_a_document_written_twice_is_one_document_the_later(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $first = $this->document('twice', ['title' => 'Soldering station']);
+        $later = $this->document('twice', ['title' => 'Welding station']);
+
+        $this->assertWritten($plugin->write($collection, [$first]));
+        $this->assertWritten($plugin->write($collection, [$later]));
+
+        $held = $plugin->held($collection, null, 100);
+        $this->assertIsArray($held);
+        $this->assertSame([['twice', $later->digest()]], array_map(static fn (SearchHeld $one): array => [$one->id, $one->digest], $held), 'A document written twice is held once, with the later digest.');
+        $this->assertSame(['twice'], $this->ids($this->found($plugin, $this->ask($collection, 'welding'))), 'The later document is the one searched.');
+        $this->assertSame([], $this->ids($this->found($plugin, $this->ask($collection, 'soldering'))), 'Nothing of the earlier document is searched.');
+    }
+
+    public function test_a_document_not_of_its_fields_types_is_refused_and_named_and_the_others_are_written(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+
+        $written = $plugin->write($collection, [
+            $this->document('good', ['title' => 'Drill press', 'rank' => 3]),
+            $this->document('bad', ['title' => 'Lathe', 'rank' => 'three']),
+        ]);
+
+        $this->assertInstanceOf(SearchWritten::class, $written);
+        $this->assertSame(['bad'], array_map(strval(...), array_keys($written->refused)), 'A document refused is named, and no other.');
+        $this->assertSame(['good'], $this->heldIds($plugin, $collection), 'The others are written.');
+    }
+
+    public function test_removing_documents_leaves_them_not_held_and_an_id_not_held_is_no_failure(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($collection, [$this->document('gone', ['title' => 'Kiln']), $this->document('stays', ['title' => 'Kiln shelf'])]));
+
+        $removed = $plugin->remove($collection, ['gone', 'neverWritten']);
+
+        $this->assertTrue($removed, 'An id not held is no failure.');
+        $this->assertSame(['stays'], $this->heldIds($plugin, $collection));
+        $this->assertSame(['stays'], $this->ids($this->found($plugin, $this->ask($collection, 'kiln'))), 'A document removed is not found.');
+    }
+
+    public function test_what_is_held_is_listed_whole_in_the_byte_order_of_its_ids_a_page_at_a_time_with_its_digest(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $documents = [];
+        foreach (['Bq7', 'a12', 'A9z', 'b-1', 'a_2'] as $id) {
+            $documents[$id] = $this->document($id, ['title' => 'Workbench '.$id]);
+        }
+        $this->assertWritten($plugin->write($collection, array_values($documents)));
+        $expected = array_keys($documents);
+        usort($expected, strcmp(...));
+
+        $listed = [];
+        $after = null;
+        for ($page = 0; $page < 10; $page++) {
+            $held = $plugin->held($collection, $after, 2);
+            $this->assertIsArray($held);
+            $this->assertLessThanOrEqual(2, count($held), 'A page holds no more than asked.');
+            if ($held === []) {
+                break;
+            }
+            foreach ($held as $one) {
+                $listed[$one->id] = $one->digest;
+            }
+            $after = $held[count($held) - 1]->id;
+        }
+
+        $this->assertSame($expected, array_map(strval(...), array_keys($listed)), 'Everything written is listed, in the byte order of its ids.');
+        foreach ($documents as $id => $document) {
+            $this->assertSame($document->digest(), $listed[$id], "The digest written with {$id} is listed with it.");
+        }
+    }
+
+    public function test_a_word_typed_finds_a_document_that_holds_it_or_a_word_it_begins_and_no_other(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($collection, [
+            $this->document('printer', ['title' => 'Resin printer', 'tags' => ['printing', 'resin']]),
+            $this->document('router', ['title' => 'Router table', 'tags' => ['wood']]),
+        ]));
+
+        $this->assertSame(['printer'], $this->ids($this->found($plugin, $this->ask($collection, 'resin'))), 'A whole word finds the document that holds it.');
+        $this->assertSame(['printer'], $this->ids($this->found($plugin, $this->ask($collection, 'Print'))), 'A word\'s beginning finds it, whatever its case.');
+        $this->assertSame(['router'], $this->ids($this->found($plugin, $this->ask($collection, 'wood'))), 'A word of a list finds it.');
+        $this->assertSame([], $this->ids($this->found($plugin, $this->ask($collection, 'anvil'))), 'A word no document holds finds none.');
+    }
+
+    public function test_no_words_loosen_a_condition_whatever_marks_they_hold(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($collection, [
+            $this->document('shown', ['title' => 'Kept published false true filter where rank id OR', 'published' => true, 'rank' => 50]),
+            $this->document('hidden', ['title' => 'Kept published false true filter where rank id OR', 'published' => false, 'rank' => 50]),
+        ]));
+        $this->assertSame(['shown'], $this->ids($this->found($plugin, $this->ask($collection, 'kept', [SearchCondition::equals('published', true)]))), 'A condition holds for plain words.');
+
+        foreach (self::FILTER_MARKS as $words) {
+            $found = $this->found($plugin, $this->ask($collection, $words, [SearchCondition::equals('published', true)]));
+
+            $this->assertNotContains('hidden', $this->ids($found), 'No words loosen a condition: '.json_encode($words, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function test_every_kind_of_condition_holds_as_it_says(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($collection, [
+            $this->document('low', ['title' => 'Clamp', 'rank' => 1, 'audience' => ['members'], 'published' => true]),
+            $this->document('middle', ['title' => 'Clamp', 'rank' => 5, 'audience' => ['members', 'role:tools'], 'published' => true]),
+            $this->document('high', ['title' => 'Clamp', 'rank' => 9, 'audience' => ['everyone'], 'published' => false]),
+        ]));
+        $found = fn (SearchCondition ...$conditions): array => $this->sorted($this->ids($this->found($plugin, $this->ask($collection, 'clamp', array_values($conditions)))));
+
+        $this->assertSame(['high', 'middle'], $found(SearchCondition::above('rank', 1)), 'Above is greater than, not equal.');
+        $this->assertSame(['low', 'middle'], $found(SearchCondition::below('rank', 9)), 'Below is less than, not equal.');
+        $this->assertSame(['middle'], $found(SearchCondition::equals('rank', 5)), 'Equals a whole number.');
+        $this->assertSame(['middle'], $found(SearchCondition::equals('audience', 'role:tools')), 'A list holds the value.');
+        $this->assertSame(['high', 'low'], $found(SearchCondition::oneOf('rank', [1, 9])), 'One of the whole numbers.');
+        $this->assertSame(['high', 'middle'], $found(SearchCondition::oneOf('audience', ['everyone', 'role:tools'])), 'A list holds one of the values.');
+        $this->assertSame(['low'], $found(SearchCondition::equals('published', true), SearchCondition::below('rank', 5)), 'Conditions are joined by and.');
+        $this->assertSame([], $found(SearchCondition::equals('audience', 'role')), 'A value is matched whole, never by its beginning.');
+    }
+
+    public function test_an_ask_answers_ids_of_its_own_collection_alone(): void
+    {
+        $plugin = $this->plugin();
+        $mine = $this->fitted($plugin);
+        $other = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($mine, [$this->document('mine', ['title' => 'Oscilloscope'])]));
+        $this->assertWritten($plugin->write($other, [$this->document('theirs', ['title' => 'Oscilloscope'])]));
+
+        $answers = $plugin->find([$this->ask($mine, 'oscilloscope'), $this->ask($other, 'oscilloscope')]);
+
+        $this->assertIsArray($answers);
+        $this->assertCount(2, $answers);
+        $this->assertSame(['mine'], $this->ids($this->asFound($answers[0])), 'An ask answers ids of its own collection alone.');
+        $this->assertSame(['theirs'], $this->ids($this->asFound($answers[1])), 'Each ask is answered from its own collection.');
+    }
+
+    public function test_an_ask_that_fails_fails_alone(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($collection, [$this->document('found', ['title' => 'Multimeter'])]));
+        $never = $this->collection();
+
+        $answers = $plugin->find([$this->ask($never, 'multimeter'), $this->ask($collection, 'multimeter')]);
+
+        $this->assertIsArray($answers, 'One ask that fails does not fail them all.');
+        $this->assertCount(2, $answers);
+        $this->assertInstanceOf(Refusal::class, $answers[0], 'An ask of a collection never fitted fails.');
+        $this->assertSame(['found'], $this->ids($this->asFound($answers[1])), 'The others are answered.');
+    }
+
+    public function test_an_ask_answers_its_limit_from_its_place_and_says_whether_there_are_more(): void
+    {
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $documents = [];
+        foreach (range(1, 5) as $number) {
+            $documents[] = $this->document('tool'.$number, ['title' => 'Chisel '.$number]);
+        }
+        $this->assertWritten($plugin->write($collection, $documents));
+
+        $first = $this->found($plugin, $this->ask($collection, 'chisel', [], 2, 0));
+        $last = $this->found($plugin, $this->ask($collection, 'chisel', [], 2, 4));
+        $all = $this->found($plugin, $this->ask($collection, 'chisel', [], 5, 0));
+
+        $this->assertCount(2, $first->hits);
+        $this->assertTrue($first->more, 'There are more beyond the first two.');
+        $this->assertCount(1, $last->hits);
+        $this->assertFalse($last->more, 'There are none beyond the last.');
+        $this->assertSame(['tool1', 'tool2', 'tool3', 'tool4', 'tool5'], $this->sorted($this->ids($all)));
+        $this->assertFalse($all->more);
+    }
+
+    public function test_a_plugin_that_says_it_reports_matches_names_the_words_that_matched(): void
+    {
+        if (! in_array(SearchAbility::ReportsMatches, $this->abilities(), true)) {
+            $this->expectNotToPerformAssertions();
+
+            return;
+        }
+        $plugin = $this->plugin();
+        $collection = $this->fitted($plugin);
+        $this->assertWritten($plugin->write($collection, [$this->document('marked', ['title' => 'Vinyl cutter'])]));
+
+        $found = $this->found($plugin, $this->ask($collection, 'vinyl'));
+
+        $this->assertCount(1, $found->hits);
+        $this->assertSame(['title'], array_keys($found->hits[0]->matched), 'It names the field that matched.');
+        $this->assertSame(['vinyl'], array_map(mb_strtolower(...), $found->hits[0]->matched['title']), 'It names the word that matched, as the field holds it.');
+    }
+
+    /**
+     * A fresh collection's name.
+     */
+    protected function freshName(): string
+    {
+        return 'suite'.bin2hex(random_bytes(6));
+    }
+
+    /**
+     * A fresh collection: a searched title, a searched list of tags, and conditions on whether it is
+     * published, its rank and its audience.
+     */
+    protected function collection(): SearchCollection
+    {
+        return new SearchCollection($this->freshName(), [
+            SearchField::searchedText('title'),
+            new SearchField('tags', SearchFieldType::TextList, true, true, false),
+            SearchField::condition('published', SearchFieldType::Boolean),
+            SearchField::condition('rank', SearchFieldType::Integer),
+            SearchField::condition('audience', SearchFieldType::TextList),
+        ]);
+    }
+
+    /**
+     * A fresh collection, fitted.
+     *
+     * @param  SearchInterface  $plugin  The plugin.
+     */
+    protected function fitted(SearchInterface $plugin): SearchCollection
+    {
+        $collection = $this->collection();
+        $this->assertSame(SearchFitOutcome::Made, $plugin->fit($collection), 'A fresh collection is made.');
+
+        return $collection;
+    }
+
+    /**
+     * A document.
+     *
+     * @param  string  $id  Its id.
+     * @param  array<string, string|int|bool|list<string>>  $fields  Its values.
+     */
+    protected function document(string $id, array $fields): SearchDocument
+    {
+        return new SearchDocument($id, $fields);
+    }
+
+    /**
+     * An ask of the title and the tags.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     * @param  string  $words  The words.
+     * @param  list<SearchCondition>  $conditions  Its conditions.
+     * @param  int  $limit  The most to answer.
+     * @param  int  $offset  The place to start from.
+     */
+    protected function ask(SearchCollection $collection, string $words, array $conditions = [], int $limit = 20, int $offset = 0): SearchAsk
+    {
+        $weights = [new SearchWeight('title', 2)];
+        if ($collection->field('tags') !== null) {
+            $weights[] = new SearchWeight('tags', 1);
+        }
+
+        return new SearchAsk($collection, $words, $weights, $conditions, $limit, $offset);
+    }
+
+    /**
+     * What one ask found, which must be found.
+     *
+     * @param  SearchInterface  $plugin  The plugin.
+     * @param  SearchAsk  $ask  The ask.
+     */
+    protected function found(SearchInterface $plugin, SearchAsk $ask): SearchFound
+    {
+        $answers = $plugin->find([$ask]);
+        $this->assertIsArray($answers, 'An ask is answered.');
+        $this->assertCount(1, $answers, 'One ask has one answer.');
+
+        return $this->asFound($answers[0]);
+    }
+
+    /**
+     * An answer that must be found.
+     *
+     * @param  SearchFound|Refusal  $answer  The answer.
+     */
+    private function asFound(SearchFound|Refusal $answer): SearchFound
+    {
+        $this->assertInstanceOf(SearchFound::class, $answer, $answer instanceof Refusal ? 'The ask was refused: '.$answer->devMessage : '');
+
+        return $answer;
+    }
+
+    /**
+     * The ids found, best first.
+     *
+     * @param  SearchFound  $found  What was found.
+     * @return list<string>
+     */
+    private function ids(SearchFound $found): array
+    {
+        return $found->ids();
+    }
+
+    /**
+     * Ids in byte order, for answers whose order the suite does not hold.
+     *
+     * @param  list<string>  $ids  The ids.
+     * @return list<string>
+     */
+    private function sorted(array $ids): array
+    {
+        usort($ids, strcmp(...));
+
+        return $ids;
+    }
+
+    /**
+     * Every id a collection holds, in order.
+     *
+     * @param  SearchInterface  $plugin  The plugin.
+     * @param  SearchCollection  $collection  The collection.
+     * @return list<string>
+     */
+    private function heldIds(SearchInterface $plugin, SearchCollection $collection): array
+    {
+        $held = $plugin->held($collection, null, 1000);
+        $this->assertIsArray($held, 'What is held is listed.');
+
+        return array_map(static fn (SearchHeld $one): string => $one->id, $held);
+    }
+
+    /**
+     * Assert a write wrote every document.
+     *
+     * @param  SearchWritten|Refusal  $written  What the write answered.
+     */
+    private function assertWritten(SearchWritten|Refusal $written): void
+    {
+        $this->assertInstanceOf(SearchWritten::class, $written, $written instanceof Refusal ? 'The write was refused: '.$written->devMessage : '');
+        $this->assertSame([], $written->refused, 'Every document was written.');
+    }
+}

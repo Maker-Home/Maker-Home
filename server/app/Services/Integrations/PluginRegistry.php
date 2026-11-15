@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginInterface;
+use App\Contracts\Capabilities\SearchInterface;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -266,6 +267,21 @@ final readonly class PluginRegistry
         $made = $this->make($plugin, Capability::StorageInterface, $work);
 
         return $made instanceof StorageInterface ? new GuardedStoragePlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
+    }
+
+    /**
+     * A search plugin, guarded.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginWork  $work  What it is wanted for: keeping the copy and answering a search are new
+     *                            work, so a plugin winding down is handed to neither.
+     * @return GuardedSearchPlugin|Refusal As {@see messageTransport()}.
+     */
+    public function searchPlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedSearchPlugin|Refusal
+    {
+        $made = $this->make($plugin, Capability::SearchInterface, $work);
+
+        return $made instanceof SearchInterface ? new GuardedSearchPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
 
     /**

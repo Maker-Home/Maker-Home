@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Contracts\OwnServiceHttp;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Refusal;
@@ -34,6 +35,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
      * @param  DeliveryReports  $reports  The taker of delivery reports.
      * @param  Mailers  $mailers  Builds a mailer.
      * @param  TextReplies  $replies  The taker of replies to texts.
+     * @param  OwnServiceHttp  $ownServices  The calls to a service of the system's own.
      * @param  ServicesGiven  $given  Where the test reads them; a class of the test's own, given by the container.
      */
     public function __construct(
@@ -45,6 +47,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
         DeliveryReports $reports,
         Mailers $mailers,
         TextReplies $replies,
+        OwnServiceHttp $ownServices,
         ServicesGiven $given,
     ) {
         $given->services = [
@@ -56,6 +59,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
             DeliveryReports::class => $reports,
             Mailers::class => $mailers,
             TextReplies::class => $replies,
+            OwnServiceHttp::class => $ownServices,
         ];
     }
 

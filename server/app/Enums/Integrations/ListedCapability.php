@@ -44,6 +44,9 @@ enum ListedCapability: string
     /** Collects a signature on an agreement in an outside service. */
     case AgreementSignerInterface = 'agreementSignerInterface';
 
+    /** Keeps a copy of what can be found and answers a search of it. */
+    case SearchInterface = 'searchInterface';
+
     /**
      * The capability it names.
      */
