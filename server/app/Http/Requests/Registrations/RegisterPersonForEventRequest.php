@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Registrations;
+
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
+
+/**
+ * The input of an admin registering a person for an event (docs/design.md EVT-3): the person, why, and
+ * whether it is given at no charge. Whether the person may be given is the operation's to answer, with
+ * `unknownReference`.
+ */
+#[Describes('The person to register.', field: 'personId')]
+#[Describes('Why the admin registers them, kept with the registration.', field: 'reason')]
+#[Describes('True to give the seat at no charge, which confirms the registration at once. False raises an invoice to the person for the seat and the materials, left for them to pay; nobody\'s saved method is charged.', field: 'withoutCharge')]
+#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true])]
+final class RegisterPersonForEventRequest extends ApiRequest
+{
+    /** The most characters a reason has. */
+    public const int REASON_MAX = 500;
+
+    /**
+     * The fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'personId' => ['required', 'string', PlanFields::ID_PATTERN],
+            'reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX],
+            'withoutCharge' => ['required', 'boolean:strict'],
+        ];
+    }
+
+    /**
+     * The public id of the person.
+     */
+    public function personId(): string
+    {
+        return (string) $this->validated('personId');
+    }
+
+    /**
+     * Why.
+     */
+    public function reason(): string
+    {
+        return (string) $this->validated('reason');
+    }
+
+    /**
+     * Whether it is given at no charge.
+     */
+    public function withoutCharge(): bool
+    {
+        return (bool) $this->validated('withoutCharge');
+    }
+}

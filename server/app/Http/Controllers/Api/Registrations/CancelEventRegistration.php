@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\Permissions\RecordReach;
+use App\Enums\Catalogue\Permission;
+use App\Http\Requests\Registrations\CancelRegistrationRequest;
+use App\Http\Resources\Registrations\RegistrationCancellation;
+use App\Models\Registrations\Registration;
+use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\Registrations;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+
+/**
+ * Cancel a registration for an event (docs/design.md EVT-7, PAY-10): its seat is let go at once, what is
+ * still owed for it is voided, and the share of what was paid that the event's terms give now is ordered
+ * back to the card it came from, with no fresh proof: everything until the cancel deadline before the
+ * event starts, and the event's share after it. A person cancels their own, or their child's, until the
+ * event starts; an admin who manages events cancels any at any time, and gives back the same share, and
+ * orders any more as a refund of its own. The answer says what is given back. A registration canceled
+ * already is answered the same way, and nothing more is given back. A registration whose payment is still
+ * going through is canceled once the payment company answers.
+ */
+final readonly class CancelEventRegistration
+{
+    /**
+     * @param  Registrations  $registrations  Cancels it.
+     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  PersonRecords  $people  The caller.
+     * @param  RecordReach  $reach  Whether the caller cancels as its person or guardian, or as an admin.
+     */
+    public function __construct(
+        private Registrations $registrations,
+        private RegistrationAnswers $answers,
+        private PersonRecords $people,
+        private RecordReach $reach,
+    ) {}
+
+    /**
+     * Cancel it.
+     *
+     * @param  CancelRegistrationRequest  $request  Why.
+     * @param  Registration  $eventRegistrationId  The registration the path names.
+     * @return RegistrationCancellation|Refusal A refusal: `registrationClosed` for a person's own once the
+     *                                          event has started; `paymentUnderWay` while its payment is
+     *                                          going through; what the refunds part refuses.
+     */
+    public function __invoke(CancelRegistrationRequest $request, Registration $eventRegistrationId): RegistrationCancellation|Refusal
+    {
+        $caller = Caller::of($request);
+        $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $asAdmin = $this->reach->reachedThrough($caller, Permission::EventsRegistrationCancel, $eventRegistrationId) === [];
+        $reason = $request->reason() ?? ($asAdmin ? 'Canceled by an admin.' : 'Canceled at the request of the person registered.');
+        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason);
+
+        return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled);
+    }
+}

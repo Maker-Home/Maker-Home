@@ -28,4 +28,7 @@ enum PaymentsChargeOrigin: string
 
     /** An extra service taken or assigned for a charge (SVC-2). */
     case ServiceTaken = 'serviceTaken';
+
+    /** A registration for an event, paid from the saved method of the person who registered (EVT-3). */
+    case EventRegistration = 'eventRegistration';
 }

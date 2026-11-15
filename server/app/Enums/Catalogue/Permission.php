@@ -583,6 +583,26 @@ enum Permission: string
      */
     case EventsEventRead = 'events.event.read';
 
+    // The registrations part.
+
+    /** Register oneself, or a child one is the guardian of, for an event (EVT-3, AGE-6). No role gives it. */
+    case EventsRegistrationRegister = 'events.registration.register';
+
+    /** Read one's own registrations for events, or a child's (POR-8). No role gives it. */
+    case EventsRegistrationView = 'events.registration.view';
+
+    /**
+     * Cancel a registration for an event (EVT-7): one's own, or a child's, until the event starts; and every
+     * registration for a role that manages events, as the events role does.
+     */
+    case EventsRegistrationCancel = 'events.registration.cancel';
+
+    /** List who is registered for an event, with where each registration stands and whether the waiver is signed (ADM-1). */
+    case EventsRegistrationViewAll = 'events.registration.viewAll';
+
+    /** Register a person for an event as an admin, with a reason, at no charge or with an invoice left to pay (EVT-3). */
+    case EventsRegistrationManage = 'events.registration.manage';
+
     // The search part.
 
     /**
@@ -793,6 +813,12 @@ enum Permission: string
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => Area::Events,
+            // The registrations part.
+            self::EventsRegistrationRegister,
+            self::EventsRegistrationView,
+            self::EventsRegistrationCancel,
+            self::EventsRegistrationViewAll,
+            self::EventsRegistrationManage => Area::Events,
             // The search part.
             self::SystemSearchOwn => Area::System,
             // The activity part.
@@ -988,6 +1014,13 @@ enum Permission: string
             self::EventsCourseManage,
             self::EventsEventManage => Level::Manage,
             self::EventsEventRead => Level::None,
+            // The registrations part: a person registers, reads and cancels their own through a
+            // relationship alone; a role that manages events cancels every registration.
+            self::EventsRegistrationRegister,
+            self::EventsRegistrationView => Level::None,
+            self::EventsRegistrationViewAll => Level::View,
+            self::EventsRegistrationCancel,
+            self::EventsRegistrationManage => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
             // The activity part.
@@ -1062,6 +1095,10 @@ enum Permission: string
             self::AccessPrintedCodeManage => [],
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
+            // The registrations part.
+            self::EventsRegistrationRegister,
+            self::EventsRegistrationView,
+            self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             default => [],
@@ -1140,6 +1177,9 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => true,
+            // The registrations part: a registration names its person.
+            self::EventsRegistrationView,
+            self::EventsRegistrationViewAll => true,
             default => false,
         };
     }
@@ -1376,6 +1416,12 @@ enum Permission: string
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => false,
+            // The registrations part.
+            self::EventsRegistrationRegister,
+            self::EventsRegistrationView,
+            self::EventsRegistrationCancel,
+            self::EventsRegistrationViewAll,
+            self::EventsRegistrationManage => false,
             // The search part: a search is one person's own, so no key searches.
             self::SystemSearchOwn => true,
             // The activity part.

@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Registrations;
+
+use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
+use App\Models\People\Person;
+use App\Services\Events\EventBook;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Registrations\Registrations;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationAsk;
+use App\Support\Registrations\RegistrationSettings;
+use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Foundation\Application;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
+
+/**
+ * A process of its own that registers a person for an event at the same moment as others, as two people
+ * pressing at once do, for the tests of things sent together: several run together against the run's
+ * database, each booting the application afresh and reading the test's own plugin folders, so their
+ * registrations truly meet. Started as `php -r` with the run's environment; once booted it says `ready`
+ * on a line of its own and waits at the gate, a session lock the test holds, then registers the person and
+ * prints `registered`, or the refusal's code. An exception is left to end the process with its message,
+ * which the test reads as a failure.
+ */
+final class ConcurrentRegistration
+{
+    /**
+     * The `php -r` code that starts one.
+     *
+     * @param  string  $personId  The public id of the person, who registers and pays for themselves.
+     * @param  string  $eventId  The public id of the event.
+     * @param  string  $currency  The organization's currency, as the test sets it.
+     * @param  string  $waiverKey  The key of the agreement the test names as the waiver.
+     * @param  string  $folders  The test's own plugin folders.
+     * @param  string  $gate  The session lock to wait at.
+     */
+    public static function command(string $personId, string $eventId, string $currency, string $waiverKey, string $folders, string $gate): string
+    {
+        return 'require "vendor/autoload.php"; '
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $waiverKey, $folders, $gate])).');';
+    }
+
+    /**
+     * Boot the application, wait at the gate and register.
+     *
+     * @param  string  $personId  The person's public id.
+     * @param  string  $eventId  The event's public id.
+     * @param  string  $currency  The organization's currency.
+     * @param  string  $waiverKey  The key of the waiver.
+     * @param  string  $folders  The test's own plugin folders.
+     * @param  string  $gate  The session lock to wait at.
+     *
+     * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
+     */
+    public static function run(string $personId, string $eventId, string $currency, string $waiverKey, string $folders, string $gate): void
+    {
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(ConsoleKernel::class)->bootstrap();
+        $settings = [];
+        foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $settings[$name] = $declaration->default;
+        }
+        $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
+        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverKey;
+        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
+        $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('No such person.');
+        $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
+        $registrations = $app->make(Registrations::class);
+        $locks = $app->make(NamedLock::class);
+        fwrite(STDOUT, "ready\n");
+        fflush(STDOUT);
+        if (! $locks->takeForSession($gate, 60.0)) {
+            throw new \RuntimeException('The gate did not open.');
+        }
+        $locks->releaseSession($gate);
+        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $person));
+        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'registered');
+    }
+}

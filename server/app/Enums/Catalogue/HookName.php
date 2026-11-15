@@ -188,6 +188,20 @@ enum HookName: string
      */
     case EventCanceled = 'event.canceled';
 
+    // The registrations part.
+
+    /**
+     * A registration for an event was confirmed: at once for one with nothing to pay, or once its payment
+     * was recorded. It carries the registration's, the event's and the person's ids (EVT-3).
+     */
+    case RegistrationConfirmed = 'registration.confirmed';
+
+    /**
+     * A registration for an event was canceled, by its person, by an admin, or because its payment did not
+     * go through, and its seat is free. It carries the registration's, the event's and the person's ids (EVT-7).
+     */
+    case RegistrationCanceled = 'registration.canceled';
+
     // The reports part.
 
     /**
@@ -265,6 +279,9 @@ enum HookName: string
             self::EventPublished,
             self::EventChanged,
             self::EventCanceled => HookArea::Events,
+            // The registrations part.
+            self::RegistrationConfirmed,
+            self::RegistrationCanceled => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,

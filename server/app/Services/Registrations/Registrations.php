@@ -1,0 +1,550 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventPriceFor;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Payments\PaymentsChargeState;
+use App\Jobs\Registrations\SendRegistrationNotice;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\Events\Event;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\Payments\Charge;
+use App\Models\Payments\ChargeLine;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Agreements\AgreementBook;
+use App\Services\EventGround\EventTermsReader;
+use App\Services\Events\EventBook;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
+use App\Services\PaymentReports\RefundOrders;
+use App\Services\Payments\Charger;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\PaidLine;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+use App\Support\Payments\ChargeOrder;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationAsk;
+use App\Support\Registrations\RegistrationCanceled;
+use App\Support\Registrations\RegistrationRefused;
+use App\Support\Registrations\RegistrationsMade;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Registrations for events (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, PAY-16; proposals N1, N2, N4 to N7
+ * of the plan): the one place a registration is made, confirmed, canceled, and undone when its payment
+ * did not go through. Who may do each is the permission function's and the operation's; each change is
+ * audited.
+ *
+ * Registering locks the event's row, so two calls that want its last seat take turns: the checks of
+ * proposal N5 run under that lock, the seat is taken the moment the registration is written, and the
+ * invoice is raised and the charge of the registrar's saved method ordered in the same transaction, so of
+ * two people wanting the last seat one holds it and the other is refused before any invoice. The ledger's
+ * and the charger's payer lock come after, the order every path keeps. One registration for a person and
+ * an event that is not canceled is held by the database as well. Registering with nothing to pay confirms
+ * at once; otherwise the payment of every line of a registration confirms it. A charge that fails or is
+ * dropped cancels the registrations it was for, frees their seats and voids their lines, and the person
+ * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
+ * event's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
+ * and no fresh proof. Anything refused part way undoes the whole call ({@see RegistrationRefused}).
+ */
+final readonly class Registrations
+{
+    /** The beginning of the origin key of a registration's invoice and charge, unique across the parts. */
+    public const string ORIGIN_KEY_PREFIX = 'eventRegistration:';
+
+    /** The most characters of an event's title a line or a charge repeats. */
+    private const int TITLE_LENGTH = 150;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  RegistrationChecks  $checks  The checks of registering.
+     * @param  RegistrationReader  $reader  The registrations as they stand.
+     * @param  EventBook  $events  An event's meetings.
+     * @param  EventTermsReader  $terms  An event's terms for canceling.
+     * @param  Agreements  $agreements  Records a waiver signed in the call.
+     * @param  AgreementBook  $agreementBook  The waiver's versions.
+     * @param  PriceQuotes  $quotes  Prices the lines.
+     * @param  Ledger  $ledger  Raises the invoice, and voids its lines when it is undone or canceled.
+     * @param  LedgerReader  $ledgerReader  The lines of an invoice, and what each owes.
+     * @param  Charger  $charger  Orders the charge.
+     * @param  RefundOrders  $refunds  Orders and confirms what a cancel gives back.
+     * @param  HookAnnouncer  $hooks  Announces a registration confirmed or canceled.
+     * @param  Dispatcher  $jobs  Pushes the notices.
+     * @param  MembershipDays  $days  Today, and the moment now.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private RegistrationChecks $checks,
+        private RegistrationReader $reader,
+        private EventBook $events,
+        private EventTermsReader $terms,
+        private Agreements $agreements,
+        private AgreementBook $agreementBook,
+        private PriceQuotes $quotes,
+        private Ledger $ledger,
+        private LedgerReader $ledgerReader,
+        private Charger $charger,
+        private RefundOrders $refunds,
+        private HookAnnouncer $hooks,
+        private Dispatcher $jobs,
+        private MembershipDays $days,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Register people for an event: a registration for each, its seat taken at once, and, where there is
+     * something to pay, one invoice with a line for each seat and each materials fee, its charge ordered to
+     * the registrar's saved method; an admin's registration is given at no charge or leaves its invoice to
+     * pay, and charges nobody.
+     *
+     * @param  RegistrationAsk  $ask  The call.
+     * @return RegistrationsMade|Refusal A refusal: what {@see RegistrationChecks::firstRefusal()} refuses, in
+     *                                   its order; `versionNotCurrent` for a waiver's version that is not
+     *                                   the current one; `guardianNeeded` where a signature for a child
+     *                                   needs a guardian on record; what the price quote, the ledger or the
+     *                                   charger refuses, `noSavedMethod` among them. Nothing is written
+     *                                   where it refuses.
+     */
+    public function register(RegistrationAsk $ask): RegistrationsMade|Refusal
+    {
+        try {
+            return $this->database->transaction(fn (): RegistrationsMade => $this->registering($ask));
+        } catch (RegistrationRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Confirm the registration a line paid in full belongs to, where every line of it is now paid. Run by
+     * the ledger's handler, inside the payment's transaction; it writes rows, announces and pushes, and
+     * never refuses. A registration canceled or confirmed already is left as it is.
+     *
+     * @param  PaidLine  $paid  The line paid in full.
+     */
+    public function recordPaid(PaidLine $paid): void
+    {
+        $registration = $this->reader->find($paid->line->for_record);
+        if ($registration === null || $registration->canceled_at !== null || $registration->confirmed_at !== null) {
+            return;
+        }
+        $lines = $this->reader->linesOf($registration);
+        if ($lines === []) {
+            return;
+        }
+        foreach ($this->ledgerReader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines)) as $figures) {
+            if (! $figures->paidInFull) {
+                return;
+            }
+        }
+        $this->confirm($registration);
+    }
+
+    /**
+     * Cancel the registrations a charge was for, where it failed or was dropped: each one not yet confirmed
+     * or canceled is canceled now, its seat free at once, what is left of its lines is voided so nothing is
+     * owed, and whoever registered is told. Told by the charge worker inside the transaction that records
+     * the outcome; it does nothing for a charge that succeeded.
+     *
+     * @param  Charge  $charge  The charge, settled.
+     */
+    public function undoFailed(Charge $charge): void
+    {
+        if (! in_array($charge->state, [PaymentsChargeState::Failed, PaymentsChargeState::Dropped], true)) {
+            return;
+        }
+        $lineKeys = ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->pluck('invoice_line_id')->all();
+        $kinds = array_map(static fn (InvoiceLineKind $kind): string => $kind->value, RegistrationReader::LINE_KINDS);
+        $registrationIds = array_values(array_unique(InvoiceLine::query()->whereIn('id', $lineKeys)->whereIn('kind', $kinds)->orderBy('id')->pluck('for_record')->all()));
+        foreach ($registrationIds as $registrationId) {
+            $registration = $this->reader->find((string) $registrationId);
+            if ($registration === null || $registration->canceled_at !== null || $registration->confirmed_at !== null) {
+                continue;
+            }
+            $this->markCanceled($registration, null, 'The payment for it did not go through.');
+            $this->voidOwed($registration, 'The registration was canceled, as the payment for it did not go through.', null);
+            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_PAID, $registration->public_id));
+            $this->log->info('Registration canceled, its payment did not go through', ['eventRegistrationId' => $registration->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+        }
+    }
+
+    /**
+     * Cancel a registration (EVT-7; proposal N7 of the plan): its seat is free at once, what is still owed
+     * of its lines is voided, and the share of what was paid that the event's terms give at this moment is
+     * ordered back and confirmed, by whoever cancels. A person cancels their own until the event starts; an
+     * admin at any time, with the same share given back. One canceled already is answered as it is, and
+     * orders nothing more.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $by  Who cancels it.
+     * @param  bool  $asAdmin  Whether they cancel it as an admin, and not as its person or their guardian.
+     * @param  string  $reason  Why, in plain words.
+     * @return RegistrationCanceled|Refusal A refusal: `registrationClosed` for a person's own cancel once the
+     *                                      event has started; `paymentUnderWay` while a charge for it is not
+     *                                      yet settled; what the refunds part refuses. Nothing is written
+     *                                      where it refuses.
+     */
+    public function cancel(Registration $registration, Person $by, bool $asAdmin, string $reason): RegistrationCanceled|Refusal
+    {
+        try {
+            return $this->database->transaction(fn (): RegistrationCanceled => $this->canceling($registration, $by, $asAdmin, $reason));
+        } catch (RegistrationRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * The refund a cancel ordered, as it is stored; null for none.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public function refundOf(Registration $registration): ?RefundOrder
+    {
+        return $registration->refund_order_id === null ? null : RefundOrder::query()->whereKey($registration->refund_order_id)->first();
+    }
+
+    /**
+     * Registering, inside its transaction.
+     *
+     * @param  RegistrationAsk  $ask  The call.
+     *
+     * @throws RegistrationRefused Where anything refuses, so every write of the call is undone.
+     */
+    private function registering(RegistrationAsk $ask): RegistrationsMade
+    {
+        $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
+        $people = $ask->people();
+        $refusal = $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->waiver !== null);
+        if ($refusal !== null) {
+            throw new RegistrationRefused($refusal);
+        }
+        $this->signWaiver($event, $ask);
+        $registrations = [];
+        foreach ($people as $person) {
+            $for = $this->checks->priceFor($person);
+            $price = $ask->withoutCharge ? null : ($for === EventPriceFor::Member ? $event->memberPrice() : ($event->nonmemberPrice() ?? $event->memberPrice()));
+            $currency = $price === null ? ($event->member_price_currency ?? $this->ledgerReader->currency()) : $price->currency;
+            $registration = new Registration([
+                'event_id' => $event->id,
+                'person_id' => $person->id,
+                'registered_by_person_id' => $ask->registrar->id,
+                'price_for' => $for,
+                'price_amount' => $price === null ? 0 : $price->amount,
+                'price_currency' => $currency,
+                'invoice_id' => null,
+                'without_charge' => $ask->withoutCharge,
+                'reason' => $ask->adminReason,
+            ]);
+            $registration->save();
+            $registrations[] = [$registration, $person];
+        }
+        $made = array_map(static fn (array $pair): Registration => $pair[0], $registrations);
+        if ($ask->withoutCharge) {
+            array_map($this->confirm(...), $made);
+
+            return new RegistrationsMade($made, null);
+        }
+        $payer = $ask->adminReason === null ? $ask->registrar : $ask->person;
+        $lines = $this->priced($event, $registrations, $payer);
+        $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
+        if ($total <= 0) {
+            array_map($this->confirm(...), $made);
+
+            return new RegistrationsMade($made, null);
+        }
+        $originKey = self::ORIGIN_KEY_PREFIX.$made[0]->public_id;
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceKind::Registration, $lines, $this->days->today(), reason: $ask->adminReason, originKey: $originKey, chargeOrdered: $ask->adminReason === null));
+        if ($invoice instanceof Refusal) {
+            throw new RegistrationRefused($invoice);
+        }
+        foreach ($made as $registration) {
+            $registration->invoice_id = $invoice->id;
+            $registration->save();
+        }
+        if ($ask->adminReason !== null) {
+            return new RegistrationsMade($made, null);
+        }
+        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.self::title($event), true, $originKey));
+        if ($charge instanceof Refusal) {
+            throw new RegistrationRefused($charge);
+        }
+
+        return new RegistrationsMade($made, $charge);
+    }
+
+    /**
+     * Record the waiver signed in the call for each person registered who is not current in it: the
+     * registrar signs for themselves, and as guardian for anyone else.
+     *
+     * @param  Event  $event  The event.
+     * @param  RegistrationAsk  $ask  The call.
+     *
+     * @throws RegistrationRefused Where a version is not the current one, or a signature is refused.
+     */
+    private function signWaiver(Event $event, RegistrationAsk $ask): void
+    {
+        $version = $this->checks->waiverVersion($event);
+        if ($ask->waiver === null || ! $version instanceof AgreementVersion) {
+            return;
+        }
+        $agreement = $this->agreementBook->agreementOf($version);
+        $read = $this->agreementBook->findVersion($agreement, $ask->waiver->versionNumber);
+        if ($read === null || $read->id !== $version->id) {
+            throw new RegistrationRefused(new Refusal(RefusalCode::VersionNotCurrent, 'A newer version of the waiver has been published. Read and sign that one.', "Version {$ask->waiver->versionNumber} of {$agreement->key} is not the current one; version {$version->number} is.", ['waiver.versionNumber' => "Version {$version->number} is the current one."]));
+        }
+        foreach ($this->checks->notCurrent($version, $ask->people()) as $person) {
+            $guardian = $person->id === $ask->registrar->id ? null : $ask->registrar;
+            $signed = $this->agreements->record(new SignatureToRecord($version, $person, $ask->waiver->nameAsSigned, AgreementSigningPlace::Portal, $guardian));
+            if ($signed instanceof Refusal) {
+                throw new RegistrationRefused($signed);
+            }
+        }
+    }
+
+    /**
+     * The lines of the registrations, priced for the payer: each one's seat at the price it was given, and
+     * the event's materials fee where it has one.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<array{0: Registration, 1: Person}>  $registrations  Each registration with its person.
+     * @param  Person  $payer  Who pays.
+     * @return list<PricedLine>
+     *
+     * @throws RegistrationRefused Where the price quote refuses.
+     */
+    private function priced(Event $event, array $registrations, Person $payer): array
+    {
+        $items = [];
+        $title = self::title($event);
+        $fee = $event->materialsFee();
+        foreach ($registrations as [$registration, $person]) {
+            $name = mb_substr($person->name, 0, 40);
+            $items[] = new DueItem(InvoiceLineKind::ClassSeat, $registration->public_id, "Seat at {$title}, for {$name}", $registration->price());
+            if ($fee !== null && $fee->amount > 0) {
+                $items[] = new DueItem(InvoiceLineKind::MaterialsFee, $registration->public_id, "Materials for {$title}, for {$name}", $fee);
+            }
+        }
+        $lines = $this->quotes->quote(new PriceRequest($items, $this->days->today(), $payer->public_id));
+        if ($lines instanceof Refusal) {
+            throw new RegistrationRefused($lines);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Confirm a registration: nothing is left to pay for it. Its confirming is announced, and its person
+     * told by a job.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function confirm(Registration $registration): void
+    {
+        $registration->confirmed_at = CarbonImmutable::instance($this->days->now());
+        $registration->save();
+        $this->hooks->announce(HookName::RegistrationConfirmed, $this->about($registration));
+        $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::REGISTERED, $registration->public_id));
+    }
+
+    /**
+     * The cancel, inside its transaction.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $by  Who cancels it.
+     * @param  bool  $asAdmin  Whether as an admin.
+     * @param  string  $reason  Why.
+     *
+     * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
+     */
+    private function canceling(Registration $registration, Person $by, bool $asAdmin, string $reason): RegistrationCanceled
+    {
+        $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+        if ($stored->canceled_at !== null) {
+            return new RegistrationCanceled($stored, $this->refundOf($stored));
+        }
+        $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
+        $terms = $this->terms->termsOf($event, $this->events->meetingsOf([$event])[$event->id] ?? []);
+        $now = $this->days->now();
+        if (! $asAdmin && $terms->startsAt !== null && $now >= $terms->startsAt) {
+            throw new RegistrationRefused(new Refusal(RefusalCode::RegistrationClosed, 'This event has started, so the registration can no longer be canceled here. Please ask an admin.', 'A person cancels their own registration until the first meeting starts.'));
+        }
+        $lines = $this->reader->linesOf($stored);
+        $charges = $this->chargesOf($lines);
+        foreach ($charges as $charge) {
+            if (! in_array($charge->state, [PaymentsChargeState::Succeeded, PaymentsChargeState::Failed, PaymentsChargeState::Dropped], true)) {
+                throw new RegistrationRefused(new Refusal(RefusalCode::PaymentUnderWay, 'The payment for this registration is still going through. Try again in a few minutes.', 'A charge for its lines is not yet settled.'));
+            }
+        }
+        $this->markCanceled($stored, $by, $reason);
+        $refund = $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason);
+        if ($refund !== null) {
+            $stored->refund_order_id = $refund->id;
+            $stored->save();
+        }
+        $this->voidOwed($stored, 'The registration was canceled.', $asAdmin ? $by : null);
+
+        return new RegistrationCanceled($stored, $refund);
+    }
+
+    /**
+     * Order back the share of what a succeeded charge paid of a registration's lines, and confirm it.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  list<InvoiceLine>  $lines  Its lines.
+     * @param  list<Charge>  $charges  The charges that paid any of them.
+     * @param  int  $percent  The share, in whole percent.
+     * @param  Person  $by  Who cancels.
+     * @param  string  $reason  Why.
+     * @return ?RefundOrder Null where nothing goes back.
+     *
+     * @throws RegistrationRefused Where the refunds part refuses.
+     */
+    private function giveBack(Registration $registration, array $lines, array $charges, int $percent, Person $by, string $reason): ?RefundOrder
+    {
+        if ($percent <= 0) {
+            return null;
+        }
+        $payment = null;
+        foreach ($charges as $charge) {
+            if ($charge->state === PaymentsChargeState::Succeeded) {
+                $payment = Payment::query()->where('reference', $charge->public_id)->first();
+            }
+        }
+        if (! $payment instanceof Payment) {
+            return null;
+        }
+        $left = $this->refunds->leftOf($payment);
+        $back = [];
+        $total = 0;
+        foreach ($lines as $line) {
+            $amount = intdiv(($left[$line->id] ?? 0) * $percent, 100);
+            if ($amount > 0) {
+                $back[] = ['lineId' => $line->public_id, 'amount' => $amount];
+                $total += $amount;
+            }
+        }
+        if ($total <= 0) {
+            return null;
+        }
+        $order = $this->refunds->order($payment, new Money($total, $payment->currency), $back, mb_substr('Registration canceled: '.$reason, 0, 500), $by);
+        if ($order instanceof Refusal) {
+            throw new RegistrationRefused($order);
+        }
+        $confirmed = $this->refunds->confirm($order, $by);
+        if ($confirmed instanceof Refusal) {
+            throw new RegistrationRefused($confirmed);
+        }
+        $this->log->info('Refund ordered for a registration canceled', ['eventRegistrationId' => $registration->public_id, 'refundOrderId' => $confirmed->public_id]);
+
+        return $confirmed;
+    }
+
+    /**
+     * The charges that pay any of some lines, the oldest first.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @return list<Charge>
+     */
+    private function chargesOf(array $lines): array
+    {
+        if ($lines === []) {
+            return [];
+        }
+        $chargeKeys = ChargeLine::query()->whereIn('invoice_line_id', array_map(static fn (InvoiceLine $line): int => $line->id, $lines))->pluck('charge_id')->all();
+
+        return array_values(Charge::query()->whereKey(array_values(array_unique($chargeKeys)))->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Write a registration canceled, which frees its seat, and announce it.
+     *
+     * @param  Registration  $registration  The registration, its row locked or its charge's.
+     * @param  ?Person  $by  Who canceled it; null for the system.
+     * @param  string  $reason  Why.
+     */
+    private function markCanceled(Registration $registration, ?Person $by, string $reason): void
+    {
+        $registration->fill([
+            'canceled_at' => CarbonImmutable::instance($this->days->now()),
+            'canceled_by_person_id' => $by?->id,
+            'cancel_reason' => mb_substr($reason, 0, 500),
+        ]);
+        $registration->save();
+        $this->hooks->announce(HookName::RegistrationCanceled, $this->about($registration));
+    }
+
+    /**
+     * Void what is still owed of a registration's lines, so nobody is chased for a seat they no longer hold.
+     *
+     * @param  Registration  $registration  The registration, canceled.
+     * @param  string  $reason  Why, for the payer.
+     * @param  ?Person  $by  The admin who canceled it; null for the person or the system.
+     */
+    private function voidOwed(Registration $registration, string $reason, ?Person $by): void
+    {
+        $lines = $this->reader->linesOf($registration);
+        if ($lines === []) {
+            return;
+        }
+        $figures = $this->ledgerReader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        $invoice = Invoice::query()->whereKey($registration->invoice_id)->firstOrFail();
+        foreach ($lines as $line) {
+            $owed = $figures[$line->id]->owed();
+            if ($owed > 0 && ! $figures[$line->id]->void) {
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentKind::Void, $owed, $reason, $by);
+                if ($voided instanceof Refusal) {
+                    $this->log->warning('A line of a registration canceled was not voided', ['eventRegistrationId' => $registration->public_id, 'code' => $voided->code->value]);
+                }
+            }
+        }
+    }
+
+    /**
+     * What a hook about a registration names.
+     *
+     * @param  Registration  $registration  The registration.
+     * @return array<string, string|int|bool|null>
+     */
+    private function about(Registration $registration): array
+    {
+        return [
+            'eventRegistrationId' => $registration->public_id,
+            'eventId' => (string) Event::query()->whereKey($registration->event_id)->value('public_id'),
+            'personId' => (string) Person::query()->whereKey($registration->person_id)->value('public_id'),
+        ];
+    }
+
+    /**
+     * An event's title as a line or a charge repeats it.
+     *
+     * @param  Event  $event  The event.
+     */
+    private static function title(Event $event): string
+    {
+        return mb_substr($event->title, 0, self::TITLE_LENGTH);
+    }
+}

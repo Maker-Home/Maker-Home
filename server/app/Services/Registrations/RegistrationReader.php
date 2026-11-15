@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Registrations\Registration;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Events\SeatsTaken;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationFilter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Registrations for events as they stand (docs/design.md EVT-3, EVT-6, POR-8, ADM-1): one by its id, the
+ * live ones of a person or an event, a page of them, the seats they take, and the lines of the invoice a
+ * registration's seat is on. It reads and never writes.
+ */
+final readonly class RegistrationReader
+{
+    /** The kinds of line a registration is billed by. */
+    public const array LINE_KINDS = [InvoiceLineKind::ClassSeat, InvoiceLineKind::MaterialsFee];
+
+    /**
+     * @param  CursorPager  $pager  Pages a list.
+     */
+    public function __construct(private CursorPager $pager) {}
+
+    /**
+     * A registration by its public id; null for none.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function find(string $publicId): ?Registration
+    {
+        return Registration::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * The seats the registrations not canceled take of some events, as {@see SeatsTaken} asks: one each.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, int> By row key; an event with none is left out.
+     */
+    public function seatsTaken(array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+
+        return array_map(static fn (mixed $count): int => (int) $count, Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
+            ->selectRaw('event_id, count(*) as taken')->groupBy('event_id')->pluck('taken', 'event_id')->all());
+    }
+
+    /**
+     * The registrations not canceled that some people hold for one event.
+     *
+     * @param  int  $eventKey  The event's row key.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, Registration> By the person's row key; one with none is left out.
+     */
+    public function liveOfPeople(int $eventKey, array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $live = [];
+        foreach (Registration::query()->where('event_id', $eventKey)->whereIn('person_id', $personKeys)->whereNull('canceled_at')->get() as $registration) {
+            $live[$registration->person_id] = $registration;
+        }
+
+        return $live;
+    }
+
+    /**
+     * The registrations not canceled that one person holds for some events.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, Registration> By the event's row key; one with none is left out.
+     */
+    public function liveOfEvents(int $personKey, array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+        $live = [];
+        foreach (Registration::query()->where('person_id', $personKey)->whereIn('event_id', $eventKeys)->whereNull('canceled_at')->get() as $registration) {
+            $live[$registration->event_id] = $registration;
+        }
+
+        return $live;
+    }
+
+    /**
+     * One page of registrations, the oldest first.
+     *
+     * @param  RegistrationFilter  $filter  Which.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<Registration>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(RegistrationFilter $filter, PageRequest $page): Page|Refusal
+    {
+        $query = Registration::query()->orderBy('id');
+        if ($filter->personKey !== null) {
+            $query->where('person_id', $filter->personKey);
+        }
+        if ($filter->eventKey !== null) {
+            $query->where('event_id', $filter->eventKey);
+        }
+
+        /** @var Builder<Model> $paged The pager takes any model's query. */
+        $paged = $query;
+
+        /** @var Page<Registration>|Refusal */
+        return $this->pager->page($paged, $page);
+    }
+
+    /**
+     * The lines a registration is billed by, its seat's and its materials', in the order they were raised.
+     *
+     * @param  Registration  $registration  The registration.
+     * @return list<InvoiceLine>
+     */
+    public function linesOf(Registration $registration): array
+    {
+        if ($registration->invoice_id === null) {
+            return [];
+        }
+
+        return array_values(InvoiceLine::query()->where('invoice_id', $registration->invoice_id)->where('for_record', $registration->public_id)
+            ->whereIn('kind', array_map(static fn (InvoiceLineKind $kind): string => $kind->value, self::LINE_KINDS))->orderBy('position')->get()->all());
+    }
+}

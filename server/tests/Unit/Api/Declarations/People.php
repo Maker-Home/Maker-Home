@@ -92,7 +92,7 @@ final class People
             'namesPerson' => true,
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
-            'refusals' => ['billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'signInOnRecord', 'unknownReference'],
+            'refusals' => ['alreadyRegistered', 'billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'signInOnRecord', 'unknownReference'],
         ],
         'mergePeopleWithSignIn' => [
             'permission' => 'members.person.mergeWithSignIn',
@@ -103,7 +103,7 @@ final class People
             'namesPerson' => true,
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
-            'refusals' => ['billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'unknownReference'],
+            'refusals' => ['alreadyRegistered', 'billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'unknownReference'],
         ],
         'readHousehold' => [
             'permission' => 'members.membership.view',

@@ -137,6 +137,12 @@ enum RefusalCode: string
     case EventIncomplete = 'eventIncomplete';
     case AgeBandUnknown = 'ageBandUnknown';
     case PrivateNotPublished = 'privateNotPublished';
+    case EventFull = 'eventFull';
+    case RegistrationClosed = 'registrationClosed';
+    case AlreadyRegistered = 'alreadyRegistered';
+    case RegistrationNotHere = 'registrationNotHere';
+    case AgeLineExcludes = 'ageLineExcludes';
+    case PaymentUnderWay = 'paymentUnderWay';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
     case ClaimNeedsOwnAddress = 'claimNeedsOwnAddress';

@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Registrations;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\EventPriceFor;
+use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+
+/**
+ * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
+ * person and who registered them, where it stands, the price the seat was given and whether as a member's
+ * or a nonmember's, the invoice it is on, and its moments. It is its person's record, given only to a
+ * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
+ * money, and who registered them only to one who may see that person.
+ */
+final readonly class Registration implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The registration's id.
+     * @param  PublicId  $eventId  The event.
+     * @param  string  $eventTitle  The event's title.
+     * @param  PersonSummary  $person  Who is registered.
+     * @param  ?PersonSummary  $registeredBy  Who registered them: the person, their guardian or an admin.
+     * @param  RegistrationState  $state  Where it stands: awaiting payment, confirmed or canceled.
+     * @param  EventPriceFor  $priceFor  Whether the seat was priced as a member's or a nonmember's.
+     * @param  ?Money  $price  The seat's price they were given, before any discount and tax; nothing for one given at no charge.
+     * @param  ?PublicId  $invoiceId  The invoice the seat is on; null for one with nothing to pay.
+     * @param  bool  $withoutCharge  Whether an admin gave it at no charge.
+     * @param  ?string  $reason  Why an admin registered the person, in the admin's words; null for one a person made.
+     * @param  \DateTimeInterface  $createdAt  When it was made, which took its seat.
+     * @param  ?\DateTimeInterface  $confirmedAt  When nothing was left to pay for it; null while something is.
+     * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, which freed its seat; null while it stands.
+     * @param  ?string  $cancelReason  Why it was canceled, in plain words; null while it stands.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $eventId,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $eventTitle,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Name)] public ?PersonSummary $registeredBy,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationState $state,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public EventPriceFor $priceFor,
+        #[Visibility(VisibilityClass::Money)] public ?Money $price,
+        #[Visibility(VisibilityClass::Money)] public ?PublicId $invoiceId,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $withoutCharge,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $reason,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $cancelReason,
+    ) {}
+
+    /**
+     * The person it belongs to: the person registered.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->person->id;
+    }
+}

@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Registrations;
+
+use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\AuditClass;
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\EventPriceFor;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\Events\Event;
+use App\Models\Ledger\Invoice;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Services\Registrations\Registrations;
+use App\Support\Audit\AuditReference;
+use App\Support\Memberships\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A person's registration for an event (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6; proposals N1 and N4 of
+ * the plan): the event, the person, who registered them, the price they were given for the seat, the
+ * invoice the seat is on, and, for one an admin made, why and whether it was given at no charge. Its
+ * moments are facts: made, confirmed, and canceled, with who canceled it, why, and the refund the cancel
+ * ordered. Where it stands is worked out from them, never stored, and it takes a seat until it is
+ * canceled. Written only through {@see Registrations}.
+ *
+ * It belongs to its person, whose relationship to a caller the permission function reads (PRM-15): the
+ * person reads it as their own, their guardian as a guardian.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $event_id
+ * @property int $person_id Who is registered.
+ * @property int $registered_by_person_id Who registered them: the person, their guardian or an admin.
+ * @property EventPriceFor $price_for Whether the seat was priced as a member's or a nonmember's.
+ * @property int $price_amount The seat's price they were given, before any discount and tax, in minor units.
+ * @property string $price_currency
+ * @property ?int $invoice_id The invoice the seat is on; null for one with nothing to pay.
+ * @property bool $without_charge Whether an admin gave it at no charge.
+ * @property ?string $reason Why an admin registered the person, in the admin's words; null for one a person made.
+ * @property ?CarbonImmutable $confirmed_at When nothing was left to pay for it.
+ * @property ?CarbonImmutable $canceled_at When it was canceled, which freed its seat.
+ * @property ?int $canceled_by_person_id Who canceled it; null for one the system canceled.
+ * @property ?string $cancel_reason Why it was canceled, in plain words.
+ * @property ?int $refund_order_id The refund the cancel ordered; null for none.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('event_registrations')]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id'])]
+final class Registration extends Model implements AuditedRecord, RecordOfPerson
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /** The columns that name a person, which a merge moves. */
+    public const array PERSON_COLUMNS = ['person_id', 'registered_by_person_id', 'canceled_by_person_id'];
+
+    /**
+     * Each column's audit class. An admin's reason is their note for the record of the event, written
+     * for a registration and not about the person.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        $classes = [];
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'created_at', 'updated_at'] as $column) {
+            $classes[$column] = AuditClass::Ordinary;
+        }
+
+        return $classes;
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'event_id' => AuditReference::toRecord(Event::class),
+            'person_id' => AuditReference::toOwner(Person::class),
+            'registered_by_person_id' => AuditReference::toRecord(Person::class),
+            'invoice_id' => AuditReference::toRecord(Invoice::class),
+            'canceled_by_person_id' => AuditReference::toRecord(Person::class),
+            'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
+        ];
+    }
+
+    /**
+     * The person it belongs to: the person registered.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
+    }
+
+    /**
+     * Where it stands, from its moments.
+     */
+    public function state(): RegistrationState
+    {
+        return match (true) {
+            $this->canceled_at !== null => RegistrationState::Canceled,
+            $this->confirmed_at !== null => RegistrationState::Confirmed,
+            default => RegistrationState::AwaitingPayment,
+        };
+    }
+
+    /**
+     * The seat's price they were given.
+     */
+    public function price(): Money
+    {
+        return new Money($this->price_amount, $this->price_currency);
+    }
+
+    /**
+     * Move a column that names the person a merge merges away to the person it keeps (MEM-14), through the
+     * audit path.
+     *
+     * @param  string  $column  One of {@see self::PERSON_COLUMNS}.
+     * @param  int  $from  The person merged away.
+     * @param  int  $to  The person kept.
+     *
+     * @throws \LogicException When the column names no person, or not the person merged away.
+     */
+    public function movePerson(string $column, int $from, int $to): void
+    {
+        if (! in_array($column, self::PERSON_COLUMNS, true) || $this->getAttribute($column) !== $from) {
+            throw new \LogicException("The column {$column} of a registration does not name the person merged away.");
+        }
+        $this->setAttribute($column, $to);
+        $this->save();
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'event_id' => 'integer',
+            'person_id' => 'integer',
+            'registered_by_person_id' => 'integer',
+            'price_for' => EventPriceFor::class,
+            'price_amount' => 'integer',
+            'invoice_id' => 'integer',
+            'without_charge' => 'boolean',
+            'confirmed_at' => 'immutable_datetime',
+            'canceled_at' => 'immutable_datetime',
+            'canceled_by_person_id' => 'integer',
+            'refund_order_id' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

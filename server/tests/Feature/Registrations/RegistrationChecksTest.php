@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventPriceFor;
+use App\Enums\Events\EventRegistration;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
+use App\Support\Registrations\RegistrationsMade;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
+
+/**
+ * The checks of registering, in their order (docs/design.md EVT-3, EVT-12, AGE-6, AGR-4; proposals N5 and
+ * N6 of the plan): the age line is read on the day the event starts, so a person one day too young then is
+ * refused and one whose birthday falls before it is not; a person whose age comes with a guardian comes
+ * with one registered in the same call, each taking a seat on one invoice; the waiver is current or signed
+ * in the call; a member in grace pays the member's price, and a lapsed one is answered as the audience
+ * rules; nobody registers twice; and each refusal names what is missing.
+ */
+final class RegistrationChecksTest extends RegistrationsTestCase
+{
+    public function test_a_person_one_day_too_young_on_the_day_of_the_event_is_refused_and_one_whose_birthday_falls_before_it_is_not(): void
+    {
+        $start = $this->at(10);
+        $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll]], $start);
+        $day = CarbonImmutable::instance($start)->startOfDay();
+        $tooYoung = $this->bornOn($day->subYears(16)->addDay()->toDateTimeImmutable());
+        $oldEnough = $this->bornOn($day->subYears(16)->subDay()->toDateTimeImmutable());
+
+        $refused = $this->registrations->attempt($event, $tooYoung);
+        $made = $this->registrations->attempt($event, $oldEnough);
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('ageLineExcludes', $refused->code->value);
+        $this->assertSame('This event is not open to people of your age on the day it starts.', $refused->message);
+        $this->assertInstanceOf(RegistrationsMade::class, $made, 'Fifteen today, sixteen on the day the event starts.');
+    }
+
+    public function test_a_child_whose_age_comes_with_a_guardian_is_refused_alone_and_registered_with_the_guardian_on_one_invoice(): void
+    {
+        $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(12), true);
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(12);
+        $this->signWaiver($guardian);
+
+        $alone = $this->registrations->attempt($event, $child);
+        $this->assertInstanceOf(Refusal::class, $alone);
+        $this->assertSame('guardianNeeded', $alone->code->value);
+
+        $made = $this->registrations->registered($event, $guardian, [$child], waiver: $this->waiverSigned());
+
+        $this->assertCount(2, $made->registrations);
+        $this->assertSame([$guardian->id, $child->id], array_map(static fn (Registration $registration): int => $registration->person_id, $made->registrations));
+        $this->assertSame($guardian->id, $made->registrations[1]->registered_by_person_id);
+        $signature = $this->stored(AgreementSignature::class)->where('person_id', $child->id)->sole();
+        $this->assertSame($guardian->id, $signature->guardian_person_id, 'The guardian signs the waiver for the child.');
+    }
+
+    public function test_the_waiver_is_asked_named_and_then_signed_in_the_call(): void
+    {
+        $member = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $member);
+        $this->savedFake($member, $this->plugin);
+        [, $as] = $this->signedIn(person: $member);
+        $event = $this->membersClass();
+        $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
+
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'agreementNeeded')
+            ->assertJsonPath('error.message', 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.')
+            ->assertJsonPath('error.fields.waiver', 'Sign it as you register.');
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, 'waiver' => ['versionNumber' => 2, 'nameAsSigned' => 'Example Person']], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count());
+
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, 'waiver' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)->assertStatus(201);
+
+        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count());
+    }
+
+    public function test_an_event_that_asks_a_waiver_nobody_named_takes_no_registration(): void
+    {
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, '');
+        $member = $this->member();
+
+        $refused = $this->registrations->attempt($this->membersClass(), $member);
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('agreementNeeded', $refused->code->value);
+        $this->assertStringContainsString('not set up yet', $refused->message);
+    }
+
+    public function test_a_member_in_grace_pays_the_members_price_and_a_lapsed_one_is_answered_as_the_audience_rules(): void
+    {
+        $grace = $this->holderOf($this->fixture->inGrace());
+        $lapsed = $this->holderOf($this->fixture->lapsed());
+        foreach ([$grace, $lapsed] as $person) {
+            $this->savedFake($person, $this->plugin);
+            $this->signWaiver($person);
+        }
+
+        $inGrace = $this->registrations->registered($this->membersClass(price: 2500), $grace);
+        $refused = $this->registrations->attempt($this->membersClass(), $lapsed);
+        $public = $this->registrations->registered($this->twoPriceClass(member: 3000, nonmember: 4500, materials: 0), $lapsed);
+
+        $this->assertSame(EventPriceFor::Member, $inGrace->registrations[0]->price_for);
+        $this->assertSame(2500, $inGrace->registrations[0]->price_amount);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('audienceExcludes', $refused->code->value);
+        $this->assertSame(EventPriceFor::Nonmember, $public->registrations[0]->price_for);
+        $this->assertSame(4500, $public->charge?->amount);
+    }
+
+    public function test_the_checks_refuse_in_their_order_and_nobody_registers_twice(): void
+    {
+        $member = $this->member();
+        $dropIn = $this->events->event('Open night', [$this->category], EventFixture::room($this->ground->room()), $this->at(5), ['registration' => EventRegistration::None]);
+        $event = $this->membersClass();
+
+        $this->assertSame('registrationNotHere', $this->codeOf($this->registrations->attempt($dropIn, $member)));
+        $this->registrations->registered($event, $member);
+        $twice = $this->registrations->attempt($event, $member);
+
+        $this->assertSame('alreadyRegistered', $this->codeOf($twice));
+        $this->assertInstanceOf(Refusal::class, $twice);
+        $this->assertSame('You are registered for this event already.', $twice->message);
+        $this->assertSame(1, $this->stored(Registration::class)->where('person_id', $member->id)->whereNull('canceled_at')->count());
+    }
+
+    /**
+     * The person a membership is held by.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function holderOf(Membership $membership): Person
+    {
+        return $this->stored(Person::class)->whereKey($membership->person_id)->firstOrFail();
+    }
+
+    /**
+     * The code of a refusal, or `registered` for an answer that is not one.
+     *
+     * @param  RegistrationsMade|Refusal  $answer  What registering answered.
+     */
+    private function codeOf(RegistrationsMade|Refusal $answer): string
+    {
+        return $answer instanceof Refusal ? $answer->code->value : 'registered';
+    }
+}

@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Registrations;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Memberships\Money;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+
+/**
+ * A registration canceled, as the API gives it (docs/design.md EVT-7, PAY-10): the registration, and what
+ * its cancel gives back under the event's terms, ordered at the payment company and on its way; nothing
+ * where nothing was paid or the terms give nothing back. The same answer is given however often it is
+ * asked. It is the registered person's record, given only to a caller who may see that person's name; what
+ * is given back only to one who may see their money.
+ */
+final readonly class RegistrationCancellation implements PersonRecordAnswer
+{
+    /**
+     * @param  Registration  $registration  The registration, canceled.
+     * @param  ?Money  $givenBack  What is given back, tax included; null for nothing.
+     * @param  ?PublicId  $refundOrderId  The refund ordered, which the client may read; null for none.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public Registration $registration,
+        #[Visibility(VisibilityClass::Money)] public ?Money $givenBack,
+        #[Visibility(VisibilityClass::Money)] public ?PublicId $refundOrderId,
+    ) {}
+
+    /**
+     * The person it belongs to: the person registered.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->registration->person->id;
+    }
+}

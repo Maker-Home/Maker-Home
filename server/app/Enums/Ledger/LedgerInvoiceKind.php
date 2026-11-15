@@ -24,4 +24,7 @@ enum LedgerInvoiceKind: string
 
     /** Raised by an admin by hand, for a stated reason (PAY-19). */
     case ByHand = 'byHand';
+
+    /** Raised when a person registered for an event that has a price (EVT-3). */
+    case Registration = 'registration';
 }

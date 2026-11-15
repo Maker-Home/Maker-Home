@@ -64,6 +64,9 @@ final class Hooks
         'event.published' => 'events',
         'event.changed' => 'events',
         'event.canceled' => 'events',
+        // The registrations part.
+        'registration.confirmed' => 'events',
+        'registration.canceled' => 'events',
         // The reports part.
         'report.exported' => 'signInAndSecurity',
         'reportSchedule.created' => 'signInAndSecurity',

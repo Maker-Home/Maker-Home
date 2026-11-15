@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\Ledger\PaidLineHandler;
+use App\Contracts\People\PersonRecords;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Http\Requests\PagedListRequest;
+use App\Http\Requests\Registrations\CancelRegistrationRequest;
+use App\Http\Requests\Registrations\RegisterForEventRequest;
+use App\Http\Requests\Registrations\RegisterPersonForEventRequest;
+use App\Jobs\Registrations\SendRegistrationNotice;
+use App\Models\Agreements\Agreement;
+use App\Models\Events\Event;
+use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Events\EventBook;
+use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Registrations\RegistrationPaidLines;
+use App\Services\Registrations\Registrations;
+use App\Support\Agreements\NewAgreement;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventInput;
+use App\Support\Events\MeetingInput;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
+use App\Support\Payments\ChargeFollowUps;
+use App\Support\People\NewPerson;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
+use App\Support\Registrations\WaiverSigning;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
+use Database\Fixtures\RegistrationFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Payments\PaymentsTestCase;
+use Tests\Support\Events\SetUpForEvents;
+
+/**
+ * The base of the registrations part's integration and operation tests: the payments part's base, with its
+ * real ledger, charger and worker, the fake payment plugin and the price quote that prices at face value;
+ * with the events' ground and fixtures, a waiver named by the setting, and the registrations' own
+ * handler of a paid line and follow-up of a charge put back.
+ */
+abstract class RegistrationsTestCase extends PaymentsTestCase
+{
+    /** The form requests an operation of the tag binds, forgotten after each call. */
+    private const array FORM_REQUESTS = [PagedListRequest::class, RegisterForEventRequest::class, CancelRegistrationRequest::class, RegisterPersonForEventRequest::class];
+
+    protected SetUpForEvents $ground;
+
+    protected EventFixture $events;
+
+    protected RegistrationFixture $registrations;
+
+    protected InstalledPlugin $plugin;
+
+    protected Agreement $waiver;
+
+    protected EventCategoryFacts $category;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The ledger's and the payments part's bases set every part's handler of a paid line and follow-up
+        // of a charge aside; this one puts the registrations' back, the ones under test.
+        foreach ([InvoiceLineKind::ClassSeat, InvoiceLineKind::MaterialsFee] as $kind) {
+            $this->app->make(PaidLineHandlers::class)->register($kind, fn (): PaidLineHandler => $this->app->make(RegistrationPaidLines::class));
+        }
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventRegistration, function (Charge $charge): void {
+            $this->app->make(Registrations::class)->undoFailed($charge);
+        });
+        foreach ([Registrations::class, RegistrationFixture::class] as $holdsCharger) {
+            $this->app->forgetInstance($holdsCharger);
+        }
+        $this->ground = $this->app->make(SetUpForEvents::class);
+        $this->events = $this->app->make(EventFixture::class);
+        $this->registrations = $this->app->make(RegistrationFixture::class);
+        $this->plugin = $this->fakePlugin();
+        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The first text.', false, null)));
+        $this->assertInstanceOf(Agreement::class, $made);
+        $this->waiver = $made;
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->key);
+        $this->category = $this->ground->category();
+    }
+
+    /**
+     * Call an operation, as the base class does, forgetting the form requests the call bound.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach (self::FORM_REQUESTS as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+
+        return $response;
+    }
+
+    /**
+     * A member in good standing with a saved method whose charges end as a word chooses, and who has
+     * signed the waiver.
+     *
+     * @param  ?string  $word  How their charges end; null for no saved method.
+     */
+    protected function member(?string $word = 'succeeded'): Person
+    {
+        $person = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $person);
+        if ($word !== null) {
+            $this->savedFake($person, $this->plugin, $word);
+        }
+        $this->signWaiver($person);
+
+        return $person;
+    }
+
+    /**
+     * Record the current waiver signed by a person, or by their guardian for them.
+     *
+     * @param  Person  $person  Whom it is for.
+     * @param  ?Person  $guardian  The guardian who signs; null for the person.
+     */
+    protected function signWaiver(Person $person, ?Person $guardian = null): void
+    {
+        $book = $this->app->make(AgreementBook::class);
+        $version = $book->currentVersions([$this->waiver])[$this->waiver->id];
+        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->name, AgreementSigningPlace::Portal, $guardian)));
+        $this->assertNotInstanceOf(Refusal::class, $signed);
+    }
+
+    /**
+     * The waiver signed in a call.
+     */
+    protected function waiverSigned(): WaiverSigning
+    {
+        return new WaiverSigning(1, 'Example Person');
+    }
+
+    /**
+     * A class for members with some seats and a member's price, starting some days from now.
+     *
+     * @param  int  $seats  Its seats.
+     * @param  int  $price  The member's price, in minor units.
+     * @param  int  $days  How many days from now it starts.
+     */
+    protected function membersClass(int $seats = 3, int $price = 2500, int $days = 10): Event
+    {
+        $course = $this->ground->membersCourse($this->money($price), $seats);
+
+        return $this->events->membersClass($this->ground->room(), $this->category, $course, $this->at($days));
+    }
+
+    /**
+     * A class for everyone with two prices and a materials fee.
+     *
+     * @param  int  $member  The member's price.
+     * @param  int  $nonmember  The nonmember's price.
+     * @param  int  $materials  The materials fee.
+     */
+    protected function twoPriceClass(int $member = 3000, int $nonmember = 4500, int $materials = 800): Event
+    {
+        $course = $this->ground->twoPriceCourse($this->money($member), $this->money($nonmember), $this->money($materials));
+
+        return $this->events->twoPriceClass($this->ground->room(), $this->category, $course, $this->at(10));
+    }
+
+    /**
+     * An event made through the part with age lines, for everyone, free, published.
+     *
+     * @param  list<array{fromAge: int, line: AgeLine}>  $lines  Its age lines.
+     * @param  \DateTimeImmutable  $start  Its start.
+     * @param  bool  $waiverAsked  Whether it asks the waiver.
+     */
+    protected function eventWithAgeLines(array $lines, \DateTimeImmutable $start, bool $waiverAsked = false): Event
+    {
+        $book = $this->app->make(EventBook::class);
+        $input = new EventInput(
+            sent: ['title', 'categoryIds', 'audience', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked', 'ageLines'],
+            title: 'Sample class for ages',
+            categoryIds: [$this->category->id],
+            audience: EventAudience::Everyone,
+            seats: 10,
+            memberPrice: $this->money(0),
+            nonmemberPrice: $this->money(0),
+            waiverAsked: $waiverAsked,
+            ageLines: $lines,
+        );
+        $event = $book->create($input, null, EventFixture::room($this->ground->room()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $this->assertInstanceOf(Event::class, $event);
+        $published = $book->publish($event);
+        $this->assertInstanceOf(Event::class, $published);
+
+        return $published;
+    }
+
+    /**
+     * A person with no sign-in, born on a day.
+     *
+     * @param  \DateTimeImmutable  $born  The day of birth.
+     */
+    protected function bornOn(\DateTimeImmutable $born): Person
+    {
+        $tail = bin2hex(random_bytes(4));
+
+        return $this->app->make(PersonRecords::class)->create(new NewPerson(name: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
+    }
+
+    /**
+     * An amount in the organization's currency.
+     *
+     * @param  int  $amount  Minor units.
+     */
+    protected function money(int $amount): Money
+    {
+        return $this->events->money($amount);
+    }
+
+    /**
+     * A moment some whole days from now, at an hour of the day in UTC.
+     *
+     * @param  int  $days  How many days on.
+     * @param  int  $hour  The hour, in UTC.
+     */
+    protected function at(int $days, int $hour = 16): \DateTimeImmutable
+    {
+        return CarbonImmutable::now()->utc()->startOfDay()->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
+    }
+
+    /**
+     * The notices pushed about a registration, by their keys, in order.
+     *
+     * @param  string  $registrationId  The registration's public id.
+     * @return list<string>
+     */
+    protected function noticesFor(string $registrationId): array
+    {
+        $keys = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%'.$registrationId.'%')->orderBy('id')->get() as $job) {
+            $command = json_decode((string) $job->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $sent = is_string($command) ? unserialize($command, ['allowed_classes' => [SendRegistrationNotice::class]]) : null;
+            if ($sent instanceof SendRegistrationNotice && $sent->registrationId === $registrationId) {
+                $keys[] = $sent->notice;
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * How many hooks of one name the outbox holds about one registration.
+     *
+     * @param  string  $hook  The hook's name.
+     * @param  string  $registrationId  The registration's public id.
+     */
+    protected function hooksOf(string $hook, string $registrationId): int
+    {
+        return DB::table('hook_outbox')->where('name', $hook)->whereRaw("ids->>'eventRegistrationId' = ?", [$registrationId])->count();
+    }
+}

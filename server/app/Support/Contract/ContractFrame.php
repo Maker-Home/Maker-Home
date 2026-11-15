@@ -270,6 +270,7 @@ TEXT;
         'courses' => 'The reusable definitions of classes (EVT-1).',
         'events' => 'Scheduling, publishing, moving, canceling and repeating events, for admins (EVT-1, EVT-8, EVT-15).',
         'calendar' => 'The published events as anyone reads them (EVT-2).',
+        'registrations' => 'Registering for an event and canceling, a person\'s own registrations, and who is registered for an event (EVT-3, EVT-7, AGE-6).',
         // The search part.
         'search' => 'Searching across the system for what the caller may read, the results grouped by kind (ADM-13).',
         // The activity part.

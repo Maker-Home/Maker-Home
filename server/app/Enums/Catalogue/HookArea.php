@@ -27,6 +27,6 @@ enum HookArea: string
 
     // The events part.
 
-    /** An event on the calendar: published, changed or canceled (section 6.3, EVT-8). */
+    /** An event on the calendar: published, changed or canceled, and a registration for one confirmed or canceled (section 6.3, EVT-3, EVT-8). */
     case Events = 'events';
 }

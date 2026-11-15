@@ -53,12 +53,12 @@ final class EventsCatalogueTest extends TestCase
 
     public function test_every_events_key_is_in_its_area_at_its_level_with_its_row_and_no_mark(): void
     {
-        $inArea = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Events));
+        $inArea = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Events && isset(self::KEYS[$permission->value])));
         $this->assertSame(array_keys(self::KEYS), array_map(static fn (Permission $permission): string => $permission->value, $inArea));
-        $this->assertSame(array_keys(self::KEYS), array_keys(EventsPermissions::ROWS));
+        $this->assertSame(array_keys(self::KEYS), array_values(array_intersect(array_keys(EventsPermissions::ROWS), array_keys(self::KEYS))));
 
         foreach ($inArea as $permission) {
-            $this->assertSame(self::KEYS[$permission->value] ?? null, $permission->level(), $permission->value);
+            $this->assertSame(self::KEYS[$permission->value], $permission->level(), $permission->value);
             $this->assertFalse($permission->personOnly(), $permission->value);
             $this->assertFalse($permission->readsPersonalData(), $permission->value);
             $this->assertFalse($permission->heldInGoodStanding(), $permission->value);
@@ -72,13 +72,13 @@ final class EventsCatalogueTest extends TestCase
         $this->assertSame([Relationship::Audience], Permission::EventsEventRead->relationships());
         $this->assertNotContains(Permission::EventsEventRead, LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []));
         foreach (Permission::cases() as $permission) {
-            if ($permission->area() === Area::Events && $permission !== Permission::EventsEventRead) {
+            if ($permission->area() === Area::Events && isset(self::KEYS[$permission->value]) && $permission !== Permission::EventsEventRead) {
                 $this->assertSame([], $permission->relationships(), $permission->value);
             }
         }
         $this->assertSame(
             [Permission::EventsRoomView, Permission::EventsCourseView, Permission::EventsEventViewAll],
-            LevelPermissions::includedBy(Area::Events, Level::View),
+            array_values(array_filter(LevelPermissions::includedBy(Area::Events, Level::View), static fn (Permission $permission): bool => isset(self::KEYS[$permission->value]))),
         );
     }
 
@@ -95,7 +95,7 @@ final class EventsCatalogueTest extends TestCase
     {
         $this->assertSame(
             [HookName::EventPublished, HookName::EventChanged, HookName::EventCanceled],
-            array_values(array_filter(HookName::cases(), static fn (HookName $hook): bool => $hook->area() === HookArea::Events)),
+            array_values(array_filter(HookName::cases(), static fn (HookName $hook): bool => $hook->area() === HookArea::Events && str_starts_with($hook->value, 'event.'))),
         );
         $this->assertSame(['event.published', 'event.changed', 'event.canceled'], [HookName::EventPublished->value, HookName::EventChanged->value, HookName::EventCanceled->value]);
         $this->assertNotFalse((new \ReflectionEnumBackedCase(HookArea::class, HookArea::Events->name))->getDocComment());

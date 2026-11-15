@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Payments\PaymentsCharge;
+use App\Http\Resources\Registrations\Registrant;
+use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
+use App\Http\Resources\Registrations\RegistrationCancellation;
+use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\Events\Event;
+use App\Models\Ledger\Invoice;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Payments\PaymentsReader;
+use App\Support\Memberships\Money as MoneyValue;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationCanceled;
+use App\Support\Registrations\RegistrationsMade;
+
+/**
+ * The answers of the registrations part (docs/design.md EVT-3, EVT-7, POR-8, ADM-1): a registration with
+ * its event and people, what a call to register made with its charge, a cancel with what it gives back, and
+ * who is registered for an event with their waiver.
+ */
+final readonly class RegistrationAnswers
+{
+    /**
+     * @param  RegistrationChecks  $checks  Who is current in an event's waiver.
+     * @param  PaymentsReader  $payments  The charge a call ordered.
+     */
+    public function __construct(
+        private RegistrationChecks $checks,
+        private PaymentsReader $payments,
+    ) {}
+
+    /**
+     * The answers for registrations, in the order given.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return list<RegistrationAnswer>
+     */
+    public function registrations(array $registrations): array
+    {
+        if ($registrations === []) {
+            return [];
+        }
+        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id');
+        $people = $this->people($registrations);
+        $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
+        $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
+
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices): RegistrationAnswer {
+            $event = $events->get($registration->event_id);
+            $person = $people[$registration->person_id] ?? null;
+            if (! $event instanceof Event || $person === null) {
+                throw new \LogicException('A registration names an event and a person on file.');
+            }
+            $registrar = $people[$registration->registered_by_person_id] ?? null;
+            $invoiceId = $registration->invoice_id === null ? null : PublicId::fromText((string) ($invoices[$registration->invoice_id] ?? ''));
+            $invoiceId = $invoiceId instanceof PublicId ? $invoiceId : null;
+
+            return new RegistrationAnswer(
+                $registration->publicId(),
+                $event->publicId(),
+                $event->title,
+                PersonSummary::of($person),
+                $registrar === null ? null : PersonSummary::of($registrar),
+                $registration->state(),
+                $registration->price_for,
+                Money::of($registration->price()),
+                $invoiceId,
+                $registration->without_charge,
+                $registration->reason,
+                $registration->created_at,
+                $registration->confirmed_at,
+                $registration->canceled_at,
+                $registration->cancel_reason,
+            );
+        }, $registrations);
+    }
+
+    /**
+     * The answer for what a call to register made.
+     *
+     * @param  RegistrationsMade  $made  What it made.
+     */
+    public function made(RegistrationsMade $made): RegistrationsMadeAnswer
+    {
+        return new RegistrationsMadeAnswer(
+            $this->registrations($made->registrations),
+            $made->charge === null ? null : PaymentsCharge::of($this->payments->chargeView($made->charge)),
+        );
+    }
+
+    /**
+     * The answer for a cancel.
+     *
+     * @param  RegistrationCanceled  $canceled  The cancel.
+     */
+    public function canceled(RegistrationCanceled $canceled): RegistrationCancellation
+    {
+        $refund = $canceled->refund;
+
+        return new RegistrationCancellation(
+            $this->registrations([$canceled->registration])[0],
+            $refund === null ? null : Money::of(new MoneyValue($refund->amount, $refund->currency)),
+            $refund?->publicId(),
+        );
+    }
+
+    /**
+     * Who is registered for an event, in the order given, each with whether they are current in its waiver.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<Registration>  $registrations  Its registrations.
+     * @return list<Registrant>
+     */
+    public function registrants(Event $event, array $registrations): array
+    {
+        $people = $this->people($registrations);
+        $version = $this->checks->waiverVersion($event);
+        $notCurrent = $version instanceof AgreementVersion ? array_map(static fn (Person $person): int => $person->id, $this->checks->notCurrent($version, array_values($people))) : [];
+        $asked = $version instanceof AgreementVersion || $version instanceof Refusal;
+
+        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version): Registrant {
+            $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
+
+            return new Registrant(
+                $registration->publicId(),
+                PersonSummary::of($person),
+                $registration->state(),
+                $asked ? ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)) : null,
+                $registration->created_at,
+            );
+        }, $registrations);
+    }
+
+    /**
+     * The people the registrations name, by row key.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, Person>
+     */
+    private function people(array $registrations): array
+    {
+        $keys = [];
+        foreach ($registrations as $registration) {
+            $keys[] = $registration->person_id;
+            $keys[] = $registration->registered_by_person_id;
+        }
+
+        return Person::query()->whereKey(array_values(array_unique($keys)))->get()->keyBy('id')->all();
+    }
+}

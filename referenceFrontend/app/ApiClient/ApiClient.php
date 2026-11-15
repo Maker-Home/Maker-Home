@@ -7913,6 +7913,152 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a registration for an event.
+     *
+     * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.registration.view.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventRegistration(string $eventRegistrationId): Registration|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/eventRegistrations/{eventRegistrationId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Cancel a registration for an event.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/cancellation`, permission events.registration.cancel.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  CancelEventRegistrationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelEventRegistration(string $eventRegistrationId, CancelEventRegistrationRequest $body, ?string $idempotencyKey = null): RegistrationCancellation|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/cancellation', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationCancellation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List who is registered for an event, for admins.
+     *
+     * `GET /api/v1/events/{eventId}/registrations`, permission events.registration.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventRegistrations(string $eventId, ?string $cursor = null, ?int $limit = null): RegistrantList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/registrations', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrantList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Register a person for an event, as an admin, with a reason kept on the registration.
+     *
+     * `POST /api/v1/events/{eventId}/registrations`, permission events.registration.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  RegisterPersonForEventRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function registerPersonForEvent(string $eventId, RegisterPersonForEventRequest $body, string $idempotencyKey): RegistrationsMade|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/registrations', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationsMade::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's registrations for events.
+     *
+     * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.registration.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonEventRegistrations(string $personId, ?string $cursor = null, ?int $limit = null): RegistrationList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/eventRegistrations', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Register for an event.
+     *
+     * `POST /api/v1/people/{personId}/eventRegistrations`, permission events.registration.register.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RegisterForEventRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function registerForEvent(string $personId, RegisterForEventRequest $body, string $idempotencyKey): RegistrationsMade|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/eventRegistrations', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrationsMade::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's activity, one list in time order.
      *
      * `GET /api/v1/people/{personId}/activity`, permission members.activity.view.

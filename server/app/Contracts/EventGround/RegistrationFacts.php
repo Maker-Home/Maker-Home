@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\EventGround;
+
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Support\EventGround\RegistrationFact;
+
+/**
+ * What events are to one person, as the calendar asks it of the registrations part (docs/design.md EVT-3,
+ * EVT-12, POR-8): whether the person holds a registration for each, where it stands, and whether they may
+ * register now, with what is missing in the server's own words. It writes nothing, and the calendar reaches
+ * registrations through it alone.
+ */
+interface RegistrationFacts
+{
+    /**
+     * What each event is to the person.
+     *
+     * @param  Person  $person  The person, the caller of the calendar.
+     * @param  list<Event>  $events  The events.
+     * @return array<int, RegistrationFact> By the events' row keys, every event given among them.
+     */
+    public function forPerson(Person $person, array $events): array;
+}

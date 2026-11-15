@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\EventGround;
+
+use App\Contracts\EventGround\RegistrationFacts;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Support\EventGround\RegistrationFact;
+
+/**
+ * What events are to one person, as a test sets it ({@see RegistrationFacts}): each fact a test gives with
+ * {@see set()}, by the event and the person; an event it gave none for is one the person holds no
+ * registration for and may register for.
+ */
+final class FakeRegistrationFacts implements RegistrationFacts
+{
+    /** @var array<string, RegistrationFact> By the person's row key and the event's, joined by a colon. */
+    private array $facts = [];
+
+    /**
+     * Set what one event is to one person.
+     *
+     * @param  Person  $person  The person.
+     * @param  Event  $event  The event.
+     * @param  RegistrationFact  $fact  What it is to them.
+     */
+    public function set(Person $person, Event $event, RegistrationFact $fact): RegistrationFact
+    {
+        $this->facts[$person->id.':'.$event->id] = $fact;
+
+        return $fact;
+    }
+
+    /**
+     * What each event is to the person, as set.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Event>  $events  The events.
+     * @return array<int, RegistrationFact> By the events' row keys.
+     */
+    #[\Override]
+    public function forPerson(Person $person, array $events): array
+    {
+        $facts = [];
+        foreach ($events as $event) {
+            $facts[$event->id] = $this->facts[$person->id.':'.$event->id] ?? new RegistrationFact(null, null, true, null);
+        }
+
+        return $facts;
+    }
+}

@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventState;
+use App\Http\Requests\Registrations\RegisterForEventRequest;
+use App\Http\Resources\Registrations\RegistrationsMade;
+use App\Models\People\Person;
+use App\Services\Events\EventBook;
+use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\Registrations;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationAsk;
+
+/**
+ * Register for an event (docs/design.md EVT-3, EVT-6, EVT-12, AGE-6): a person registers themselves, or a
+ * guardian registers their child, and may register children of theirs along with them in the same call,
+ * each taking a seat. The checks run in this order, and the first that refuses says what is missing and how
+ * to get it: that people register for the event here and registration is open; that each person is in the
+ * audience of an event for members; each person's age line on the day the event starts, a child whose age
+ * comes with a guardian coming with one registered in this call; the waiver, current or signed in this call;
+ * that nobody is registered already; and the seats. A seat is priced at the member's price for a member in
+ * good standing or in grace, and at the nonmember's price otherwise.
+ *
+ * Where there is something to pay, one invoice is raised to the caller, with a line for each seat and each
+ * materials fee, and its charge to the caller's own saved method is ordered at once: the answer is the
+ * registrations, awaiting payment, and the charge, not yet settled, which the client reads until it is. The
+ * payment confirms them; a charge that fails cancels them and lets their seats go, and the caller is told.
+ * With nothing to pay they are confirmed at once. Nobody else's saved method is charged. Of two people
+ * wanting the last seat at once, one is registered and the other is refused that the event is full, before
+ * any invoice. It is refused without an `Idempotency-Key` (API-4).
+ */
+final readonly class RegisterForEvent
+{
+    /**
+     * @param  EventBook  $events  The event.
+     * @param  PersonRecords  $people  The caller and the children.
+     * @param  PermissionAnswer  $permissions  Whether the caller may register each child.
+     * @param  Registrations  $registrations  Registers them.
+     * @param  RegistrationAnswers  $answers  The answer.
+     */
+    public function __construct(
+        private EventBook $events,
+        private PersonRecords $people,
+        private PermissionAnswer $permissions,
+        private Registrations $registrations,
+        private RegistrationAnswers $answers,
+    ) {}
+
+    /**
+     * Register.
+     *
+     * @param  RegisterForEventRequest  $request  The event, the children and the waiver.
+     * @param  Person  $personId  The person registered.
+     * @return RegistrationsMade|Refusal A refusal: `unknownReference` naming `eventId` for an event that is not
+     *                                   published, or `childIds` for a child the caller may not register;
+     *                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
+     *                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
+     *                                   `guardianNeeded`, `agreementNeeded`, `versionNotCurrent`,
+     *                                   `alreadyRegistered` and `eventFull`, each in its own words; what the
+     *                                   price quote, the ledger and the charger refuse, `noSavedMethod` among
+     *                                   them.
+     */
+    public function __invoke(RegisterForEventRequest $request, Person $personId): RegistrationsMade|Refusal
+    {
+        $caller = Caller::of($request);
+        $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $event = $this->events->find($request->eventId());
+        if ($event === null || in_array($event->state(), [EventState::Draft, EventState::Private], true)) {
+            return new Refusal(RefusalCode::UnknownReference, 'That event is not on the calendar.', 'eventId names no published event.', ['eventId' => 'No such event.']);
+        }
+        $children = [];
+        foreach ($request->childIds() as $place => $childId) {
+            $child = $this->people->find($childId);
+            if ($child === null || $child->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsRegistrationRegister, $child) !== true) {
+                return new Refusal(RefusalCode::UnknownReference, 'That child is not one you can register.', 'A child names a person the caller is not the guardian of.', ["childIds.{$place}" => 'Not a child you can register.']);
+            }
+            $children[] = $child;
+        }
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, $request->waiver()));
+
+        return $made instanceof Refusal ? $made : $this->answers->made($made);
+    }
+}

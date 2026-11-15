@@ -502,6 +502,32 @@ enum RefusalCode: string
      */
     case PrivateNotPublished = 'privateNotPublished';
 
+    // The registrations part.
+
+    /** Every seat of the event is taken, so nobody more can register (EVT-6). */
+    case EventFull = 'eventFull';
+
+    /** Registration for the event has closed: it closes when the event starts, unless the event says sooner (EVT-3). */
+    case RegistrationClosed = 'registrationClosed';
+
+    /** The person holds a registration for the event already, which has not been canceled (EVT-3). */
+    case AlreadyRegistered = 'alreadyRegistered';
+
+    /** Nobody registers for the event here: it is one to just come to, or one run elsewhere, whose description says how (EVT-28). */
+    case RegistrationNotHere = 'registrationNotHere';
+
+    /**
+     * The event's line for the person's age band on the day it starts keeps them out, or their age is not
+     * known where the event asks it. The words say which, and what to do (AGE-4, AGE-6).
+     */
+    case AgeLineExcludes = 'ageLineExcludes';
+
+    /**
+     * The payment for the registration is still going through, so it is not canceled yet: once the payment
+     * company answers, it can be (PAY-16, EVT-7).
+     */
+    case PaymentUnderWay = 'paymentUnderWay';
+
     // The plugins part.
 
     /**
@@ -685,6 +711,13 @@ enum RefusalCode: string
             self::EventIncomplete,
             self::AgeBandUnknown,
             self::PrivateNotPublished => RefusalKind::Rule,
+            // The registrations part.
+            self::EventFull,
+            self::RegistrationClosed,
+            self::AlreadyRegistered,
+            self::PaymentUnderWay => RefusalKind::Conflict,
+            self::RegistrationNotHere,
+            self::AgeLineExcludes => RefusalKind::Rule,
             // The plugins part.
             self::SettingsNeeded => RefusalKind::Rule,
             // The job queue part.

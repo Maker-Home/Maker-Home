@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\People\PersonMerger;
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Models\Registrations\Registration;
+use App\Services\Registrations\RegistrationFactsReader;
+use App\Services\Registrations\RegistrationNotices;
+use App\Support\Pricing\QuotableThings;
+use App\Support\Pricing\QuoteAsk;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Audit\AuditedModelCensus;
+
+/**
+ * What the registrations part gives the rest (docs/design.md EVT-3, EVT-6, EVT-29, MEM-14, PAY-17, P6):
+ * its record passes the census and keeps no state and no count of seats; one person holds one live
+ * registration for an event, held by the database; the calendar's contract answers what an event is to a
+ * person; an event's seat and its materials are priced by the price quote; the notice Registered carries
+ * an online event's link; and a merge of two people registered for one event is refused.
+ */
+final class RegistrationsGroundTest extends RegistrationsTestCase
+{
+    public function test_the_record_passes_the_census_and_keeps_no_state_and_no_count_of_seats(): void
+    {
+        $this->assertContains(Registration::class, AuditedModelCensus::applicationModels());
+        $this->assertSame([], AuditedModelCensus::findings([Registration::class]));
+        $this->assertContains('event_registrations', AuditedModelCensus::recordTables());
+        $this->assertSame([], AuditedModelCensus::tableFindings(['event_registrations']));
+        foreach (['event_registrations', 'events'] as $table) {
+            foreach (DB::getSchemaBuilder()->getColumnListing($table) as $column) {
+                $this->assertDoesNotMatchRegularExpression('/status|state|taken|left|seats_|count/', $column, "{$table}.{$column}");
+            }
+        }
+    }
+
+    public function test_one_person_holds_one_live_registration_for_an_event_by_the_database(): void
+    {
+        $index = (string) DB::scalar('select indexdef from pg_indexes where indexname = ?', ['event_registrations_one_live']);
+
+        $this->assertStringContainsString('UNIQUE INDEX', $index);
+        $this->assertStringContainsString('(event_id, person_id) WHERE (canceled_at IS NULL)', $index);
+    }
+
+    public function test_the_calendar_is_told_what_each_event_is_to_a_person(): void
+    {
+        $this->assertInstanceOf(RegistrationFactsReader::class, $this->app->make(RegistrationFacts::class));
+        $member = $this->member();
+        $registered = $this->membersClass(price: 0);
+        $open = $this->membersClass();
+        $full = $this->membersClass(seats: 1, price: 0);
+        $this->registrations->registered($registered, $member);
+        $this->registrations->registered($full, $this->member());
+
+        $facts = $this->app->make(RegistrationFacts::class)->forPerson($member, [$registered, $open, $full]);
+
+        $this->assertSame(RegistrationState::Confirmed, $facts[$registered->id]->state);
+        $this->assertFalse($facts[$registered->id]->mayRegister);
+        $this->assertTrue($facts[$open->id]->mayRegister);
+        $this->assertNull($facts[$open->id]->registrationId);
+        $this->assertFalse($facts[$full->id]->mayRegister);
+        $this->assertInstanceOf(Refusal::class, $facts[$full->id]->whyNot);
+        $this->assertSame('This event is full.', $facts[$full->id]->whyNot->message);
+    }
+
+    public function test_an_events_seat_is_priced_at_the_members_price_and_its_materials_at_its_fee(): void
+    {
+        $event = $this->twoPriceClass(member: 3000, nonmember: 4500, materials: 800);
+        $things = $this->app->make(QuotableThings::class);
+        $ask = new QuoteAsk($event->public_id, null, $this->fixture->day(0));
+
+        $this->assertSame(3000, $things->find(InvoiceLineKind::ClassSeat, $ask)?->amount->amount);
+        $this->assertSame(800, $things->find(InvoiceLineKind::MaterialsFee, $ask)?->amount->amount);
+        $this->assertNull($things->find(InvoiceLineKind::ClassSeat, new QuoteAsk($this->unknownId()->value, null, $this->fixture->day(0))));
+    }
+
+    public function test_the_notice_registered_carries_an_online_events_link(): void
+    {
+        $member = $this->member();
+        $course = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
+        $event = $this->events->onlineClass($this->category, $course, $this->at(8));
+        $registration = $this->registrations->registered($event, $member)->registrations[0];
+
+        $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::REGISTERED, $registration->public_id));
+
+        $sent = array_values(array_filter($this->notifier->sent, static fn (array $notice): bool => $notice['key'] === RegistrationNotices::REGISTERED && $notice['origin'] === RegistrationNotices::REGISTERED.'.'.$registration->public_id));
+        $this->assertCount(1, $sent);
+        $this->assertSame('online, at https://meet.example.org/class-one', $sent[0]['target']->parameters['where']);
+        $this->assertSame('you', $sent[0]['target']->parameters['person']);
+        $this->assertFalse($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::NOT_PAID, $registration->public_id), 'A registration that stands is not told it was canceled.');
+    }
+
+    public function test_two_people_registered_for_one_event_are_not_merged(): void
+    {
+        $event = $this->membersClass(price: 0);
+        $kept = $this->people->person();
+        $this->fixture->inGoodStanding(holder: $kept);
+        $this->signWaiver($kept);
+        $merged = $this->people->person();
+        $this->fixture->inGoodStanding(holder: $merged);
+        $this->signWaiver($merged);
+        $this->registrations->registered($event, $kept);
+        $this->registrations->registered($event, $merged);
+
+        $refused = DB::transaction(fn (): object => $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('alreadyRegistered', $refused->code->value);
+    }
+}
