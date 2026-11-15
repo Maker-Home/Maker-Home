@@ -18,6 +18,9 @@ final class StandingWords
     /** What is said of a person with no membership at all. */
     public const string NONE = 'You have no membership.';
 
+    /** What is said of a person whose memberships have all ended. */
+    public const string ENDED = 'Your membership has ended.';
+
     /**
      * The membership the portal tells the standing of.
      *
@@ -52,7 +55,7 @@ final class StandingWords
             Standing::Pending => 'Your membership has not started yet.',
             Standing::Lapsed => 'Your membership has lapsed: it is no longer paid for.',
             Standing::Suspended => 'Your membership is suspended.',
-            Standing::Ended => 'Your membership has ended.',
+            Standing::Ended => self::ENDED,
             default => 'Your membership stands as the member system says: '.$membership->standing.'.',
         };
     }

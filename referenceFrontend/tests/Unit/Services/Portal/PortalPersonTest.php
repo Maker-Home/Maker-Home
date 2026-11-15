@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\Portal;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\MembershipList;
+use App\ApiClient\LedgerBalance;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
@@ -35,24 +35,32 @@ final class PortalPersonTest extends TestCase
         $this->api = new ScriptedApiTransport;
     }
 
-    public function test_the_record_and_the_memberships_are_read_once_for_the_tokens_person(): void
+    public function test_the_record_is_read_once_for_the_tokens_person_and_carries_the_memberships_and_the_balance(): void
     {
         $this->currentToken();
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['id' => self::PERSON_ID, 'name' => 'Sample Member', 'guardianOf' => [['id' => self::CHILD_ID, 'name' => 'Sample Child']]]);
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID.'/memberships', 200, ['items' => [], 'nextCursor' => null]);
+        $money = ['amount' => 0, 'currency' => 'USD'];
+        $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, [
+            'id' => self::PERSON_ID,
+            'name' => 'Sample Member',
+            'guardianOf' => [['id' => self::CHILD_ID, 'name' => 'Sample Child']],
+            'memberships' => [],
+            'balance' => ['owed' => $money, 'overdue' => $money, 'inCredit' => ['amount' => 700, 'currency' => 'USD'], 'awaitingDecision' => $money],
+        ]);
         $person = $this->person(signedIn: true);
 
         $record = $person->record();
-        $memberships = $person->memberships();
 
         $this->assertInstanceOf(Person::class, $record);
         $this->assertSame($record, $person->record());
-        $this->assertInstanceOf(MembershipList::class, $memberships);
-        $this->assertSame($memberships, $person->memberships());
+        $this->assertSame([], $person->memberships());
+        $balance = $person->balance();
+        $this->assertInstanceOf(LedgerBalance::class, $balance);
+        $this->assertSame(700, $balance->inCredit->amount);
         $this->assertTrue($person->isGuardianOf(self::CHILD_ID));
         $this->assertFalse($person->isGuardianOf(self::PERSON_ID));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.self::PERSON_ID));
-        $this->assertSame(['limit' => (string) PortalPerson::MEMBERSHIPS_READ], $this->api->callsTo('GET', '/api/v1/people/'.self::PERSON_ID.'/memberships')[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::PERSON_ID.'/memberships'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::PERSON_ID.'/balance'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'));
     }
 

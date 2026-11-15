@@ -8,75 +8,215 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
+use App\Enums\People\ProfileFieldVisibility;
+use App\Http\Resources\Directory\ProfileFieldValue;
+use App\Http\Resources\Ledger\LedgerBalance;
+use App\Http\Resources\Memberships\Membership;
 use App\Http\Resources\Memberships\PlanSummary;
+use App\Http\Resources\Roles\GivenRole;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\ReadAlone;
 use App\Support\People\PersonView;
+use App\Support\People\PersonWhole;
 use App\Support\People\ReachablePoint;
+use App\Support\Permissions\GivenRoleView;
 use App\Support\PublicId;
 
 /**
- * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15): one operation's answer for every
- * caller, carrying only the fields whose visibility class the caller may see for this person, so every
- * field but the id and the name can be absent. The age, the standing with its plan and paid-through day,
- * and whether the person works at a channel are derived when read.
+ * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15, R581, R585): one operation's
+ * answer for every caller, carrying only the fields whose visibility class the caller may see for this
+ * person, so every field but the id and the name can be absent. The age, the standing with its plan and
+ * paid-through day, whether the person works at a channel, whether they may be texted and what they owe
+ * are derived when read.
+ *
+ * The fields read alone ({@see ReadAlone}) are given by the person's own read and by every answer that
+ * gives the record as its read does, and a row of the list of people leaves them out: their values of the
+ * organization's fields, their household, their memberships not ended, their roles and their balance. A
+ * row is built without them, so each is null here where it was not read: in a row, and for a class the
+ * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`.
  */
 final readonly class Person implements PersonRecordAnswer
 {
+    /** @var PublicId The person's one stable id (SSO-12). */
+    #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
+    public PublicId $id;
+
+    /** @var string Their name. */
+    #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
+    public string $name;
+
+    /** @var ?string The address messages are sent to. It need not be the sign-in address. */
+    #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)]
+    public ?string $email;
+
+    /** @var bool Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14). */
+    #[Visibility(VisibilityClass::Profile)]
+    public bool $emailConfirmed;
+
+    /** @var ?string Their phone number. */
+    #[Visibility(VisibilityClass::Profile)]
+    public ?string $phone;
+
+    /** @var ?PostalAddress Where they live. */
+    #[Visibility(VisibilityClass::Profile)]
+    public ?PostalAddress $postalAddress;
+
+    /** @var ?EmergencyContact Who to call in an emergency. */
+    #[Visibility(VisibilityClass::Profile)]
+    public ?EmergencyContact $emergencyContact;
+
+    /** @var list<ContactPoint> Each way the person can be reached and whether it works. Derived. */
+    #[Visibility(VisibilityClass::Profile)]
+    public array $contactPoints;
+
+    /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). */
+    #[Visibility(VisibilityClass::Profile)]
+    public array $guardians;
+
+    /** @var list<PersonSummary> The children under 18 this person is a guardian of. */
+    #[Visibility(VisibilityClass::Profile)]
+    public array $guardianOf;
+
+    /** @var bool True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25). */
+    #[Visibility(VisibilityClass::Profile)]
+    public bool $inChargeElsewhere;
+
+    /** @var ?\DateTimeInterface When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29). */
+    #[Visibility(VisibilityClass::Profile)]
+    public ?\DateTimeInterface $importedAt;
+
+    /** @var ?string The day of birth. */
+    #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)]
+    public ?string $dateOfBirth;
+
+    /** @var ?string The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20). */
+    #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)]
+    public ?string $signInAddress;
+
+    /** @var bool Whether the person has a second factor set up. */
+    #[Visibility(VisibilityClass::SignIn)]
+    public bool $secondFactorSetUp;
+
+    /** @var ?PublicId The household the person is in. */
+    #[Visibility(VisibilityClass::Account)]
+    public ?PublicId $householdId;
+
+    /** @var bool Whether the person is suspended now. */
+    #[Visibility(VisibilityClass::Account)]
+    public bool $suspended;
+
+    /** @var ?Standing Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6). */
+    #[Visibility(VisibilityClass::Account)]
+    public ?Standing $standing;
+
+    /** @var ?PlanSummary The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6). */
+    #[Visibility(VisibilityClass::Account)]
+    public ?PlanSummary $plan;
+
+    /** @var ?string The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6). */
+    #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)]
+    public ?string $paidThrough;
+
+    /** @var ?Suspension The suspension that holds now. */
+    #[Visibility(VisibilityClass::Admin)]
+    public ?Suspension $suspension;
+
+    /** @var \DateTimeInterface When the record was made. */
+    #[Visibility(VisibilityClass::Admin)]
+    public \DateTimeInterface $createdAt;
+
+    /** @var \DateTimeInterface When it last changed. */
+    #[Visibility(VisibilityClass::Admin)]
+    public \DateTimeInterface $updatedAt;
+
+    /** @var list<UntiedChatAccount> The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages. */
+    #[Visibility(VisibilityClass::Messages)]
+    public array $untiedChatAccounts;
+
+    /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen wherever the person's name is, of fields in use, in the fields' key order (MEM-13). */
+    #[Visibility(VisibilityClass::Name)] #[ReadAlone]
+    public ?array $nameFields;
+
+    /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order. */
+    #[Visibility(VisibilityClass::Profile)] #[ReadAlone]
+    public ?array $profileFields;
+
+    /** @var list<ProfileFieldValue> Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order. */
+    #[Visibility(VisibilityClass::Admin)] #[ReadAlone]
+    public ?array $adminFields;
+
+    /** @var bool Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read. */
+    #[Visibility(VisibilityClass::Profile)]
+    public bool $mayBeTexted;
+
+    /** @var ?Household The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on. Null where they are in none. */
+    #[Visibility(VisibilityClass::Account)] #[ReadAlone]
+    public ?Household $household;
+
+    /** @var list<Membership> The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships). */
+    #[Visibility(VisibilityClass::Account)] #[ReadAlone]
+    public ?array $memberships;
+
+    /** @var list<GivenRole> The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. */
+    #[Visibility(VisibilityClass::Roles)] #[ReadAlone]
+    public ?array $roles;
+
+    /** @var LedgerBalance What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money. */
+    #[Visibility(VisibilityClass::Money)] #[ReadAlone]
+    public ?LedgerBalance $balance;
+
     /**
-     * @param  PublicId  $id  The person's one stable id (SSO-12).
-     * @param  string  $name  Their name.
-     * @param  ?string  $email  The address messages are sent to. It need not be the sign-in address.
-     * @param  bool  $emailConfirmed  Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14).
-     * @param  ?string  $phone  Their phone number.
-     * @param  ?PostalAddress  $postalAddress  Where they live.
-     * @param  ?EmergencyContact  $emergencyContact  Who to call in an emergency.
-     * @param  list<ContactPoint>  $contactPoints  Each way the person can be reached and whether it works. Derived.
-     * @param  list<Guardian>  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186).
-     * @param  list<PersonSummary>  $guardianOf  The children under 18 this person is a guardian of.
-     * @param  bool  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
-     * @param  ?\DateTimeInterface  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
-     * @param  ?string  $dateOfBirth  The day of birth.
-     * @param  ?string  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
-     * @param  bool  $secondFactorSetUp  Whether the person has a second factor set up.
-     * @param  ?PublicId  $householdId  The household the person is in.
-     * @param  bool  $suspended  Whether the person is suspended now.
-     * @param  ?Standing  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
-     * @param  ?PlanSummary  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
-     * @param  ?string  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
-     * @param  ?Suspension  $suspension  The suspension that holds now.
-     * @param  \DateTimeInterface  $createdAt  When the record was made.
-     * @param  \DateTimeInterface  $updatedAt  When it last changed.
-     * @param  list<UntiedChatAccount>  $untiedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
+     * The answer for a person as read: whole where the view was read whole, and as a row of a list
+     * otherwise, the fields read alone then null.
+     *
+     * @param  PersonView  $view  The person with what is read about them.
      */
-    public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
-        #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)] public ?string $email,
-        #[Visibility(VisibilityClass::Profile)] public bool $emailConfirmed,
-        #[Visibility(VisibilityClass::Profile)] public ?string $phone,
-        #[Visibility(VisibilityClass::Profile)] public ?PostalAddress $postalAddress,
-        #[Visibility(VisibilityClass::Profile)] public ?EmergencyContact $emergencyContact,
-        #[Visibility(VisibilityClass::Profile)] public array $contactPoints,
-        #[Visibility(VisibilityClass::Profile)] public array $guardians,
-        #[Visibility(VisibilityClass::Profile)] public array $guardianOf,
-        #[Visibility(VisibilityClass::Profile)] public bool $inChargeElsewhere,
-        #[Visibility(VisibilityClass::Profile)] public ?\DateTimeInterface $importedAt,
-        #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] public ?string $dateOfBirth,
-        #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)] public ?string $signInAddress,
-        #[Visibility(VisibilityClass::SignIn)] public bool $secondFactorSetUp,
-        #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,
-        #[Visibility(VisibilityClass::Account)] public bool $suspended,
-        #[Visibility(VisibilityClass::Account)] public ?Standing $standing,
-        #[Visibility(VisibilityClass::Account)] public ?PlanSummary $plan,
-        #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)] public ?string $paidThrough,
-        #[Visibility(VisibilityClass::Admin)] public ?Suspension $suspension,
-        #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $createdAt,
-        #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $updatedAt,
-        #[Visibility(VisibilityClass::Messages)] public array $untiedChatAccounts,
-    ) {}
+    public function __construct(PersonView $view)
+    {
+        $person = $view->person;
+        $this->id = $person->publicId();
+        $this->name = $person->name;
+        $this->email = $view->email;
+        $this->emailConfirmed = $view->emailConfirmed;
+        $this->phone = $view->phone;
+        $this->postalAddress = PostalAddress::of($person->postalAddress());
+        $this->emergencyContact = EmergencyContact::of($person->emergencyContact());
+        $this->contactPoints = array_map(static fn (ReachablePoint $point): ContactPoint => ContactPoint::of($point), $view->reachablePoints);
+        $this->guardians = array_map(Guardian::of(...), $view->guardians);
+        $this->guardianOf = array_map(PersonSummary::of(...), $view->guardianOf);
+        $this->inChargeElsewhere = $view->inChargeElsewhere;
+        $this->importedAt = $view->importedAt;
+        $this->dateOfBirth = $person->date_of_birth;
+        $this->signInAddress = $view->signInAddress;
+        $this->secondFactorSetUp = $view->secondFactorSetUp;
+        $this->householdId = $view->householdId;
+        $this->suspended = $view->suspension !== null;
+        $this->standing = $view->standing;
+        $this->plan = $view->plan === null ? null : PlanSummary::of($view->plan);
+        $this->paidThrough = $view->paidThrough;
+        $this->suspension = Suspension::of($view->suspension, $view->suspendedById);
+        $this->createdAt = $person->created_at;
+        $this->updatedAt = $person->updated_at;
+        $this->untiedChatAccounts = array_map(UntiedChatAccount::of(...), $view->untiedChatAccounts);
+        $this->mayBeTexted = $view->mayBeTexted;
+        $whole = $view->whole;
+        $values = [ProfileFieldVisibility::Name->value => [], ProfileFieldVisibility::Profile->value => [], ProfileFieldVisibility::Admin->value => []];
+        foreach ($whole === null ? [] : $whole->profileValues as [$field, $value]) {
+            $values[$field->visibility->value][] = new ProfileFieldValue($field->key, $field->name, $value->value);
+        }
+        $this->nameFields = $whole?->has(VisibilityClass::Name) === true ? $values[ProfileFieldVisibility::Name->value] : null;
+        $this->profileFields = $whole?->has(VisibilityClass::Profile) === true ? $values[ProfileFieldVisibility::Profile->value] : null;
+        $this->adminFields = $whole?->has(VisibilityClass::Admin) === true ? $values[ProfileFieldVisibility::Admin->value] : null;
+        $household = $whole?->household;
+        $payer = $whole?->householdPayer;
+        $this->household = $whole === null || $household === null || $payer === null ? null : Household::of($household->publicId(), $payer, $whole->householdPeople, $whole->householdPlan, $person);
+        $this->memberships = $whole?->has(VisibilityClass::Account) === true ? array_map(Membership::of(...), $whole->memberships) : null;
+        $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->nameable), $whole->roles) : null;
+        $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
+    }
 
     /**
      * The answer for a person as read.
@@ -85,34 +225,7 @@ final readonly class Person implements PersonRecordAnswer
      */
     public static function of(PersonView $view): self
     {
-        $person = $view->person;
-
-        return new self(
-            $person->publicId(),
-            $person->name,
-            $view->email,
-            $view->emailConfirmed,
-            $view->phone,
-            PostalAddress::of($person->postalAddress()),
-            EmergencyContact::of($person->emergencyContact()),
-            array_map(static fn (ReachablePoint $point): ContactPoint => ContactPoint::of($point), $view->reachablePoints),
-            array_map(Guardian::of(...), $view->guardians),
-            array_map(PersonSummary::of(...), $view->guardianOf),
-            $view->inChargeElsewhere,
-            $view->importedAt,
-            $person->date_of_birth,
-            $view->signInAddress,
-            $view->secondFactorSetUp,
-            $view->householdId,
-            $view->suspension !== null,
-            $view->standing,
-            $view->plan === null ? null : PlanSummary::of($view->plan),
-            $view->paidThrough,
-            Suspension::of($view->suspension, $view->suspendedById),
-            $person->created_at,
-            $person->updated_at,
-            array_map(UntiedChatAccount::of(...), $view->untiedChatAccounts),
-        );
+        return new self($view);
     }
 
     /**

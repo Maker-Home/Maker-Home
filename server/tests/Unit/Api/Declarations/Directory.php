@@ -116,17 +116,6 @@ final class Directory
             'idempotencyKey' => false,
             'refusals' => ['unavailable'],
         ],
-        'readPersonProfileFields' => [
-            'permission' => 'members.person.view',
-            'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
-            'scopes' => ['everything', 'personalToken'],
-            'ownRecords' => false,
-            'namesPerson' => true,
-            'pathPersonClasses' => ['name'],
-            'idempotencyKey' => false,
-            'refusals' => [],
-        ],
         'removePersonPhoto' => [
             'permission' => 'members.person.update',
             'rateLimitClass' => 'signedInMember',

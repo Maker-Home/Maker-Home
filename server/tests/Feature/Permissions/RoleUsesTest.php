@@ -104,7 +104,7 @@ final class RoleUsesTest extends PermissionsTestCase
         $this->assertNull($this->lastUsed($grant));
     }
 
-    public function test_asking_what_a_caller_may_see_and_reading_one_s_own_stamp_nothing_and_a_field_shown_of_another_stamps_its_role(): void
+    public function test_asking_what_a_caller_may_see_and_reading_one_s_own_permissions_stamp_nothing_and_a_field_shown_of_another_stamps_its_role(): void
     {
         $holder = $this->person();
         $members = $this->give($holder, $this->role(['members' => 'view']));
@@ -116,10 +116,11 @@ final class RoleUsesTest extends PermissionsTestCase
 
         $this->assertContains(VisibilityClass::Name, $answers->visibleClasses($this->callerOf($holder), $other->publicId()));
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $as)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/givenRoles', headers: $as)->assertStatus(200);
-        $this->assertNull($this->lastUsed($members), 'Asking which fields may be seen, and reading one\'s own, is no use of a role.');
+        $this->assertNull($this->lastUsed($members), 'Asking which fields may be seen, and reading one\'s own permissions, is no use of a role.');
+        // The read of a person asks its permission of the role before the relationship, so the record is read last.
+        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $as)->assertStatus(200)->assertJsonCount(2, 'roles');
 
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/givenRoles', headers: $as)->assertStatus(200)->assertJsonPath('items.0.person.id', $other->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(200)->assertJsonPath('roles.0.person.id', $other->public_id);
 
         $this->assertNotNull($this->lastUsed($members), 'The name of another person left in an answer by the role.');
         $this->assertNotNull($this->lastUsed($system));

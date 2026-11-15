@@ -9,7 +9,7 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
-    $title = $name === null ? 'A person\'s roles' : $name.'\'s roles';
+    $title = $name.'\'s roles';
     // The holding whose end was sent, when the form that came back is a holding's: its fault and what was
     // typed are drawn on that form.
     $sentHolding = old('holding');
@@ -28,11 +28,11 @@
     <div class="row row-cards">
         <div class="col-12 col-xl-7">
             <x-card title="Their roles" id="heldTitle" testid="rolesHeld" flush>
-                @if ($held->items === [])
+                @if ($held === [])
                     <x-empty icon="user">No roles.</x-empty>
                 @else
                     <div class="list-group list-group-flush">
-                        @foreach ($held->items as $holding)
+                        @foreach ($held as $holding)
                             @php($thisSent = $sentHolding === $holding->id)
                             <div class="list-group-item">
                                 <div class="row align-items-start g-3">
@@ -73,7 +73,6 @@
                         @endforeach
                     </div>
                 @endif
-                <x-admin.pager :cursor="$held->nextCursor" label="Pages of their roles" :footer="true" />
             </x-card>
         </div>
         <div class="col-12 col-xl-5">

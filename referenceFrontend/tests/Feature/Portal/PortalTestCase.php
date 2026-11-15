@@ -12,26 +12,25 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The base of the portal's tests: the frontend whole, through its kernel, with the API faked by answers
- * shaped as the contract describes them, and a member signed in whose own record and memberships the API
- * answers as a test scripts them. It stands on the admin screens' base for the fake transport and the
+ * shaped as the contract describes them, and a member signed in whose own record, with their memberships
+ * and their balance, the API answers as a test scripts it. It stands on the admin screens' base for the fake transport and the
  * dialog that confirms it is you, which the portal shares.
  */
 abstract class PortalTestCase extends AdminScreenTestCase
 {
     /**
      * Give what the home reads of every member, which a test of one of its cards scripts itself only to
-     * say something else: a balance with nothing in it, and no agreement.
+     * say something else: no agreement.
      */
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/balance', 200, self::balanceAnswer());
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([]));
     }
 
     /**
-     * The person's balance as `readPersonBalance` answers it, each amount in minor units of US dollars.
+     * The person's balance as their own record carries it, each amount in minor units of US dollars.
      *
      * @param  int  $owed  What they owe.
      * @param  int  $overdue  What of that is overdue.
@@ -43,7 +42,6 @@ abstract class PortalTestCase extends AdminScreenTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
         return [
-            'person' => A::personSummary('signedIn', 'Sample Member'),
             'owed' => $money($owed),
             'overdue' => $money($overdue),
             'inCredit' => $money($inCredit),
@@ -52,19 +50,18 @@ abstract class PortalTestCase extends AdminScreenTestCase
     }
 
     /**
-     * Sign a member in, whose own record the API answers with these fields and whose memberships it lists.
+     * Sign a member in, whose own record the API answers with these fields and the memberships it carries.
      *
      * @param  array<string, mixed>  $fields  Fields of their record in place of the defaults.
-     * @param  list<array<string, mixed>>  $memberships  Their memberships, the newest first.
+     * @param  list<array<string, mixed>>  $memberships  Their memberships not ended, the newest first.
      * @param  list<string>  $permissions  The permission keys the API says they hold through a role; none
      *                                     for a member with no role.
      */
     protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
     {
-        $record = self::personAnswer($this->personId, $fields);
+        $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...$fields]);
         $this->signInHolding($permissions, 'UTC', (string) $record['name'], is_string($record['signInAddress']) ? $record['signInAddress'] : null);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list($memberships));
     }
 
     /**
@@ -94,12 +91,14 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'suspended' => false,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
+            'memberships' => [],
+            'balance' => self::balanceAnswer(),
             ...$fields,
         ];
     }
 
     /**
-     * A membership as the API lists it.
+     * A membership as the person's record carries it.
      *
      * @param  string  $standing  Its standing.
      * @param  string  $planName  Its plan's name.

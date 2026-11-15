@@ -38,6 +38,14 @@ final readonly class Person
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
      * @param  list<UntiedChatAccount>|null  $untiedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
+     * @param  list<ProfileFieldValue>|null  $nameFields  Their values of the fields the organization defines that are seen wherever the person's name is, of fields in use, in the fields' key order (MEM-13).
+     * @param  list<ProfileFieldValue>|null  $profileFields  Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order.
+     * @param  list<ProfileFieldValue>|null  $adminFields  Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order.
+     * @param  bool|null  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read.
+     * @param  Household|null  $household  The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on. Null where they are in none.
+     * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
+     * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here.
+     * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
      */
     public function __construct(
         public string $id,
@@ -64,6 +72,14 @@ final readonly class Person
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
         public ?array $untiedChatAccounts,
+        public ?array $nameFields,
+        public ?array $profileFields,
+        public ?array $adminFields,
+        public ?bool $mayBeTexted,
+        public ?Household $household,
+        public ?array $memberships,
+        public ?array $roles,
+        public ?LedgerBalance $balance,
     ) {}
 
     /**
@@ -100,6 +116,14 @@ final readonly class Person
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
             untiedChatAccounts: ($data['untiedChatAccounts'] ?? null) === null ? null : array_map(static fn (mixed $item): UntiedChatAccount => UntiedChatAccount::fromArray(Decode::asObject($item)), Decode::asList($data['untiedChatAccounts'] ?? null)),
+            nameFields: ($data['nameFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['nameFields'] ?? null)),
+            profileFields: ($data['profileFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['profileFields'] ?? null)),
+            adminFields: ($data['adminFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['adminFields'] ?? null)),
+            mayBeTexted: ($data['mayBeTexted'] ?? null) === null ? null : Decode::asBool($data['mayBeTexted'] ?? null),
+            household: ($data['household'] ?? null) === null ? null : Household::fromArray(Decode::asObject($data['household'] ?? null)),
+            memberships: ($data['memberships'] ?? null) === null ? null : array_map(static fn (mixed $item): Membership => Membership::fromArray(Decode::asObject($item)), Decode::asList($data['memberships'] ?? null)),
+            roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): GivenRole => GivenRole::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
+            balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
         );
     }
 
@@ -135,6 +159,14 @@ final readonly class Person
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
         $fields['untiedChatAccounts'] = $this->untiedChatAccounts === null ? null : array_map(static fn (UntiedChatAccount $item): array => $item->toArray(), $this->untiedChatAccounts);
+        $fields['nameFields'] = $this->nameFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->nameFields);
+        $fields['profileFields'] = $this->profileFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->profileFields);
+        $fields['adminFields'] = $this->adminFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->adminFields);
+        $fields['mayBeTexted'] = $this->mayBeTexted;
+        $fields['household'] = $this->household === null ? null : $this->household->toArray();
+        $fields['memberships'] = $this->memberships === null ? null : array_map(static fn (Membership $item): array => $item->toArray(), $this->memberships);
+        $fields['roles'] = $this->roles === null ? null : array_map(static fn (GivenRole $item): array => $item->toArray(), $this->roles);
+        $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();
 
         return $fields;
     }

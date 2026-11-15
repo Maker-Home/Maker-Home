@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FreshProofs;
+use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The list of people, a new person and a person's page (docs/design.md ADM-1, ADM-2, MEM-1, MEM-13,
@@ -328,22 +329,21 @@ final class PeopleTest extends AdminTestCase
             'householdId' => 'HouseHouseHouseHouse01',
             'suspended' => true,
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedByPersonId' => self::ME],
+            'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']], 'plan' => null],
+            'roles' => [A::givenRole('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
         ]));
         $this->api->answer('GET', $person.'/possibleDuplicates', 200, self::page([['id' => self::THIRD, 'name' => 'Near Twin']]));
-        $this->api->answer('GET', '/api/v1/households/HouseHouseHouseHouse01', 200, ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']], 'plan' => null]);
         $this->api->answer('GET', $person.'/memberships', 200, self::page([self::membership('MemberMemberMember0001')], 'moreMemberships'));
-        $this->api->answer('GET', $person.'/givenRoles', 403, self::refusal('secondFactorNeeded', 'Give your second factor again to see roles.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $this->api->answer('GET', $person.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]));
 
-        $page = $this->get('/admin/people/'.self::OTHER.'?rolesCursor=rolesAt')->assertOk();
+        $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSee('Left the door propped open.')->assertSee('Near Twin')->assertSee('The Payer')->assertSee('Membership lapsed')->assertSee('Bounced');
-        $page->assertSee('Give your second factor again to see roles.')->assertSee('Assign a membership')
-            ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
+        $page->assertSee('Sample front desk role')->assertSee('Assign a membership');
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal>Assign a membership</a>', false);
-        $page->assertSee('membershipsCursor=moreMemberships', false)->assertSee('rolesCursor=rolesAt', false);
-        $this->assertSame(['cursor' => 'rolesAt'], $this->api->callsTo('GET', $person.'/givenRoles')[0]['query']);
+        $page->assertSee('membershipsCursor=moreMemberships', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
+        $this->assertSame([], $this->api->callsTo('GET', $person.'/givenRoles'), 'So do the roles they hold.');
         $page->assertDontSee('data-testid="suspensionForm"', false)->assertDontSee('data-testid="correctForms"', false);
         self::assertNothingInline($page);
     }

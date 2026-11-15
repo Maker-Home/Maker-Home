@@ -16,6 +16,7 @@ final readonly class ContactPoint
      *
      * @param  Channel|string  $channel  What a message to it travels on.
      * @param  string|null  $pluginId  For a chat account, the message transport it is at. Null for email.
+     * @param  string|null  $pluginName  For a chat account, the name of the message transport it is at, so a client names the service without another call. Null for email.
      * @param  string  $address  The email address, or the transport's own id for the person's account.
      * @param  bool  $working  False once the transport reported that the address fails or that the person complained. Every later send obeys it.
      * @param  NotWorkingReason|string|null  $notWorkingReason  Why it stopped working; null while it works.
@@ -24,6 +25,7 @@ final readonly class ContactPoint
     public function __construct(
         public Channel|string $channel,
         public ?string $pluginId,
+        public ?string $pluginName,
         public string $address,
         public bool $working,
         public NotWorkingReason|string|null $notWorkingReason,
@@ -42,6 +44,7 @@ final readonly class ContactPoint
         return new self(
             channel: Decode::caseOrValue(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
             pluginId: (Decode::field($data, 'pluginId')) === null ? null : Decode::asString(Decode::field($data, 'pluginId')),
+            pluginName: (Decode::field($data, 'pluginName')) === null ? null : Decode::asString(Decode::field($data, 'pluginName')),
             address: Decode::asString(Decode::field($data, 'address')),
             working: Decode::asBool(Decode::field($data, 'working')),
             notWorkingReason: (Decode::field($data, 'notWorkingReason')) === null ? null : Decode::caseOrValue(NotWorkingReason::class, Decode::asString(Decode::field($data, 'notWorkingReason'))),
@@ -59,6 +62,7 @@ final readonly class ContactPoint
         $fields = [];
         $fields['channel'] = ($this->channel instanceof Channel ? $this->channel->value : $this->channel);
         $fields['pluginId'] = $this->pluginId;
+        $fields['pluginName'] = $this->pluginName;
         $fields['address'] = $this->address;
         $fields['working'] = $this->working;
         $fields['notWorkingReason'] = $this->notWorkingReason === null ? null : ($this->notWorkingReason instanceof NotWorkingReason ? $this->notWorkingReason->value : $this->notWorkingReason);

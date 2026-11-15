@@ -29,7 +29,7 @@ use Illuminate\Testing\TestResponse;
  * The operations on payments, balances and payouts of credit (docs/design.md PAY-5, PAY-10, PAY-12,
  * PAY-13, PAY-41, SEC-59, PRM-15): recordOutsidePayment once for one key, with what is paid beyond what is
  * owed kept as credit; readPayment and listPersonPayments with the receipt's facts for the payer and
- * nobody else; listPayments; readPersonBalance; and a payout of credit ordered, then confirmed with a
+ * nobody else; listPayments; the balance on the person's record; and a payout of credit ordered, then confirmed with a
  * proof that names its amount and its person and counts for that order alone.
  */
 final class PaymentOperationsTest extends LedgerTestCase
@@ -79,8 +79,8 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $other)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $other)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $own)->assertStatus(200)->assertJsonPath('owed.amount', 0)->assertJsonPath('person', ['id' => $payer->public_id, 'name' => $payer->name]);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $own)->assertStatus(200)->assertJsonPath('balance.owed.amount', 0)->assertJsonPath('balance.inCredit.amount', 0);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $other)->assertStatus(404);
     }
 
     public function test_an_adult_on_the_account_reads_the_payers_payment_and_a_person_under_18_a_guardian_outside_it_and_a_personal_token_read_none(): void
@@ -100,7 +100,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         foreach ([$asMinor, $asGuardian, $adultsToken] as $as) {
             $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(404);
             $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $as)->assertStatus(404);
-            $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $as)->assertStatus(404);
+            $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $as)->assertStatus(404);
         }
     }
 
@@ -112,7 +112,7 @@ final class PaymentOperationsTest extends LedgerTestCase
 
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('payer.id', $adult->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/payments', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/balance', headers: $asPayer)->assertStatus(200)->assertJsonPath('inCredit.amount', 300);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('balance.inCredit.amount', 300);
     }
 
     public function test_an_admin_lists_payments_and_one_payers_alone(): void

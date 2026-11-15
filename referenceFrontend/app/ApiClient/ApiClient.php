@@ -1686,34 +1686,6 @@ final readonly class ApiClient
     }
 
     /**
-     * List the roles a person holds now, oldest first.
-     *
-     * `GET /api/v1/people/{personId}/givenRoles`, permission system.role.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPersonGivenRoles(string $personId, ?string $cursor = null, ?int $limit = null): GivenRoleList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/givenRoles', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return GivenRoleList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Give a person a role.
      *
      * `POST /api/v1/people/{personId}/givenRoles`, permission system.globalAdmin.
@@ -4228,25 +4200,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what a person owes and what they have in credit, each added up from the ledger's rows as it is read.
-     *
-     * `GET /api/v1/people/{personId}/balance`, permission money.invoice.view.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPersonBalance(string $personId): LedgerBalance|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/balance', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return LedgerBalance::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List the orders to pay a person's credit out, the newest first, each with where it stands.
      *
      * `GET /api/v1/people/{personId}/creditPayoutOrders`, permission money.credit.payOut.
@@ -5660,25 +5613,6 @@ final readonly class ApiClient
         }
 
         return true;
-    }
-
-    /**
-     * Read a person's values of the fields the organization defines.
-     *
-     * `GET /api/v1/people/{personId}/profileFields`, permission members.person.view.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPersonProfileFields(string $personId): PersonProfileFields|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/profileFields', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PersonProfileFields::fromArray(Decode::asObject($response->object()));
     }
 
     /**

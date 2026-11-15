@@ -52,7 +52,7 @@ final class DirectoryRelationshipsTest extends DirectoryTestCase
 
         $this->callOperation('PUT', $this->personPath($child, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Robotics']]], $asGuardian)
             ->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Robotics');
-        $this->callOperation('GET', $this->personPath($child, 'profileFields'), headers: $asGuardian)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Robotics');
+        $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $asGuardian)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Robotics');
 
         foreach (['the payer, of another adult' => [$payer, $adult], 'another adult, of the payer' => [$adult, $payer], 'a person under 18, of another adult' => [$minor, $adult]] as $who => [$caller, $person]) {
             [, $as] = $this->signedIn(person: $caller);

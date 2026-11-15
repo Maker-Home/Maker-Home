@@ -7,7 +7,7 @@ namespace App\Services\Portal;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\LedgerBalance;
-use App\ApiClient\MembershipList;
+use App\ApiClient\Membership;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonSummary;
@@ -21,9 +21,9 @@ use Psr\Log\LoggerInterface;
 /**
  * The signed-in person as the portal reads them (docs/design.md section 12): who they are from the token
  * in use ({@see CurrentPerson}), their own record as `readPerson` answers it, with the fields their
- * relationship to it lets them see, their memberships as `listPersonMemberships` answers them, what they
- * owe and have in credit as `readPersonBalance` answers it, and whether they are current in each agreement
- * as `listPersonAgreements` answers it.
+ * relationship to it lets them see, with their memberships not ended and what they owe and have in
+ * credit, which that record carries, and whether they are current in each agreement as
+ * `listPersonAgreements` answers it.
  *
  * One instance serves one request, so each answer is asked for once in a request and never kept past it.
  * Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the log
@@ -31,9 +31,6 @@ use Psr\Log\LoggerInterface;
  */
 final class PortalPerson
 {
-    /** How many memberships are read: the newest page, which holds the one whose standing is told. */
-    public const int MEMBERSHIPS_READ = 50;
-
     /** How many agreements are read: one page, which holds every agreement the organization asks people to sign. */
     public const int AGREEMENTS_READ = 50;
 
@@ -42,18 +39,6 @@ final class PortalPerson
 
     /** The record, once read. */
     private Person|Refusal|null $record = null;
-
-    /** Whether the memberships have been asked for in this request. */
-    private bool $membershipsRead = false;
-
-    /** The memberships, once read. */
-    private MembershipList|Refusal|null $memberships = null;
-
-    /** Whether the person's balance has been asked for in this request. */
-    private bool $balanceRead = false;
-
-    /** The balance, once read. */
-    private LedgerBalance|Refusal|null $balance = null;
 
     /** Whether the person's agreements have been asked for in this request. */
     private bool $agreementsRead = false;
@@ -118,57 +103,29 @@ final class PortalPerson
     }
 
     /**
-     * The person's memberships and their household's, the newest first.
+     * The person's memberships and their household's that have not ended, the newest first, as their own
+     * record carries them.
      *
-     * @return MembershipList|Refusal|null Null when nobody is signed in.
+     * @return list<Membership>|Refusal|null Null when nobody is signed in; none where the record names none.
      */
-    public function memberships(): MembershipList|Refusal|null
+    public function memberships(): array|Refusal|null
     {
-        if ($this->membershipsRead) {
-            return $this->memberships;
-        }
-        $this->membershipsRead = true;
-        $token = $this->token();
-        if (! $token instanceof CurrentToken) {
-            $this->memberships = $token;
+        $record = $this->record();
 
-            return $this->memberships;
-        }
-        try {
-            $this->memberships = $this->api->listPersonMemberships($token->personId, null, self::MEMBERSHIPS_READ);
-        } catch (UnexpectedAnswer $failure) {
-            $this->log->warning('The person\'s memberships could not be read', ['reason' => $failure->getMessage()]);
-            $this->memberships = PortalRefusals::unreadable();
-        }
-
-        return $this->memberships;
+        return $record instanceof Person ? ($record->memberships ?? []) : $record;
     }
 
     /**
-     * What the person owes, what of it is overdue and what they have in credit (PRM-15).
+     * What the person owes, what of it is overdue and what they have in credit (PRM-15), as their own
+     * record carries it.
      *
-     * @return LedgerBalance|Refusal|null Null when nobody is signed in.
+     * @return LedgerBalance|Refusal|null Null when nobody is signed in, or the record carries none.
      */
     public function balance(): LedgerBalance|Refusal|null
     {
-        if ($this->balanceRead) {
-            return $this->balance;
-        }
-        $this->balanceRead = true;
-        $token = $this->token();
-        if (! $token instanceof CurrentToken) {
-            $this->balance = $token;
+        $record = $this->record();
 
-            return $this->balance;
-        }
-        try {
-            $this->balance = $this->api->readPersonBalance($token->personId);
-        } catch (UnexpectedAnswer $failure) {
-            $this->log->warning('The person\'s balance could not be read', ['reason' => $failure->getMessage()]);
-            $this->balance = PortalRefusals::unreadable();
-        }
-
-        return $this->balance;
+        return $record instanceof Person ? $record->balance : $record;
     }
 
     /**

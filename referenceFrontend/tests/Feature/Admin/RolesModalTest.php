@@ -148,7 +148,7 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->giveFormReads($personId);

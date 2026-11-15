@@ -124,7 +124,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asAdult)->assertStatus(200)->assertJsonPath('owed.amount', 4000);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asMinor)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $asMinor)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/balance', headers: $asMinor)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(404);
     }
 
     public function test_the_payer_of_a_household_reads_an_adults_own_invoice_and_balance(): void
@@ -135,7 +135,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('payer.id', $adult->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/invoices', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $invoice->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/balance', headers: $asPayer)->assertStatus(200)->assertJsonPath('owed.amount', 1800);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('balance.owed.amount', 1800);
     }
 
     public function test_an_admin_lists_invoices_by_payer_kind_state_and_overdue(): void

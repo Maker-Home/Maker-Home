@@ -6,6 +6,7 @@ namespace App\Services\People;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\TextConsents;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
@@ -18,11 +19,13 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Models\Memberships\Plan;
+use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
 use App\Support\People\GuardianView;
 use App\Support\People\PersonView;
+use App\Support\People\PersonWhole;
 use App\Support\People\ReachablePoint;
 
 /**
@@ -43,7 +46,10 @@ use App\Support\People\ReachablePoint;
  * of the memberships that cover them, as holder or through their household, and suspended while they
  * are; with it, the plan and the paid-through day of the membership it comes from, read from the same
  * facts and never stored. Whether they leave is the visibility class `account`, the class of the
- * person's memberships. A page of a list reads its plans in one read.
+ * person's memberships. A page of a list reads its plans in one read, and whether each person may be
+ * texted in one read of the consents.
+ *
+ * One person read alone is read whole: with what a row of a list leaves out ({@see PersonWholeFields}).
  */
 final readonly class PersonViews
 {
@@ -59,6 +65,8 @@ final readonly class PersonViews
      * @param  PermissionAnswer  $permissions  Whose names the caller may see.
      * @param  DoNotSend  $doNotSend  Whether the email address may be sent to.
      * @param  MembershipStandings  $standings  Where the person stands now.
+     * @param  TextConsents  $consents  Whether the person may be texted now.
+     * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
      */
     public function __construct(
         private PersonRecords $people,
@@ -72,10 +80,13 @@ final readonly class PersonViews
         private PermissionAnswer $permissions,
         private DoNotSend $doNotSend,
         private MembershipStandings $standings,
+        private TextConsents $consents,
+        private PersonWholeFields $wholeFields,
     ) {}
 
     /**
-     * Everything about one person, for a caller.
+     * Everything about one person, for a caller, whole: what their own read and every answer that gives
+     * the record as its read does say.
      *
      * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
@@ -85,12 +96,15 @@ final readonly class PersonViews
         $standing = $this->standings->personNow($person);
         $planId = $standing->membership?->plan_id;
 
-        return $this->built($person, $caller, $standing, $planId === null ? null : Plan::query()->whereKey($planId)->first());
+        $phone = $this->people->phone($person);
+
+        return $this->built($person, $caller, $standing, $planId === null ? null : Plan::query()->whereKey($planId)->first(), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller));
     }
 
     /**
      * Everything about each of some people, for a caller, in their order: a page of a list, with
-     * everyone's standing derived in one pass (MEM-6).
+     * everyone's standing derived in one pass (MEM-6), and as rows, without what a person's own read
+     * alone says.
      *
      * @param  list<Person>  $people  The people.
      * @param  Caller  $caller  Who is asking.
@@ -106,12 +120,17 @@ final readonly class PersonViews
             }
         }
         $plans = $planIds === [] ? [] : Plan::query()->whereIn('id', array_keys($planIds))->get()->keyBy('id')->all();
+        $phones = [];
+        foreach ($people as $person) {
+            $phones[$person->id] = $this->people->phone($person);
+        }
+        $textable = $this->consents->mayBeTexted($people, $phones);
 
-        return array_map(function (Person $person) use ($caller, $standings, $plans): PersonView {
+        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $planId = $standing->membership?->plan_id;
 
-            return $this->built($person, $caller, $standing, $planId === null ? null : ($plans[$planId] ?? null));
+            return $this->built($person, $caller, $standing, $planId === null ? null : ($plans[$planId] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null);
         }, $people);
     }
 
@@ -122,13 +141,16 @@ final readonly class PersonViews
      * @param  Caller  $caller  Who is asking.
      * @param  PersonStanding  $standing  Where they stand now, with the membership it comes from.
      * @param  ?Plan  $plan  That membership's plan; null where none covers them.
+     * @param  ?ContactPoint  $phone  Their number for messages; null for none.
+     * @param  bool  $mayBeTexted  Whether they may be texted now.
+     * @param  ?PersonWhole  $whole  What their own read says beyond a row; null for a row.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
         if ($email !== null) {
-            $points[] = new ReachablePoint(Channel::Email, null, $email->value, $this->doNotSend->reasonFor($email->value) ?? $email->not_working_reason, null);
+            $points[] = new ReachablePoint(Channel::Email, null, null, $email->value, $this->doNotSend->reasonFor($email->value) ?? $email->not_working_reason, null);
         }
         $suspension = $this->suspensions->current($person);
         $suspendedBy = $suspension === null ? null : Person::query()->whereKey($suspension->suspended_by_person_id)->first();
@@ -136,7 +158,7 @@ final readonly class PersonViews
         return new PersonView(
             $person,
             $email?->value,
-            $this->people->phone($person)?->value,
+            $phone?->value,
             [...$points, ...$this->chatAccounts->of($person)],
             array_map(fn (Person $guardian): GuardianView => new GuardianView($guardian, $this->people->email($guardian)?->value, $this->people->phone($guardian)?->value), $this->nameable($this->guardianships->guardiansOf($person), $caller)),
             $this->nameable($this->guardianships->childrenOf($person), $caller),
@@ -152,6 +174,8 @@ final readonly class PersonViews
             $this->chatAccounts->untiedOf($person),
             $plan,
             $standing->membership === null ? null : $standing->paidThrough,
+            $mayBeTexted,
+            $whole,
         );
     }
 

@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\People;
+
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\Memberships\Plan;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Models\People\ProfileField;
+use App\Models\People\ProfileFieldValue;
+use App\Support\Ledger\PayerBalance;
+use App\Support\Memberships\MembershipView;
+use App\Support\Permissions\GivenRoleView;
+
+/**
+ * What a person's own read says of them beyond what a row of a list says (docs/design.md R581, R585), read
+ * for one caller and never stored: their values of the fields the organization defines, their household
+ * with its people, the memberships that cover them and have not ended, the roles they hold now, and what
+ * they owe and have in credit. Each is worked out only where the caller sees its visibility class of the
+ * person, so what a caller may not see is never read, their money above all.
+ */
+final readonly class PersonWhole
+{
+    /**
+     * @param  list<VisibilityClass>  $worked  The classes whose fields were worked out: the caller sees each of the person.
+     * @param  list<array{0: ProfileField, 1: ProfileFieldValue}>  $profileValues  Their values of the fields in use, each with its field, in the fields' key order.
+     * @param  ?Household  $household  The household they are in; null for none.
+     * @param  ?Person  $householdPayer  Who pays for it; null with no household.
+     * @param  list<Person>  $householdPeople  Its people whose name the caller may see.
+     * @param  ?Plan  $householdPlan  The plan its account is on now; null where none covers it, or with no household.
+     * @param  list<MembershipView>  $memberships  The memberships that cover them and have not ended, the newest first.
+     * @param  list<GivenRoleView>  $roles  The holdings of theirs that count now, oldest first.
+     * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name, which decides who gave a role is named.
+     * @param  ?PayerBalance  $balance  What they owe and have in credit; null where it was not worked out.
+     */
+    public function __construct(
+        public array $worked,
+        public array $profileValues,
+        public ?Household $household,
+        public ?Person $householdPayer,
+        public array $householdPeople,
+        public ?Plan $householdPlan,
+        public array $memberships,
+        public array $roles,
+        public \Closure $nameable,
+        public ?PayerBalance $balance,
+    ) {}
+
+    /**
+     * Whether the fields of a class were worked out.
+     *
+     * @param  VisibilityClass  $class  The class.
+     */
+    public function has(VisibilityClass $class): bool
+    {
+        return in_array($class, $this->worked, true);
+    }
+}

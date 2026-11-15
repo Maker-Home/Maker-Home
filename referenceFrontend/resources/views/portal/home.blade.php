@@ -41,15 +41,11 @@
                          @if ($standing !== null) data-mh-keep data-name="{{ $person?->name }}" data-standing="{{ $standing }}" @endif>
                     <div class="card-header"><h2 class="card-title" id="standingTitle">Your membership</h2></div>
                     <div class="card-body">
-                        @if ($membershipsRefused !== null)
-                            <x-refusal :refusal="$membershipsRefused" />
-                        @else
-                            <p @class(['mb-0' => $told === null]) data-testid="standingWords">{{ $standing }}</p>
-                            @if ($told !== null)
-                                <p @class(['text-secondary', 'mb-0' => $paidThrough === null, 'mb-1' => $paidThrough !== null])>Plan: {{ $told->plan->name }}</p>
-                                @if ($paidThrough !== null)
-                                    <p class="mb-0 text-secondary" data-testid="paidThrough">Paid through {{ $paidThrough }}</p>
-                                @endif
+                        <p @class(['mb-0' => $planName === null]) data-testid="standingWords">{{ $standing }}</p>
+                        @if ($planName !== null)
+                            <p @class(['text-secondary', 'mb-0' => $paidThrough === null, 'mb-1' => $paidThrough !== null])>Plan: {{ $planName }}</p>
+                            @if ($paidThrough !== null)
+                                <p class="mb-0 text-secondary" data-testid="paidThrough">Paid through {{ $paidThrough }}</p>
                             @endif
                         @endif
                     </div>
@@ -95,20 +91,16 @@
             @endif
         </x-slot:first>
 
-        @if ($balance !== null || $balanceRefused !== null)
+        @if ($balance !== null)
             <x-card title="What you owe" id="balanceTitle" testid="balance">
-                @if ($balanceRefused !== null)
-                    <x-refusal :refusal="$balanceRefused" />
-                @else
-                    <dl class="row mb-0">
-                        <dt class="col-7">You owe</dt>
-                        <dd class="col-5 text-end" data-testid="owed">{{ MoneyAmount::shown($balance->owed->amount, $balance->owed->currency) }}</dd>
-                        <dt class="col-7">Of that, overdue</dt>
-                        <dd class="col-5 text-end" data-testid="overdue">{{ MoneyAmount::shown($balance->overdue->amount, $balance->overdue->currency) }}</dd>
-                        <dt class="col-7">In credit</dt>
-                        <dd class="col-5 text-end mb-0" data-testid="inCredit">{{ MoneyAmount::shown($balance->inCredit->amount, $balance->inCredit->currency) }}</dd>
-                    </dl>
-                @endif
+                <dl class="row mb-0">
+                    <dt class="col-7">You owe</dt>
+                    <dd class="col-5 text-end" data-testid="owed">{{ MoneyAmount::shown($balance->owed->amount, $balance->owed->currency) }}</dd>
+                    <dt class="col-7">Of that, overdue</dt>
+                    <dd class="col-5 text-end" data-testid="overdue">{{ MoneyAmount::shown($balance->overdue->amount, $balance->overdue->currency) }}</dd>
+                    <dt class="col-7">In credit</dt>
+                    <dd class="col-5 text-end mb-0" data-testid="inCredit">{{ MoneyAmount::shown($balance->inCredit->amount, $balance->inCredit->currency) }}</dd>
+                </dl>
             </x-card>
         @endif
 

@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
  * holds, where they stand now, with the plan and the paid-through day of the membership that standing
- * comes from, and the chat accounts an admin untied from them by hand. The people named in it are only those whose name the caller may see.
+ * comes from, the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -39,6 +39,8 @@ final readonly class PersonView
      * @param  list<UntiedChatAccountView>  $untiedChatAccounts  The chat accounts an admin untied from them by hand.
      * @param  ?Plan  $plan  The plan of the membership their standing comes from; null where none covers them.
      * @param  ?string  $paidThrough  That membership's paid-through day, `Y-m-d`; null where none covers them or none is recorded.
+     * @param  bool  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number.
+     * @param  ?PersonWhole  $whole  What their own read says beyond a row of a list; null for a row.
      */
     public function __construct(
         public Person $person,
@@ -59,5 +61,7 @@ final readonly class PersonView
         public array $untiedChatAccounts = [],
         public ?Plan $plan = null,
         public ?string $paidThrough = null,
+        public bool $mayBeTexted = false,
+        public ?PersonWhole $whole = null,
     ) {}
 }

@@ -8,8 +8,9 @@
     Only the fields the API answered are shown: the client reads a field the caller may not see as null,
     so a group of fields is shown when the field of that group the API always sends with it is there
     (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the account,
-    createdAt for the admin's). Each part beside the record is null when the person may not see it, a
-    ShownRefusal when the API refused it, and otherwise the API's answer. $may holds each permission the
+    createdAt for the admin's). The household and the roles are the record's own, null where the API gave
+    none. Each other part beside the record is null when the person may not see it, a ShownRefusal when the
+    API refused it, and otherwise the API's answer. $may holds each permission the
     person has, and $showsHistory whether the ways to the person's history on the audit trail's screen are
     offered: the page reads no entry of the trail itself (R582). $chatTransports is null when no chat account can be tied here, and otherwise the chat
     plugins (listChatTransports), each with whether it takes a tie now; $refreshRun is the run a refresh
@@ -233,13 +234,11 @@
                             <h2 class="card-title" id="rolesTitle">Roles</h2>
                             <div class="card-actions"><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.roles.person', ['personId' => $person->id]) }}">Roles and permissions</a></div>
                         </div>
-                        @if ($roles instanceof ShownRefusal)
-                            <div class="card-body"><x-refusal :refusal="$roles" /></div>
-                        @elseif ($roles->items === [])
+                        @if ($roles === [])
                             <x-empty testid="noRoles">No role.</x-empty>
                         @else
                             <ul class="list-group list-group-flush">
-                                @foreach ($roles->items as $given)
+                                @foreach ($roles as $given)
                                     <li class="list-group-item">
                                         <div>{{ $given->role->name }}</div>
                                         <div class="text-secondary small">
@@ -250,24 +249,17 @@
                                 @endforeach
                             </ul>
                         @endif
-                        @if (! $roles instanceof ShownRefusal)
-                            <x-admin.pager footer :first="$cursors['roles'] !== null ? route('admin.people.show', $pageQuery('roles', null)) : null" :next="$roles->nextCursor !== null ? route('admin.people.show', $pageQuery('roles', $roles->nextCursor)) : null" label="Pages of the roles" />
-                        @endif
                     </section>
                 @endif
 
                 @if ($household !== null)
                     <x-card title="Household" id="householdTitle" testid="household">
-                        @if ($household instanceof ShownRefusal)
-                            <x-refusal :refusal="$household" />
-                        @else
-                            <p>Paid for by <a href="{{ route('admin.people.show', ['personId' => $household->payer->id]) }}">{{ $household->payer->name }}</a>.</p>
-                            <ul class="mb-0">
-                                @foreach ($household->people as $member)
-                                    <li><a href="{{ route('admin.people.show', ['personId' => $member->id]) }}">{{ $member->name }}</a></li>
-                                @endforeach
-                            </ul>
-                        @endif
+                        <p>Paid for by <a href="{{ route('admin.people.show', ['personId' => $household->payer->id]) }}">{{ $household->payer->name }}</a>.</p>
+                        <ul class="mb-0">
+                            @foreach ($household->people as $member)
+                                <li><a href="{{ route('admin.people.show', ['personId' => $member->id]) }}">{{ $member->name }}</a></li>
+                            @endforeach
+                        </ul>
                     </x-card>
                 @endif
 

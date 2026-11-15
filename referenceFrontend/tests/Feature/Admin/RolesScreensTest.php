@@ -249,9 +249,8 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view']);
         $personId = A::id('sam');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z')]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z')]]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([A::personPermission('members.person.list'), A::personPermission('members.unknown.thing')]));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $page = $this->get('/admin/roles/people/'.$personId);
@@ -386,12 +385,11 @@ final class RolesScreensTest extends AdminScreenTestCase
         $answer = $this->from('/admin/roles/people/'.$personId)->patch('/admin/roles/people/'.$personId.'/'.$first, ['holding' => $first, 'endsAt' => '2020-01-01T10:00']);
 
         $answer->assertRedirect('/admin/roles/people/'.$personId);
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => [
             A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z'),
             A::givenRole('second', 'sam', 'Sample Holder', 'admin', 'System admin', endsAt: '2030-04-01T18:30:00Z'),
-        ]));
+        ]]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
         $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
         $html = (string) $this->get('/admin/roles/people/'.$personId)->getContent();
 
@@ -529,7 +527,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($this->get('/admin/roles/permissions/members.secondFactor.reset'), 502);
 
         $this->signInHolding(['system.role.view']);
-        $this->api->answerOutsideTheContract('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([$broken]));
+        $this->api->answerOutsideTheContract('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => [$broken]]);
         self::assertAdminPage($this->get('/admin/roles/people/'.$personId), 502);
     }
 

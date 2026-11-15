@@ -42,8 +42,8 @@ final class PeopleAnswersTest extends TestCase
         $pluginId = PublicId::fromText(str_repeat('a', 22));
         $this->assertInstanceOf(PublicId::class, $pluginId);
 
-        $email = ContactPoint::of(new ReachablePoint(Channel::Email, null, 'person@example.org', null, null));
-        $bounced = ContactPoint::of(new ReachablePoint(Channel::ChatDirectMessage, $pluginId, 'U012345', NotWorkingReason::Bounced, TiedBy::Hand));
+        $email = ContactPoint::of(new ReachablePoint(Channel::Email, null, null, 'person@example.org', null, null));
+        $bounced = ContactPoint::of(new ReachablePoint(Channel::ChatDirectMessage, $pluginId, 'Chat', 'U012345', NotWorkingReason::Bounced, TiedBy::Hand));
 
         $this->assertTrue($email->working);
         $this->assertNull($email->notWorkingReason);

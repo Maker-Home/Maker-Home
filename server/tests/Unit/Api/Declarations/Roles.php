@@ -103,17 +103,6 @@ final class Roles
             'idempotencyKey' => false,
             'refusals' => [],
         ],
-        'listPersonGivenRoles' => [
-            'permission' => 'system.role.view',
-            'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
-            'scopes' => ['everything'],
-            'ownRecords' => false,
-            'namesPerson' => true,
-            'pathPersonClasses' => ['name'],
-            'idempotencyKey' => false,
-            'refusals' => [],
-        ],
         'listPersonPermissions' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'signedInMember',

@@ -160,6 +160,13 @@ final class BreakingChangesTest extends TestCase
                 'stricter  readNote (GET /api/v1/notes/{noteId})  responses.200.text.x-visibility  released (none)  generated "admin"',
                 'stricter  addNote (POST /api/v1/notes)  responses.201.text.x-visibility  released (none)  generated "admin"',
             ]],
+            'a field a row of a list no longer carries' => [static function (array $contract): array {
+                $contract['components']['schemas']['note']['properties']['text']['x-readAlone'] = true;
+
+                return $contract;
+            }, [
+                'stricter  listNotes (GET /api/v1/notes)  responses.200.items[].text.x-readAlone  released (none)  generated true',
+            ]],
             'a status no longer answered' => [static function (array $contract): array {
                 $contract['paths']['/api/v1/notes']['post']['responses']['200'] = $contract['paths']['/api/v1/notes']['post']['responses']['201'];
                 unset($contract['paths']['/api/v1/notes']['post']['responses']['201']);

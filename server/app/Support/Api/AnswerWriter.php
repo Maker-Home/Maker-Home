@@ -14,6 +14,7 @@ use App\Services\Files\StoredFiles;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
 use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -44,6 +45,11 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * whole answer it is answered as not found, as a record the caller may not reach is, and the API layer
  * then rolls back whatever the operation wrote and counts the refusal against the caller, as it counts
  * one for a record it may not reach ({@see AnswerWithheld}).
+ *
+ * Each item of a page of a list ({@see Page}) is a row, and a row leaves out every field marked
+ * {@see ReadAlone} without reading it, so a list builds its rows without those fields, null in PHP. Anywhere
+ * else such a field is written as any other, and one the caller may see that is null where its `@var` says
+ * it holds a value is a mistake.
  *
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
  * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
@@ -177,13 +183,14 @@ final readonly class AnswerWriter
      * @param  object  $resource  The resource.
      * @param  Caller  $caller  Who is calling.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people whose records were written, with the classes of their fields written; a record's are added only once it is given.
+     * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone.
      * @return ?array<string, mixed>
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      *
      * @throws \LogicException When the resource breaks the rules above.
      */
-    private function given(object $resource, Caller $caller, array &$people): ?array
+    private function given(object $resource, Caller $caller, array &$people, bool $row = false): ?array
     {
         $class = new \ReflectionClass($resource);
         $visible = null;
@@ -202,6 +209,10 @@ final readonly class AnswerWriter
             if (($declared !== null) !== ($visible !== null)) {
                 throw new \LogicException($class->getName().'::$'.$property->getName().': every field of a person carries a visibility class, and no other field does; a person record implements PersonRecordAnswer.');
             }
+            $readAlone = $property->getAttributes(ReadAlone::class) !== [];
+            if ($readAlone && $row) {
+                continue;
+            }
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
             $required = FieldPresence::withholdsItsRecord($property, $isPerson);
             if ($declared !== null && ! in_array($declared, $visible ?? [], true)) {
@@ -212,12 +223,17 @@ final readonly class AnswerWriter
                 continue;
             }
             $value = $property->getValue($resource);
+            if ($readAlone && $value === null && ! $this->types->allowsNull($property)) {
+                throw new \LogicException($class->getName().'::$'.$property->getName().': a field read alone is given a value wherever the record is answered but in a row of a list.');
+            }
             if ($value === null && $mayBeLeftOut) {
                 continue;
             }
-            $written = is_array($value) && $this->declaresMap($property)
-                ? (object) $this->items($value, $caller, $found)
-                : $this->value($value, $caller, $found);
+            $written = match (true) {
+                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found),
+                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, true),
+                default => $this->value($value, $caller, $found),
+            };
             if ($written === NotGiven::Record) {
                 if ($required) {
                     return null;
@@ -249,15 +265,16 @@ final readonly class AnswerWriter
      * @param  array<mixed>  $items  The items.
      * @param  Caller  $caller  Who is calling, for a record among them.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
+     * @param  bool  $rows  Whether the items are the rows of a page of a list.
      * @return array<mixed> A list stays a list.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      */
-    private function items(array $items, Caller $caller, array &$people): array
+    private function items(array $items, Caller $caller, array &$people, bool $rows = false): array
     {
         $written = [];
         foreach ($items as $key => $item) {
-            $value = $this->value($item, $caller, $people);
+            $value = $this->value($item, $caller, $people, $rows);
             if ($value !== NotGiven::Record) {
                 $written[$key] = $value;
             }
@@ -272,13 +289,14 @@ final readonly class AnswerWriter
      * @param  array<mixed>|scalar|object|resource|null  $value  The property's value.
      * @param  Caller  $caller  Who is calling, for a nested person record.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
+     * @param  bool  $row  Whether a record is a row of a page of a list.
      * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
-    private function value(mixed $value, Caller $caller, array &$people): mixed
+    private function value(mixed $value, Caller $caller, array &$people, bool $row = false): mixed
     {
         return match (true) {
             $value === null, is_scalar($value) => $value,
@@ -290,7 +308,7 @@ final readonly class AnswerWriter
             // A JSON object read with objects kept: an object, whatever its keys, empty or not.
             $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => ($given = $this->given($value, $caller, $people)) === null ? NotGiven::Record : (object) $given,
+            is_object($value) => ($given = $this->given($value, $caller, $people, $row)) === null ? NotGiven::Record : (object) $given,
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
     }

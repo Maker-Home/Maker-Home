@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operations on the roles given to people and what a person may do (docs/design.md PRM-4, PRM-6,
- * PRM-7, PRM-8, PRM-11, SEC-10, D141): listGivenRoles, listPersonGivenRoles, giveRole, changeGivenRole,
+ * PRM-7, PRM-8, PRM-11, SEC-10, D141): listGivenRoles, the roles on a person's record, giveRole, changeGivenRole,
  * endGivenRole and listPersonPermissions, each through the whole API layer and the real permission
  * function, with another person's id answered as one that does not exist.
  */
@@ -101,11 +101,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $role = $this->role(['events' => 'work']);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id], $this->signedIn($admin))->assertStatus(201);
 
-        $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/givenRoles', headers: $this->signedIn($person))->assertStatus(200);
-        $byAdmin = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/givenRoles', headers: $this->signedIn($admin))->assertStatus(200);
+        $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
+        $byAdmin = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($admin))->assertStatus(200);
 
-        $this->assertSame([null], array_column((array) $own->json('items'), 'givenByPersonId'), 'The person may not see the name of the admin who gave it.');
-        $this->assertSame([$admin->public_id], array_column((array) $byAdmin->json('items'), 'givenByPersonId'));
+        $this->assertSame([null], array_column((array) $own->json('roles'), 'givenByPersonId'), 'The person may not see the name of the admin who gave it.');
+        $this->assertSame([$admin->public_id], array_column((array) $byAdmin->json('roles'), 'givenByPersonId'));
     }
 
     public function test_a_person_reads_their_own_roles_and_permissions_and_another_person_s_are_not_found(): void
@@ -118,18 +118,20 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->give($other, $this->role());
         $as = $this->signedIn($person);
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/givenRoles', headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.0.id', $grant->public_id)->assertJsonPath('items.0.givenByPersonId', null);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('roles.0.id', $grant->public_id)->assertJsonPath('roles.0.givenByPersonId', null)->assertJsonCount(1, 'roles');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+        $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404);
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $notTheirs->getContent());
 
-        foreach (['givenRoles', 'permissions'] as $list) {
+        foreach (['permissions'] as $list) {
             $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/'.$list, headers: $as)->assertStatus(404);
             $missing = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.'/'.$list, headers: $as)->assertStatus(404);
             $this->assertSame($missing->getContent(), $notTheirs->getContent());
             $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/'.$list.'?all=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['all']]]);
         }
         $admin = $this->signedIn($this->admin());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/givenRoles', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $admin)->assertStatus(200)->assertJsonCount(1, 'roles');
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/permissions', headers: $admin)->assertStatus(200)->assertJsonPath('items', []);
     }
 
@@ -239,7 +241,9 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
 
         foreach ($cases as $name => [$caller, $subject]) {
             $as = $this->signedIn($caller);
-            foreach (['givenRoles', 'permissions'] as $list) {
+            // The relationship shows the person's record, and never the roles on it, which are theirs alone.
+            $this->callOperation('GET', '/api/v1/people/'.$subject->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('roles');
+            foreach (['permissions'] as $list) {
                 $theirs = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/'.$list, headers: $as)->assertStatus(404);
                 $missing = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.'/'.$list, headers: $as)->assertStatus(404);
                 $this->assertSame($missing->getContent(), $theirs->getContent(), "{$name}: {$list}");
@@ -265,9 +269,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         foreach ($holders as $holder) {
             $this->assertSame(['id', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
         }
-        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/givenRoles', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $own->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $as)->assertStatus(200)->assertJsonPath('roles.0.id', $own->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items.0.permission', Permission::SystemGlobalAdmin->value);
-        foreach (['givenRoles', 'permissions'] as $list) {
+        $notShown = $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404);
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $notShown->getContent());
+        foreach (['permissions'] as $list) {
             $notShown = $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/'.$list, headers: $as)->assertStatus(404);
             $missing = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.'/'.$list, headers: $as)->assertStatus(404);
             $this->assertSame($missing->getContent(), $notShown->getContent(), $list);

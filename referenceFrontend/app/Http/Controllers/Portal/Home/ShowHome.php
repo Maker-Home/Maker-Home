@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Portal\Home;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerBalance;
-use App\ApiClient\MembershipList;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
@@ -14,6 +13,7 @@ use App\ApiClient\QueueList;
 use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\Standing;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -38,7 +38,8 @@ use Psr\Log\LoggerInterface;
  * what one operation answers:
  *
  * - **Your membership:** where it stands in plain words, its plan and the last day paid for
- *   (`readPerson`, `listPersonMemberships`). The card hands the name and the standing to the portal's own
+ *   (`readPerson`, which carries the memberships not ended, and the standing, plan and paid-through day
+ *   of a membership that has ended; a person no membership ever covered is told they have none). The card hands the name and the standing to the portal's own
  *   script, which keeps them on the phone for the offline page (POR-3).
  * - **The calendar:** the events the server lists for the person, those for members among them, each
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
@@ -46,7 +47,8 @@ use Psr\Log\LoggerInterface;
  *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
  *   (SEC-2); an agreement the person is not current in (`listPersonAgreements`). Not drawn when nothing is
  *   left.
- * - **What you owe:** owed, overdue and in credit (`readPersonBalance`). Not drawn when all are nothing.
+ * - **What you owe:** owed, overdue and in credit, as the person's record carries them (`readPerson`).
+ *   Not drawn when all are nothing.
  * - **Your children:** each child the person is a guardian of, leading to the child's page.
  * - **Waiting for you:** for a person the API says holds any permission, the fullest queues given to a
  *   role they hold, with their counts (`listQueues`), leading to the admin home.
@@ -102,7 +104,9 @@ final readonly class ShowHome
         $record = $this->person->record();
         $person = $record instanceof Person ? $record : null;
         $memberships = $person !== null ? $this->person->memberships() : null;
-        $told = $memberships instanceof MembershipList ? StandingWords::told($memberships->items) : null;
+        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        // The record carries the memberships not ended; its standing says whether one has ended or none ever covered them.
+        $ended = $told === null && $person?->standing === Standing::Ended;
         $agreements = $person !== null ? $this->person->agreements() : null;
         $balance = $person !== null ? $this->person->balance() : null;
         $admin = $person !== null && $this->access->permissions() !== [];
@@ -110,16 +114,15 @@ final readonly class ShowHome
         return new Response($this->views->make('portal.home', [
             'person' => $person,
             'recordRefused' => $record instanceof Refusal ? $this->refusals->forPerson($record, 'readPerson') : null,
-            'membershipsRefused' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'listPersonMemberships') : null,
             'told' => $told,
-            'standing' => $memberships instanceof MembershipList ? StandingWords::sentence($told) : null,
-            'paidThrough' => self::dayInWords($told?->paidThrough),
+            'standing' => is_array($memberships) ? ($ended ? StandingWords::ENDED : StandingWords::sentence($told)) : null,
+            'planName' => $told?->plan->name ?? ($ended ? $person->plan?->name : null),
+            'paidThrough' => self::dayInWords($told !== null ? $told->paidThrough : ($ended ? $person->paidThrough : null)),
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
             'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
-            'balanceRefused' => $balance instanceof Refusal ? $this->refusals->forPerson($balance, 'readPersonBalance') : null,
             'children' => $this->person->children(),
             ...$this->waiting($admin),
             'faults' => FormFaults::fromSession($this->session),

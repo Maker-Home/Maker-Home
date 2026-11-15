@@ -71,6 +71,33 @@ final class DeclaredTypes
     }
 
     /**
+     * Whether a property's own doc comment (`@var`) lets it hold null: the type an answer holds for a
+     * field whose PHP type may be null for another reason, as a field read alone is in a row. A property
+     * with no `@var`, or one whose type cannot be read, holds null as its PHP type says.
+     *
+     * @param  \ReflectionProperty  $property  The property.
+     */
+    public function allowsNull(\ReflectionProperty $property): bool
+    {
+        $doc = $this->property($property);
+        if ($doc === null) {
+            return (bool) $property->getType()?->allowsNull();
+        }
+        try {
+            $union = $this->parse($doc['type'], $property->getDeclaringClass());
+        } catch (\InvalidArgumentException) {
+            return (bool) $property->getType()?->allowsNull();
+        }
+        foreach ($union as $type) {
+            if ($type->name === 'null') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The summary of an operation: the first sentence of its controller's header, up to a colon if it
      * has one, without its full stop.
      *

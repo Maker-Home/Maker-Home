@@ -108,7 +108,10 @@ final class StandingInAnswersTest extends MembershipsTestCase
         foreach ((array) $many['answer'] as $item) {
             $this->assertIsArray($item['plan'] ?? null);
             $this->assertIsString($item['paidThrough'] ?? null);
+            $this->assertIsArray($item);
+            $this->assertSame([], array_values(array_intersect(array_keys($item), ['nameFields', 'profileFields', 'adminFields', 'household', 'memberships', 'roles', 'balance'])), 'A row leaves out the fields the person\'s read alone gives, so the page reads none of them.');
         }
+        $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/people/'.$good->public_id, headers: $as)->assertStatus(200)->json('memberships'), 'The person\'s own read gives the memberships not ended.');
         $this->assertSame([$suspended->public_id], array_column((array) $kept->json('items'), 'id'));
     }
 

@@ -65,9 +65,9 @@ final class HomeCardsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
             'emailConfirmed' => false,
             'guardianOf' => [A::personSummary('child', 'Sample Child')],
+            'memberships' => [self::membershipAnswer('good')],
+            'balance' => self::balanceAnswer(2500),
         ]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([self::membershipAnswer('good')]));
-        $this->api->answer('GET', $this->path('balance'), 200, self::balanceAnswer(2500));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
         View::addNamespace('portalTest', __DIR__.'/views');
         $this->app->afterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
@@ -144,7 +144,6 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $response = $this->get('/portal');
@@ -157,7 +156,6 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $this->get('/portal')->assertOk()->assertSee('Waiting for you')->assertDontSee('data-testid="setUpSecondFactor"', false);
@@ -201,13 +199,13 @@ final class HomeCardsTest extends PortalTestCase
         $this->signInAsMember();
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="balance"', false)->assertDontSee('What you owe');
-        $this->assertCount(1, $this->api->callsTo('GET', $this->path('balance')));
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')), 'The balance comes with the person\'s own record.');
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('memberships')), 'So do the memberships not ended.');
     }
 
     public function test_what_the_person_owes_is_told_with_what_is_overdue_and_in_credit(): void
     {
-        $this->signInAsMember();
-        $this->api->answer('GET', $this->path('balance'), 200, self::balanceAnswer(4500, 2000, 0));
+        $this->signInAsMember(['balance' => self::balanceAnswer(4500, 2000, 0)]);
 
         $response = $this->get('/portal');
 
@@ -217,18 +215,9 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_credit_alone_draws_the_card(): void
     {
-        $this->signInAsMember();
-        $this->api->answer('GET', $this->path('balance'), 200, self::balanceAnswer(0, 0, 1250));
+        $this->signInAsMember(['balance' => self::balanceAnswer(0, 0, 1250)]);
 
         $this->get('/portal')->assertOk()->assertSee('data-testid="balance"', false)->assertSee('12.50 USD');
-    }
-
-    public function test_a_refused_balance_is_told_in_its_card_in_the_apis_words(): void
-    {
-        $this->signInAsMember();
-        $this->api->answer('GET', $this->path('balance'), 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
-
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['What you owe', 'Too many requests just now. Wait a minute.']);
     }
 
     public function test_a_guardian_sees_each_child_leading_to_the_childs_page(): void
@@ -342,7 +331,6 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInHolding([PermissionKey::SystemQueueWork->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([]));
         if ($queues !== []) {
             $this->api->answer('GET', '/api/v1/queues', 200, A::list($queues));
         }

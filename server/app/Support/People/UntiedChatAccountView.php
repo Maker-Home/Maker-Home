@@ -15,10 +15,12 @@ final readonly class UntiedChatAccountView
 {
     /**
      * @param  PublicId  $pluginId  The chat transport.
+     * @param  string  $pluginName  Its name.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(
         public PublicId $pluginId,
+        public string $pluginName,
         public string $account,
     ) {}
 }

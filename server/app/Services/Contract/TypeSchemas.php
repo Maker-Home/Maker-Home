@@ -19,6 +19,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
@@ -37,7 +38,8 @@ use Symfony\Component\HttpFoundation\Response;
  * (`string|float|bool|null`), as a property's type or a doc comment's, is a value of any of them. A nullable type may also be null, or, where the
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
- * caller of every operation that answers it sees it. Each class is one named schema, named for the
+ * caller of every operation that answers it sees it. A field that a row of a list leaves out says
+ * {@see ReadAlone}, and the contract marks it `x-readAlone`. Each class is one named schema, named for the
  * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
  * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
  * catalogue whose values `x-catalogues` explains ({@see CatalogueBlock::explainsValues()}); a {@see Page} of a class is the schema
@@ -289,6 +291,12 @@ final readonly class TypeSchemas
             $visibility = $property->getAttributes(Visibility::class);
             $alwaysPresent = $property->getAttributes(AlwaysPresent::class) !== [];
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
+            $readAlone = $property->getAttributes(ReadAlone::class) !== [];
+            if ($readAlone && $alwaysPresent) {
+                $problems[] = "{$where}: a field read alone is left out of a row of a list, so it is never always there";
+
+                continue;
+            }
             if (($visibility !== []) !== $isPerson) {
                 $problems[] = "{$where}: every field of a person carries a visibility class, and no other field does";
 
@@ -313,6 +321,9 @@ final readonly class TypeSchemas
             }
             if ($visibility !== []) {
                 $schema['x-visibility'] = $visibility[0]->newInstance()->class->value;
+            }
+            if ($readAlone) {
+                $schema['x-readAlone'] = true;
             }
             if (FieldPresence::alwaysThere($property, $isPerson)) {
                 $required[] = $property->getName();
@@ -428,6 +439,13 @@ final readonly class TypeSchemas
             } else {
                 throw new ContractError(["{$where}: a format is declared on text alone, or on a list of text, where it is each item's"]);
             }
+        }
+        if ($property->getAttributes(ReadAlone::class) !== []) {
+            // A field read alone is null in PHP in a row, which leaves it out: its `@var` says what an answer holds.
+            if ($this->types->property($property) === null) {
+                throw new ContractError(["{$where}: a field read alone says with @var what an answer holds, since a row leaves it null"]);
+            }
+            $nullable = $this->types->allowsNull($property);
         }
         if ($nullable && ! $mayBeLeftOut) {
             $schema = self::nullable($schema);

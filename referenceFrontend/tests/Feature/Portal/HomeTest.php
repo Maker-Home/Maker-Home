@@ -78,11 +78,31 @@ final class HomeTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSee('Plan: Current plan')->assertSee('grace period')->assertDontSee('Old plan');
     }
 
-    public function test_a_person_with_no_membership_is_told_so(): void
+    public function test_a_person_whose_membership_is_in_force_is_told_its_standing_from_their_record_alone(): void
     {
-        $this->signInAsMember();
+        $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipAnswer('good')]);
 
-        $this->get('/portal')->assertOk()->assertSee('You have no membership.')->assertDontSee('Plan:');
+        $response = $this->get('/portal')->assertOk();
+
+        $response->assertSee('Your membership is in good standing.')->assertSee('Plan: Sample plan')->assertSee('data-testid="paidThrough"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record carries the memberships not ended.');
+    }
+
+    public function test_a_person_whose_memberships_have_all_ended_is_told_it_has_ended_and_not_that_they_have_none(): void
+    {
+        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
+
+        $response = $this->get('/portal')->assertOk();
+
+        $response->assertSee('Your membership has ended.')->assertDontSee('You have no membership.')->assertSee('Plan: Old plan')->assertSee('data-testid="paidThrough"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record\'s standing tells it, with no other call.');
+    }
+
+    public function test_a_person_no_membership_ever_covered_is_told_they_have_none(): void
+    {
+        $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
+
+        $this->get('/portal')->assertOk()->assertSee('You have no membership.')->assertDontSee('has ended')->assertDontSee('Plan:');
     }
 
     public function test_a_refused_record_is_shown_in_the_apis_words_and_nothing_is_kept(): void
@@ -97,18 +117,6 @@ final class HomeTest extends PortalTestCase
         $response->assertDontSee('A developer\'s message the page never shows.');
         $response->assertDontSee('data-mh-keep', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'));
-    }
-
-    public function test_refused_memberships_are_shown_in_the_apis_words_and_nothing_is_kept(): void
-    {
-        $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['name' => 'Ada Sample']));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
-
-        $response = $this->get('/portal');
-
-        $response->assertOk()->assertSee('Hello, Ada Sample')->assertSee('The member system is busy. Try again soon.');
-        $response->assertDontSee('data-mh-keep', false);
     }
 
     public function test_the_page_loads_the_portals_script_names_the_manifest_and_the_worker(): void

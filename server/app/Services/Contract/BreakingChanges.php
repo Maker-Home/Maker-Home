@@ -723,6 +723,10 @@ final readonly class BreakingChanges
         } elseif (($was['x-visibility'] ?? null) !== ($is['x-visibility'] ?? null)) {
             $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.x-visibility', $was['x-visibility'] ?? null, $is['x-visibility'] ?? null);
         }
+        if (! $input && str_contains($where, '[]') && ($was['x-readAlone'] ?? false) !== true && ($is['x-readAlone'] ?? false) === true) {
+            // A field a row of a list carried, and now leaves out.
+            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.x-readAlone', null, true);
+        }
         if (is_array($was['items'] ?? null) && is_array($is['items'] ?? null)) {
             /** @var array<string, mixed> $items */
             $items = $was['items'];

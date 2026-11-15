@@ -27,7 +27,6 @@ use App\Http\Controllers\Api\Ledger\ReadCreditPayoutOrder;
 use App\Http\Controllers\Api\Ledger\ReadInvoice;
 use App\Http\Controllers\Api\Ledger\ReadInvoiceNeighbors;
 use App\Http\Controllers\Api\Ledger\ReadPayment;
-use App\Http\Controllers\Api\Ledger\ReadPersonBalance;
 use App\Http\Controllers\Api\Ledger\RecordOutsidePayment;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -117,12 +116,6 @@ Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middlewar
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentView),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
-]);
-Route::get('/people/{personId}/balance', [ReadPersonBalance::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyInvoiceView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),

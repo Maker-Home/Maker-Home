@@ -22,7 +22,7 @@ namespace App\Services\Contract;
 final readonly class CallerView
 {
     /** The schema words kept on every schema. */
-    private const array KEPT = ['format', 'const', 'x-visibility', 'x-personRecord'];
+    private const array KEPT = ['format', 'const', 'x-visibility', 'x-personRecord', 'x-readAlone'];
 
     /** The schema words kept on an input as well: what the server checks. */
     private const array INPUT_KEPT = ['pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties', 'default'];

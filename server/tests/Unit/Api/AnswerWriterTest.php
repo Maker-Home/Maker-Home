@@ -13,11 +13,13 @@ use App\Enums\CredentialKind;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\Page;
 use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -124,6 +126,43 @@ final class AnswerWriterTest extends TestCase
         $written = (new AnswerWriter($this->permissions))->write($answer, $request);
 
         $this->assertSame('{"map":{"a":1},"none":{},"kept":null}', $written->getContent());
+    }
+
+    public function test_a_row_of_a_page_leaves_out_the_fields_read_alone_which_the_record_alone_gives(): void
+    {
+        $record = new readonly class('kept', ['one', 'two'])
+        {
+            /**
+             * @param  string  $name  A field every row carries.
+             * @param  list<string>  $held  A field read alone.
+             */
+            public function __construct(public string $name, #[ReadAlone] public array $held) {}
+        };
+        $writer = new AnswerWriter($this->permissions);
+
+        $this->assertSame(['name' => 'kept', 'held' => ['one', 'two']], $writer->fields($record, $this->caller));
+        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], $writer->fields(new Page([$record], null), $this->caller));
+    }
+
+    public function test_a_field_read_alone_left_null_is_left_out_of_a_row_and_is_a_mistake_anywhere_else(): void
+    {
+        $row = new readonly class('kept', null)
+        {
+            /**
+             * @param  string  $name  A field every row carries.
+             * @param  ?array<mixed>  $held  Null in PHP where it was not read.
+             */
+            public function __construct(
+                public string $name,
+                /** @var list<string> A field read alone, which a row is built without. */
+                #[ReadAlone] public ?array $held,
+            ) {}
+        };
+        $writer = new AnswerWriter($this->permissions);
+
+        $this->assertEquals(['items' => [(object) ['name' => 'kept']], 'nextCursor' => null], $writer->fields(new Page([$row], null), $this->caller));
+        $this->expectException(\LogicException::class);
+        $writer->fields($row, $this->caller);
     }
 
     public function test_a_record_with_no_field_the_caller_sees_is_an_empty_object(): void

@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Models\Notifications\TextConsent;
+use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Notifications\PhoneNumbers;
 use App\Support\Notifications\TextSettings;
@@ -127,6 +128,51 @@ final readonly class TextConsentBook implements TextConsents
         $confirmed = $this->confirmedNumber($person);
 
         return $confirmed !== null && $confirmed === $consent->phone ? $confirmed : null;
+    }
+
+    /**
+     * Whether each of some people may be texted now, their standing consents read at once, and while the
+     * table's migration is pending nobody.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  array<int, ?ContactPoint>  $phones  Each one's number for messages as already read, by their row keys.
+     * @return array<int, bool> By the people's row keys.
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    #[\Override]
+    public function mayBeTexted(array $people, array $phones): array
+    {
+        $answers = [];
+        foreach ($people as $person) {
+            $answers[$person->id] = false;
+        }
+        if ($people === []) {
+            return $answers;
+        }
+        $keys = array_map(static fn (Person $person): int => $person->id, $people);
+        $read = static fn (): array => array_values(TextConsent::query()->whereIn('person_id', $keys)->whereNull('withdrawn_at')->get()->all());
+        try {
+            /** @var list<TextConsent> $consents */
+            $consents = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return $answers;
+            }
+            throw $exception;
+        }
+        if ($consents === []) {
+            return $answers;
+        }
+        $version = $this->wordingVersion();
+        foreach ($consents as $consent) {
+            $confirmed = $this->confirmed($phones[$consent->person_id] ?? null);
+            if ($consent->wording_version === $version && $confirmed !== null && $confirmed === $consent->phone) {
+                $answers[$consent->person_id] = true;
+            }
+        }
+
+        return $answers;
     }
 
     /**
@@ -264,7 +310,16 @@ final readonly class TextConsentBook implements TextConsents
      */
     private function confirmedNumber(Person $person): ?string
     {
-        $point = $this->people->phone($person);
+        return $this->confirmed($this->people->phone($person));
+    }
+
+    /**
+     * A number for messages in E.164, where it was confirmed as the person's and still works.
+     *
+     * @param  ?ContactPoint  $point  The number; null for none.
+     */
+    private function confirmed(?ContactPoint $point): ?string
+    {
         if ($point === null || $point->confirmed_at === null || $point->not_working_reason !== null) {
             return null;
         }

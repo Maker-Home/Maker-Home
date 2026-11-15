@@ -44,8 +44,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
             ->assertJsonPath('email', $this->emailOf($person))->assertJsonPath('suspended', false)->assertJsonPath('postalAddress.country', 'US')
             ->assertJsonPath('emergencyContact.relationship', 'Friend');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], (array) $response->json('contactPoints'));
-        $this->assertContains(['channel' => 'email', 'pluginId' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], (array) $response->json('contactPoints'));
+        $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], (array) $response->json('contactPoints'));
+        $this->assertContains(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], (array) $response->json('contactPoints'));
         $entry = DB::table('audit_entries')->where('record_kind', 'chatAccount')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'tieChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
@@ -66,7 +66,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $other = $this->callOperation('PUT', $path, ['account' => 'U0004SAMPLE'], $as)->assertStatus(200);
 
-        $this->assertSame([['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE']], $other->json('untiedChatAccounts'));
+        $this->assertSame([['pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'account' => 'U0003SAMPLE']], $other->json('untiedChatAccounts'));
         $this->callOperation('PUT', $path, ['account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
         [, $stranger] = $this->signedIn([Permission::MessagesChatAccountTie]);
         $this->callOperation('PUT', $path, ['account' => 'U0005SAMPLE'], $stranger)->assertStatus(404);

@@ -249,8 +249,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_the_page_reads_no_history_and_leads_to_it_to_the_roles_and_to_the_second_factor_reset(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView, PermissionKey::SystemRoleView, PermissionKey::MembersSecondFactorReset);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
-        $this->api->answer('GET', self::PERSON.'/givenRoles', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true, 'roles' => []]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -267,10 +266,9 @@ final class PersonPageTest extends AdminTestCase
     public function test_the_page_asks_only_for_what_it_draws_when_it_opens(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => null, 'contactPoints' => [self::chatPoint()]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => []]));
         $this->api->answer('GET', self::PERSON.'/possibleDuplicates', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/memberships', 200, self::page([]));
-        $this->api->answer('GET', self::PERSON.'/givenRoles', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', true)]));
 
@@ -282,7 +280,6 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/people/'.self::OTHER.'/possibleDuplicates',
             'GET /api/v1/people/'.self::OTHER.'/memberships',
-            'GET /api/v1/people/'.self::OTHER.'/givenRoles',
             'GET /api/v1/people/'.self::OTHER.'/messages',
             'GET /api/v1/chatTransports',
             'GET /api/v1/organization',
@@ -415,7 +412,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatPoint(): array
     {
-        return ['channel' => 'chatDirectMessage', 'pluginId' => self::TRANSPORT, 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
+        return ['channel' => 'chatDirectMessage', 'pluginId' => self::TRANSPORT, 'pluginName' => 'Sample chat', 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
     }
 
     /**

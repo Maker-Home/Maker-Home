@@ -163,6 +163,10 @@ marked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever
 `x-visibility`, a key from `visibilityClasses`. An answer carries only the properties whose
 class the caller may see (SEC-10). Such a schema is marked `x-personRecord`.
 
+**Fields read alone.** A property marked `x-readAlone` is given by the record's own read, and by
+an answer that gives the record as its read does, and is left out of every row of a list of such
+records. It is never required.
+
 **Safe to retry.** A POST that moves money, creates a registration or sends a message accepts
 an `Idempotency-Key` header and answers a repeat with the first result (API-4).
 

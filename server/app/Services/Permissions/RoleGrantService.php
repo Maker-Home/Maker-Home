@@ -317,6 +317,21 @@ final readonly class RoleGrantService implements SystemAdmins
     }
 
     /**
+     * Every holding of a person that counts now, oldest first, with what its answer names: the roles they
+     * hold, which no rule lets grow past the roles there are, read in the same few statements however many.
+     *
+     * @param  Person  $person  The person.
+     * @return list<GivenRoleView>
+     */
+    public function heldBy(Person $person): array
+    {
+        /** @var list<RoleGrant> $grants */
+        $grants = array_values($this->holdings->current()->where('person_id', $person->id)->orderBy('id')->get()->all());
+
+        return $grants === [] ? [] : $this->views($grants);
+    }
+
+    /**
      * Holdings with what their answers name, and when each was last used.
      *
      * @param  list<RoleGrant>  $grants  The holdings.

@@ -165,17 +165,6 @@ final class Ledger
             'idempotencyKey' => false,
             'refusals' => [],
         ],
-        'readPersonBalance' => [
-            'permission' => 'money.invoice.view',
-            'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
-            'scopes' => ['everything', 'personalToken'],
-            'ownRecords' => false,
-            'namesPerson' => true,
-            'pathPersonClasses' => ['money', 'name'],
-            'idempotencyKey' => false,
-            'refusals' => [],
-        ],
         'recordOutsidePayment' => [
             'permission' => 'money.payment.recordOutside',
             'rateLimitClass' => 'admin',

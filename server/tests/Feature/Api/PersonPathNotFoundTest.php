@@ -221,9 +221,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $hiding->hide($nameHidden->publicId(), VisibilityClass::Name);
         $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
 
-        // The lists declare that they name the person and ask for the money in their controllers; the
-        // balance names its person whole and is their money, as its answer says.
-        foreach (['/invoices?limit=1', '/payments?limit=1', '/balance'] as $tail) {
+        // The lists declare that they name the person and ask for the money in their controllers.
+        foreach (['/invoices?limit=1', '/payments?limit=1'] as $tail) {
             foreach ([$nameHidden, $moneyHidden] as $payer) {
                 $before = $this->refusals($subject);
                 $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.$tail, headers: $as);
@@ -235,6 +234,10 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             }
             $this->callOperation('GET', '/api/v1/people/'.$shown->public_id.$tail, headers: $as)->assertStatus(200);
         }
+        // The balance is a field of the person's record, of the class of their money.
+        $this->callOperation('GET', '/api/v1/people/'.$moneyHidden->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('balance');
+        $this->callOperation('GET', '/api/v1/people/'.$shown->public_id, headers: $as)->assertStatus(200)->assertJsonPath('balance.owed.amount', 0);
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $this->callOperation('GET', '/api/v1/people/'.$nameHidden->public_id, headers: $as)->getContent());
     }
 
     public function test_a_payers_invoice_payment_and_balance_answer_a_caller_who_may_not_name_the_payer_as_an_unknown_id(): void
@@ -246,14 +249,18 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $invoice = $ledger->invoice($payer, [700]);
         $payment = $ledger->pay($invoice);
 
-        foreach (['/invoices/'.$invoice->public_id => '/invoices/', '/payments/'.$payment->public_id => '/payments/', '/people/'.$payer->public_id.'/balance' => '/people/'] as $path => $kind) {
+        foreach (['/invoices/'.$invoice->public_id => '/invoices/', '/payments/'.$payment->public_id => '/payments/'] as $path => $kind) {
             $hidden = $this->callOperation('GET', '/api/v1'.$path, headers: $as);
-            $unknown = $this->callOperation('GET', '/api/v1'.$kind.$this->ids->next()->value.($kind === '/people/' ? '/balance' : ''), headers: $as);
+            $unknown = $this->callOperation('GET', '/api/v1'.$kind.$this->ids->next()->value, headers: $as);
             $named = $this->callOperation('GET', '/api/v1'.$path, headers: $naming)->assertStatus(200);
 
             $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $path);
-            $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], $named->json($kind === '/people/' ? 'person' : 'payer'), "{$path} names the payer whole.");
+            $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], $named->json('payer'), "{$path} names the payer whole.");
         }
+        // The balance comes with the person's record, which a caller who may not name the person is not given.
+        $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $as);
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $hidden->getContent());
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $naming)->assertStatus(200)->assertJsonPath('name', 'Named Payer')->assertJsonPath('balance.owed.amount', 0);
     }
 
     public function test_raising_an_invoice_to_a_payer_the_caller_may_not_be_given_is_answered_as_for_nobody_and_nothing_is_kept(): void
@@ -387,7 +394,6 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $hidden = $this->people->person();
         $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
-            'readPersonProfileFields' => ['GET', '/profileFields', null],
             'setPersonProfileFields' => ['PUT', '/profileFields', ['values' => [['fieldKey' => 'skills', 'value' => 'Welding']]]],
             'removePersonPhoto' => ['DELETE', '/photo', null],
             'readPersonPhoto' => ['GET', '/photo', null],
@@ -522,7 +528,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $naming = $this->person([], [Area::System->value => Level::View, Area::Members->value => Level::View], false);
         $somebody = $this->people->person();
 
-        foreach (['/givenRoles', '/permissions'] as $tail) {
+        foreach (['/permissions'] as $tail) {
             $hidden = $this->callOperation('GET', '/api/v1/people/'.$somebody->public_id.$tail, headers: $lapsed);
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $lapsed);
             $wouldSee = $this->callOperation('GET', '/api/v1/people/'.$somebody->public_id.$tail, headers: $naming);

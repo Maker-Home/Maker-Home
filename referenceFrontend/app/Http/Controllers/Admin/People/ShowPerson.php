@@ -24,11 +24,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}`: one person's page (docs/design.md ADM-2, readPerson), with only the
- * fields the API answers for this caller, and beside them what the API gives of the person to a caller
- * who may see it: the people they look like (listPossibleDuplicates), their household (readHousehold),
- * their memberships (listPersonMemberships), roles (listPersonGivenRoles) and messages
- * (listPersonMessages), each paged by its own cursor. Each part is asked only of a person who holds its
- * permission, and a part the API refuses shows its refusal in its place.
+ * fields the API answers for this caller, among them the household and the roles the person holds now,
+ * which the record carries, and beside them what the API gives of the person to a caller who may see it:
+ * the people they look like (listPossibleDuplicates), their memberships (listPersonMemberships) and
+ * messages (listPersonMessages), each paged by its own cursor. Each part is asked only of a person who
+ * holds its permission, and a part the API refuses shows its refusal in its place.
  *
  * The actions are offered as the person's permissions allow: their details changed, the link that
  * confirms their email address sent again while it is not confirmed (SEC-14), their name and date
@@ -54,7 +54,7 @@ use Illuminate\Http\Response;
 final readonly class ShowPerson
 {
     /** The query's names of the parts' cursors. */
-    public const array CURSORS = ['memberships' => 'membershipsCursor', 'roles' => 'rolesCursor', 'messages' => 'messagesCursor'];
+    public const array CURSORS = ['memberships' => 'membershipsCursor', 'messages' => 'messagesCursor'];
 
     /** The query's name of the search's cursor. */
     public const string FIND_CURSOR = 'findCursor';
@@ -129,12 +129,10 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPossibleDuplicates($personId, null, self::FEW), 'listPossibleDuplicates') : null,
             'found' => $find !== null && $listsPeople
                 ? $this->part($this->api->listPeople($find, cursor: $findCursor, limit: self::FEW), 'listPeople') : null,
-            'household' => $person->householdId !== null && $seesMemberships
-                ? $this->part($this->api->readHousehold($person->householdId), 'readHousehold') : null,
+            'household' => $person->household,
             'memberships' => $seesMemberships
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
-            'roles' => $this->access->holds(PermissionKey::SystemRoleView)
-                ? $this->part($this->api->listPersonGivenRoles($personId, $cursors['roles']), 'listPersonGivenRoles') : null,
+            'roles' => $person->roles,
             'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
                 ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
             'showsHistory' => $this->access->holds(PermissionKey::SystemAuditView),

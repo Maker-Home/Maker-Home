@@ -540,6 +540,29 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
+     * The memberships that cover a person and have not ended, as holder or through their household, the
+     * newest first, with each one's standing derived as it is read (MEM-6): what is in force at one time,
+     * which the rules keep to a few, read in the same few statements however many a person ever held. A
+     * membership past its end day is not read at all.
+     *
+     * @param  Person  $person  The person.
+     * @return list<MembershipView>
+     */
+    public function notEndedFor(Person $person): array
+    {
+        $today = $this->days->today();
+        $households = $this->households->householdKeysOn([$person->id], $today)[$person->id] ?? [];
+        $memberships = Membership::query()->where(static function (Builder $query) use ($person, $households): void {
+            $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
+            if ($households !== []) {
+                $query->orWhereIn('household_id', $households);
+            }
+        })->where(static fn (Builder $query): Builder => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))->orderByDesc('id')->get()->all();
+
+        return array_values(array_filter($this->views(array_values($memberships)), static fn (MembershipView $view): bool => $view->standing !== Standing::Ended));
+    }
+
+    /**
      * One page of a query of memberships, kept to one standing where one is asked for.
      *
      * @param  Builder<Membership>  $query  The query, filtered and ordered by columns that end in `id`.

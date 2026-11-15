@@ -16,10 +16,12 @@ final readonly class UntiedChatAccount
 {
     /**
      * @param  PublicId  $pluginId  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
+     * @param  string  $pluginName  The name of that transport.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(
         public PublicId $pluginId,
+        public string $pluginName,
         public string $account,
     ) {}
 
@@ -30,6 +32,6 @@ final readonly class UntiedChatAccount
      */
     public static function of(UntiedChatAccountView $untied): self
     {
-        return new self($untied->pluginId, $untied->account);
+        return new self($untied->pluginId, $untied->pluginName, $untied->account);
     }
 }

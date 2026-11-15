@@ -21,7 +21,6 @@ use App\Http\Controllers\Api\Roles\GiveRole;
 use App\Http\Controllers\Api\Roles\ListGivenRoles;
 use App\Http\Controllers\Api\Roles\ListPermissionHolders;
 use App\Http\Controllers\Api\Roles\ListPermissions;
-use App\Http\Controllers\Api\Roles\ListPersonGivenRoles;
 use App\Http\Controllers\Api\Roles\ListPersonPermissions;
 use App\Http\Controllers\Api\Roles\ListRoles;
 use App\Http\Controllers\Api\Roles\ReadRole;
@@ -82,12 +81,6 @@ Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
 Route::get('/givenRoles', [ListGivenRoles::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRoleView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/people/{personId}/givenRoles', [ListPersonGivenRoles::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::SystemRoleView),
-    RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ]);
