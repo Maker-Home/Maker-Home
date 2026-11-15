@@ -99,7 +99,7 @@ final class LoadSamplesCommand extends DatabaseCommand
             $this->warn("Revoked the development frontend's earlier key {$frontend['revoked']->short_code}, which could not pass on sign-ins: make the frontend's container again (docker compose up -d mh-frontend) so it is given the new one.");
         }
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
-        $this->line("The sample people {$signers} sign in with the password ".SampleAdmin::PASSWORD.'.');
+        $this->line("The sample people {$signers} sign in with the password ".SamplePerson::SIGN_IN_PASSWORD.'.');
         foreach ($actors->actingAs($system, static fn (): array => $container->make(AccessBenchFixture::class)->bench()) as $line) {
             $this->line($line);
         }

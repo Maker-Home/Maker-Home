@@ -64,7 +64,7 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  PersonRecords  $people  Makes the people.
      * @param  PersonListing  $listing  Finds the people there already.
      * @param  SignInAddresses  $signIns  Gives the six their sign-in addresses.
-     * @param  Passwords  $passwords  Gives the six the sample password.
+     * @param  Passwords  $passwords  Gives the six their password, and mends an earlier load's.
      * @param  Households  $households  The households.
      * @param  Guardianships  $guardianships  Ties guardians.
      * @param  Suspensions  $suspensions  Suspends two members.
@@ -192,7 +192,36 @@ final readonly class PeopleSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return 0;
+        $mended = 0;
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $person = $context->people[$sample->number] ?? null;
+            // A person an earlier load gave the sample admin's short password, which the rule for a member's
+            // password no longer lets sign in, is given the people's own once: the check is the hash's, and
+            // a password a person chose since is theirs and left as it is.
+            if ($sample->signsIn && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->passwords->matches($person, SampleAdmin::PASSWORD)) {
+                $this->givePassword($person);
+                $mended++;
+            }
+        }
+
+        return $mended;
+    }
+
+    /**
+     * Give a sample person who signs in the people's own password, which the rule for a member's password
+     * must take.
+     *
+     * @param  Person  $person  The person.
+     *
+     * @throws \LogicException When the rule refuses it.
+     */
+    private function givePassword(Person $person): void
+    {
+        $refusal = $this->passwords->refusalOf($person, SamplePerson::SIGN_IN_PASSWORD);
+        if ($refusal !== null) {
+            throw new \LogicException("The sample people's password is refused: {$refusal}");
+        }
+        $this->passwords->set($person, SamplePerson::SIGN_IN_PASSWORD);
     }
 
     /**
@@ -261,7 +290,7 @@ final readonly class PeopleSamples implements SampleChapter
             if ($this->signIns->changeOwn($person, $sample->email()) !== SignInAddressOutcome::Changed) {
                 throw new \LogicException("The sample sign-in address of {$sample->name()} was not given.");
             }
-            $this->passwords->set($person, SampleAdmin::PASSWORD);
+            $this->givePassword($person);
         }
         if ($sample->role !== null && isset($context->roles[$sample->role])) {
             self::accepted($this->grants->give($person, $context->roles[$sample->role], null, null));

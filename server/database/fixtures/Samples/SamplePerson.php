@@ -11,6 +11,14 @@ namespace Database\Fixtures\Samples;
  */
 final readonly class SamplePerson
 {
+    /**
+     * The password of the sample people who sign in: a plain phrase that says what it is, easy to type on a
+     * phone, which the password rule a member is held to takes (eight characters at least, and no list of
+     * passwords made public holds it). It is known to everyone, so the set gives it on a development site
+     * alone, as the set is refused in production.
+     */
+    public const string SIGN_IN_PASSWORD = 'sample person';
+
     /** A member who pays and is in good standing today. */
     public const string GOOD = 'good';
 

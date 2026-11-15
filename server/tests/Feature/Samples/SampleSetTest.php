@@ -94,7 +94,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame($before, $this->counts(), 'The second load adds nothing.');
         $this->assertStringContainsString('The sample set loaded in', $output);
         $this->assertStringContainsString('Ada Sample (ada.sample@example.org)', $output);
-        $this->assertStringContainsString('sign in with the password admin', $output);
+        $this->assertStringContainsString('sign in with the password '.SamplePerson::SIGN_IN_PASSWORD.'.', $output);
         foreach ([...array_values(SampleSetWords::ROOMS), ...array_values(SampleSetWords::CATEGORIES)] as $name) {
             $this->assertTrue(DB::table('rooms')->where('name', $name)->exists() || DB::table('event_categories')->where('name', $name)->exists(), $name);
         }
