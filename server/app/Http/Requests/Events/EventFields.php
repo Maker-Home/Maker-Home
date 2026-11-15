@@ -15,6 +15,7 @@ use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Memberships\Money;
 use App\Support\Pages\PageText;
+use App\Support\Pages\PlainPageText;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -62,8 +63,8 @@ final class EventFields
     public static function factRules(bool $creating): array
     {
         $rules = [
-            'title' => [$creating ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PageText::TITLE_PATTERN],
-            'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PageText::BODY_PATTERN],
+            'title' => [$creating ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
+            'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainPageText::body()],
             'categoryIds' => ['sometimes', 'list', 'min:1', 'max:'.EventBook::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
@@ -99,7 +100,7 @@ final class EventFields
             'place.kind' => [$required ? 'required' : 'required_with:place', Rule::enum(EventPlaceKind::class)],
             'place.roomId' => ['sometimes', 'string', self::ID_PATTERN],
             'place.onlineLink' => ['sometimes', 'string', 'url', 'max:2000'],
-            'place.words' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PageText::TITLE_PATTERN],
+            'place.words' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
         ];
     }
 

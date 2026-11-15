@@ -355,7 +355,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('{&quot;note&quot;:&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;}', false)->assertSee('What was kept of the message')->assertSee('data-testid="replayForm"', false);
+        $response->assertSee('{&quot;note&quot;:&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;}', false)->assertSee('The message as it arrived')->assertSee('data-testid="replayForm"', false);
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replays', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')

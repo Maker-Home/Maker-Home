@@ -62,4 +62,6 @@ enum HookName: string
     case EventPublished = 'event.published';
     case EventChanged = 'event.changed';
     case EventCanceled = 'event.canceled';
+    case ReportExported = 'report.exported';
+    case ReportScheduleCreated = 'reportSchedule.created';
 }

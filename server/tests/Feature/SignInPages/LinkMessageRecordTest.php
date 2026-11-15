@@ -10,8 +10,8 @@ use App\Services\SignInPages\LinkMessages;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\SignInPages\SignInPagesNotices;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Tests\Feature\Notifications\NotificationsTestCase;
+use Tests\Support\TableText;
 
 /**
  * A link the sign-in pages send, through the real notifications part (docs/design.md SEC-20, SEC-32,
@@ -51,9 +51,7 @@ final class LinkMessageRecordTest extends NotificationsTestCase
         $message = $this->messagesOf($person)[0];
         $this->assertArrayNotHasKey('link', $message->parameterValues());
         foreach (['messages', 'sign_in_links', 'audit_entries', 'audit_sensitive_values'] as $table) {
-            foreach (DB::table($table)->get() as $row) {
-                $this->assertStringNotContainsString($secret, (string) json_encode($row), "No row of {$table} holds the secret.");
-            }
+            $this->assertFalse(TableText::anyHolds([$table], $secret), "No row of {$table} holds the secret.");
         }
         $this->assertNotSame([], $this->log->entries());
         $this->assertStringNotContainsString($secret, (string) json_encode($this->log->entries()), 'No log line holds the secret.');

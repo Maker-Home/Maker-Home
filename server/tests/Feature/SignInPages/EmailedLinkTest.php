@@ -11,10 +11,10 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
+use Tests\Support\TableText;
 
 /**
  * Signing in with an emailed link (docs/design.md SEC-7, SEC-14, SEC-16, SEC-20, SEC-32, LOG-3): asking
@@ -157,9 +157,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
             $this->assertStringNotContainsString($secret, (string) $value);
         }
         foreach (['audit_entries', 'audit_sensitive_values', 'jobs', 'failed_jobs', 'sessions'] as $table) {
-            foreach (DB::table($table)->get() as $row) {
-                $this->assertStringNotContainsString($secret, (string) json_encode($row), "No row of {$table} holds the secret.");
-            }
+            $this->assertFalse(TableText::anyHolds([$table], $secret), "No row of {$table} holds the secret.");
         }
         $this->assertStringNotContainsString($secret, (string) json_encode($log->entries()), 'No log line holds the secret.');
         foreach ($pages as $page) {

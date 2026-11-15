@@ -38,7 +38,7 @@ final class PluginFaultActionMigrationTest extends IntegrationsTestCase
                     $written[$id] = $summary;
                     DB::table('plugin_faults')->insert(['public_id' => $id, 'plugin_id' => $plugin->recordId, 'kind' => 'threw', 'summary' => $summary, 'occurred_at' => now()]);
                 }
-                (require database_path('migrations/2026_11_14_540404_keep_the_action_of_a_plugin_fault_apart.php'))->up();
+                (require database_path('migrations/2026_11_14_540408_keep_the_action_of_a_plugin_fault_apart.php'))->up();
             });
 
             $moved = [];

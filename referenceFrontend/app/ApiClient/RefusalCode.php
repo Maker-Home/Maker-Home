@@ -128,4 +128,6 @@ enum RefusalCode: string
     case EventIncomplete = 'eventIncomplete';
     case AgeBandUnknown = 'ageBandUnknown';
     case PrivateNotPublished = 'privateNotPublished';
+    case SettingsNeeded = 'settingsNeeded';
+    case NotRunnable = 'notRunnable';
 }
