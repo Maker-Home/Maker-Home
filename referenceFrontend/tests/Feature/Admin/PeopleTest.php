@@ -57,7 +57,44 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');
     }
 
-    public function test_the_filters_are_plain_choices_and_the_search_and_the_filters_keep_each_other(): void
+    public function test_standing_plan_and_order_are_chips_that_keep_the_others_drop_the_page_and_mark_what_is_chosen(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPlanView);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+
+        $page = (string) $this->get('/admin/people?search=ada&standing=lapsed&planId=PlanPlanPlanPlanPlan01&cursor=pageTwo')->assertOk()->getContent();
+
+        $chip = static fn (string $query, string $label, bool $chosen = false): string => '<a class="mh-chip" href="http://localhost/admin/people'.$query.'" '.($chosen ? ' aria-current="true" ' : '').'>'.$label.'</a>';
+        $this->assertMatchesRegularExpression('#<nav class="mh-chips mb-2" data-testid="standingChips" aria-label="Standing">#', $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01', 'Every standing'), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Lapsed', true), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=grace', 'Payment late (grace period)'), $page);
+        $this->assertMatchesRegularExpression('#<nav class="mh-chips mb-2" data-testid="planChips" aria-label="Plan">#', $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;standing=lapsed', 'Every plan'), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Sample plan', true), $page);
+        $this->assertMatchesRegularExpression('#<nav class="mh-chips" data-testid="sortChips" aria-label="Order">#', $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Default order', true), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed&amp;sort=-createdAt', 'Newest record first'), $page);
+        $this->assertStringNotContainsString('cursor=pageTwo&amp;', $page, 'A chip starts the list again at its first page.');
+        foreach (['standing', 'planId', 'sort'] as $name) {
+            $this->assertDoesNotMatchRegularExpression('#<(select|input type="radio")[^>]*name="'.$name.'"#', $page, $name.' is a chip, not a field.');
+        }
+        self::assertNothingInline($this->get('/admin/people?standing=good'));
+    }
+
+    public function test_a_person_who_may_not_see_plans_gets_no_plan_chips_and_is_told_the_list_is_kept_to_one_plan(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+
+        $page = $this->get('/admin/people?planId=PlanPlanPlanPlanPlan01')->assertOk();
+
+        $page->assertDontSee('data-testid="planChips"', false)->assertSee('data-testid="planFilter"', false)->assertSee('Showing the people on one plan.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
+    }
+
+    public function test_the_yes_or_no_filters_are_plain_choices_and_the_search_the_chips_and_the_filters_keep_each_other(): void
     {
         $this->holding(PermissionKey::MembersPersonList);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -65,14 +102,11 @@ final class PeopleTest extends AdminTestCase
         $filtered = (string) $this->get('/admin/people?search=ada&standing=lapsed&hasSignIn=yes&sort=-createdAt')->assertOk()->getContent();
         $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        foreach (['standing', 'suspended', 'hasSignIn', 'hasChatAccount', 'sort'] as $name) {
+        foreach (['suspended', 'hasSignIn', 'hasChatAccount'] as $name) {
             $this->assertDoesNotMatchRegularExpression('#<select[^>]*name="'.$name.'"#', $filtered, 'No dropdown asks '.$name.'.');
             $this->assertMatchesRegularExpression('#<input type="radio" id="'.$name.'-0" name="'.$name.'" value=""#', $filtered);
         }
-        $this->assertMatchesRegularExpression('#name="standing" value="lapsed"\s+checked#', $filtered);
         $this->assertMatchesRegularExpression('#name="hasSignIn" value="yes"\s+checked#', $filtered);
-        $this->assertMatchesRegularExpression('#name="sort" value="-createdAt"\s+checked#', $filtered);
-        $this->assertStringContainsString('Newest record first', $filtered);
         $this->assertSame(1, preg_match('#<form method="get"[^>]*data-testid="peopleSearch">(.*?)</form>#s', $filtered, $found));
         $search = $found[1] ?? '';
         $this->assertStringContainsString('<input type="hidden" name="standing" value="lapsed">', $search, 'A search keeps the filters that are on.');
@@ -81,8 +115,10 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(1, preg_match('#<form method="get"[^>]*class="mh-filters__form"[^>]*>(.*?)</form>#s', $filtered, $found));
         $choices = $found[1] ?? '';
         $this->assertStringContainsString('<input type="hidden" name="search" value="ada">', $choices, 'The filters keep the search.');
+        $this->assertStringContainsString('<input type="hidden" name="standing" value="lapsed">', $choices, 'The filters keep the chips chosen.');
+        $this->assertStringContainsString('<input type="hidden" name="sort" value="-createdAt">', $choices);
         $this->assertMatchesRegularExpression('#class="mh-filters mh-filters--open" data-testid="peopleFilters" id="peopleFilters"#', $filtered, 'Filters that are on are drawn open on a phone.');
-        $this->assertStringContainsString('2 on', $filtered);
+        $this->assertStringContainsString('1 on', $filtered);
         $this->assertMatchesRegularExpression('#class="mh-filters" data-testid="peopleFilters" id="peopleFilters"#', $plain);
         $this->assertStringNotContainsString('type="hidden" name="search"', $plain);
     }

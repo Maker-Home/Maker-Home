@@ -82,7 +82,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_plan_is_shown_in_whole_units_and_a_change_sends_only_what_was_typed_otherwise(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::MembersPersonList, PermissionKey::MembersMembershipView);
         $path = '/api/v1/plans/'.self::PLAN;
         $this->api->always('GET', $path, 200, self::plan(self::PLAN, ['needsApproval' => true]));
         $this->api->answer('PATCH', $path, 200, self::plan(self::PLAN));
@@ -94,7 +94,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/plans/'.self::PLAN, self::planForm(['term' => 'yearly']))->assertStatus(303);
 
         $page->assertSee('data-testid="price">$25.00 a month', false)->assertSee('value="25.00"', false)->assertSee('14 days')->assertSee('value="14"', false);
-        $page->assertSee('name="drawn[price][amount]" value="25.00"', false)->assertSee('href="http://localhost/admin/memberships?planId='.self::PLAN.'"', false);
+        $page->assertSee('name="drawn[price][amount]" value="25.00"', false)->assertSee('href="http://localhost/admin/people?planId='.self::PLAN.'"', false)->assertSee('People on this plan');
         $this->assertSame(['name' => 'Renamed', 'price' => ['amount' => 3000, 'currency' => 'USD'], 'publicCanBuy' => false], $this->api->callsTo('PATCH', $path)[0]['body']);
         $this->assertSame(['term' => 'yearly'], $this->api->callsTo('PATCH', $path)[1]['body']);
         $this->get('/admin/plans/'.self::PLAN)->assertSee('Memberships on this plan still depend on its term.');
@@ -119,18 +119,6 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 404, self::refusal('notFound', 'That was not found.'));
 
         $this->get('/admin/plans/'.self::PLAN)->assertNotFound()->assertSee('That was not found.');
-    }
-
-    public function test_the_memberships_send_their_filters_and_sort_and_page_with_the_cursor(): void
-    {
-        $this->holding(PermissionKey::MembersMembershipList);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([self::membership(self::MEMBERSHIP, ['standing' => 'grace'])], 'membershipsNext'));
-
-        $page = $this->get('/admin/memberships?planId='.self::PLAN.'&standing=grace&householdId=HouseHouseHouseHouse01&sort=-paidThrough&standing2=x')->assertOk();
-
-        $this->assertSame(['planId' => self::PLAN, 'standing' => 'grace', 'householdId' => 'HouseHouseHouseHouse01', 'sort' => '-paidThrough'], $this->api->callsTo('GET', '/api/v1/memberships')[0]['query']);
-        $page->assertSee('Sample Person')->assertSee('<span class="badge bg-warning-lt">Payment late (grace period)</span>', false)->assertSee('cursor=membershipsNext', false)->assertSee('Showing one household\'s memberships.', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'No plans are asked of a person who may not see them.');
     }
 
     public function test_a_membership_shows_why_it_was_assigned_and_what_the_import_source_is_in_charge_of(): void
@@ -291,36 +279,8 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $page->assertSee('Assigned to the wrong household.')->assertSee('data-testid="endReason"', false);
-        $page->assertSee('Paid for by')->assertSee('The Payer')->assertSee('href="http://localhost/admin/memberships?householdId=HouseHouseHouseHouse01"', false);
+        $page->assertSee('Paid for by')->assertSee('The Payer')->assertSee('data-testid="household">A household</dd>', false)->assertDontSee('admin/memberships?', false);
         $page->assertSee('data-testid="lastBroughtAt"', false)->assertSee(self::shown('-6 hours'));
-    }
-
-    public function test_the_memberships_list_says_which_cover_a_household_and_is_answered_as_its_refusal(): void
-    {
-        $this->holding(PermissionKey::MembersMembershipList);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([
-            self::membership(self::MEMBERSHIP, ['householdId' => 'HouseHouseHouseHouse01', 'person' => ['id' => self::THIRD, 'name' => 'The Payer']]),
-            self::membership('MemberMemberMember0002'),
-        ]));
-        $this->api->answer('GET', '/api/v1/memberships', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
-
-        $list = $this->get('/admin/memberships')->assertOk();
-        $this->get('/admin/memberships')->assertStatus(429)->assertSee('Too many calls just now. Wait a minute.');
-
-        $list->assertSee('<th scope="col">Member</th>', false)->assertSee('The Payer');
-        $paidThrough = new \DateTimeImmutable(self::on('+20 days'));
-        $list->assertSee('data-label="Paid through">'.$paidThrough->format('j M Y').'</td>', false)->assertDontSee('>'.self::on('+20 days').'<', false);
-        $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="householdMembership"'));
-    }
-
-    public function test_a_later_page_of_memberships_is_asked_with_its_cursor_as_the_cursor(): void
-    {
-        $this->holding(PermissionKey::MembersMembershipList);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([self::membership(self::MEMBERSHIP)]));
-
-        $this->get('/admin/memberships?cursor=pageTwo&standing=good')->assertOk()->assertSee('First page');
-
-        $this->assertSame(['standing' => 'good', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', '/api/v1/memberships')[0]['query']);
     }
 
     public function test_the_assign_form_carries_one_idempotency_key_through_the_proof_and_a_sending_again(): void
@@ -376,77 +336,14 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame(self::OTHER, $body['personId']);
     }
 
-    public function test_the_memberships_lead_to_the_plans_and_offer_a_new_plan_in_a_modal_to_who_may_make_one(): void
+    public function test_the_plans_lead_back_to_the_list_of_people_and_an_empty_list_offers_a_new_plan(): void
     {
-        $this->holding(PermissionKey::MembersMembershipList, PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([self::membership(self::MEMBERSHIP)]));
-        $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
-
-        $page = $this->get('/admin/memberships')->assertOk();
-
-        $html = (string) $page->getContent();
-        $actions = strstr((string) strstr($html, '<div class="mh-page-header__actions">'), '</div>', true);
-        $this->assertIsString($actions, 'The page header holds the actions, ahead of the list.');
-        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans" data-testid="plansLink">Plans</a>', $actions);
-        $this->assertStringContainsString('<a class="btn btn-primary" href="http://localhost/admin/plans/new" data-mh-modal data-testid="newPlan">New plan</a>', $actions);
-        $this->assertLessThan(strpos($html, 'data-testid="memberships"'), strpos($html, 'data-testid="newPlan"'));
-        self::assertNothingInline($page);
-    }
-
-    public function test_the_memberships_offer_no_way_to_the_plans_to_who_may_not_see_or_make_them(): void
-    {
-        $this->holding(PermissionKey::MembersMembershipList);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([self::membership(self::MEMBERSHIP)]));
-
-        $page = $this->get('/admin/memberships')->assertOk();
-
-        $page->assertDontSee('data-testid="plansLink"', false)->assertDontSee('data-testid="newPlan"', false)->assertDontSee('mh-page-header__actions', false);
-        $page->assertDontSee('data-testid="planChips"', false);
-    }
-
-    public function test_each_filter_of_the_memberships_is_a_link_that_keeps_the_others_drops_the_page_and_marks_what_is_chosen(): void
-    {
-        $this->holding(PermissionKey::MembersMembershipList, PermissionKey::MembersPlanView);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([self::membership(self::MEMBERSHIP, ['standing' => 'lapsed'])]));
-        $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN), self::plan('PlanPlanPlanPlanPlan02', ['name' => 'Second plan'])]));
-
-        $page = $this->get('/admin/memberships?standing=lapsed&planId='.self::PLAN.'&cursor=pageTwo')->assertOk();
-
-        $page->assertDontSee('<form method="get"', false)->assertDontSee('<select', false);
-        $chips = static fn (string $query, string $label, bool $chosen = false): string => '<a class="mh-chip" href="http://localhost/admin/memberships'.$query.'" '.($chosen ? ' aria-current="true" ' : '').'>'.$label.'</a>';
-        $page->assertSee($chips('?planId=PlanPlanPlanPlanPlan02&amp;standing=lapsed', 'Second plan'), false);
-        $page->assertSee($chips('?planId='.self::PLAN.'&amp;standing=lapsed', 'Sample plan', true), false);
-        $page->assertSee($chips('?standing=lapsed', 'Every plan'), false);
-        $page->assertSee($chips('?planId='.self::PLAN.'&amp;standing=lapsed', 'Lapsed', true), false);
-        $page->assertSee($chips('?planId='.self::PLAN.'&amp;standing=grace', 'Payment late (grace period)'), false);
-        $page->assertSee($chips('?planId='.self::PLAN, 'Every standing'), false);
-        $page->assertSee($chips('?planId='.self::PLAN.'&amp;standing=lapsed&amp;sort=-paidThrough', 'Paid through, latest first'), false);
-        $page->assertSee($chips('?planId='.self::PLAN.'&amp;standing=lapsed', 'Default order', true), false);
-        $page->assertDontSee('cursor=pageTwo&amp;', false);
-        $page->assertSee('<span class="badge bg-danger-lt">Lapsed</span>', false);
-    }
-
-    public function test_an_empty_list_of_memberships_says_so_and_with_a_filter_on_offers_every_membership(): void
-    {
-        $this->holding(PermissionKey::MembersMembershipList);
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/memberships', 200, self::page([]));
-
-        $none = $this->get('/admin/memberships')->assertOk();
-        $filtered = $this->get('/admin/memberships?standing=paused')->assertOk();
-
-        $none->assertSee('data-testid="noMemberships"', false)->assertSee('No membership yet.')->assertDontSee('Show every membership');
-        $filtered->assertSee('No memberships match. Try fewer filters.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/memberships">Show every membership</a>', false);
-    }
-
-    public function test_the_plans_lead_back_to_the_memberships_and_an_empty_list_offers_a_new_plan(): void
-    {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::MembersPersonList);
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([]));
 
         $page = $this->get('/admin/plans')->assertOk();
 
-        $page->assertSee('<a class="mh-page-header__back" href="http://localhost/admin/memberships">', false)->assertSee('Memberships');
+        $page->assertSee('<a class="mh-page-header__back" href="http://localhost/admin/people">', false)->assertDontSee('admin/memberships', false);
         $page->assertSee('data-testid="noPlans"', false)->assertSee('No plan yet.')->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/plans/new" data-mh-modal>New plan</a>', false);
     }
 
@@ -516,7 +413,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_plan_page_leads_with_its_memberships_and_tells_its_price_in_plain_words(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPersonList, PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN, ['term' => 'yearly', 'peopleCovered' => 3, 'publicCanBuy' => false]));
 
         $page = $this->get('/admin/plans/'.self::PLAN)->assertOk();

@@ -16,27 +16,24 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens' plans and memberships (docs/design.md MEM-3, MEM-6, MEM-11, MIG-25): plans listed,
- * made and changed, memberships listed and read, and a membership assigned, in
- * routes/web/adminMemberships.php. The menu offers the plans to a person who may see them and the
- * memberships to a person who may list them. Each page is given what its last form left
+ * made and changed, a membership read and ended, and a membership assigned, in
+ * routes/web/adminMemberships.php. The menu offers the plans to a person who may see them. Memberships
+ * have no list or menu entry of their own: the list of people is filtered by standing and by plan, and a
+ * person's page leads to their membership (ADM-1, D238). Each page is given what its last form left
  * ({@see FormFaults}).
  */
 final class MembershipsAdminServiceProvider extends ServiceProvider
 {
-    /** Where the memberships stand in the menu. */
-    public const int MEMBERSHIPS_POSITION = 30;
-
-    /** Where the plans stand in the menu: in the People group, right after the memberships. */
+    /** Where the plans stand in the menu: in the People group, right after the people. */
     public const int PLANS_POSITION = 31;
 
     /**
-     * Add the memberships and the plans to the menu.
+     * Add the plans to the menu.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', self::MEMBERSHIPS_POSITION, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
             $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', self::PLANS_POSITION, PermissionKey::MembersPlanView))->in(AdminMenuGroup::People));
         });
     }

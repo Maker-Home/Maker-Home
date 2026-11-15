@@ -22,8 +22,7 @@
                 <x-menu.entry :href="$here" label="Home" current />
                 <x-menu.group label="People" open>
                     <x-menu.entry :href="$here" label="People" />
-                    <x-menu.entry :href="$here" label="Memberships" />
-                    <x-menu.entry :href="$here" label="Second factor resets" />
+                    <x-menu.entry :href="$here" label="Plans" />
                 </x-menu.group>
                 <x-menu.group label="Messages and pages">
                     <x-menu.entry :href="$here" label="Notifications" />
@@ -32,7 +31,6 @@
                     <x-menu.entry :href="$here" label="Audit trail" />
                 </x-menu.group>
                 <x-menu.group label="Set up">
-                    <x-menu.entry :href="$here" label="Plans" />
                     <x-menu.entry :href="$here" label="Roles" />
                     <x-menu.entry :href="$here" label="Queues" />
                     <x-menu.entry :href="$here" label="Settings" />

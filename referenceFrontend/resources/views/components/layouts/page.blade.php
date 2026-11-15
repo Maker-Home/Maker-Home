@@ -37,6 +37,9 @@
     at the top of the page (docs/design.md SEC-59, App\Services\Admin\FreshProofs::dialogFor()), with
     the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
     as it always is, so with script off the dialog is a box above it.
+
+    On a development site alone, the foot of the page is the development bar (<x-dev-bar>, D236, R571),
+    with its own stylesheet and script; on any other site neither is drawn nor loaded.
 --}}
 @props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome', 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null])
 @php
@@ -55,6 +58,13 @@
             $dialogScripts[] = 'assets/passkey.js';
         }
     }
+    $devBar = app(\App\Enums\EnvironmentName::class)->servesDevelopmentPages();
+    $devAssets = [];
+    if ($devBar) {
+        foreach (['assets/devBar.css', 'assets/devBar.js'] as $asset) {
+            $devAssets[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
+        }
+    }
     $hasMenu = $menu !== null && trim((string) $menu) !== '';
     $hasLead = $lead !== null && trim((string) $lead) !== '';
 @endphp
@@ -71,6 +81,10 @@
     <script src="{{ $versioned['assets/signOut.js'] }}" defer></script>
     <script src="{{ $versioned['assets/menu.js'] }}" defer></script>
     <script src="{{ $versioned['assets/modal.js'] }}" defer></script>
+    @if ($devBar)
+        <link rel="stylesheet" href="{{ $devAssets['assets/devBar.css'] }}">
+        <script src="{{ $devAssets['assets/devBar.js'] }}" defer></script>
+    @endif
     {{ $head }}
     {{ $scripts }}
     @foreach ($dialogScripts as $script)
@@ -135,5 +149,8 @@
         </div>
     @endif
     <dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>
+    @if ($devBar)
+        <x-dev-bar />
+    @endif
 </body>
 </html>

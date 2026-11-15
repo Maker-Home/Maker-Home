@@ -1,41 +1,45 @@
 {{--
-    The list of people (App\Http\Controllers\Admin\People\ListPeople, ADM-1), at the full width: the
-    search, which stays in view on a phone, the filters as plain choices, folded under "Filters" on a
-    phone, and the list as a table that stacks on a phone, paged by the API's cursor. Each search,
-    filter and sort is the operation's own. A column beside the name is drawn only where the API
-    answered its field for someone on the page, so nothing is shown that the person may not see.
-    $people is null where the API refused, with $refusal then. New person opens in a modal, and is a
-    page of its own with script off.
+    The one list of people on the admin screens (App\Http\Controllers\Admin\People\ListPeople, ADM-1,
+    D238), at the full width: memberships have no list of their own, so this list is the one filtered by
+    standing and by plan. The search stays in view on a phone; the standing, the plan and the order are
+    rows of chips over the list, each a link that sets or drops one word of the address, so there is
+    nothing to submit and they work with script off; the yes-or-no filters are plain choices, folded under
+    "Filters" on a phone. The list is a table that stacks on a phone, paged by the API's cursor. Each
+    search, filter and sort is the operation's own. A column beside the name is drawn only where the API
+    answered its field for someone on the page, so nothing is shown that the person may not see. A
+    person's page holds their membership. $people is null where the API refused, with $refusal then. New
+    person opens in a modal, and is a page of its own with script off.
 --}}
 @use('App\ApiClient\PersonSort')
 @use('App\ApiClient\Standing')
 @use('App\Http\Controllers\Admin\People\ListPeople')
+@use('App\Support\Admin\MembershipWords')
 @php
     $kept = array_diff_key($filters, ['cursor' => true]);
     $yesNo = ['suspended' => 'Suspended', 'hasSignIn' => 'Can sign in', 'hasChatAccount' => 'Has a chat account'];
-    $sorts = ['' => 'Default order'];
+    $with = static fn (string $name, ?string $value): string => route('admin.people.index', array_filter([...$kept, $name => $value], static fn (?string $word): bool => $word !== null));
+    $standingChips = [['label' => 'Every standing', 'href' => $with('standing', null), 'current' => ! isset($filters['standing'])]];
+    foreach (Standing::cases() as $standing) {
+        $standingChips[] = ['label' => MembershipWords::standing($standing), 'href' => $with('standing', $standing->value), 'current' => ($filters['standing'] ?? null) === $standing->value];
+    }
+    $planChips = [];
+    if ($plans !== []) {
+        $planChips[] = ['label' => 'Every plan', 'href' => $with('planId', null), 'current' => ! isset($filters['planId'])];
+        foreach ($plans as $plan) {
+            $planChips[] = ['label' => $plan->name, 'href' => $with('planId', $plan->id), 'current' => ($filters['planId'] ?? null) === $plan->id];
+        }
+    }
+    $sortChips = [['label' => 'Default order', 'href' => $with('sort', null), 'current' => ! isset($filters['sort'])]];
     foreach (PersonSort::cases() as $sort) {
-        $sorts[$sort->value] = match ($sort) {
+        $sortChips[] = ['label' => match ($sort) {
             PersonSort::Name => 'Name, A to Z',
             PersonSort::MinusName => 'Name, Z to A',
             PersonSort::CreatedAt => 'Oldest record first',
             PersonSort::MinusCreatedAt => 'Newest record first',
-        };
+        }, 'href' => $with('sort', $sort->value), 'current' => ($filters['sort'] ?? null) === $sort->value];
     }
-    $standings = ['' => 'Any'];
-    foreach (Standing::cases() as $standing) {
-        $standings[$standing->value] = match ($standing) {
-            Standing::Pending => 'Not started',
-            Standing::Good => 'Good standing',
-            Standing::Grace => 'Payment late (grace period)',
-            Standing::Lapsed => 'Lapsed',
-            Standing::Paused => 'Paused',
-            Standing::Suspended => 'Suspended',
-            Standing::Ended => 'Ended',
-        };
-    }
-    $active = count(array_intersect_key($filters, array_flip(['standing', 'planId', ...ListPeople::YES_OR_NO])));
-    $filtered = $active > 0 || isset($filters['search']);
+    $active = count(array_intersect_key($filters, array_flip(ListPeople::YES_OR_NO)));
+    $filtered = $active > 0 || isset($filters['search']) || isset($filters['standing']) || isset($filters['planId']);
     $items = $people !== null ? $people->items : [];
     $answered = static fn (string $field): bool => array_filter($items, static fn ($listed): bool => $listed->{$field} !== null) !== [];
     $columns = array_filter([
@@ -66,26 +70,23 @@
         @endforeach
     </form>
 
-    <x-filters :action="route('admin.people.index')" id="peopleFilters" :active="$active" label="Filter the people" data-testid="peopleFilters">
-        @isset($filters['search'])
-            <input type="hidden" name="search" value="{{ $filters['search'] }}">
-        @endisset
-        <x-choices name="standing" label="Standing" :choices="$standings" :value="$filters['standing'] ?? ''" />
-        @if ($plans !== [])
-            <div>
-                <label class="form-label" for="planId">Plan</label>
-                <select class="form-select" id="planId" name="planId">
-                    <option value="">Any</option>
-                    @foreach ($plans as $plan)
-                        <option value="{{ $plan->id }}" @selected(($filters['planId'] ?? '') === $plan->id)>{{ $plan->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+    <div class="mb-3" data-testid="peopleChips">
+        <x-chips label="Standing" :chips="$standingChips" class="mb-2" data-testid="standingChips" />
+        @if ($planChips !== [])
+            <x-chips label="Plan" :chips="$planChips" class="mb-2" data-testid="planChips" />
+        @elseif (isset($filters['planId']))
+            <p class="mb-2" data-testid="planFilter">Showing the people on one plan. <a href="{{ $with('planId', null) }}">Show everyone</a></p>
         @endif
+        <x-chips label="Order" :chips="$sortChips" data-testid="sortChips" />
+    </div>
+
+    <x-filters :action="route('admin.people.index')" id="peopleFilters" :active="$active" label="Filter the people" data-testid="peopleFilters">
+        @foreach (array_intersect_key($kept, array_flip(['search', 'standing', 'planId', 'sort'])) as $name => $value)
+            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+        @endforeach
         @foreach ($yesNo as $name => $label)
             <x-choices :name="$name" :label="$label" :choices="['' => 'Any', 'yes' => 'Yes', 'no' => 'No']" :value="$filters[$name] ?? ''" />
         @endforeach
-        <x-choices name="sort" label="Order" :choices="$sorts" :value="$filters['sort'] ?? ''" />
     </x-filters>
 
     @if ($refusal !== null)

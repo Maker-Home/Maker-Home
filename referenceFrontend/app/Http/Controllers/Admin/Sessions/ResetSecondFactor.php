@@ -14,14 +14,15 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/sessions/secondFactorResets/{personId}`: reset another person's second factor
  * (`resetSecondFactor`, docs/design.md SEC-61, D118), which asks for a fresh proof each time. It takes
- * effect at once and ends the person's other sign-in sessions; the API refuses one's own.
+ * effect at once and ends the person's other sign-in sessions; the API refuses one's own. It is offered
+ * on the person's page alone (D238), and leads back there.
  */
 final readonly class ResetSecondFactor
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the search.
-     * @param  UrlGenerator  $urls  The search's page.
+     * @param  AdminAnswers  $answers  Back to the person's page.
+     * @param  UrlGenerator  $urls  The person's page.
      */
     public function __construct(
         private ApiClient $api,
@@ -42,6 +43,6 @@ final readonly class ResetSecondFactor
             return $this->answers->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.sessions.resets'), 'The second factor was reset. The person sets up a new one when they next sign in, and has been told.');
+        return $this->answers->done($this->urls->route('admin.people.show', ['personId' => $personId]), 'The second factor was reset. The person sets up a new one when they next sign in, and has been told.');
     }
 }

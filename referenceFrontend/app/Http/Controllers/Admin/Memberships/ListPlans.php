@@ -51,7 +51,7 @@ final readonly class ListPlans
             'plans' => $plans,
             'cursor' => $cursor,
             'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
-            'mayListMemberships' => $this->access->holds(PermissionKey::MembersMembershipList),
+            'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList),
         ])->render());
     }
 }

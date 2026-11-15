@@ -1,6 +1,6 @@
 {{--
     One plan (App\Http\Controllers\Admin\Memberships\ShowPlan, MEM-3): its actions lead, in the page's
-    header (the memberships on it, for a person who may list them); what it costs and how it renews, in a
+    header (the people on it, in the list of people, for a person who may list them); what it costs and how it renews, in a
     treasurer's words (App\Support\Admin\MembershipWords), stand in the summary; and the form that changes
     it is the main column, for a person who may manage plans.
 --}}
@@ -8,9 +8,9 @@
 <x-layouts.admin :title="$plan->name">
     <x-page-header :title="$plan->name" :back="route('admin.plans.index')" back-label="Plans">
         {{ MembershipWords::price($plan->price, $plan->term) }}
-        @if ($mayListMemberships)
+        @if ($mayListPeople)
             <x-slot:actions>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.memberships.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">Memberships on this plan</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.people.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">People on this plan</a>
             </x-slot:actions>
         @endif
     </x-page-header>

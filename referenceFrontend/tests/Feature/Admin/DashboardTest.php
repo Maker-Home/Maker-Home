@@ -32,7 +32,7 @@ final class DashboardTest extends AdminTestCase
     /** Every permission a card of the home is drawn for. */
     private const array EVERY_CARD = [
         PermissionKey::MembersPersonList,
-        PermissionKey::MembersMembershipList,
+        PermissionKey::MembersMembershipView,
         PermissionKey::SystemBackupView,
         PermissionKey::SystemPluginView,
         PermissionKey::SystemJobView,
@@ -87,9 +87,9 @@ final class DashboardTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Finding a person asks nothing until the search is sent.');
     }
 
-    public function test_the_memberships_card_leads_to_the_list_by_standing_and_counts_nothing(): void
+    public function test_the_memberships_card_leads_to_the_list_of_people_by_standing_and_counts_nothing(): void
     {
-        $this->holding(PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
@@ -97,9 +97,9 @@ final class DashboardTest extends AdminTestCase
         $response->assertSee('data-testid="membershipsByStanding"', false);
         $response->assertSeeInOrder(['Pending', 'In grace', 'Lapsed']);
         foreach (['pending', 'grace', 'lapsed'] as $standing) {
-            $response->assertSee('href="http://localhost/admin/memberships?standing='.$standing.'"', false);
+            $response->assertSee('href="http://localhost/admin/people?standing='.$standing.'"', false);
         }
-        $response->assertDontSee('data-testid="findPerson"', false);
+        $response->assertDontSee('admin/memberships', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships'), 'No figure is shown, so no list is read.');
     }
 

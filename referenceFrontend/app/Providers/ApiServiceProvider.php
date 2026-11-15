@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
+use App\Enums\EnvironmentName;
+use App\Services\Api\ApiCallLog;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
+use App\Services\Api\RecordingApiTransport;
 use App\Services\Api\RequestDeadline;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Foundation\Application;
@@ -18,16 +22,26 @@ use Psr\Clock\ClockInterface;
  * The API as the frontend reaches it: the generated client over {@see HttpApiTransport}, and the
  * frontend's own caller-address function with the front's header from the wiring. The transport is
  * made for the request it serves, so it states that request's address and id, and keeps to that
- * request's deadline and gives a write the whole wait config/frontend.php sets for it.
+ * request's deadline and gives a write the whole wait config/frontend.php sets for it. On a development
+ * site alone the client reaches the transport through {@see RecordingApiTransport}, which writes each
+ * call to the request's {@see ApiCallLog} for the development bar (D236, R571); elsewhere nothing records.
  */
 final class ApiServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the transport, the caller-address function and the request's deadline.
+     * Bind the client, the transport, the caller-address function and the request's deadline.
      */
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(ApiCallLog::class);
+        $this->app->bind(ApiClient::class, static function (Application $app): ApiClient {
+            $transport = $app->make(ApiTransport::class);
+
+            return new ApiClient($app->make(EnvironmentName::class)->servesDevelopmentPages()
+                ? new RecordingApiTransport($transport, $app->make(ApiCallLog::class))
+                : $transport);
+        });
         $this->app->bind(ApiTransport::class, static fn (Application $app): HttpApiTransport => $app->make(HttpApiTransport::class, [
             'writeWait' => self::seconds('frontend.write_wait_seconds'),
         ]));

@@ -2,12 +2,12 @@
     The plans (App\Http\Controllers\Admin\Memberships\ListPlans, MEM-3), paged by the API's cursor: what
     each costs and how often, how it renews, how many it covers, how long its grace lasts and who can join
     on it, in a treasurer's words (App\Support\Admin\MembershipWords). New plan opens in a modal for a
-    person who may make one ($mayManage), and the page leads back to the memberships for a person who may
-    list them ($mayListMemberships).
+    person who may make one ($mayManage), and the page leads back to the list of people for a person who
+    may list them ($mayListPeople), which is where members are found by plan (D238).
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin title="Plans">
-    <x-page-header title="Plans" :back="$mayListMemberships ? route('admin.memberships.index') : null" back-label="Memberships">
+    <x-page-header title="Plans" :back="$mayListPeople ? route('admin.people.index') : null" back-label="People">
         @if ($mayManage)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.plans.create') }}" data-mh-modal data-testid="newPlan">New plan</a>

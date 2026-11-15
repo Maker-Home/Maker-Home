@@ -110,7 +110,7 @@ final class HomeTest extends AdminTestCase
         AdminScreenTestCase::assertMenuGroup($response, 'System', false);
         AdminScreenTestCase::assertMenuGroup($response, 'Reports and records', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Home', null);
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Memberships', 'People');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'People', 'People');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plans', 'People');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Roles', 'Set up');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Queues', 'Set up');

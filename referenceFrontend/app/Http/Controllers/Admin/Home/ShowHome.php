@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  *
  * Under the queues, the cards of what needs attention and what is worth a glance, each drawn only for a
  * person the API says may read it, so a small role's home is short: finding a person and the
- * memberships by standing, which are links and ask nothing; and the server and its backups, the
+ * people by the standing of their membership, links into the list of people that ask nothing; and the server and its backups, the
  * plugins with recent faults, the failed jobs, who is over a limit, the keys gone quiet and the last
  * import ({@see AdminDashboard}). No card shows a total that no operation gives.
  */
@@ -91,7 +91,7 @@ final readonly class ShowHome
             'overLimits' => $this->dashboard->overLimits(),
             'quietKeys' => $this->dashboard->quietKeys(),
             'lastImport' => $this->dashboard->lastImport(),
-            'canListMemberships' => $this->access->holds(PermissionKey::MembersMembershipList),
+            'canListMemberships' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
         ])->render(), $status);
     }
 

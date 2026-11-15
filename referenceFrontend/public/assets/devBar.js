@@ -1,0 +1,79 @@
+// The development bar with script (docs/design.md D236, R571; resources/views/components/dev-bar.blade.php),
+// loaded on a development site alone. It makes the plain list at the foot of the page a strip fixed to
+// the foot of the window, closed until it is opened: the strip's words become a button that opens and
+// closes the list, and the page is given room for the strip so it covers nothing. Whether the list is
+// open is kept in the browser, as one word and nothing else, for the next page. It loads nothing and
+// talks to nothing.
+'use strict';
+
+(() => {
+    /** The key the choice to keep the bar open is kept under. */
+    const KEPT = 'mhDevBarOpen';
+
+    const bar = document.querySelector('[data-mh-devbar]');
+    const summary = bar?.querySelector('[data-mh-devbar-summary]');
+    const list = bar?.querySelector('[data-mh-devbar-list]');
+    if (!bar || !summary || !list) {
+        return;
+    }
+
+    /**
+     * Whether the bar was left open on the page before; closed where the browser keeps nothing.
+     *
+     * @returns {boolean}
+     */
+    const keptOpen = () => {
+        try {
+            return window.localStorage.getItem(KEPT) === 'open';
+        } catch {
+            return false;
+        }
+    };
+
+    /**
+     * Keep whether the bar is open, where the browser allows it.
+     *
+     * @param {boolean} open
+     */
+    const keep = (open) => {
+        try {
+            window.localStorage.setItem(KEPT, open ? 'open' : 'closed');
+        } catch {
+            // A browser that keeps nothing opens the bar closed on the next page.
+        }
+    };
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'mh-devbar__toggle';
+    toggle.setAttribute('aria-controls', list.id);
+    summary.replaceWith(toggle);
+    toggle.append(summary);
+
+    /**
+     * Open or close the list.
+     *
+     * @param {boolean} open
+     */
+    const show = (open) => {
+        list.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    toggle.addEventListener('click', () => {
+        const open = list.hidden;
+        show(open);
+        keep(open);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !list.hidden && bar.contains(document.activeElement)) {
+            show(false);
+            keep(false);
+            toggle.focus();
+        }
+    });
+
+    bar.classList.add('mh-devbar--live');
+    document.body.classList.add('mh-devbar-on');
+    show(keptOpen());
+})();

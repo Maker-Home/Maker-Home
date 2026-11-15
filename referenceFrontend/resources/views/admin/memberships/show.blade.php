@@ -50,7 +50,7 @@
             <dl class="row mb-0">
                 @if ($membership->householdId !== null)
                     <dt class="col-6 col-md-4">Covers</dt>
-                    <dd class="col-6 col-md-8" data-testid="household"><a href="{{ route('admin.memberships.index', ['householdId' => $membership->householdId]) }}">A household</a></dd>
+                    <dd class="col-6 col-md-8" data-testid="household">A household</dd>
                     <dt class="col-6 col-md-4">Paid for by</dt>
                     <dd class="col-6 col-md-8" data-testid="holder"><a href="{{ route('admin.people.show', ['personId' => $membership->person->id]) }}">{{ $membership->person->name }}</a></dd>
                 @else

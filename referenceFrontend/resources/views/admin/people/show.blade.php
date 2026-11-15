@@ -266,9 +266,6 @@
                                     <li><a href="{{ route('admin.people.show', ['personId' => $member->id]) }}">{{ $member->name }}</a></li>
                                 @endforeach
                             </ul>
-                            @if ($may['members.membership.list'])
-                                <a class="d-inline-block mt-2" href="{{ route('admin.memberships.index', ['householdId' => $household->id]) }}">The household's memberships</a>
-                            @endif
                         @endif
                     </x-card>
                 @endif

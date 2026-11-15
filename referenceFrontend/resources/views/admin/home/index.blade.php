@@ -237,12 +237,12 @@
         @endif
 
         @if ($canListMemberships)
-            <x-card title="Memberships" id="membershipsTitle" :href="route('admin.memberships.index')" more="All memberships" testid="membershipsByStanding">
+            <x-card title="Memberships" id="membershipsTitle" :href="route('admin.people.index')" more="All people" testid="membershipsByStanding">
                 <p class="text-secondary">The memberships that may need a word, by where they stand.</p>
                 <x-chips label="Memberships by standing" :chips="[
-                    ['label' => 'Pending', 'href' => route('admin.memberships.index', ['standing' => Standing::Pending->value]), 'current' => false],
-                    ['label' => 'In grace', 'href' => route('admin.memberships.index', ['standing' => Standing::Grace->value]), 'current' => false],
-                    ['label' => 'Lapsed', 'href' => route('admin.memberships.index', ['standing' => Standing::Lapsed->value]), 'current' => false],
+                    ['label' => 'Pending', 'href' => route('admin.people.index', ['standing' => Standing::Pending->value]), 'current' => false],
+                    ['label' => 'In grace', 'href' => route('admin.people.index', ['standing' => Standing::Grace->value]), 'current' => false],
+                    ['label' => 'Lapsed', 'href' => route('admin.people.index', ['standing' => Standing::Lapsed->value]), 'current' => false],
                 ]" />
             </x-card>
         @endif

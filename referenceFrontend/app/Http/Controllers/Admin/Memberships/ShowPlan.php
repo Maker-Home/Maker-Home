@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/plans/{planId}`: one plan (docs/design.md MEM-3, readPlan), with the form that changes it
- * for a person who may manage plans, and the way to the memberships on it.
+ * for a person who may manage plans, and the way to the people on it in the list of people (D238).
  */
 final readonly class ShowPlan
 {
@@ -46,7 +46,7 @@ final readonly class ShowPlan
         return new Response($this->views->make('admin.memberships.plan', [
             'plan' => $plan,
             'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
-            'mayListMemberships' => $this->access->holds(PermissionKey::MembersMembershipList),
+            'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
         ])->render());
     }
 }

@@ -151,10 +151,9 @@
                 <x-menu.entry :href="$here" label="Home" />
                 <x-menu.group label="People" open>
                     <x-menu.entry :href="$here" label="People" current />
-                    <x-menu.entry :href="$here" label="Memberships" />
+                    <x-menu.entry :href="$here" label="Plans" />
                 </x-menu.group>
                 <x-menu.group label="Set up">
-                    <x-menu.entry :href="$here" label="Plans" />
                     <x-menu.entry :href="$here" label="Roles" />
                 </x-menu.group>
             </x-menu>

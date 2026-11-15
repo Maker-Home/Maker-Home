@@ -1,0 +1,50 @@
+{{--
+    The development bar (docs/design.md D236, R571): drawn by the page shell at the foot of every page on
+    a development site, and on no other. It lists each call to the API the page made, from the one
+    recorder (App\Services\Api\RecordingApiTransport), with those of the request that redirected here
+    first: the operation, the method and path, the status and a refusal's code, the time taken, and the
+    server's id for the call, which its log lines carry. The path shows its own ids and a query its names
+    alone; no header, token, key or body is ever here.
+
+    With script off it is a plain list at the foot of the page. With script (assets/devBar.js, with
+    assets/devBar.css) it is a thin strip fixed to the foot of the window, closed until it is opened, that
+    says how many calls the page made and how long they took together, marked when one was refused or
+    failed; opened, the list slides up over the page. Whether it is open is remembered in the browser.
+--}}
+@php
+    $calls = app(\App\Services\Api\ApiCallLog::class)->shown();
+    $count = count($calls);
+    $milliseconds = array_sum(array_map(static fn (\App\Support\Api\ApiCallRecord $call): int => $call->milliseconds, $calls));
+    $failed = count(array_filter($calls, static fn (\App\Support\Api\ApiCallRecord $call): bool => $call->failed()));
+    $summary = match ($count) {
+        0 => 'No calls to the member system',
+        1 => '1 call to the member system, '.$milliseconds.' ms',
+        default => $count.' calls to the member system, '.$milliseconds.' ms in all',
+    };
+    if ($failed > 0) {
+        $summary .= $failed === 1 ? ', 1 refused or failed' : ', '.$failed.' refused or failed';
+    }
+@endphp
+<section @class(['mh-devbar', 'mh-devbar--failed' => $failed > 0]) data-mh-devbar data-testid="devBar" aria-label="Calls this page made to the member system">
+    <p class="mh-devbar__strip"><span class="mh-devbar__summary" data-mh-devbar-summary>{{ $summary }}</span></p>
+    <div class="mh-devbar__list" id="mhDevBarList" data-mh-devbar-list>
+        @if ($count === 0)
+            <p class="mh-devbar__empty">This page asked nothing of the member system.</p>
+        @else
+            <ol class="mh-devbar__calls">
+                @foreach ($calls as $call)
+                    <li @class(['mh-devbar__call', 'mh-devbar__call--failed' => $call->failed()]) data-testid="devBarCall">
+                        <span class="mh-devbar__operation">{{ $call->operation === '' ? 'Operation not known' : $call->operation }}</span>
+                        <code class="mh-devbar__path">{{ $call->method }} {{ $call->path }}@if ($call->queryNames !== [])?{{ implode('&', $call->queryNames) }}@endif</code>
+                        <span class="mh-devbar__fact">Answer {{ $call->status }}@if ($call->refusalCode !== null), refused: <code>{{ $call->refusalCode }}</code>@endif</span>
+                        <span class="mh-devbar__fact">{{ $call->milliseconds }} ms</span>
+                        <span class="mh-devbar__fact">Request id @if ($call->requestId !== null)<code>{{ $call->requestId }}</code>@else none given @endif</span>
+                        @if ($call->beforeRedirect)
+                            <span class="mh-devbar__note">Made before the page that sent you here</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </div>
+</section>

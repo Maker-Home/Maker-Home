@@ -11,8 +11,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The admin screens for sign-in sessions (docs/design.md SEC-21, API-18, SEC-61, D188): the person's own
  * sessions and tokens, ending one or all, making a token shown once and kept nowhere, revoking one,
- * resetting another person's second factor, the API's refusals in its words, and the reset not offered to
- * a person who may not.
+ * resetting another person's second factor from that person's page, which has no page of its own (D238),
+ * and the API's refusals in its words.
  */
 final class SessionsScreensTest extends AdminScreenTestCase
 {
@@ -117,68 +117,35 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
     }
 
-    public function test_a_person_who_may_reset_finds_a_person_and_resets_through_a_proof(): void
+    public function test_a_reset_made_from_a_persons_page_through_a_proof_leads_back_to_that_page(): void
     {
-        $this->signInHolding(['members.secondFactor.reset', 'members.person.list']);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('sam', 'Sample Holder')]));
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.view']);
         $personId = A::id('sam');
+        $page = '/admin/people/'.$personId;
 
-        $found = $this->get('/admin/sessions/secondFactorResets?search=Sample');
+        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
-        self::assertAdminPage($found);
-        self::assertMenuOffers($found, 'Reset a second factor');
-        $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.$personId.'"', false);
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, '/admin/sessions/secondFactorResets', 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
-        $answer->assertRedirect('/admin/sessions/secondFactorResets')->assertSessionHas(AdminFeedback::DONE);
+        $answer->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE);
     }
 
-    public function test_resetting_ones_own_second_factor_shows_the_apis_refusal(): void
+    public function test_resetting_ones_own_second_factor_shows_the_apis_refusal_on_ones_own_page(): void
     {
         $this->signInHolding(['members.secondFactor.reset']);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/secondFactorResets', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
+        $page = '/admin/people/'.$this->personId;
 
-        $this->assertBackWithRefusal($this->from('/admin/sessions/secondFactorResets')->post('/admin/sessions/secondFactorResets/'.$this->personId), '/admin/sessions/secondFactorResets', 'Another system admin resets your second factor.');
+        $this->from($page)->post('/admin/sessions/secondFactorResets/'.$this->personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->assertSame('Another system admin resets your second factor.', session(AdminFeedback::REFUSAL.'.message'));
     }
 
-    public function test_a_search_the_api_refuses_is_shown_under_the_box(): void
+    public function test_the_page_that_searched_for_a_person_to_reset_and_the_list_of_memberships_are_gone(): void
     {
-        $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people', 403, A::refusal('permissionMissing', 'You may not list people.'));
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.list', 'members.membership.list']);
 
-        $page = $this->get('/admin/sessions/secondFactorResets?search=Sample');
-
-        self::assertAdminPage($page, 403);
-        $page->assertSee('You may not list people.')->assertSee('name="search"', false);
-    }
-
-    public function test_people_found_for_a_reset_are_told_apart_by_email_and_a_reset_is_offered_only_where_there_is_one(): void
-    {
-        $this->signInHolding(['members.secondFactor.reset', 'members.person.list']);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([
-            ['id' => A::id('first'), 'name' => 'Sample Holder', 'email' => 'first@example.org', 'secondFactorSetUp' => true],
-            ['id' => A::id('second'), 'name' => 'Sample Holder', 'email' => 'second@example.org', 'secondFactorSetUp' => false],
-            ['id' => A::id('third'), 'name' => 'Sample Holder'],
-        ]));
-
-        $found = $this->get('/admin/sessions/secondFactorResets?search=Sample');
-
-        self::assertAdminPage($found);
-        $found->assertSeeInOrder(['Sample Holder', 'first@example.org', 'Reset the second factor', 'Sample Holder', 'second@example.org', 'No second factor to reset', 'Sample Holder', 'Reset the second factor']);
-        $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.A::id('first').'"', false);
-        $found->assertDontSee('action="http://localhost/admin/sessions/secondFactorResets/'.A::id('second').'"', false);
-        $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.A::id('third').'"', false);
-        $found->assertSee('minlength="2" maxlength="100"', false);
-    }
-
-    public function test_a_reset_of_a_person_with_no_second_factor_is_shown_in_the_apis_words(): void
-    {
-        $this->signInHolding(['members.secondFactor.reset']);
-        $personId = A::id('third');
-
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 409, A::refusal('noSecondFactor', 'This person has no second factor to reset.'), '/admin/sessions/secondFactorResets?search=Sample', 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
-
-        $answer->assertRedirect('/admin/sessions/secondFactorResets?search=Sample')->assertSessionMissing(AdminFeedback::DONE);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([]));
-        $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertSee('data-code="noSecondFactor"', false)->assertSee('This person has no second factor to reset.');
+        $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertNotFound();
+        $this->get('/admin/memberships')->assertNotFound();
+        $this->get('/admin/memberships?standing=good')->assertNotFound();
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships'));
     }
 }

@@ -22,7 +22,9 @@
  * an address, the answer of the dialog that confirms it is you, given at the kept form's own address
  * before the form's fields are put back from the session store, and, innermost, the answer to a form sent
  * from a modal (App\Http\Middleware\AnswerModal), which turns a redirect into the modal's `204` from
- * what the controller left, so no controller knows a modal exists. A request that waits too long for the lock on its
+ * what the controller left, so no controller knows a modal exists; inside it, on a development site, the
+ * list of the request's calls to the API for the development bar, which a redirect keeps for the next
+ * page (App\Http\Middleware\CarryApiCalls). A request that waits too long for the lock on its
  * session is answered with the page that says to try again, never an error page. Laravel's
  * middleware that trusts proxies, trims strings and turns empty strings into nulls is left out: input is
  * read as it was sent, and only the caller-address function reads an address. Errors are Laravel's
@@ -38,6 +40,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Public\ShowNotFound;
 use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\CarryApiCalls;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\CheckHost;
 use App\Http\Middleware\ConfirmAndResume;
@@ -92,7 +95,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class],
+            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class],
             prepend: [MarkNoStore::class],
             replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
         );
