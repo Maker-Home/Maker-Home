@@ -12,6 +12,7 @@ use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
 use Tests\Support\FirstParty\MarkedFrontend;
 use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\SecretSearches;
 
 /**
  * The base of the first-party step's integration tests: the sample first-party operations through the
@@ -21,6 +22,8 @@ use Tests\Support\FirstParty\MarkedFrontends;
  */
 abstract class FirstPartyTestCase extends SignInTestCase
 {
+    use SecretSearches;
+
     protected MarkedFrontends $frontends;
 
     protected MarkedFrontend $frontend;

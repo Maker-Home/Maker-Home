@@ -381,6 +381,13 @@ enum RefusalCode: string
     case LinkNotWorking = 'linkNotWorking';
 
     /**
+     * Another emailed link was opened in the browser since the page that pressed was shown, so the press
+     * names an opening the browser no longer holds, and nothing was done (SEC-32). The frontend shows the
+     * page again, naming the link open now.
+     */
+    case AnotherLinkOpened = 'anotherLinkOpened';
+
+    /**
      * The sign-in in progress waited too long for its next step, or its person may no longer sign in. The
      * person starts again (SEC-2).
      */
@@ -580,7 +587,8 @@ enum RefusalCode: string
             self::SignInRefused,
             self::PasswordTooShort,
             self::LinkNotWorking => RefusalKind::Rule,
-            self::SignInRanOut => RefusalKind::Conflict,
+            self::SignInRanOut,
+            self::AnotherLinkOpened => RefusalKind::Conflict,
             self::SignInNeeded => RefusalKind::NoCredential,
             // The ledger part.
             self::NotEnoughCredit,

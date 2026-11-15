@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Console\Commands\OneOff\PeopleThroughKeyCommand;
 use App\Contracts\IntegrationKeys\KeySecretCheck;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PathRecordResolver;
@@ -14,6 +15,7 @@ use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
+use App\Services\Audit\AuditReader;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
@@ -36,6 +38,7 @@ use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -64,6 +67,12 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->singleton(KeyGrantRules::class);
         $this->app->singleton(QuietKeyAnnouncements::class);
         $this->app->singleton(IntegrationKeyVerifier::class, StoredKeyVerifier::class);
+        // Made at its first use, not when artisan lists its commands: a machine with no master key yet must
+        // still list them and generate one.
+        $this->app->when(PeopleThroughKeyCommand::class)->needs(IntegrationKeyService::class)->give(static fn (Application $app): IntegrationKeyService => (new \ReflectionClass(IntegrationKeyService::class))
+            ->newLazyProxy(static fn (): IntegrationKeyService => $app->make(IntegrationKeyService::class)));
+        $this->app->when(PeopleThroughKeyCommand::class)->needs(AuditReader::class)->give(static fn (Application $app): AuditReader => (new \ReflectionClass(AuditReader::class))
+            ->newLazyProxy(static fn (): AuditReader => $app->make(AuditReader::class)));
         $this->app->singleton(KeyPermissions::class, StoredKeyPermissions::class);
     }
 
@@ -72,8 +81,9 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // A notice to the board names a key by what its admin called it, with its id beside it (D127).
-        $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->find($id)?->name);
+        // A notice to the board names a key by what its admin called it, with its id beside it, and a key
+        // that signs people in by the client it serves as well (D127).
+        $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->shownName($id));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (IntegrationKeySettings::declarations() as $declaration) {
             $settings->declare($declaration);

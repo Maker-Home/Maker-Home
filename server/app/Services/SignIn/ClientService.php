@@ -125,6 +125,31 @@ final readonly class ClientService
     }
 
     /**
+     * Whether a client of this public id was registered and then removed: its id stays taken.
+     *
+     * @param  string  $publicId  The id.
+     */
+    public function wasRemoved(string $publicId): bool
+    {
+        return Client::query()->where('public_id', $publicId)->where('revoked', true)->exists();
+    }
+
+    /**
+     * A registered client that has not been removed, by its public id, its row held against a removal
+     * until the current transaction ends: what a key made for the client reads, so that the key and a
+     * removal of its client never both commit unseen by each other (API-17). Outside a transaction the
+     * hold ends with the read.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function findHeld(string $publicId): ?Client
+    {
+        $client = $this->registered()->where('public_id', $publicId)->sharedLock()->first();
+
+        return $client instanceof Client ? $client : null;
+    }
+
+    /**
      * The registered clients that have not been removed and carry a name, in the order they were made.
      *
      * @param  string  $name  The name, exactly.
@@ -179,13 +204,17 @@ final readonly class ClientService
     /**
      * Remove a client: from now on it can send nobody to the sign-in pages, exchange no code and renew
      * no token, and no token issued to it is accepted; and every live key that names it as the client it
-     * serves is revoked with it, in the same transaction. The caller has its actor set.
+     * serves is revoked with it, in the same transaction. The client's row is locked first, so a key being
+     * made for it, which holds the row ({@see findHeld()}), commits before the keys are read and is
+     * revoked with the others, and a key made after waits and finds the client gone. The caller has its
+     * actor set.
      *
      * @param  Client  $client  The client.
      */
     public function remove(Client $client): void
     {
         $this->database->transaction(function () use ($client): void {
+            Client::query()->whereKey($client->getKey())->lockForUpdate()->first();
             $client->revoked = true;
             $client->save();
             foreach ($this->keys->liveKeysServing($client->public_id) as $key) {

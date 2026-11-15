@@ -45,6 +45,6 @@
                 </tbody>
             </table>
         </div>
-        <div class="card-footer"><x-admin.pager :cursor="$roles->nextCursor" label="Pages of the roles" /></div>
+        <div class="card-footer"><x-admin.pager :cursor="$roles->nextCursor" :filters="[]" label="Pages of the roles" /></div>
     </section>
 </x-layouts.admin>

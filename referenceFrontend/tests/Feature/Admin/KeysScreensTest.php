@@ -117,7 +117,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($own);
         $own->assertSee('data-testid="ownKey"', false)->assertSee('data-testid="ownKeyRevokeWarning"', false)->assertSee('data-testid="ownKeyReplaceWarning"', false);
-        $own->assertSee('mh client add --frontend-key')->assertSee('MH_FRONTEND_KEY');
+        $own->assertSee('mh client add-key</code> on the server for this site\'s client', false)->assertDontSee('mh client add --frontend-key')->assertSee('MH_FRONTEND_KEY');
         $other->assertOk()->assertDontSee('data-testid="ownKey', false);
     }
 

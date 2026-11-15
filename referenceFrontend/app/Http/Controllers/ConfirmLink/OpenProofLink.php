@@ -76,7 +76,7 @@ final readonly class OpenProofLink
         $secret = $request->query->all()[self::SECRET_FIELD] ?? null;
         $this->links->keepLanding($this->land(is_string($secret) ? $secret : ''));
 
-        return new RedirectResponse($this->urls->route('confirmLink.opened'), 303);
+        return new RedirectResponse($this->urls->route('confirmLink.opened', [], false), 303);
     }
 
     /**

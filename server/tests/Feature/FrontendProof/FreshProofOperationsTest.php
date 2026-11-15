@@ -39,6 +39,15 @@ final class FreshProofOperationsTest extends FrontendProofTestCase
         $this->assertNull($proof->state);
     }
 
+    public function test_a_person_with_no_password_and_no_second_factor_is_offered_only_the_emailed_link(): void
+    {
+        $person = $this->people->withSignIn();
+        $signedIn = $this->callers->signedIn($person, secondFactor: false);
+        $browser = ['person' => $person, 'session' => $signedIn['session'], 'token' => $signedIn['headers'], 'handle' => $this->frontends->signedInHandle($this->frontend, $signedIn['session'])];
+
+        $this->assertSame(['emailedLink'], $this->begin($browser)->json('ways'));
+    }
+
     public function test_a_person_with_a_second_factor_is_offered_only_the_ways_that_are_one(): void
     {
         $browser = $this->browser(secondFactor: true);
@@ -101,7 +110,7 @@ final class FreshProofOperationsTest extends FrontendProofTestCase
         $this->assertNull($this->proof($proofId)->given_at);
     }
 
-    public function test_a_proof_given_by_password_counts_for_its_action_once_and_gives_the_browser_a_new_handle(): void
+    public function test_a_proof_given_by_password_counts_for_its_action_once_and_keeps_the_browser_handle(): void
     {
         $browser = $this->browser();
         $personId = $browser['person']->public_id;
@@ -112,8 +121,8 @@ final class FreshProofOperationsTest extends FrontendProofTestCase
 
         $given->assertStatus(204);
         $this->assertSame('no-store', $given->headers->get('Cache-Control'));
-        $this->assertNotSame($before, $browser['handle'], 'A proof given by password gives the browser\'s session a new handle.');
-        $this->assertFalse($this->hasRow($before), 'The old handle names nothing now.');
+        $this->assertSame($before, $browser['handle'], 'A proof given through a first-party frontend gives the browser no new handle.');
+        $this->assertTrue($this->hasRow($before), 'The handle still names the browser\'s session.');
         $this->assertSame(SignInFactor::Password, $this->proof($proofId)->given_with);
         $this->callOperation('POST', "/api/v1/people/{$personId}/personalTokens", ['name' => 'Proven script'], $browser['token'])->assertStatus(201);
         $this->callOperation('POST', "/api/v1/people/{$personId}/personalTokens", ['name' => 'Second script'], $browser['token'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');

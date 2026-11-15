@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\ApiClient\ApiTransport;
+use App\Contracts\RandomSource;
 use App\Services\Api\BrowserHandle;
+use App\Support\SignIn\PendingSignIn;
 use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Session\EncryptedStore;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FixedRandomSource;
 use Tests\Support\MemoryLogger;
+use Tests\Support\ReportedFailures;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -20,7 +24,9 @@ use Tests\TestCase;
  * A password typed on the sign-in form, the one-time code the server gives and the browser's handle pass
  * through the frontend and are kept nowhere (docs/design.md LOG-3, SEC-19, D199): not in the session's
  * stored entry, not in the log, not in an exception as it is reported or its trace, and not on the page
- * drawn, for a sign-in that works, one that is refused, and one whose call throws, each with debug on.
+ * drawn, for a sign-in that works, one that is refused, one whose call throws and one whose exchange at
+ * the token address throws, each with debug on. A failure is searched as a report that keeps arguments
+ * would show it ({@see ReportedFailures}), so a mark taken off would be seen.
  */
 final class SignInFormKeepsNoSecretTest extends TestCase
 {
@@ -61,16 +67,36 @@ final class SignInFormKeepsNoSecretTest extends TestCase
 
     public function test_a_call_that_throws_is_the_plain_error_page_and_its_report_carries_no_password(): void
     {
-        $answer = $this->sendThePassword();
+        $answer = ReportedFailures::keepingArguments(fn (): TestResponse => $this->sendThePassword());
 
         $answer->assertStatus(500)->assertSee('data-testid="errorPage"', false);
         $answer->assertDontSee('Nothing is scripted');
-        $reported = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => ($entry['context']['exception'] ?? null) instanceof \Throwable));
-        $this->assertNotSame([], $reported, 'The failure is reported.');
-        $failure = $reported[0]['context']['exception'];
-        $this->assertInstanceOf(\Throwable::class, $failure);
-        $this->assertStringNotContainsString(self::PASSWORD, print_r($failure->getTrace(), true), 'No frame of the trace carries the password.');
+        $reported = ReportedFailures::in($this->log->entries());
+        $this->assertStringContainsString('Nothing is scripted', $reported, 'The failure is reported.');
+        $this->assertStringContainsString(ReportedFailures::HIDDEN, $reported, 'The trace keeps arguments, and the password\'s is hidden.');
+        $this->assertStringNotContainsString(self::PASSWORD, $reported, 'No frame of the trace carries the password.');
         $this->assertKeptNowhere($answer, [self::PASSWORD, self::HANDLE]);
+    }
+
+    public function test_an_exchange_that_throws_reports_neither_the_code_nor_the_secret_it_was_made_with(): void
+    {
+        $this->app->instance(RandomSource::class, new FixedRandomSource);
+        $verifier = PendingSignIn::start(new FixedRandomSource)->verifier;
+        Http::fake(['https://api.mh.test/oauth/token' => static function (): never {
+            throw new \RuntimeException('The token address broke in a test.');
+        }]);
+        $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::CODE, 'secondFactorSetUpDue' => false]);
+
+        $answer = ReportedFailures::keepingArguments(fn (): TestResponse => $this->sendThePassword());
+
+        $answer->assertStatus(500)->assertSee('data-testid="errorPage"', false);
+        $reported = ReportedFailures::in($this->log->entries());
+        $this->assertStringContainsString('The token address broke in a test.', $reported, 'The failure is reported.');
+        $this->assertStringContainsString(ReportedFailures::HIDDEN, $reported, 'The trace keeps arguments, and the code\'s and the secret\'s are hidden.');
+        $this->assertStringNotContainsString(self::CODE, $reported);
+        $this->assertStringNotContainsString($verifier, $reported);
+        $this->assertKeptNowhere($answer, [self::PASSWORD, self::CODE, $verifier, self::HANDLE, self::NEW_HANDLE]);
     }
 
     #[\Override]
@@ -106,7 +132,8 @@ final class SignInFormKeepsNoSecretTest extends TestCase
         $this->assertInstanceOf(EncryptedStore::class, $session);
         $entry = $session->getEncrypter()->decrypt((string) $session->getHandler()->read($session->getId()));
         $this->assertIsString($entry);
-        $logged = print_r(array_map(static fn (array $entry): array => [$entry['message'], array_map(static fn (mixed $value): mixed => $value instanceof \Throwable ? $value->getMessage() : $value, $entry['context'])], $this->log->entries()), true);
+        $logged = print_r(array_map(static fn (array $entry): array => [$entry['message'], array_map(static fn (mixed $value): mixed => $value instanceof \Throwable ? $value->getMessage() : $value, $entry['context'])], $this->log->entries()), true)
+            .ReportedFailures::in($this->log->entries());
         foreach ($values as $value) {
             $this->assertStringNotContainsString($value, (string) $answer->getContent(), 'The page.');
             $this->assertStringNotContainsString($value, $logged, 'The log.');

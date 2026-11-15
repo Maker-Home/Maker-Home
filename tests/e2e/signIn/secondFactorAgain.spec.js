@@ -9,14 +9,15 @@
 
 import { giveSecondFactor, makeAdmin, PASSWORD } from '../admin/adminSession.js';
 import { runFixture } from '../helpers/fixtures.js';
+import { siblingAddress } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import { checkSignInPage, openSignInPage, serverAddress } from './signInPages.js';
 
 test('an admin whose role powers lapsed gives the second factor again on the server\'s step and is sent back to the client', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    // The stage's stand-in for the client's return address, which answers a plain page.
-    const returnAddress = serverAddress(`/stage/clientReturns/otherClient${Date.now()}`);
+    // The stage's client return page, on another origin than the server's pages, as a client's is.
+    const returnAddress = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
     const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
     const state = `again${Date.now()}${Math.floor(Math.random() * 1e9)}`;
     await openSignInPage(page, '/signIn');

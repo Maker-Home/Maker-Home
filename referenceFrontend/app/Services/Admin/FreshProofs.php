@@ -13,12 +13,15 @@ use App\ApiClient\GiveFreshProofRequestWay;
 use App\ApiClient\GiveSecondFactorAgainRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\OperationProofs;
+use App\ApiClient\ProofWay;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SecondFactorAgain;
+use App\ApiClient\SecondFactorAgainState;
 use App\Contracts\RandomSource;
 use App\Http\Middleware\ConfirmAndResume;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\ConfirmLink\ProofLinks;
 use App\Services\SignIn\SessionSignInStore;
 use App\Services\SignIn\SignedInSession;
 use App\Services\SignIn\SignInFlow;
@@ -28,7 +31,10 @@ use App\Support\Admin\Face;
 use App\Support\Admin\PendingProof;
 use App\Support\Admin\ProofKind;
 use App\Support\Api\ShownRefusal;
+use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\LocalPath;
+use App\Support\Portal\PortalRefusals;
+use App\Support\SecretFields;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,25 +66,35 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * page opened again.
  *
  * What the person typed never goes back to the browser: the dialog carries only the state, and the kept
- * fields are put back on the frontend's own server. A kept form never holds a sign-in secret: a form that
- * takes one asks its proof on its own page, and a refused call whose form holds one is shown refused and
+ * fields are put back on the frontend's own server. The session entry holds what waits without its
+ * fields, which are kept apart, encrypted, each for the form's own life ({@see KeptFields}), so a browser
+ * that never comes back leaves nothing typed past the form's end. A kept form never holds a sign-in
+ * secret ({@see SecretFields::neverKept()}): a form that takes one asks its proof on its own page, and a
+ * refused call whose form holds one, or a page whose address holds a link's secret, is shown refused and
  * kept nowhere. The dialog's own answer is taken off the request before any screen reads it, and is
  * never kept. A second press of Confirm finds the state marked and is answered as already sent, with no
- * call. A wrong answer draws the dialog again with the server's words and fresh options; the form still
- * waits. Who is signed in is asked before a kept form is taken: where the API cannot say, the form waits
- * on. Where the server says the browser is not signed in to the session that asked (`signInNeeded`), as
+ * call, also when it waited behind the first on the session the proof replaced: the old session is left
+ * holding that mark and nothing else, and its answer sets no cookie, so the browser stays on the new one.
+ * A wrong answer draws the dialog again with the server's words and fresh options, under the proof the
+ * server answers then; the form still waits. Nothing is begun or kept where the API cannot say who is
+ * signed in. Who is signed in is asked before a kept form is taken: where the API cannot say, the form
+ * waits on, after a new sign-in too. Where the server says the browser is not signed in to the session that asked (`signInNeeded`), as
  * it does to a browser signed in before its handle was kept, whether at the answer or when the proof is
- * begun, the frontend's sign-in is ended, the form or page is kept across a new sign-in for the same
- * person only, and asked again at `/confirm/again`.
+ * begun or begun again, the frontend's sign-in is ended, the form or page is kept across a new sign-in for
+ * the same person only, for the time the second factor is waited for, and asked again at `/confirm/again`.
+ * A role holder with no second factor to give is led to set one up, and nothing is kept.
  *
  * The dialog of a form is drawn over the page the form was sent from, when the frontend opens that page
  * by its address; a form sent from a page that is itself the answer to a form, as the review of a role's
  * change is, is drawn over the page at the form's own address instead, and over the face's home when
- * there is none.
+ * there is none. The dialog is kept with what waits, not for one page draw: a reload, Back or another
+ * page first draws it again over its page while the form waits there for the person signed in, and its
+ * Cancel still drops the form.
  *
- * A few forms wait at most, the oldest forgotten first, and one page beside them, a newer one replacing
- * the older. A form waits as long as its proof, or a while for the second factor, and one that has run
- * out is dropped from the store on every request through the browser's session ({@see prune()}).
+ * A few forms wait at most, the oldest forgotten first; beside them a few pages that ask their own proof
+ * and wait for its emailed link, and one page under a dialog, a newer one replacing the older. A form
+ * waits as long as its proof, or a while for the second factor, and one that has run out is dropped from
+ * the store on every request through the browser's session ({@see prune()}).
  */
 final readonly class FreshProofs
 {
@@ -97,8 +113,20 @@ final readonly class FreshProofs
     /** The flashed key that says a refusal came straight after a dialog, so it asks none again. */
     public const string REFUSED_AGAIN_KEY = 'freshProofs.refusedAgain';
 
-    /** The session key of the dialog the next page draws, or the page being drawn now. */
+    /** The session key of the dialog drawn over its page while what it asks for waits. */
     public const string DIALOG_KEY = 'freshProofs.dialog';
+
+    /** The session key of the dialog that leads a role holder to set up a second factor, drawn once. */
+    public const string SET_UP_KEY = 'freshProofs.setUp';
+
+    /**
+     * The session key that marks a session left behind when a proof replaced it, holding only the sent
+     * mark for a second press that waited behind the first; its answer sets no cookie.
+     */
+    public const string LEFT_BEHIND_KEY = 'freshProofs.leftBehind';
+
+    /** The key, in what is kept across a new sign-in, of where a form's fields are kept apart. */
+    private const string FIELDS_AT = 'fieldsAt';
 
     /** The field every answer of the dialog sends its state in. */
     public const string STATE_FIELD = '_freshProof';
@@ -133,16 +161,11 @@ final readonly class FreshProofs
     /** How many forms may wait at once, beside one page. */
     public const int MOST_WAITING = 5;
 
-    /**
-     * The fields of a sign-in secret a kept form never holds. A link's secret is not among them: it
-     * reaches the frontend only in a landing page's query, which is never kept.
-     *
-     * @var list<string>
-     */
-    public const array SIGN_IN_SECRETS = ['password', 'passwordInUse', 'password_confirmation', 'current_password', 'recoveryCode', 'answer'];
-
     /** How many random bytes make a state. */
     private const int STATE_BYTES = 24;
+
+    /** What a press by link is told where the link that landed last gives another proof than the form's. */
+    private const string OTHER_LINK = 'That link was for another action. Open the newest link we sent you, in this browser.';
 
     /**
      * @param  ApiClient  $api  The API, which begins and takes the proof.
@@ -156,6 +179,8 @@ final readonly class FreshProofs
      * @param  AdminFeedback  $feedback  A refusal carried to the page the browser goes back to.
      * @param  Router  $router  Which addresses the frontend opens as a page.
      * @param  SignInFlow  $signIn  Ends the sign-in when the server no longer knows it.
+     * @param  KeptFields  $fields  The fields of each kept form, apart from the session entry.
+     * @param  ProofLinks  $links  The link that last landed in this browser, which a press by link must name.
      */
     public function __construct(
         private ApiClient $api,
@@ -169,6 +194,8 @@ final readonly class FreshProofs
         private AdminFeedback $feedback,
         private Router $router,
         private SignInFlow $signIn,
+        private KeptFields $fields,
+        private ProofLinks $links,
     ) {}
 
     /**
@@ -188,7 +215,8 @@ final readonly class FreshProofs
      * @return RedirectResponse|ShownRefusal Back to the form's page with the dialog, or to sign in again
      *                                       where the server no longer knows the browser's sign-in; or the
      *                                       refusal to show: the call's own, which a page is drawn with
-     *                                       under the dialog, or the API's refusal to begin a proof.
+     *                                       under the dialog, the API's refusal to begin a proof, or, where
+     *                                       the API cannot say who is signed in, words that say so.
      */
     public function roundTrip(ShownRefusal $refusal, string $operationId, ?array $proofFor, Request $request): RedirectResponse|ShownRefusal
     {
@@ -203,21 +231,27 @@ final readonly class FreshProofs
 
             return $refusal;
         }
-        if (self::holdsASignInSecret($request) || ($request->isMethod('GET') && $this->dialogFor($request->getPathInfo()) !== null)) {
+        if (SecretFields::neverKept($request) || $this->dialogStandsFor($request)) {
             return $refusal;
         }
         $asksProof = $proofFor !== null && ($kind === ProofKind::FreshProof || self::asksAProof($operationId));
         if (! $asksProof && $kind === ProofKind::FreshProof) {
             return $refusal;
         }
+        if ($this->person->id() === null) {
+            return ShownRefusal::of(PortalRefusals::unreadable());
+        }
         $draft = $this->draft($operationId, $asksProof ? $proofFor : [], $request);
         $waitFor = $asksProof ? ProofKind::FreshProof : ProofKind::SecondFactor;
         $madeBefore = $asksProof && $kind === ProofKind::SecondFactor ? [...$trips, ProofKind::SecondFactor] : $trips;
-        $state = $this->wait($draft, $waitFor, $madeBefore);
+        $state = $this->wait($draft, $waitFor, $madeBefore, $kind === ProofKind::SecondFactor);
         if ($state instanceof ShownRefusal) {
-            return $state->knownCode() === RefusalCode::SignInNeeded
-                ? $this->signInAgainKeeping($draft->waitingFor($waitFor, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $madeBefore))
-                : $state;
+            if ($state->knownCode() !== RefusalCode::SignInNeeded) {
+                return $state;
+            }
+            $this->keepAcrossSignIn($draft->waitingFor($waitFor, null, null, $madeBefore));
+
+            return $this->signInAgain();
         }
 
         return $request->isMethod('GET') ? $refusal : new RedirectResponse($this->drawnAt($draft), 303);
@@ -239,25 +273,38 @@ final readonly class FreshProofs
             || in_array(ProofKind::SecondFactor, self::tripsMadeFor($request), true) || $this->session->get(self::REFUSED_AGAIN_KEY) === true) {
             return null;
         }
-        if ($this->dialogFor($request->getPathInfo()) !== null) {
+        if ($this->dialogStandsFor($request)) {
             return '#'.self::DIALOG_ID;
+        }
+        if ($this->person->id() === null) {
+            return null;
         }
         $state = $this->wait($this->draft('readPage', [], $request), ProofKind::SecondFactor, []);
 
-        return is_string($state) ? '#'.self::DIALOG_ID : null;
+        return $state instanceof ShownRefusal ? null : '#'.self::DIALOG_ID;
     }
 
     /**
-     * The dialog the page being drawn now shows, when one was asked for that page.
+     * The dialog the page being drawn now shows: the one kept for that page while what it asks for still
+     * waits there for the person signed in, so a reload or Back draws it again; or the one that leads a
+     * role holder to set up a second factor, which is drawn once and keeps nothing.
      *
      * @param  string  $path  The page's path.
      */
     public function dialogFor(string $path): ?ConfirmDialog
     {
+        $setUp = $this->session->get(self::SET_UP_KEY);
+        $setUp = is_array($setUp) ? ConfirmDialog::fromStored($setUp) : null;
+        if ($setUp !== null && $setUp->shownAt === $path) {
+            return $setUp;
+        }
         $stored = $this->session->get(self::DIALOG_KEY);
         $dialog = is_array($stored) ? ConfirmDialog::fromStored($stored) : null;
+        if ($dialog === null || $dialog->shownAt !== $path) {
+            return null;
+        }
 
-        return $dialog !== null && $dialog->shownAt === $path ? $dialog : null;
+        return $this->waitingUnder($dialog->state) !== null ? $dialog : null;
     }
 
     /**
@@ -307,30 +354,16 @@ final readonly class FreshProofs
         }
         if ($outcome instanceof ShownRefusal) {
             $this->unmarkSent($state);
+            if ($outcome->knownCode() !== RefusalCode::SignInNeeded) {
+                return $this->askAgain($state, $pending, $outcome);
+            }
+            $this->take($state);
+            $this->keepAcrossSignIn($pending);
 
-            return $outcome->knownCode() === RefusalCode::SignInNeeded ? $this->acrossSignIn($state) : $this->askAgain($state, $pending, $outcome);
+            return ConfirmOutcome::SignInAgain;
         }
 
         return $this->given($state, $pending, $request);
-    }
-
-    /**
-     * Say in the dialog that a link was sent for the proof waiting under a state, which is now opened in
-     * this browser; the dialog then offers no other way.
-     *
-     * @param  string  $state  The state.
-     * @return ?RedirectResponse To the page the dialog is drawn on; null when nothing waits under it for the person.
-     */
-    public function showLinkSent(string $state): ?RedirectResponse
-    {
-        $pending = $this->waitingUnder($state);
-        if ($pending === null || $pending->kind !== ProofKind::FreshProof) {
-            return null;
-        }
-        $shownAt = $this->drawnAt($pending);
-        $this->session->flash(self::DIALOG_KEY, (new ConfirmDialog($state, $pending->kind, self::pathOf($shownAt), $this->sendTo($pending), $pending->isPage() ? 'POST' : $pending->method))->withLinkSent()->toArray());
-
-        return new RedirectResponse($shownAt, 303);
     }
 
     /**
@@ -338,7 +371,7 @@ final readonly class FreshProofs
      * the link opens has something to confirm: the press there gives the proof at `/confirm` and opens
      * the page again, where the person sends the change, which the proof given lets through. Only the
      * page's address and the proof's id are kept, never a field of its form, so nothing typed waits; it
-     * waits as long as the proof, a newer page replacing it as any page does.
+     * waits as long as the proof, kept apart from the page under a dialog, so neither replaces the other.
      *
      * @param  BegunFreshProof  $begun  The proof the page began, as `beginFreshProof` answered it.
      * @param  string  $operationId  The operation the proof is for.
@@ -359,24 +392,26 @@ final readonly class FreshProofs
             null,
             $pathParameters,
             $this->person->id(),
+            forLink: true,
         ));
 
         return $state;
     }
 
     /**
-     * The state a form or page waits under for a proof, for the person signed in now: where a proof's
-     * link, opened in this browser, is sent on to.
+     * What waits for a proof, for the person signed in now, with the state it waits under: what a proof's
+     * link, opened in this browser, gives the proof for, which the frontend derives from the kept form and
+     * never from what the browser sends.
      *
-     * @param  string  $freshProofId  The proof's id, as the opened link names it.
-     * @return ?string Null when nothing of theirs waits for it.
+     * @param  string  $freshProofId  The proof's id, as `beginFreshProof` answered it and the opened link names it.
+     * @return ?array{0: string, 1: PendingProof} Null when nothing of theirs waits for it.
      */
-    public function stateFor(string $freshProofId): ?string
+    public function waitingForProof(string $freshProofId): ?array
     {
-        foreach ($this->waiting() as $state => $stored) {
-            $pending = is_array($stored) ? PendingProof::fromStored($stored) : null;
-            if ($pending !== null && $pending->proofId === $freshProofId && $pending->belongsTo($this->person->id())) {
-                return $state;
+        foreach (array_reverse(array_keys($this->waiting())) as $state) {
+            $pending = $this->waitingUnder($state);
+            if ($pending !== null && $pending->kind === ProofKind::FreshProof && $pending->proofId === $freshProofId) {
+                return [$state, $pending];
             }
         }
 
@@ -384,17 +419,17 @@ final readonly class FreshProofs
     }
 
     /**
-     * The form that waits under a state for the person signed in now, left waiting.
+     * The form that waits under a state for the person signed in now, with its fields, left waiting.
      *
      * @param  string  $state  The state.
-     * @return ?PendingProof Null when nothing waits under it for them.
+     * @return ?PendingProof Null when nothing waits under it for them, or its fields have run out.
      */
     public function waitingUnder(string $state): ?PendingProof
     {
         $stored = $this->waiting()[$state] ?? null;
         $pending = is_array($stored) ? PendingProof::fromStored($stored) : null;
 
-        return $pending !== null && $pending->belongsTo($this->person->id()) ? $pending : null;
+        return $pending !== null && $pending->belongsTo($this->person->id()) ? $this->withFields($pending, $state) : null;
     }
 
     /**
@@ -437,7 +472,7 @@ final readonly class FreshProofs
             $this->session->put(self::AFTER_SIGN_IN_KEY, $kept);
         }
 
-        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $this->urls->route('confirm.again', [], false)]), 303);
+        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $this->urls->route('confirm.again', [], false)], false), 303);
     }
 
     /**
@@ -454,25 +489,49 @@ final readonly class FreshProofs
     }
 
     /**
-     * Take the form kept while the person signed in again, and carry on with it: a page is opened again;
-     * a form asks anew what it waited for, under a new state, and goes back to its page with the dialog.
+     * Carry on with the form kept while the person signed in again: a page is opened again; a form asks
+     * anew what it waited for, under a new state, and goes back to its page with the dialog. It is read
+     * and left kept until that is done: where the API cannot say who is signed in, or will not begin what
+     * the form waits for, it still waits, and the person may come back to `/confirm/again`. It is
+     * forgotten only when it is another person's, has run out, or has been opened or asked anew.
      *
-     * @return RedirectResponse|ShownRefusal|null Where the browser goes on to; the API's refusal to begin;
-     *                                            null when nothing waits for the person signed in now.
+     * @return RedirectResponse|ShownRefusal|ConfirmOutcome|null Where the browser goes on to; the API's
+     *                                                           refusal to begin; that the API cannot say
+     *                                                           who is signed in now
+     *                                                           ({@see ConfirmOutcome::Unreachable}); null
+     *                                                           when nothing waits for the person signed in now.
      */
-    public function afterSignIn(): RedirectResponse|ShownRefusal|null
+    public function afterSignIn(): RedirectResponse|ShownRefusal|ConfirmOutcome|null
     {
-        $stored = $this->session->pull(self::AFTER_SIGN_IN_KEY);
+        $stored = $this->session->get(self::AFTER_SIGN_IN_KEY);
         $pending = is_array($stored) ? PendingProof::fromStored($stored) : null;
-        if ($pending === null || $pending->hasRunOut($this->clock->now()->getTimestamp()) || ! $pending->belongsTo($this->person->id())) {
+        if (! is_array($stored) || $pending === null || $pending->hasRunOut($this->clock->now()->getTimestamp())) {
+            $this->forgetAcrossSignIn();
+
+            return null;
+        }
+        if ($this->person->id() === null) {
+            return ConfirmOutcome::Unreachable;
+        }
+        $fields = $pending->isPage() ? $pending->input : $this->fieldsAcrossSignIn($stored);
+        if (! $pending->belongsTo($this->person->id()) || $fields === null) {
+            $this->forgetAcrossSignIn();
+
             return null;
         }
         if ($pending->isPage()) {
+            $this->forgetAcrossSignIn();
+
             return new RedirectResponse($pending->pageAddress(), 303);
         }
+        $pending = $pending->holding($fields);
         $state = $this->wait($pending, $pending->kind, $pending->madeBefore);
+        if ($state instanceof ShownRefusal) {
+            return $state;
+        }
+        $this->forgetAcrossSignIn();
 
-        return $state instanceof ShownRefusal ? $state : new RedirectResponse($this->drawnAt($pending), 303);
+        return new RedirectResponse($this->drawnAt($pending), 303);
     }
 
     /**
@@ -533,12 +592,14 @@ final readonly class FreshProofs
 
     /**
      * Drop from the session store whatever has run out: a waiting form or page, a sent state past the
-     * time it is remembered, and the form kept across a new sign-in. Run on every request through the
-     * browser's session ({@see ConfirmAndResume}), so a kept form is gone at its end whether or not the
-     * person comes back for it.
+     * time it is remembered, and the form kept across a new sign-in; and remove the fields of every
+     * browser's kept form whose end has come ({@see KeptFields::sweep()}). Run on every request through
+     * a browser's session ({@see ConfirmAndResume}), so a kept form's fields are gone at its end whether
+     * or not the person comes back for it.
      */
     public function prune(): void
     {
+        $this->fields->sweep();
         foreach ([self::SESSION_KEY, self::SENT_KEY] as $key) {
             $this->stored($key);
         }
@@ -548,25 +609,79 @@ final readonly class FreshProofs
         }
         $pending = is_array($across) ? PendingProof::fromStored($across) : null;
         if ($pending === null || $pending->hasRunOut($this->clock->now()->getTimestamp())) {
-            $this->session->forget(self::AFTER_SIGN_IN_KEY);
+            $this->forgetAcrossSignIn();
         }
     }
 
     /**
+     * Give the browser's session a new id, destroying the entry under the old one, and write it at once:
+     * what every fresh proof given on the frontend does (SEC-19), in the dialog and on a page that asks its
+     * own proof alike, so a copy of the cookie taken before the proof names nothing.
+     *
+     * @param  Store  $session  The browser's session.
+     * @return string The id it had, which names nothing now.
+     */
+    public static function newSessionId(Store $session): string
+    {
+        $old = $session->getId();
+        $session->regenerate(true);
+        SessionSignInStore::writeNow($session);
+
+        return $old;
+    }
+
+    /**
+     * Whether a page being drawn already has the dialog it would ask: one kept for its path, for a form
+     * sent from it, or for this very page with the same query. A page of the same path with another query
+     * asks anew, so the dialog's answer opens the page asked for last.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function dialogStandsFor(Request $request): bool
+    {
+        if (! $request->isMethod('GET')) {
+            return false;
+        }
+        $dialog = $this->dialogFor($request->getPathInfo());
+        if ($dialog === null || $dialog->setUpDue) {
+            return $dialog !== null;
+        }
+        $pending = $this->waitingUnder($dialog->state);
+
+        return $pending !== null && (! $pending->isPage() || $pending->pageAddress() === $this->draft('readPage', [], $request)->pageAddress());
+    }
+
+    /**
      * Begin what a form or page waits for at the API, keep it under a new state, and keep the dialog
-     * for the page it is drawn on: for the next request after a form, for this one for a page.
+     * for the page it is drawn on, for as long as it waits. For a role holder who has no second factor to
+     * give, the dialog that leads them to set one up is drawn once instead, and nothing is kept: for a
+     * form refused for the second factor whose operation also asks a proof, that is asked of the API
+     * where the proof begun offers no second factor (R273).
      *
      * @param  PendingProof  $draft  The form or page.
      * @param  ProofKind  $kind  What it waits for.
      * @param  list<ProofKind>  $madeBefore  The dialogs it already went through.
-     * @return string|ShownRefusal The state it waits under, or the API's refusal to begin.
+     * @param  bool  $forSecondFactor  Whether the call was refused for the second factor.
+     * @return string|ShownRefusal|null The state it waits under; the API's refusal to begin; null where
+     *                                  the set-up dialog was drawn and nothing waits.
      */
-    private function wait(PendingProof $draft, ProofKind $kind, array $madeBefore): string|ShownRefusal
+    private function wait(PendingProof $draft, ProofKind $kind, array $madeBefore, bool $forSecondFactor = false): string|ShownRefusal|null
     {
         $waiting = $draft->waitingFor($kind, null, null, $madeBefore);
         $begun = $this->begin($waiting);
         if ($begun instanceof ShownRefusal) {
             return $begun;
+        }
+        if ($forSecondFactor && $begun instanceof BegunFreshProof && ! self::offersASecondFactor($begun)) {
+            $again = $this->begin($draft->waitingFor(ProofKind::SecondFactor, null, null, $madeBefore));
+            if ($again instanceof SecondFactorAgain && $again->state === SecondFactorAgainState::SetUpDue) {
+                $begun = $again;
+            }
+        }
+        if ($begun instanceof SecondFactorAgain && $begun->state === SecondFactorAgainState::SetUpDue) {
+            $this->showSetUp($waiting, $begun);
+
+            return null;
         }
         $pending = $begun instanceof BegunFreshProof
             ? $waiting->waitingFor($kind, $begun->id, $begun->expiresAt->getTimestamp(), $madeBefore)
@@ -597,7 +712,7 @@ final readonly class FreshProofs
     }
 
     /**
-     * Keep the dialog for the page it is drawn on.
+     * Keep the dialog for the page it is drawn on, for as long as what it asks for waits.
      *
      * @param  string  $state  The state the form or page waits under.
      * @param  PendingProof  $pending  The form or page.
@@ -606,12 +721,41 @@ final readonly class FreshProofs
      */
     private function showDialog(string $state, PendingProof $pending, BegunFreshProof|SecondFactorAgain $begun, ?ShownRefusal $error): void
     {
-        $dialog = ConfirmDialog::begun($state, $pending, self::pathOf($this->drawnAt($pending)), $this->sendTo($pending), $begun, $error)->toArray();
-        if ($pending->isPage() && $error === null) {
-            $this->session->now(self::DIALOG_KEY, $dialog);
+        $this->session->put(self::DIALOG_KEY, ConfirmDialog::begun($state, $pending, self::pathOf($this->drawnAt($pending)), $this->sendTo($pending), $begun, $error)->toArray());
+    }
+
+    /**
+     * Draw, once, the dialog that leads a role holder with no second factor to set one up, keeping
+     * nothing: for the next request after a form, for this one for a page.
+     *
+     * @param  PendingProof  $draft  The form or page.
+     * @param  SecondFactorAgain  $setUpDue  What the API answered.
+     */
+    private function showSetUp(PendingProof $draft, SecondFactorAgain $setUpDue): void
+    {
+        $dialog = ConfirmDialog::begun('', $draft->waitingFor(ProofKind::SecondFactor, null, null, $draft->madeBefore), self::pathOf($this->drawnAt($draft)), $this->sendTo($draft), $setUpDue)->toArray();
+        if ($draft->isPage()) {
+            $this->session->now(self::SET_UP_KEY, $dialog);
         } else {
-            $this->session->flash(self::DIALOG_KEY, $dialog);
+            $this->session->flash(self::SET_UP_KEY, $dialog);
         }
+    }
+
+    /**
+     * Whether a proof begun offers a way that is a second factor, which also brings a role's powers back.
+     *
+     * @param  BegunFreshProof  $begun  The proof.
+     */
+    private static function offersASecondFactor(BegunFreshProof $begun): bool
+    {
+        foreach ($begun->ways as $way) {
+            $known = $way instanceof ProofWay ? $way : ProofWay::tryFrom($way);
+            if ($known !== null && $known !== ProofWay::Password && $known !== ProofWay::EmailedLink) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -625,15 +769,17 @@ final readonly class FreshProofs
      */
     private function give(PendingProof $pending, string $way, #[\SensitiveParameter] string $answer, #[\SensitiveParameter] ?string $passwordInUse): true|ShownRefusal
     {
-        if ($pending->kind === ProofKind::FreshProof && $way === 'emailedLink') {
+        if ($pending->kind === ProofKind::FreshProof && $way === ProofWay::EmailedLink->value) {
+            $landing = $this->links->landing();
+            if ($landing === null || $landing->outcome !== LandingOutcome::Opened || $landing->freshProofId !== $pending->proofId || $landing->personId !== $pending->personId) {
+                return new ShownRefusal(RefusalCode::LinkNotWorking->value, self::OTHER_LINK);
+            }
             $byLink = $this->api->giveFreshProofByLink();
             if ($byLink instanceof Refusal) {
                 return $this->refusals->forPerson($byLink, 'giveFreshProofByLink');
             }
 
-            return $byLink->freshProofId === $pending->proofId
-                ? true
-                : new ShownRefusal(RefusalCode::LinkNotWorking->value, 'That link was for another action. Open the newest link we sent you, in this browser.');
+            return $byLink->freshProofId === $pending->proofId ? true : new ShownRefusal(RefusalCode::LinkNotWorking->value, self::OTHER_LINK);
         }
         $known = GiveFreshProofRequestWay::tryFrom($way);
         if ($known === null) {
@@ -650,10 +796,12 @@ final readonly class FreshProofs
     }
 
     /**
-     * Carry on once the answer is given: the browser's session id is replaced, as at each proof (SEC-19),
-     * the form waits no more, and the store is written at once, so a request that dies after the sending
-     * does not leave the form to be sent a second time. A page is opened again; a form's fields are put
-     * back into the request.
+     * Carry on once the answer is given: the form waits no more, the browser's session id is replaced, as
+     * at each proof (SEC-19), and the store is written at once, so a request that dies after the sending
+     * does not leave the form to be sent a second time. Under the old id a session is left that holds the
+     * sent mark and the old forgery secret alone, so a second press that waited behind this one on the old
+     * session's lock is told it was sent ({@see leaveBehind()}). A page is opened again; a form's fields
+     * are put back into the request, in place of everything the answer carried.
      *
      * @param  string  $state  The state.
      * @param  PendingProof  $pending  The form or page.
@@ -662,17 +810,17 @@ final readonly class FreshProofs
     private function given(string $state, PendingProof $pending, Request $request): PendingProof|RedirectResponse
     {
         $this->take($state);
-        $this->session->regenerate(true);
         if ($pending->isPage()) {
             $this->session->flash(self::REOPENED_KEY, [
                 'path' => $pending->path,
                 'trips' => array_map(static fn (ProofKind $trip): string => $trip->value, $pending->tripsMade()),
             ]);
-            SessionSignInStore::writeNow($this->session);
-
+        }
+        $forgerySecret = $this->session->token();
+        $this->leaveBehind(self::newSessionId($this->session), $forgerySecret, $state);
+        if ($pending->isPage()) {
             return new RedirectResponse($pending->pageAddress(), 303);
         }
-        SessionSignInStore::writeNow($this->session);
         $request->request->replace($pending->input);
         $request->attributes->set(self::RESUMED, true);
         $request->attributes->set(self::RESUMED_FROM, $pending->from);
@@ -683,8 +831,11 @@ final readonly class FreshProofs
 
     /**
      * Draw the dialog again after a wrong answer, with the server's words and the proof begun again for
-     * fresh options. Where the proof cannot be begun again, it has run out: the form waits no more, and
-     * the page says why.
+     * fresh options. Where the server answers another proof, as when the first was given from another tab
+     * or ran out by its clock, the form waits on under the same state for that one, so the next answer
+     * gives it. Where the browser is no longer signed in at the server, the form is kept across a new
+     * sign-in. Where the proof cannot be begun again for another reason, the form waits no more, and the
+     * page says why.
      *
      * @param  string  $state  The state.
      * @param  PendingProof  $pending  The form or page.
@@ -695,9 +846,18 @@ final readonly class FreshProofs
         $begun = $this->begin($pending);
         if ($begun instanceof ShownRefusal) {
             $this->take($state);
+            if ($begun->knownCode() === RefusalCode::SignInNeeded) {
+                $this->keepAcrossSignIn($pending);
+
+                return $this->signInAgain();
+            }
             $this->feedback->refused($begun);
 
             return new RedirectResponse($this->drawnAt($pending), 303);
+        }
+        if ($begun instanceof BegunFreshProof && ($begun->id !== $pending->proofId || $begun->expiresAt->getTimestamp() !== $pending->expiresAt)) {
+            $pending = $pending->waitingFor($pending->kind, $begun->id, $begun->expiresAt->getTimestamp(), $pending->madeBefore);
+            $this->keep($state, $pending);
         }
         $this->showDialog($state, $pending, $begun, $refused);
 
@@ -705,36 +865,93 @@ final readonly class FreshProofs
     }
 
     /**
-     * The browser is not signed in at the server to the session that asked: the form waits no more
-     * under its state and is kept for the same person across a new sign-in.
+     * Keep a form or page across a new sign-in, for the same person, waiting for what it asked with
+     * nothing begun, for the time the second factor is waited for: the proof it waited for, if any, is
+     * dead with the sign-in it was asked on. The one way both an answer refused and a proof that could not
+     * be begun keep it. A form's fields are kept apart, as while it waits under a state.
      *
-     * @param  string  $state  The state.
+     * @param  PendingProof  $pending  The form or page, with its fields.
      */
-    private function acrossSignIn(string $state): ConfirmOutcome
+    private function keepAcrossSignIn(PendingProof $pending): void
     {
-        $pending = $this->take($state);
-        if ($pending !== null) {
-            $this->session->put(self::AFTER_SIGN_IN_KEY, $pending->toArray());
+        $this->forgetAcrossSignIn();
+        $kept = $pending->waitingFor($pending->kind, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $pending->madeBefore);
+        if ($kept->isPage()) {
+            $this->session->put(self::AFTER_SIGN_IN_KEY, $kept->toArray());
+
+            return;
         }
-
-        return ConfirmOutcome::SignInAgain;
+        $fieldsAt = $this->newState();
+        $this->fields->keep($fieldsAt, $kept->input, (int) $kept->expiresAt);
+        $this->session->put(self::AFTER_SIGN_IN_KEY, [...$kept->holding([])->toArray(), self::FIELDS_AT => $fieldsAt]);
     }
 
     /**
-     * Keep a form or page across a new sign-in, where the server would not begin its proof because the
-     * browser is not signed in there to the session that asked, and send the browser to sign in again.
+     * The fields of the form kept across a new sign-in.
      *
-     * @param  PendingProof  $pending  The form or page, waiting for what it asked, with nothing begun.
+     * @param  array<array-key, mixed>  $stored  What the session holds of it.
+     * @return ?array<array-key, mixed> Null where they are kept nowhere any more.
      */
-    private function signInAgainKeeping(PendingProof $pending): RedirectResponse
+    private function fieldsAcrossSignIn(array $stored): ?array
     {
-        $this->session->put(self::AFTER_SIGN_IN_KEY, $pending->toArray());
+        $fieldsAt = $stored[self::FIELDS_AT] ?? null;
 
-        return $this->signInAgain();
+        return is_string($fieldsAt) ? $this->fields->read($fieldsAt) : null;
     }
 
     /**
-     * Take the form that waits under a state, so it is sent once.
+     * Forget the form kept across a new sign-in, with its fields.
+     */
+    private function forgetAcrossSignIn(): void
+    {
+        $stored = $this->session->pull(self::AFTER_SIGN_IN_KEY);
+        $fieldsAt = is_array($stored) ? ($stored[self::FIELDS_AT] ?? null) : null;
+        if (is_string($fieldsAt)) {
+            $this->fields->forget($fieldsAt);
+        }
+    }
+
+    /**
+     * A form or page as the session entry holds it, with a form's fields put back from where they are
+     * kept apart.
+     *
+     * @param  PendingProof  $pending  What the session entry holds.
+     * @param  string  $state  The state it waits under.
+     * @return ?PendingProof Null for a form whose fields are kept nowhere any more.
+     */
+    private function withFields(PendingProof $pending, string $state): ?PendingProof
+    {
+        if ($pending->isPage()) {
+            return $pending;
+        }
+        $fields = $this->fields->read($state);
+
+        return $fields === null ? null : $pending->holding($fields);
+    }
+
+    /**
+     * Leave under the id a proof replaced a session that holds nothing but the mark that a state's answer
+     * was sent, with the forgery secret the pages of that session carried: a second press that waited on
+     * the old session's lock then reads that it was sent, and its answer sets no cookie, so the browser
+     * stays on the new session. It holds no sign-in, so a copy of the old cookie opens nothing.
+     *
+     * @param  string  $oldId  The id the proof replaced.
+     * @param  string  $forgerySecret  The forgery secret of the old session's pages.
+     * @param  string  $state  The state whose answer was sent.
+     */
+    private function leaveBehind(string $oldId, #[\SensitiveParameter] string $forgerySecret, string $state): void
+    {
+        $behind = clone $this->session;
+        $behind->setId($oldId);
+        $behind->flush();
+        $behind->put('_token', $forgerySecret);
+        $behind->put(self::SENT_KEY, [$state => $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS]);
+        $behind->put(self::LEFT_BEHIND_KEY, true);
+        $behind->save();
+    }
+
+    /**
+     * Take the form that waits under a state, so it is sent once: its entry, its fields and its dialog go.
      *
      * @param  string  $state  The state.
      * @return ?PendingProof Null when nothing waits under it; either way it waits no more.
@@ -746,8 +963,13 @@ final readonly class FreshProofs
             return null;
         }
         $pending = is_array($waiting[$state]) ? PendingProof::fromStored($waiting[$state]) : null;
+        $pending = $pending === null ? null : $this->withFields($pending, $state);
         unset($waiting[$state]);
         $this->session->put(self::SESSION_KEY, $waiting);
+        $this->fields->forget($state);
+        if ($this->session->get(self::DIALOG_KEY.'.state') === $state) {
+            $this->session->forget(self::DIALOG_KEY);
+        }
 
         return $pending;
     }
@@ -802,26 +1024,36 @@ final readonly class FreshProofs
     }
 
     /**
-     * Keep a form or a page under a state: the oldest form forgotten past the most that may wait, and a
-     * page replacing the page that waited before it.
+     * Keep a form or a page under a state, a form's fields apart from the session entry until its end:
+     * the oldest form forgotten past the most that may wait, the oldest page that waits for a link past
+     * the most of those, and a page under a dialog replacing the one before it. None of the three
+     * replaces another kind.
      *
      * @param  string  $state  The state.
-     * @param  PendingProof  $pending  The form or the page.
+     * @param  PendingProof  $pending  The form or the page, with its fields.
      */
     private function keep(string $state, PendingProof $pending): void
     {
         $waiting = $this->waiting();
-        $waiting[$state] = $pending->toArray();
-        $forms = [];
-        $pages = [];
-        foreach ($waiting as $waitingState => $entry) {
-            if (is_array($entry) && ($entry['method'] ?? null) === 'GET') {
-                $pages[$waitingState] = $entry;
-            } else {
-                $forms[$waitingState] = $entry;
-            }
+        unset($waiting[$state]);
+        if ($pending->isPage()) {
+            $waiting[$state] = $pending->toArray();
+        } else {
+            $this->fields->keep($state, $pending->input, $pending->expiresAt ?? $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS);
+            $waiting[$state] = $pending->holding([])->toArray();
         }
-        $this->session->put(self::SESSION_KEY, array_slice($forms, -self::MOST_WAITING, null, true) + array_slice($pages, -1, null, true));
+        $groups = ['form' => [], 'link' => [], 'page' => []];
+        foreach ($waiting as $waitingState => $entry) {
+            $group = ! is_array($entry) || ($entry['method'] ?? null) !== 'GET' ? 'form' : (($entry['forLink'] ?? false) === true ? 'link' : 'page');
+            $groups[$group][$waitingState] = $entry;
+        }
+        $kept = array_slice($groups['form'], -self::MOST_WAITING, null, true)
+            + array_slice($groups['link'], -self::MOST_WAITING, null, true)
+            + array_slice($groups['page'], -1, null, true);
+        foreach (array_diff_key($waiting, $kept) as $forgotten => $entry) {
+            $this->fields->forget((string) $forgotten);
+        }
+        $this->session->put(self::SESSION_KEY, $kept);
     }
 
     /**
@@ -879,22 +1111,6 @@ final readonly class FreshProofs
     }
 
     /**
-     * Whether a form holds a sign-in secret, which is never kept.
-     *
-     * @param  Request  $request  The form.
-     */
-    private static function holdsASignInSecret(Request $request): bool
-    {
-        foreach (self::SIGN_IN_SECRETS as $name) {
-            if ($request->request->has($name)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * A field of the answer as text; empty when it is missing or not text.
      *
      * @param  Request  $request  The answer.
@@ -944,8 +1160,9 @@ final readonly class FreshProofs
 
     /**
      * The page the form being sent now was sent from, as its path and query on the frontend, where the
-     * dialog is drawn: when the frontend does not open that address as a page, as for a page that is
-     * itself the answer to a form, the page at the form's own address.
+     * dialog is drawn: the path alone where the two together are not a path on the frontend, as for a
+     * query that holds a backslash; when the frontend does not open that address as a page, as for a page
+     * that is itself the answer to a form, the page at the form's own address.
      *
      * @param  Request  $request  The form.
      * @return ?string Null when neither is a page of the frontend.
@@ -956,8 +1173,9 @@ final readonly class FreshProofs
         $path = parse_url($previous, PHP_URL_PATH);
         if (is_string($path) && LocalPath::is($path) && $this->opensAsPage($path)) {
             $query = parse_url($previous, PHP_URL_QUERY);
+            $whole = is_string($query) && $query !== '' ? $path.'?'.$query : $path;
 
-            return is_string($query) && $query !== '' ? $path.'?'.$query : $path;
+            return LocalPath::is($whole) ? $whole : $path;
         }
         $own = $request->getPathInfo();
 
@@ -1012,6 +1230,11 @@ final readonly class FreshProofs
         }
         if (count($kept) !== count($stored)) {
             $this->session->put($key, $kept);
+            if ($key === self::SESSION_KEY) {
+                foreach (array_diff_key($stored, $kept) as $runOut => $entry) {
+                    $this->fields->forget((string) $runOut);
+                }
+            }
         }
 
         return $kept;

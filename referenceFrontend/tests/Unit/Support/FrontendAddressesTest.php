@@ -63,6 +63,6 @@ final class FrontendAddressesTest extends TestCase
      */
     private static function wiring(string $addresses): FrontendWiring
     {
-        return new FrontendWiring('https://api.example', 'https://signin.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $addresses);
+        return new FrontendWiring('https://api.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $addresses);
     }
 }

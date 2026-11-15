@@ -13,8 +13,10 @@ use App\Enums\SignInPages\LinkKind;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\RefusalResponse;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepRefused;
 use App\Support\SignInPages\LinkFacts;
@@ -41,17 +43,22 @@ use Psr\Clock\ClockInterface;
  * the account now asks signs nobody in (R99). A link asked is answered at once, the same for every
  * address, and whether one goes is the worker's to decide. Opening a link never acts: it is kept in the
  * browser's session by its public id, and a press uses it up and goes on from the factor it proved in one
- * transaction, so a link signs in once. A link that sets a password, for a person who has a second
+ * transaction, so a link signs in once. Each opening has an id of its own; a press that names one, as a
+ * first-party frontend's does, acts only on that opening, so a link opened in the browser after the page
+ * was drawn is never pressed in its place (S-13). A link that sets a password, for a person who has a second
  * factor, changes nothing until that factor is given in the same browser for that link (SEC-2, R141).
  * A second press from the same browser moments later, after the first or crossing it, is signed in to
  * the session the first started and goes where the first went (R96); the flow, and never a controller,
  * notes the session and the address for it.
  *
  * Where a call came through a first-party frontend's key and the browser is not known to the address
- * typed, it is held to the key's own numbers as well ({@see KeyAttemptLimits}), and a link asked through
- * one is counted by its targets here ({@see SignInLinkLimits}), its source having been counted by the API
- * layer. A call of the server's pages names no key: their middleware counted its link's targets, and
- * nothing more is counted. A flow keeps no state and is not a singleton.
+ * typed, it is held to the key's own numbers as well ({@see KeyAttemptLimits}), which refuse only a call
+ * from a connection address new to the key; and a link asked through one is counted by its targets here
+ * ({@see SignInLinkLimits}), its source having been counted by the API layer, and counted by the key only
+ * once the address's own numbers let it go. Past the key's number of links, a call the key's count
+ * refuses still gets the address's last way in, one link an interval (R296). A call of the server's pages
+ * names no key: their middleware counted its link's targets, and nothing more is counted. A flow keeps no
+ * state and is not a singleton.
  */
 final readonly class SignInFlows
 {
@@ -60,6 +67,9 @@ final readonly class SignInFlows
 
     /** What a link that does not work is told, whether it was never given, has been used or has run out. */
     public const string LINK_NOT_WORKING = 'This link does not work: it has been used, it has run out, or it was never one of ours. Ask for a new one.';
+
+    /** What a press of a link is told when another link was opened in the browser since its page was drawn. */
+    public const string ANOTHER_LINK_OPENED = 'Another emailed link was opened in this browser since this page was shown, so nothing was done. Look at whose link is open now before you go on.';
 
     /**
      * @param  SignInAccounts  $accounts  Who an address or a link names, as a person who may sign in.
@@ -79,6 +89,8 @@ final readonly class SignInFlows
      * @param  SecondFactorStep  $secondFactor  The step after the first factor.
      * @param  ConnectionInterface  $database  The one transaction of a press.
      * @param  ClockInterface  $clock  When a link was proven.
+     * @param  PublicIdGenerator  $ids  The id of each opening of a link.
+     * @param  SecondFactorService  $factors  Whether a person has a second factor, read again under their lock.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -98,6 +110,8 @@ final readonly class SignInFlows
         private SecondFactorStep $secondFactor,
         private ConnectionInterface $database,
         private ClockInterface $clock,
+        private PublicIdGenerator $ids,
+        private SecondFactorService $factors,
     ) {}
 
     /**
@@ -163,20 +177,22 @@ final readonly class SignInFlows
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
      *                            {@see SignInPagesAddresses::frontendLanding()} gives it; null for the server's pages.
      * @return true|RefusalResponse True once asked; a refusal with code `overLimit` and the seconds to wait
-     *                              for a call through a key past one of its link's numbers, the same for an address on file and
-     *                              one that is not. A call of the server's pages is never refused here.
+     *                              for a call through a key past one of its link's numbers by target, or past the key's own
+     *                              number from a connection address new to the key once the address's last way in has gone
+     *                              this interval, the same for an address on file and one that is not. A call of the server's
+     *                              pages is never refused here.
      */
     public function askLink(Request $request, string $address, LinkKind $kind, ?string $landsAt = null): true|RefusalResponse
     {
         if ($this->keyLimits->keyOf($request) !== null) {
-            if (! $this->known->hasSignedInAs($request, $address)) {
-                $over = $this->keyLimits->linkRequest($request);
-                if ($over !== null) {
-                    return $over;
-                }
-            }
-            $over = $this->linkLimits->byTarget($request, $address);
+            $known = $this->known->hasSignedInAs($request, $address);
+            $pastKey = $known ? null : $this->keyLimits->linkRequest($request);
+            $over = $pastKey === null ? $this->linkLimits->byTarget($request, $address) : $this->linkLimits->byLastWayPastKey($address);
             if ($over !== null) {
+                if (! $known && $pastKey === null) {
+                    $this->keyLimits->giveBackLinkRequest($request);
+                }
+
                 return $over;
             }
         }
@@ -186,13 +202,13 @@ final readonly class SignInFlows
     }
 
     /**
-     * Open a link: while it still works, it is kept in the browser's session by its public id, and
-     * nothing else is done.
+     * Open a link: while it still works, it is kept in the browser's session by its public id, with a new
+     * id for this opening in place of any before, and nothing else is done.
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $secret  The link's secret, as its address carried it.
      * @param  LinkKind  ...$kinds  The kinds the caller opens; none, for every kind.
-     * @return LinkOpened|Refusal The link's kind and its page; a refusal with code `linkNotWorking` for a
+     * @return LinkOpened|Refusal The link's kind, its page and the opening's id; a refusal with code `linkNotWorking` for a
      *                            link that was never given, has been used, has run out, or is of another kind, the same for
      *                            each, and then any link the session kept is forgotten.
      */
@@ -204,7 +220,8 @@ final readonly class SignInFlows
 
             return self::linkNotWorking();
         }
-        OpenedLink::keep($request->session(), $link->public_id);
+        $openingId = $this->ids->next()->value;
+        OpenedLink::keep($request->session(), $link->public_id, $openingId);
 
         return new LinkOpened($link->kind, match ($link->kind) {
             LinkKind::SignIn => SignInPagesAddresses::EMAILED_LINK,
@@ -214,7 +231,7 @@ final readonly class SignInFlows
             LinkKind::SecurityProof => SignInPagesAddresses::SECURITY_LINK,
             LinkKind::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
             LinkKind::MessageAddress => SignInPagesAddresses::CONFIRM_MESSAGE_ADDRESS,
-        });
+        }, $openingId);
     }
 
     /**
@@ -252,18 +269,25 @@ final readonly class SignInFlows
      * first. Run outside any transaction.
      *
      * @param  Request  $request  The request, with the browser's session.
+     * @param  ?string  $openingId  The opening the press is for, as opening the link answered it; null for a
+     *                              press of the server's pages, which names none.
      * @return SignInOutcome|Refusal Signed in, or the second factor next; a refusal with code
-     *                               `linkNotWorking` when no sign-in link works in this browser and none was pressed in it moments
-     *                               ago, or its person may no longer sign in.
+     *                               `anotherLinkOpened`, with nothing changed, when the press names an opening and another link was
+     *                               opened in this browser since; `linkNotWorking` when no sign-in link works in this browser and
+     *                               none was pressed in it moments ago, or its person may no longer sign in.
      */
-    public function pressLink(Request $request): SignInOutcome|Refusal
+    public function pressLink(Request $request, ?string $openingId = null): SignInOutcome|Refusal
     {
         LinkPresses::takeStated($request);
         $session = $request->session();
+        $replaced = $this->replacedOpening($request, $openingId);
+        if ($replaced !== null) {
+            return $replaced;
+        }
         $link = $this->links->openedIn($session, LinkKind::SignIn);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
-            return $this->pressedAgain($request, LinkKind::SignIn) ?? self::linkNotWorking();
+            return $this->pressedAgain($request, null, LinkKind::SignIn) ?? self::linkNotWorking();
         }
         $outcome = $this->database->transaction(function () use ($link, $person, $request): ?SignInOutcome {
             if (! $this->links->claim($link, $request->session())) {
@@ -276,7 +300,7 @@ final readonly class SignInFlows
         });
         OpenedLink::forget($session);
 
-        return $outcome ?? $this->pressedAgain($request, LinkKind::SignIn) ?? self::linkNotWorking();
+        return $outcome ?? $this->pressedAgain($request, null, LinkKind::SignIn) ?? self::linkNotWorking();
     }
 
     /**
@@ -284,25 +308,36 @@ final readonly class SignInFlows
      * password set, every other browser's sign-in session of the person ended, and the browser signed in,
      * in one transaction; with the emailed link alone for a person who has no second factor, and with the
      * link and the second factor given for it for one who has. Until that factor is given nothing is
-     * changed and the link stays unused. A second press moments later sets nothing again and is answered
+     * changed and the link stays unused: whether the person has one is read again under their lock in the
+     * press's transaction, so a factor set up meanwhile is asked for, with nothing changed (R141). A second press moments later sets nothing again and is answered
      * as the first. Run outside any transaction.
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $password  The new password.
+     * @param  ?string  $openingId  The opening the press is for, as opening the link answered it; null for a
+     *                              press of the server's pages, which names none.
      * @return SignInOutcome|Refusal Signed in, with the set-up of a second factor next for a role holder
      *                               signed in from a set-up link who has none; the second factor next, given for the link, with
-     *                               nothing changed. A refusal with code `malformed` naming `password` for one the account does not
-     *                               take; `linkNotWorking` when no such link works in this browser and none was pressed in it
-     *                               moments ago, its person may no longer sign in, or the step refused to finish.
+     *                               nothing changed. A refusal with code `anotherLinkOpened`, with nothing changed, when the press
+     *                               names an opening and another link was opened in this browser since; `malformed` naming
+     *                               `password` for one the account does not take; `linkNotWorking` when no such link works in this
+     *                               browser and none was pressed in it moments ago, its person may no longer sign in, or the step
+     *                               refused to finish.
+     *
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
-    public function setPassword(Request $request, #[\SensitiveParameter] string $password): SignInOutcome|Refusal
+    public function setPassword(Request $request, #[\SensitiveParameter] string $password, ?string $openingId = null): SignInOutcome|Refusal
     {
         LinkPresses::takeStated($request);
         $session = $request->session();
+        $replaced = $this->replacedOpening($request, $openingId);
+        if ($replaced !== null) {
+            return $replaced;
+        }
         $link = $this->links->openedIn($session, LinkKind::SetUp, LinkKind::Reset);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
-            return $this->pressedAgain($request, LinkKind::SetUp, LinkKind::Reset) ?? self::linkNotWorking();
+            return $this->pressedAgain($request, $password, LinkKind::SetUp, LinkKind::Reset) ?? self::linkNotWorking();
         }
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
@@ -313,8 +348,17 @@ final readonly class SignInFlows
             return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
         }
         $secondFactor = $this->secondFactor->linkProof($link);
+        $factorSetUpMeanwhile = false;
         try {
-            $outcome = $this->database->transaction(function () use ($link, $person, $password, $request, $secondFactor): ?SignInOutcome {
+            $outcome = $this->database->transaction(function () use ($link, $person, $password, $request, $secondFactor, &$factorSetUpMeanwhile): ?SignInOutcome {
+                if ($secondFactor === null) {
+                    $this->factors->lockFor($person);
+                    if ($this->factors->isSetUp($person)) {
+                        $factorSetUpMeanwhile = true;
+
+                        throw new StepRefused(self::linkNotWorking());
+                    }
+                }
                 if (! $this->links->claim($link, $request->session())) {
                     return null;
                 }
@@ -328,9 +372,13 @@ final readonly class SignInFlows
         } catch (StepRefused) {
             $outcome = null;
         }
+        $step = $factorSetUpMeanwhile ? $this->secondFactor->forLink($link) : null;
+        if ($step !== null) {
+            return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
+        }
         OpenedLink::forget($session);
 
-        return $outcome ?? $this->pressedAgain($request, LinkKind::SetUp, LinkKind::Reset) ?? self::linkNotWorking();
+        return $outcome ?? $this->pressedAgain($request, $password, LinkKind::SetUp, LinkKind::Reset) ?? self::linkNotWorking();
     }
 
     /**
@@ -339,6 +387,24 @@ final readonly class SignInFlows
     public static function linkNotWorking(): Refusal
     {
         return new Refusal(RefusalCode::LinkNotWorking, self::LINK_NOT_WORKING, 'The link has been used, has run out, was never given, or is not open in this browser.');
+    }
+
+    /**
+     * The refusal of a press that names an opening the browser no longer holds, another link having been
+     * opened in it since; null where the press names none, or the one held, or the browser holds no
+     * opening, as after the press it repeats.
+     *
+     * @param  Request  $request  The press, with the browser's session.
+     * @param  ?string  $openingId  The opening the press names.
+     */
+    private function replacedOpening(Request $request, ?string $openingId): ?Refusal
+    {
+        $held = OpenedLink::openingOf($request->session());
+        if ($openingId === null || $held === null || hash_equals($held, $openingId)) {
+            return null;
+        }
+
+        return new Refusal(RefusalCode::AnotherLinkOpened, self::ANOTHER_LINK_OPENED, 'The openingId names an opening this browser replaced by opening another link since; nothing was changed.');
     }
 
     /**
@@ -381,12 +447,18 @@ final readonly class SignInFlows
      * Where a second press of a link this browser pressed moments ago goes, setting nothing again,
      * whether it came after the first or crossed it and lost the claim: signed in to the session the
      * first started, where the first went; to the step after the first factor, when the first went there;
-     * null when there was no such press (R96).
+     * null when there was no such press (R96). A second press of a link that set a password is the same
+     * press only where it carries the password the first set: its password is checked as a guess at the
+     * person's, counted before it is checked, and any other ends the note, so the old handle with another
+     * answer signs nobody in (SEC-2, R128).
      *
      * @param  Request  $request  The press.
+     * @param  ?string  $password  The password the press carries, for a link that sets one; null for a sign-in link.
      * @param  LinkKind  ...$kinds  The kinds the press takes.
+     *
+     * @throws \LogicException When a transaction is open and a password is to be checked.
      */
-    private function pressedAgain(Request $request, LinkKind ...$kinds): ?SignInOutcome
+    private function pressedAgain(Request $request, #[\SensitiveParameter] ?string $password, LinkKind ...$kinds): ?SignInOutcome
     {
         $link = $this->links->recentPress($request->session(), ...$kinds);
         if ($link === null) {
@@ -395,7 +467,7 @@ final readonly class SignInFlows
         $person = null;
         if (self::setsPassword($link)) {
             $person = $this->accounts->byKey($link->person_id);
-            if ($person === null) {
+            if ($person === null || ! $this->samePasswordSet($request, $link, $person, $password)) {
                 return null;
             }
         }
@@ -414,6 +486,29 @@ final readonly class SignInFlows
         $step = $inProgress === null ? null : $this->secondFactor->forSignIn($inProgress);
 
         return $step === null ? null : new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
+    }
+
+    /**
+     * Whether a second press of a link that set a password carries the password the first press set: it
+     * is checked against the person's as a guess, counted before it is checked. Where it is not, the note
+     * that answers a second press is ended ({@see SignInLinks::endPressNote()}).
+     *
+     * @param  Request  $request  The press.
+     * @param  SignInLink  $link  The link the first press used.
+     * @param  Person  $person  Its person.
+     * @param  ?string  $password  The password this press carries.
+     *
+     * @throws \LogicException When a transaction is open.
+     */
+    private function samePasswordSet(Request $request, SignInLink $link, Person $person, #[\SensitiveParameter] ?string $password): bool
+    {
+        $address = $this->signInAddresses->of($person)?->value;
+        if ($password !== null && $address !== null && $this->passwordProofs->check($request, $person, $address, $password) === PasswordCheck::Right) {
+            return true;
+        }
+        $this->links->endPressNote($link);
+
+        return false;
     }
 
     /**

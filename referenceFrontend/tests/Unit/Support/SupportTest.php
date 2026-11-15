@@ -16,7 +16,6 @@ final class SupportTest extends TestCase
     {
         $wiring = FrontendWiring::fromConfiguration([
             'api_url' => 'https://api.example/',
-            'sign_in_url' => 'https://signin.example/',
             'frontend_key' => 'mhk_front_secret',
             'client_id' => 'client',
             'client_secret' => 'clientSecret',
@@ -26,7 +25,6 @@ final class SupportTest extends TestCase
         ]);
 
         $this->assertSame('https://api.example', $wiring->apiUrl());
-        $this->assertSame('https://signin.example', $wiring->signInUrl());
         $this->assertSame('mhk_front_secret', $wiring->frontendKey());
         $this->assertSame('client', $wiring->clientId());
         $this->assertSame('clientSecret', $wiring->clientSecret());
@@ -43,7 +41,6 @@ final class SupportTest extends TestCase
         $this->assertSame('X-Forwarded-Proto', $wiring->frontSchemeHeader(), 'With no header named, the usual one: a request on the connector is never taken for HTTPS on nothing.');
         foreach ([
             'MH_API_URL' => $wiring->apiUrl(...),
-            'MH_SIGN_IN_URL' => $wiring->signInUrl(...),
             'MH_FRONTEND_KEY' => $wiring->frontendKey(...),
             'MH_CLIENT_ID' => $wiring->clientId(...),
             'MH_CLIENT_SECRET' => $wiring->clientSecret(...),

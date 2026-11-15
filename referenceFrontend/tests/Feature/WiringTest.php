@@ -24,6 +24,7 @@ use App\Support\SystemRandomSource;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Psr\Clock\ClockInterface;
+use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
@@ -64,6 +65,35 @@ final class WiringTest extends TestCase
         $this->assertInstanceOf(PreventRequestForgery::class, $check);
         $this->assertFalse($check->shouldAddXsrfTokenCookie());
         $this->assertContains(PreventForgery::class, $this->app->make(Kernel::class)->getMiddlewareGroups()['web']);
+    }
+
+    public function test_a_form_from_another_origin_without_the_secret_is_refused_and_reaches_no_call(): void
+    {
+        // Laravel leaves the check out where the application's environment is testing; this test runs the
+        // frontend's own check as a host runs it, by naming another for the length of the test.
+        $this->app['env'] = 'production';
+        $this->assertFalse($this->app->runningUnitTests());
+        $api = new ScriptedApi;
+        $this->app->instance(ApiTransport::class, $api);
+        $api->always('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
+        $this->get('/signIn')->assertOk();
+        $session = $this->app->make('session.store');
+        $sessionId = $session->getId();
+        $secret = $session->token();
+        $this->assertIsString($secret);
+        $form = ['address' => 'someone@example.org', 'password' => 'a password typed here'];
+
+        foreach (['same-site', 'cross-site', 'none', null] as $site) {
+            $headers = $site === null ? [] : ['Sec-Fetch-Site' => $site];
+            $this->withCookie((string) config('session.cookie'), $sessionId)->post('/signIn/password', $form, $headers)
+                ->assertStatus(419)->assertSee('data-testid="errorPage"', false);
+            $this->assertSame([], $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'Refused before any call, marked '.($site ?? 'nothing').'.');
+        }
+
+        $this->withCookie((string) config('session.cookie'), $sessionId)->post('/signIn/password', [...$form, '_token' => $secret], ['Sec-Fetch-Site' => 'same-site'])->assertStatus(422);
+        $this->assertCount(1, $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'The secret of the browser\'s session passes it.');
+        $this->withCookie((string) config('session.cookie'), $sessionId)->post('/signIn/password', $form, ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(422);
+        $this->assertCount(2, $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'A post the browser marks as from the same origin passes it.');
     }
 
     public function test_the_frontend_has_no_database_queue_or_mail(): void

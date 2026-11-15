@@ -11,10 +11,14 @@ use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
+use App\Support\SecondFactor\FactorSetUp;
+use App\Support\SecondFactor\PasskeyAddress;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
+use Tests\Support\SecondFactor\SoftwareAuthenticator;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -104,6 +108,36 @@ abstract class FrontendProofTestCase extends FirstPartyTestCase
     protected function recoveryCodes(Person $person): array
     {
         return $this->app->make(SecondFactorService::class)->newRecoveryCodes($person);
+    }
+
+    /**
+     * Register a passkey for a person at an address, as the second factor part does for a request made
+     * there.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $origin  The address; the frontend's, or the server's own.
+     */
+    protected function passkeyAt(Person $person, string $origin): SoftwareAuthenticator
+    {
+        $request = Request::create('https://server.example.org/api/v1/people', 'POST');
+        if ($origin === $this->frontend->origin) {
+            $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
+        }
+        $this->app->instance('request', $request);
+        $device = new SoftwareAuthenticator($origin);
+        $factors = $this->app->make(SecondFactorService::class);
+        $registration = $factors->beginPasskey($person);
+        $this->assertInstanceOf(FactorSetUp::class, $factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser)));
+
+        return $device;
+    }
+
+    /**
+     * The server's own address, where a passkey made on its own pages belongs.
+     */
+    protected function serverOrigin(): string
+    {
+        return $this->app->make(PasskeyAddress::class)->serverOrigin();
     }
 
     /**

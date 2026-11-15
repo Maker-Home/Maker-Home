@@ -25,20 +25,29 @@ final class StageRouteTest extends TestCase
         }
     }
 
+    public function test_laravels_env_option_cannot_register_the_stage_routes_in_production(): void
+    {
+        $routes = $this->routesIn('production', ['--env=testing']);
+
+        $this->assertContains('api/v1/health', $routes);
+        $this->assertSame([], preg_grep('#^stage/#', $routes));
+    }
+
     /**
      * The address of every route the server registers when it boots in an environment, as artisan lists
      * them.
      *
-     * @param  string  $environment  The environment's name.
+     * @param  string  $environment  The environment's name, as MH_ENVIRONMENT gives it.
+     * @param  list<string>  $options  More options for artisan, such as Laravel's own `--env`.
      * @return list<string>
      *
      * @throws \RuntimeException When the server did not boot.
      */
-    private function routesIn(string $environment): array
+    private function routesIn(string $environment, array $options = []): array
     {
         $listed = Process::path(base_path())
             ->env(['MH_ENVIRONMENT' => $environment, 'MH_ENCRYPTION_KEY' => '1:'.bin2hex(random_bytes(32)), 'MH_BACKUP_KEY' => '1:'.bin2hex(random_bytes(32))])
-            ->run([PHP_BINARY, 'artisan', 'route:list', '--json']);
+            ->run([PHP_BINARY, 'artisan', 'route:list', '--json', ...$options]);
         if (! $listed->successful()) {
             throw new \RuntimeException("The server did not boot in {$environment}: ".$listed->errorOutput().$listed->output());
         }

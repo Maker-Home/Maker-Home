@@ -9,6 +9,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FreshProofs;
 use App\Support\Api\ShownRefusal;
+use App\Support\SecretFields;
 use Illuminate\Http\Request;
 
 /**
@@ -226,7 +227,7 @@ final class ModalTest extends AdminTestCase
             }
             $modalPages[] = $file->getFilename();
             $this->assertStringNotContainsString('type="password"', $source, $file->getPathname().' is a modal\'s page and takes a password.');
-            foreach (FreshProofs::SIGN_IN_SECRETS as $secret) {
+            foreach (SecretFields::NAMES as $secret) {
                 $this->assertStringNotContainsString('name="'.$secret.'"', $source, $file->getPathname().' is a modal\'s page and takes a sign-in secret.');
             }
             $this->assertDoesNotMatchRegularExpression('#/(signIn|confirm|confirmLink|portal/security|portal/signInSecurity|portal/passkeys|portal/secondFactors)/#', $file->getPathname(), $file->getPathname().' changes a sign-in secret and is a modal\'s page.');

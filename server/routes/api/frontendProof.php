@@ -58,6 +58,7 @@ Route::post('/frontendProofs/{freshProofId}/answers', [GiveFreshProof::class, '_
 ]);
 Route::post('/frontendProofs/{freshProofId}/links', [SendFreshProofLink::class, '__invoke'])->middleware([
     ...$own(true),
+    DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     AnswerStatus::using(202),
 ]);

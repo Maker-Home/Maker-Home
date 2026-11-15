@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignInPages\LinkKind;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
@@ -12,7 +13,8 @@ use App\Services\SignInPages\SignInLinks;
  * The second factor before anything is given (docs/design.md SEC-2, R141): a sign-in link pressed by a
  * person who has a second factor leaves the browser part way through a sign-in, with no sign-in session
  * started, and a reset link of such a person says so when opened and changes nothing until the factor is
- * given for it in the same browser.
+ * given for it in the same browser, a factor set up while the password is being set included: whether
+ * one stands is read again under the person's lock, in the press's transaction.
  */
 final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
 {
@@ -44,5 +46,29 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD), 'Nothing changed.');
         $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at, 'The link stays unused.');
         $this->assertSame([], $this->openSessionsOf($made['person']));
+    }
+
+    public function test_a_factor_set_up_while_a_password_is_set_from_a_link_is_asked_first_and_nothing_changes(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $handle = $this->opened(self::secretOf($issued->address));
+        $done = false;
+        $this->app->instance(SecondFactorStep::class, new FactorSetUpMeanwhile($this->app->make(SecondFactorStep::class), function () use ($person, &$done): void {
+            if (! $done) {
+                $done = true;
+                $this->withAuthenticator($person);
+            }
+        }));
+
+        $answered = $this->pass('newPasswords', ['password' => 'a long enough new password'], $handle);
+
+        $this->assertTrue($done, 'The factor was set up between the questions and the press.');
+        $answered->assertStatus(200);
+        $this->assertSame(['state' => 'secondFactorNeeded'], $answered->json());
+        $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD), 'The password is not changed before the factor is given.');
+        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at, 'The link stays unused.');
+        $this->assertSame([], $this->openSessionsOf($person));
     }
 }

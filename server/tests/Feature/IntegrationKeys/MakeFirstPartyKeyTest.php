@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
+use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
@@ -11,6 +13,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientService;
@@ -22,7 +25,10 @@ use Illuminate\Support\Facades\DB;
  * else, by a maker who holds it, as the starting system admin role does; such a key names the registered
  * client it serves in `clientId`, which no other key may name; a client not on file, or removed, is an
  * unknown reference; and the key's answer, read and listed, says that it is a first-party frontend's and
- * which client it serves. Whatever is refused writes nothing.
+ * which client it serves; making one is announced as a key that signs people in. A holding limited to
+ * one record never gives the mark. Replacing a marked key is checked as making it: refused to an admin
+ * who does not hold the mark, whose old text still works, and given to a system admin, the key keeping
+ * its id, its client and its mark. Whatever is refused writes nothing.
  */
 final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 {
@@ -41,7 +47,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
             ->assertJsonPath('firstParty', true)->assertJsonPath('clientId', $client->public_id)->assertJsonPath('outlivesMaker', false);
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $id));
         $this->assertSame([[true, $client->public_id]], array_map(static fn (array $item): array => [$item['firstParty'], $item['clientId']], $listed));
-        $this->assertSame([['integrationKeyId' => $id, 'kind' => 'frontend', 'readsPersonalData' => false, 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyCreated));
+        $this->assertSame([['integrationKeyId' => $id, 'kind' => 'frontend', 'readsPersonalData' => false, 'firstParty' => true, 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyCreated));
     }
 
     public function test_any_other_key_says_it_is_no_first_party_frontends_and_names_no_client(): void
@@ -100,6 +106,24 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $this->assertSame($before, DB::table('integration_keys')->count());
     }
 
+    public function test_no_key_is_saved_for_a_client_removed_after_it_was_checked(): void
+    {
+        $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $removed = $this->client();
+        $this->assertTrue($this->app->make(KeyGrantRules::class)->clientFor([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $removed->public_id));
+        $this->app->make(ClientService::class)->remove($removed);
+        $before = DB::table('integration_keys')->count();
+
+        try {
+            $this->app->make(IntegrationKeyService::class)->make('Late', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $admin['person']->publicId(), $removed->public_id);
+            $this->fail('A key was saved for a client removed meanwhile.');
+        } catch (\LogicException $refused) {
+            $this->assertStringContainsString('registered and not removed', $refused->getMessage());
+        }
+
+        $this->assertSame($before, DB::table('integration_keys')->count());
+    }
+
     public function test_a_maker_who_does_not_hold_the_mark_cannot_give_it(): void
     {
         $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
@@ -121,6 +145,49 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $made = $this->makeKey($signedIn['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $this->client()->public_id]);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('outlivesMaker', false);
+    }
+
+    public function test_a_holding_limited_to_one_record_never_gives_the_mark(): void
+    {
+        $listId = $this->limitedToAList();
+        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $this->giveSystemAdminLimitedTo($admin['person'], $listId);
+        $before = DB::table('integration_keys')->count();
+
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', 'permissions' => ['system.callerAddress.state', 'system.signIn.pass'], 'clientId' => $this->client()->public_id], $admin['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
+
+        $this->assertSame($before, DB::table('integration_keys')->count());
+    }
+
+    public function test_replacing_a_marked_key_is_refused_to_an_admin_without_the_mark_and_its_text_still_works(): void
+    {
+        $maker = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $made = $this->makeKey($maker['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $this->client()->public_id]);
+        $withoutTheMark = $this->admin(apart: [Permission::SystemCallerAddressState]);
+
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $withoutTheMark['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
+
+        $this->assertSame($made['id'], $this->app->make(IntegrationKeyVerifier::class)->verify($made['key'], $this->address, null)?->id->value, 'The key keeps its text.');
+        $this->assertSame(0, $this->entries($made['id'], 'updated'));
+        $this->assertSame([], $this->announced(HookName::IntegrationKeyReplaced));
+    }
+
+    public function test_a_system_admin_replaces_a_marked_key_which_keeps_its_id_its_client_and_its_mark(): void
+    {
+        $maker = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $client = $this->client();
+        $made = $this->makeKey($maker['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $client->public_id]);
+        $replacer = $this->callers->admin();
+        $this->app->make(SystemAdmins::class)->make($replacer['person']);
+
+        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $replacer['headers']);
+
+        $replaced->assertStatus(201)->assertJsonPath('integrationKey.id', $made['id'])->assertJsonPath('integrationKey.firstParty', true)->assertJsonPath('integrationKey.clientId', $client->public_id);
+        $verifier = $this->app->make(IntegrationKeyVerifier::class);
+        $this->assertNull($verifier->verify($made['key'], $this->address, null), 'The old text stops at once.');
+        $this->assertSame($made['id'], $verifier->verify((string) $replaced->json('key'), $this->address, null)?->id->value, 'The new text is the same key, so the browsers it opened still name it.');
     }
 
     /**

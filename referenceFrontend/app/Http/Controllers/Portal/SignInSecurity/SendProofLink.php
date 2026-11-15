@@ -8,10 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FreshProofs;
-use App\Services\ConfirmLink\ProofLinks;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\SecurityForms;
-use App\Support\ConfirmLink\LinkWaitingForm;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +20,8 @@ use Illuminate\Http\Request;
  * a link that gives the fresh proof their form's page asks, where the ways the server offered include
  * one (docs/design.md SEC-59, R91, `sendFreshProofLink`), for a person who has no second factor. The proof
  * is begun again for the form's operation, which answers the proof the page began while it waits, and the
- * link is sent for it. The page is then kept as one that waits for that proof ({@see FreshProofs::pageWaitsForLink()})
- * and named to the link's pages ({@see ProofLinks}), so the link, opened in this browser, lands on the
+ * link is sent for it. The page is then kept as one that waits for that proof ({@see FreshProofs::pageWaitsForLink()}),
+ * which the link's pages find by the proof's id, so the link, opened in this browser, lands on the
  * frontend's page for it, whose Confirm gives the proof and opens the form's page again; the person sends
  * the change from there, which the proof given lets through while it counts. Nothing the form holds goes
  * with this press or is kept: only the page's address and the proof's id wait.
@@ -49,7 +47,6 @@ final readonly class SendProofLink
      * @param  PortalPerson  $person  Whose proof it is.
      * @param  SecurityForms  $forms  Begins the proof, and where the browser goes next.
      * @param  FreshProofs  $proofs  Keeps the page as one that waits for the proof.
-     * @param  ProofLinks  $links  Names the page to the link's pages.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -57,7 +54,6 @@ final readonly class SendProofLink
         private PortalPerson $person,
         private SecurityForms $forms,
         private FreshProofs $proofs,
-        private ProofLinks $links,
         private UrlGenerator $urls,
     ) {}
 
@@ -84,8 +80,7 @@ final readonly class SendProofLink
             return $this->forms->back($request, $this->forms->shown($sent, 'sendFreshProofLink'), $form, $backTo);
         }
         $pagePath = $this->urls->route($routeName, [], false);
-        $state = $this->proofs->pageWaitsForLink($proof, $operationId, ['personId' => $token->personId], $pagePath);
-        $this->links->keepWaiting(new LinkWaitingForm($proof->id, $state, 'GET', $pagePath, $token->personId));
+        $this->proofs->pageWaitsForLink($proof, $operationId, ['personId' => $token->personId], $pagePath);
 
         return $this->forms->done($backTo, 'A link was sent to your email address. Open it in this browser and press Confirm on the page it opens. This page then opens again: send the change from it.');
     }

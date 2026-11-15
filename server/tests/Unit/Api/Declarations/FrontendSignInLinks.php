@@ -18,7 +18,7 @@ final class FrontendSignInLinks
     public const array OPERATIONS = [
         'openSignInLink' => [
             'permission' => 'public',
-            'rateLimitClass' => 'signIn',
+            'rateLimitClass' => 'signInStep',
             'freshProof' => 'none',
             'scopes' => [],
             'ownRecords' => false,
@@ -36,7 +36,7 @@ final class FrontendSignInLinks
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['linkNotWorking', 'permissionMissing'],
+            'refusals' => ['anotherLinkOpened', 'linkNotWorking', 'permissionMissing'],
             'firstParty' => true,
             'ownTransactions' => true,
         ],
@@ -51,7 +51,7 @@ final class FrontendSignInLinks
             'refusals' => ['permissionMissing'],
             'answerStatus' => 202,
             'firstParty' => true,
-            'ownTransactions' => false,
+            'ownTransactions' => true,
         ],
         'setPasswordFromLink' => [
             'permission' => 'public',
@@ -61,7 +61,7 @@ final class FrontendSignInLinks
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['linkNotWorking', 'permissionMissing'],
+            'refusals' => ['anotherLinkOpened', 'linkNotWorking', 'permissionMissing'],
             'firstParty' => true,
             'ownTransactions' => true,
         ],

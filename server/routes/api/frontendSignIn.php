@@ -33,7 +33,7 @@ Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'
 ]);
 Route::post('/frontendSignIns/codes', [IssueSignInCode::class, '__invoke'])->middleware([
     CheckPermission::public(),
-    RateLimit::using(RateLimitClass::SignIn),
+    RateLimit::using(RateLimitClass::SignInStep),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignInNeeded, RefusalCode::ReturnAddressRefused),

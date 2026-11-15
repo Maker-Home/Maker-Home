@@ -14,9 +14,11 @@ final readonly class PasskeySetUp
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $setUpId  The set-up's id, which registerPasskey names, so an answer made for a set-up that a newer one replaced is not taken for the newer one.
      * @param  string  $options  The options for the browser's call that makes a public-key credential, as JSON.
      */
     public function __construct(
+        public string $setUpId,
         public string $options,
     ) {}
 
@@ -30,6 +32,7 @@ final readonly class PasskeySetUp
     public static function fromArray(array $data): self
     {
         return new self(
+            setUpId: Decode::asString(Decode::field($data, 'setUpId')),
             options: Decode::asString(Decode::field($data, 'options')),
         );
     }
@@ -42,6 +45,7 @@ final readonly class PasskeySetUp
     public function toArray(): array
     {
         $fields = [];
+        $fields['setUpId'] = $this->setUpId;
         $fields['options'] = $this->options;
 
         return $fields;

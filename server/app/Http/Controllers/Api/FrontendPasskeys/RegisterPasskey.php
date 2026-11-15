@@ -18,8 +18,10 @@ use App\Support\Refusal;
  * passkey counts as the second factor proven in the browser's sign-in session, and the person's new
  * recovery codes are answered, this once, in place of any they had.
  *
- * It asks no fresh proof: the set-up waiting in this browser, begun with one, is the gate. Where none
- * waits, its time past, registered already, or begun on the password alone by a person who has a second
+ * It asks no fresh proof: the set-up waiting in this browser, begun with one, is the gate, named by the id
+ * beginning it answered. Where none waits, where a newer set-up replaced the one named, so a tab left open
+ * on an older set-up never uses up the newer one's options, its time past, registered already, or begun
+ * on the password alone by a person who has a second
  * factor now, it is not found, and the set-up is begun again. An answer that does not verify is
  * malformed naming `passkey`, and the set-up is begun again for new options. It keeps its own
  * transactions, so the options' one use is claimed before the passkey is stored. Nothing is stored on a
@@ -41,7 +43,7 @@ final readonly class RegisterPasskey
     /**
      * Register it.
      *
-     * @param  RegisterPasskeyRequest  $request  Its name and the browser's credential.
+     * @param  RegisterPasskeyRequest  $request  The set-up, its name and the browser's credential.
      * @param  Person  $personId  The person the path named, whom the caller reaches: the caller.
      * @return RegisteredPasskey|Refusal A refusal with code `notFound` where no set-up waits for it, or
      *                                   `malformed` naming `name` or `passkey`.
@@ -52,12 +54,12 @@ final readonly class RegisterPasskey
     public function __invoke(RegisterPasskeyRequest $request, Person $personId): RegisteredPasskey|Refusal
     {
         $session = $this->signIns->current() ?? throw new \LogicException('The first-party step lets a call with a token through only for a browser signed in to its session.');
-        $setUp = $this->setUps->register($request, $session, $request->name(), $request->answer());
+        $setUp = $this->setUps->registered($request, $session, $request->name(), $request->answer(), $request->setUpId())->answer;
         if ($setUp instanceof Refusal) {
             return $setUp;
         }
         $passkey = $this->factors->findPasskey($session->signedInPerson(), $setUp->id->value) ?? throw new \LogicException('A passkey just stored is read back.');
 
-        return RegisteredPasskey::of($passkey, $setUp->recoveryCodes);
+        return RegisteredPasskey::of($passkey, $this->factors->worksHere($passkey), $session->signedInPerson(), $setUp->recoveryCodes);
     }
 }

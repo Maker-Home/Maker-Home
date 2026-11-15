@@ -20,6 +20,8 @@ use Tests\Support\MemoryLogger;
 
 final class LinkPagesTest extends TestCase
 {
+    private const string OPENING = '0SampleOpening00000000';
+
     private Store $session;
 
     private MemoryLogger $log;
@@ -36,9 +38,9 @@ final class LinkPagesTest extends TestCase
         $pages = $this->pages();
         $this->assertNull($pages->opened());
 
-        $pages->keep(new OpenedLink('signIn', 'Sample Member', 'member@example.org', null, null, null));
+        $pages->keep(new OpenedLink('signIn', 'Sample Member', 'member@example.org', null, null, null, self::OPENING));
 
-        $this->assertEquals(new OpenedLink('signIn', 'Sample Member', 'member@example.org', null, null, null), $pages->opened());
+        $this->assertEquals(new OpenedLink('signIn', 'Sample Member', 'member@example.org', null, null, null, self::OPENING), $pages->opened());
         $pages->forget();
         $this->assertNull($pages->opened());
     }
@@ -53,7 +55,7 @@ final class LinkPagesTest extends TestCase
     public function test_a_step_that_signs_in_forgets_the_link_and_one_that_does_not_keeps_it(): void
     {
         $pages = $this->pages();
-        $pages->keep(new OpenedLink('passwordReset', 'Sample Member', null, null, 15, null));
+        $pages->keep(new OpenedLink('passwordReset', 'Sample Member', null, null, 15, null, self::OPENING));
 
         $next = $pages->next(FrontendSignIn::fromArray(['state' => 'secondFactorNeeded']));
 
@@ -67,7 +69,7 @@ final class LinkPagesTest extends TestCase
     public function test_a_link_that_does_not_work_leads_to_its_page_and_forgets_the_link_without_keeping_a_refusal(): void
     {
         $pages = $this->pages();
-        $pages->keep(new OpenedLink('signIn', 'Sample Member', null, null, null, null));
+        $pages->keep(new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING));
 
         $answer = $pages->refused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')), 'pressSignInLink', '/signIn/emailedLink');
 
@@ -88,6 +90,44 @@ final class LinkPagesTest extends TestCase
         $this->assertIsArray($kept);
         $this->assertSame(['form' => 'signInLink', 'code' => 'overLimit', 'message' => 'Wait a minute.', 'fields' => []], $kept);
         $this->assertTrue($this->log->has('info', 'The API refused a call'));
+    }
+
+    public function test_a_form_of_another_opening_goes_to_the_page_of_the_link_open_now_and_says_nothing_was_done(): void
+    {
+        $pages = $this->pages();
+        $this->assertSame('/signIn/linkNotWorking', $pages->sentForAnotherOpening()->getTargetUrl(), 'With no link open, the link does not work.');
+        $this->assertFalse($pages->anotherOpeningWasSent());
+
+        $pages->keep(new OpenedLink('signIn', 'Another Member', null, null, null, null, self::OPENING));
+        $toPress = $pages->sentForAnotherOpening();
+        $pages->keep(new OpenedLink('passwordReset', 'Another Member', null, null, 15, null, self::OPENING));
+        $toReset = $pages->sentForAnotherOpening();
+
+        $this->assertSame([303, '/signIn/emailedLink'], [$toPress->getStatusCode(), $toPress->getTargetUrl()]);
+        $this->assertSame([303, '/signIn/newPassword'], [$toReset->getStatusCode(), $toReset->getTargetUrl()]);
+        $this->assertTrue($pages->anotherOpeningWasSent());
+        $this->assertNotNull($pages->opened(), 'The link open now stays open.');
+    }
+
+    public function test_a_landing_refused_or_failed_always_redirects_to_the_page_that_says_the_link_does_not_work(): void
+    {
+        $pages = $this->pages();
+        $pages->keep(new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING));
+
+        $key = $pages->landingRefused(Refusal::fromArray(A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass')));
+        $keptKey = $this->session->get(AdminFeedback::REFUSAL);
+        $failed = $pages->landingFailed();
+        $keptFailure = $this->session->get(AdminFeedback::REFUSAL);
+        $notWorking = $pages->landingRefused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')));
+
+        foreach ([$key, $failed, $notWorking] as $answer) {
+            $this->assertSame([303, '/signIn/linkNotWorking'], [$answer->getStatusCode(), $answer->getTargetUrl()]);
+        }
+        $this->assertIsArray($keptKey);
+        $this->assertSame('permissionMissing', $keptKey['code']);
+        $this->assertIsArray($keptFailure);
+        $this->assertSame(['unavailable', LinkPages::LANDING_FAILED], [$keptFailure['code'], $keptFailure['message']]);
+        $this->assertNull($pages->opened(), 'A link that does not work is forgotten.');
     }
 
     /**

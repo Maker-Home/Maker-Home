@@ -11,6 +11,7 @@ use App\Services\FirstParty\BrowserSessions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\SignIns;
+use App\Support\Api\AddressFacts;
 use App\Support\FirstParty\FirstPartyCall;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Foundation\Application;
@@ -28,10 +29,14 @@ use Symfony\Component\HttpFoundation\Response;
  * A signed-in handle is a browser's session opened through the key by the first-party step's own session
  * start ({@see BrowserSessions}) and signed in there by the sign-in part's own step
  * ({@see SignIns::signIn()}), so it is what the server would hold for a browser that signed in through
- * that frontend. The caller sets who is acting.
+ * that frontend. The caller sets who is acting. A handle left unsigned in holds one mark of the test's
+ * own ({@see OPENED_MARK}), since the step keeps no session a call left nothing in.
  */
 final readonly class MarkedFrontends
 {
+    /** The session key a handle left unsigned in is marked under, so the step keeps its session. */
+    public const string OPENED_MARK = 'sample.openedForATest';
+
     /**
      * @param  Application  $app  The test's application, whose session and guards are made anew for each browser.
      */
@@ -81,32 +86,53 @@ final readonly class MarkedFrontends
     }
 
     /**
-     * Open a browser's session through the key, signed in to a sign-in session where one is given.
+     * Sign the browser a handle names in to a sign-in session, as a sign-in through the frontend does:
+     * the handle the browser is given for it.
+     *
+     * @param  MarkedFrontend  $frontend  The frontend.
+     * @param  string  $handle  The browser's handle, as it was given.
+     * @param  SignInSession  $session  The live sign-in session the browser signs in to.
+     */
+    public function signInOn(MarkedFrontend $frontend, string $handle, SignInSession $session): string
+    {
+        return $this->open($frontend, $session, $handle);
+    }
+
+    /**
+     * Run a call on a browser's session through the key, the one a handle names or a new one, signed in
+     * to a sign-in session where one is given.
      *
      * @param  MarkedFrontend  $frontend  The frontend.
      * @param  ?SignInSession  $session  The sign-in session; null for none.
+     * @param  ?string  $handle  The handle stated; null for none.
      *
      * @throws \LogicException When the session start answered no handle.
      */
-    private function open(MarkedFrontend $frontend, ?SignInSession $session): string
+    private function open(MarkedFrontend $frontend, ?SignInSession $session, ?string $handle = null): string
     {
         $this->forgetBrowser();
         $request = Request::create('/', 'POST');
+        if ($handle !== null) {
+            $request->headers->set(FirstPartyCall::HANDLE_HEADER, $handle);
+        }
+        (new AddressFacts('127.0.0.1'))->keepOn($request);
         $this->app->instance('request', $request);
         $answer = $this->app->make(BrowserSessions::class)->run($request, $frontend->key->publicId(), function (Request $request) use ($session): Response {
             if ($session !== null) {
                 $this->app->make(SignIns::class)->signIn($request, $session);
+            } else {
+                $request->session()->put(self::OPENED_MARK, true);
             }
 
             return new Response('', 204);
         });
         $this->forgetBrowser();
-        $handle = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
-        if (! is_string($handle)) {
+        $given = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
+        if (! is_string($given)) {
             throw new \LogicException('The session start answers the handle it opened: '.$answer->getContent());
         }
 
-        return $handle;
+        return $given;
     }
 
     /**

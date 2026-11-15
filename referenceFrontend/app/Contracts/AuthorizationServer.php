@@ -25,7 +25,7 @@ interface AuthorizationServer
      *                                  good, OverLimit when its limit holds the call back, Unavailable
      *                                  for anything else.
      */
-    public function exchange(string $code, string $verifier, string $redirectUri): TokenGrant|SignInRefusal;
+    public function exchange(#[\SensitiveParameter] string $code, #[\SensitiveParameter] string $verifier, string $redirectUri): TokenGrant|SignInRefusal;
 
     /**
      * Renew a token with its renewal value (API-15).
@@ -35,5 +35,5 @@ interface AuthorizationServer
      *                                  good, which ends the sign-in; OverLimit when its limit holds the
      *                                  call back and Unavailable for anything else, each of which ends nothing.
      */
-    public function renew(string $refreshToken): TokenGrant|SignInRefusal;
+    public function renew(#[\SensitiveParameter] string $refreshToken): TokenGrant|SignInRefusal;
 }

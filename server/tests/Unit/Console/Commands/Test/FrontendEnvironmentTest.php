@@ -26,7 +26,7 @@ final class FrontendEnvironmentTest extends TestCase
             mkdir($storage.'/'.$inside, 0700, true);
         }
         $before = CheckoutStorage::look($checkout);
-        $variables = FrontendEnvironment::variables($stage, $storage, 'http://127.0.0.1:9', 'http://server.localhost:9', str_repeat('ab', 32), FrontendCredentials::fresh());
+        $variables = FrontendEnvironment::variables($stage, $storage, 'http://127.0.0.1:9', str_repeat('ab', 32), FrontendCredentials::fresh());
         $this->served = ServedApp::start(
             static fn (string $listenOn): array => FrontendEnvironment::command($variables, $listenOn, $checkout.'/referenceFrontend'),
             $checkout.'/referenceFrontend/public',
@@ -47,7 +47,7 @@ final class FrontendEnvironmentTest extends TestCase
         $variables = $this->variables();
 
         $this->assertSame([
-            'PATH', 'HOME', 'TMPDIR', 'MH_ENVIRONMENT', 'MH_API_URL', 'MH_SIGN_IN_URL', 'MH_FRONTEND_KEY', 'MH_CLIENT_ID',
+            'PATH', 'HOME', 'TMPDIR', 'MH_ENVIRONMENT', 'MH_API_URL', 'MH_FRONTEND_KEY', 'MH_CLIENT_ID',
             'MH_CLIENT_SECRET', 'MH_SESSION_STORE_KEY', 'MH_SOURCE_URL', 'MH_FRONT_ADDRESS_HEADER', 'MH_LOG_WRITE', 'MH_LOG_FILE',
             'MH_LOG_LEVEL', 'LARAVEL_STORAGE_PATH', 'APP_SERVICES_CACHE', 'APP_PACKAGES_CACHE', 'APP_CONFIG_CACHE',
             'APP_ROUTES_CACHE', 'APP_EVENTS_CACHE',
@@ -62,13 +62,12 @@ final class FrontendEnvironmentTest extends TestCase
         }
     }
 
-    public function test_the_frontend_calls_the_server_on_the_loopback_and_sends_sign_in_to_its_browser_address(): void
+    public function test_the_frontend_calls_the_server_on_the_loopback(): void
     {
         $variables = $this->variables();
 
         $this->assertSame('testing', $variables['MH_ENVIRONMENT']);
         $this->assertSame('http://127.0.0.1:41002', $variables['MH_API_URL']);
-        $this->assertSame('http://server.localhost:41002', $variables['MH_SIGN_IN_URL']);
         $this->assertSame(str_repeat('ab', 32), $variables['MH_SESSION_STORE_KEY']);
         $this->assertSame('/stage/temp', $variables['TMPDIR']);
         $this->assertSame('/stage/temp/frontendLog', $variables['MH_LOG_FILE']);
@@ -92,7 +91,7 @@ final class FrontendEnvironmentTest extends TestCase
     {
         $credentials = FrontendCredentials::fresh();
         $variables = [];
-        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', 'http://server.localhost:41002', str_repeat('ab', 32), $credentials) as $variable) {
+        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', str_repeat('ab', 32), $credentials) as $variable) {
             [$variableName, $value] = explode('=', $variable, 2);
             $variables[$variableName] = $value;
         }
@@ -119,7 +118,7 @@ final class FrontendEnvironmentTest extends TestCase
     private function variables(): array
     {
         $variables = [];
-        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', 'http://server.localhost:41002', str_repeat('ab', 32), FrontendCredentials::fresh()) as $variable) {
+        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', str_repeat('ab', 32), FrontendCredentials::fresh()) as $variable) {
             [$variableName, $value] = explode('=', $variable, 2);
             $variables[$variableName] = $value;
         }

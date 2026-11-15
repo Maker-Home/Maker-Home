@@ -195,7 +195,9 @@ final class RateLimitSettings
     }
 
     /**
-     * The calls one source may make a minute until the setting is changed.
+     * The calls one source may make a minute until the setting is changed. The steps of signing in that
+     * check nothing are allowed several a sign-in, for the pages a person draws on the way, and for
+     * several people behind one address.
      *
      * @param  RateLimitClass  $class  The class.
      */
@@ -205,6 +207,7 @@ final class RateLimitSettings
             RateLimitClass::PublicReading => 120,
             RateLimitClass::PublicWriting => 20,
             RateLimitClass::SignIn => 10,
+            RateLimitClass::SignInStep => 60,
             RateLimitClass::Checkout => 10,
             RateLimitClass::SignedInMember => 120,
             RateLimitClass::Admin => 300,

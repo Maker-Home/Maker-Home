@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignIn;
 
+use App\Http\Controllers\Api\FrontendSignIn\IssueSignInCode;
+use App\Services\SignIn\ClientService;
 use App\Support\FirstParty\FirstPartyCall;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +13,9 @@ use Illuminate\Support\Facades\DB;
  * The one-time code of a signed-in browser, through a first-party frontend (docs/design.md API-13,
  * API-14): a browser that is not signed in, or that names no session, is answered `signInNeeded`; the
  * code is for the key's own client only, so another client's return address is refused even where the
- * browser is signed in; a challenge that is not S256 is malformed; nothing is written for a refusal; a
+ * browser is signed in; a client removed after the first-party step found it, while the call is
+ * answered, is refused as a removed client is, and is no failure of the server; a challenge that is not
+ * S256 is malformed; nothing is written for a refusal; a
  * code works once; and a token sent beside the key is refused, since the operation takes the key alone.
  */
 final class IssueSignInCodeTest extends FrontendSignInTestCase
@@ -38,6 +42,24 @@ final class IssueSignInCodeTest extends FrontendSignInTestCase
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused');
         $this->assertSame(['redirectUri'], array_keys((array) $refused->json('error.fields')));
+        $this->assertSame($codes, DB::table('oauth_auth_codes')->count());
+    }
+
+    public function test_a_client_removed_while_the_call_is_answered_is_refused_as_a_removed_client_and_no_code_is_written(): void
+    {
+        $signedIn = $this->signedIn();
+        $codes = DB::table('oauth_auth_codes')->count();
+        $clients = $this->app->make(ClientService::class);
+        $client = $this->frontend->client;
+        $this->app->afterResolving(IssueSignInCode::class, static function () use ($clients, $client): void {
+            $clients->remove($client);
+        });
+
+        $refused = $this->askCode($signedIn['handle'])['response'];
+
+        $refused->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused');
+        $this->assertSame(['redirectUri'], array_keys((array) $refused->json('error.fields')));
+        $this->assertSame([], array_filter($this->log->entries(), static fn (array $entry): bool => ($entry['context']['exception'] ?? null) instanceof \Throwable), 'A client removed a moment before is no failure of the server.');
         $this->assertSame($codes, DB::table('oauth_auth_codes')->count());
     }
 

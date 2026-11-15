@@ -7,6 +7,7 @@ namespace Tests\Feature\FrontendSignInLinks;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignInPages\LinkKind;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -43,10 +44,14 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
 
         $refused->assertStatus(400);
         $set->assertStatus(200);
-        $setAgain->assertStatus(200);
+        $setAgain->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
         $pages = array_map(static fn (TestResponse $answer): string => (string) $answer->getContent().json_encode($answer->headers->all()), $answers);
         foreach ($answers as $answer) {
-            $pages[] = (string) json_encode($this->handleValues($this->handleOf($answer)));
+            // A refused call on a new browser keeps no session and is answered no handle: there is none to read.
+            $handle = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
+            if (is_string($handle)) {
+                $pages[] = (string) json_encode($this->handleValues($handle));
+            }
         }
         $pages[] = (string) json_encode(DB::table('sessions')->get());
         $this->assertNowhere([$signInSecret, $resetSecret, $wrongSecret, $short, $chosen, $again], $pages);

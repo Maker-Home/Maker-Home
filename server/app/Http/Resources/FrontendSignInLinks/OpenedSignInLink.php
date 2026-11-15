@@ -13,8 +13,9 @@ use App\Support\SignInPages\LinkFacts;
  * R96, R141): what the page it lands on says before the press, as the server's own page says it. Whose
  * link it is, by name and sign-in address, so a person sent somebody else's link is told before they
  * press it; whose sign-in a press would replace in this browser; and, for a link that sets a password,
- * how long the password must be and whether the person's second factor is asked first. Opening a link
- * changes nothing.
+ * how long the password must be and whether the person's second factor is asked first; and the id of
+ * this opening, which the press names, so it acts on this link and not on one opened in the browser
+ * after. Opening a link changes nothing.
  */
 final readonly class OpenedSignInLink
 {
@@ -32,6 +33,9 @@ final readonly class OpenedSignInLink
      *                                   given first, in this browser, for this link (`beginSecondFactorStep`
      *                                   with the step `link`), before a password is taken; false for a sign-in
      *                                   link, whose second factor follows the press.
+     * @param  string  $openingId  The id of this opening, a public id, which `pressSignInLink` or
+     *                             `setPasswordFromLink` names: another link opened in the browser after
+     *                             replaces it, and a press naming this one is then refused `anotherLinkOpened`.
      */
     public function __construct(
         public FrontendLinkKind $kind,
@@ -41,17 +45,19 @@ final readonly class OpenedSignInLink
         public ?int $leastLength,
         public ?int $suggestedLength,
         public bool $secondFactorFirst,
+        public string $openingId,
     ) {}
 
     /**
      * The answer for what the flow says of a link opened.
      *
      * @param  LinkFacts  $facts  What the link says.
+     * @param  string  $openingId  The id of the opening.
      *
      * @throws \LogicException When the link is of a kind a frontend does not open, which the operation
      *                         never asks the flow for.
      */
-    public static function of(LinkFacts $facts): self
+    public static function of(LinkFacts $facts, string $openingId): self
     {
         $setsPassword = $facts->kind === LinkKind::Reset;
 
@@ -67,6 +73,7 @@ final readonly class OpenedSignInLink
             $setsPassword ? $facts->leastLength : null,
             $setsPassword ? $facts->suggestedLength : null,
             $setsPassword && $facts->stepFirst !== null,
+            $openingId,
         );
     }
 }

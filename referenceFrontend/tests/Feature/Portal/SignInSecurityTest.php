@@ -45,4 +45,30 @@ final class SignInSecurityTest extends SignInSecurityTestCase
 
         self::assertPortalPage($this->get('/portal/security/signIn')->assertSee('There is no such person.'), 404);
     }
+
+    public function test_a_page_read_by_a_browser_the_server_no_longer_knows_offers_to_sign_in_again_and_comes_back_to_it(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 401, A::refusal('signInNeeded', 'Please sign in again.'));
+        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+
+        $page = $this->get('/portal/security/signIn');
+
+        $page->assertSee('Please sign in again.')->assertSee('data-testid="signInAgainWay"', false)->assertSee('>Sign in again</button>', false);
+        $page->assertSee('<form method="post" action="/signOut" data-mh-sign-out>', false)->assertSee('name="returnTo" value="/portal/security/signIn"', false);
+
+        $this->post('/signOut', ['returnTo' => '/portal/security/signIn'])->assertRedirect('/signIn?returnTo=%2Fportal%2Fsecurity%2FsignIn');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in is ended at the server.');
+        $this->get('/signIn')->assertOk();
+    }
+
+    public function test_signing_out_to_sign_in_again_never_goes_off_the_frontend(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+
+        $this->post('/signOut', ['returnTo' => '//elsewhere.example.org/'])->assertRedirect(route('public.home'));
+    }
 }

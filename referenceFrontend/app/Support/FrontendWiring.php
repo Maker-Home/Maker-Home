@@ -21,7 +21,6 @@ final readonly class FrontendWiring
 
     /**
      * @param  string  $apiUrl  The API's address as the frontend reaches it; empty when unset.
-     * @param  string  $signInUrl  The server's address as a person's browser reaches it; empty when unset.
      * @param  string  $frontendKey  The frontend's integration key; empty when unset.
      * @param  string  $clientId  The frontend's id as a registered client; empty when unset.
      * @param  string  $clientSecret  The frontend's client secret; empty when unset.
@@ -34,7 +33,6 @@ final readonly class FrontendWiring
      */
     public function __construct(
         private string $apiUrl,
-        private string $signInUrl,
         private string $frontendKey,
         private string $clientId,
         private string $clientSecret,
@@ -55,7 +53,6 @@ final readonly class FrontendWiring
 
         return new self(
             $text('api_url'),
-            $text('sign_in_url'),
             $text('frontend_key'),
             $text('client_id'),
             $text('client_secret'),
@@ -83,16 +80,6 @@ final readonly class FrontendWiring
     public function apiUrl(): string
     {
         return rtrim(self::required($this->apiUrl, 'MH_API_URL'), '/');
-    }
-
-    /**
-     * The server's address as a browser reaches it, with no slash at the end.
-     *
-     * @throws \RuntimeException When MH_SIGN_IN_URL is not set.
-     */
-    public function signInUrl(): string
-    {
-        return rtrim(self::required($this->signInUrl, 'MH_SIGN_IN_URL'), '/');
     }
 
     /**

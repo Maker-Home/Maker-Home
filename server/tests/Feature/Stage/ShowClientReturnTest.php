@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Stage;
 
+use App\Enums\EnvironmentName;
 use App\Http\Controllers\Stage\ShowClientReturn;
+use App\Support\Database\RuntimeEnvironment;
 use Tests\TestCase;
 
 final class ShowClientReturnTest extends TestCase
@@ -21,5 +23,17 @@ final class ShowClientReturnTest extends TestCase
         $this->assertStringStartsWith('text/html', (string) $landed->headers->get('Content-Type'));
         $this->assertStringContainsString('no-store', (string) $landed->headers->get('Cache-Control'));
         $this->assertNull($landed->headers->getCookies()[0] ?? null, 'It sets no cookie.');
+    }
+
+    public function test_outside_the_testing_environment_a_stray_registration_answers_not_found(): void
+    {
+        foreach ([EnvironmentName::Local, EnvironmentName::Production] as $environment) {
+            $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
+
+            $answer = $this->get('/stage/clientReturns/otherClient123?code=sampleCode&state=sampleState');
+
+            $answer->assertNotFound()->assertJsonPath('error.code', 'notFound');
+            $this->assertStringNotContainsString('Back at the client', (string) $answer->getContent(), $environment->value);
+        }
     }
 }

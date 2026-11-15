@@ -47,7 +47,7 @@ final class BrowserHandle
      * @param  ?string  $handle  The cookie's value once decrypted; null when there is none or it could
      *                           not be decrypted.
      */
-    public function arrived(?string $handle): void
+    public function arrived(#[\SensitiveParameter] ?string $handle): void
     {
         $this->arrived = $handle !== null && self::isWellFormed($handle) ? $handle : null;
     }
@@ -73,7 +73,7 @@ final class BrowserHandle
      * @param  string  $handle  The value of the answer's header.
      * @return bool False when it is not a handle the server gives, which is then not kept.
      */
-    public function replace(string $handle): bool
+    public function replace(#[\SensitiveParameter] string $handle): bool
     {
         if (! self::isWellFormed($handle)) {
             return false;
@@ -119,7 +119,7 @@ final class BrowserHandle
      *
      * @param  string  $handle  The value.
      */
-    public static function isWellFormed(string $handle): bool
+    public static function isWellFormed(#[\SensitiveParameter] string $handle): bool
     {
         return preg_match(self::SHAPE, $handle) === 1;
     }

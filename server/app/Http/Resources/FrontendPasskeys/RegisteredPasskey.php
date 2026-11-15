@@ -4,38 +4,53 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendPasskeys;
 
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\FrontendAuthenticators\ListedPasskey;
+use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * A passkey or security key just registered, as the API gives it (docs/design.md SEC-2, R274): its id,
- * its name, the address it belongs to and works at, and the person's new recovery codes. Every factor set
- * up comes with a new set of codes, which replaces the set before it; they are in this answer and nowhere
- * else, and are never shown again.
+ * A passkey or security key just registered, as the API gives it (docs/design.md SEC-2, SEC-10, R274):
+ * the passkey, in the one shape readSecondFactors lists it in, and the person's new recovery codes, each
+ * of the person's sign-in class. Every factor set up comes with a new set of codes, which replaces the set
+ * before it; they are in this answer and nowhere else, and are never shown again.
  */
-final readonly class RegisteredPasskey
+final readonly class RegisteredPasskey implements PersonRecordAnswer
 {
     /**
-     * @param  PublicId  $id  The passkey's id.
-     * @param  string  $name  What the person calls it.
-     * @param  string  $address  The address it was made at and works at alone: the frontend's origin.
+     * @param  ListedPasskey  $passkey  The passkey, which belongs to the frontend's address and works there alone.
      * @param  list<string>  $recoveryCodes  The person's new recovery codes, each good once, in place of any they had.
+     * @param  PublicId  $personId  The person whose passkey it is; not a field.
      */
     public function __construct(
-        public PublicId $id,
-        public string $name,
-        public string $address,
-        public array $recoveryCodes,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ListedPasskey $passkey,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[\SensitiveParameter] public array $recoveryCodes,
+        private PublicId $personId,
     ) {}
 
     /**
      * The answer for a passkey registered.
      *
      * @param  Passkey  $passkey  The passkey, stored.
+     * @param  bool  $worksHere  Whether it belongs to the address of the request in hand, as one just made does.
+     * @param  Person  $person  The person whose passkey it is.
      * @param  list<string>  $recoveryCodes  The codes that came with it.
      */
-    public static function of(Passkey $passkey, #[\SensitiveParameter] array $recoveryCodes): self
+    public static function of(Passkey $passkey, bool $worksHere, Person $person, #[\SensitiveParameter] array $recoveryCodes): self
     {
-        return new self($passkey->publicId(), $passkey->name, $passkey->origin, $recoveryCodes);
+        return new self(ListedPasskey::of($passkey, $worksHere, $person), $recoveryCodes, $person->publicId());
+    }
+
+    /**
+     * The person it is about.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
     }
 }

@@ -80,6 +80,18 @@ final readonly class SignInLinkLimits
     }
 
     /**
+     * Count a link asked through a frontend's key that a connection address new to the key asks past the
+     * key's own number: only the address's last way in goes, one link an interval, counted by its source
+     * alone ({@see LinkAddressLimits::takeLastWay()}); null once it may go.
+     *
+     * @param  string  $address  The address the link would go to.
+     */
+    public function byLastWayPastKey(string $address): ?RefusalResponse
+    {
+        return $this->linkLimits->takeLastWay($address);
+    }
+
+    /**
      * Count a link a signed-in browser asked for its person's own sign-in address; null once it is
      * counted and may go.
      *

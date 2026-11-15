@@ -18,7 +18,8 @@ use App\Support\SignInPages\LinkOpened;
  * from the answer, under an address that carries none. Opening never acts. A link that still works is
  * kept in the browser's session, for a press in the same browser, and the answer says whose it is, whose
  * sign-in a press would replace here, and for a reset link the password's least length and whether the
- * person's second factor is given first.
+ * person's second factor is given first. It answers too an id for this opening, which the press or the
+ * new password names: opening another link in the browser replaces it.
  *
  * A link that was never given, has been used, has run out, is of another kind, or names a person who may
  * no longer sign in is answered `linkNotWorking`, the same for each. Opening is the flow's
@@ -45,6 +46,6 @@ final readonly class OpenSignInLink
         }
         $facts = $this->flows->openedFacts($request, $opened->kind);
 
-        return $facts instanceof LinkFacts ? OpenedSignInLink::of($facts) : $facts;
+        return $facts instanceof LinkFacts ? OpenedSignInLink::of($facts, $opened->openingId) : $facts;
     }
 }

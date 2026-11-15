@@ -448,14 +448,16 @@ final readonly class ApiClient
      *
      * `POST /api/v1/frontendSignIns/linkPresses`, first-party only, with the frontend's marked key alone and no person's token.
      *
+     * @param  PressSignInLinkRequest  $body  What the operation takes.
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function pressSignInLink(): FrontendSignIn|Refusal
+    public function pressSignInLink(PressSignInLinkRequest $body): FrontendSignIn|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
         $headers[ApiTransport::KEY_ONLY] = '1';
-        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/linkPresses', [], null, $headers);
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/linkPresses', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -718,7 +720,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask to change one's own sign-in address, as the server's own security page asks it.
+     * Change your sign-in address.
      *
      * `POST /api/v1/people/{personId}/ownSignInAddressChanges`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
@@ -740,7 +742,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change one's own password, as the server's own security page changes it.
+     * Change your password.
      *
      * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
@@ -783,7 +785,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Begin setting up an authenticator app on a first-party frontend.
+     * Set up an authenticator app.
      *
      * `POST /api/v1/people/{personId}/authenticatorSetUps`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
@@ -826,7 +828,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove one of a person's own authenticator apps on a first-party frontend.
+     * Remove an authenticator app.
      *
      * `DELETE /api/v1/people/{personId}/authenticators/{authenticatorId}`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
@@ -848,7 +850,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a person's own new recovery codes on a first-party frontend.
+     * Make new recovery codes.
      *
      * `POST /api/v1/people/{personId}/recoveryCodeSets`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
@@ -890,7 +892,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Begin setting up a passkey or security key through a first-party frontend.
+     * Set up a passkey or security key.
      *
      * `POST /api/v1/people/{personId}/passkeySetUps`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
@@ -933,7 +935,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove one of the person's passkeys or security keys through a first-party frontend.
+     * Remove a passkey or security key.
      *
      * `DELETE /api/v1/people/{personId}/passkeys/{passkeyId}`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *

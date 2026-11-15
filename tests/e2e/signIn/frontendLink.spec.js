@@ -2,8 +2,9 @@
 // asking for a sign-in link is answered the same for an address on file and one that is not; the link,
 // landing on the frontend, is opened, says whose sign-in it is and what a press would replace, and signs
 // the browser in once; the address the browser is left at carries no secret, the landing sends no
-// referrer, and a used link does not work; and a reset link sets a new password, which then signs in where
-// the old one no longer does.
+// referrer, and a used link does not work; a press on a page drawn for one link, after another link landed
+// in the same browser, signs nobody in and names the link open now; and a reset link sets a new password,
+// which then signs in where the old one no longer does.
 //
 // A link a message would carry is taken from the sign-in pages' fixture, which makes one as the pages do,
 // at the path where it lands on a frontend: a new link leaves an older one working, so the one the page
@@ -90,6 +91,27 @@ test('a link opened in a browser signed in as someone else says that a press wou
     await expect(page.getByTestId('linkFor')).toContainText(other.address);
     await expect(page.getByTestId('linkReplaces')).toBeVisible();
     await expect(page.getByTestId('linkReplaces')).not.toContainText(other.address);
+});
+
+test('a press on a page drawn for one link, after another link landed in the same browser, signs nobody in and names the link open now', async ({ page, request }) => {
+    const first = await runFixture(request, 'signInPages', 'withoutPassword');
+    const second = await runFixture(request, 'signInPages', 'withoutPassword');
+    const firstLink = await runFixture(request, 'signInPages', 'link', { address: first.address, kind: 'signIn', onFrontend: true });
+    const secondLink = await runFixture(request, 'signInPages', 'link', { address: second.address, kind: 'signIn', onFrontend: true });
+    await openLink(page, firstLink, '/signIn/emailedLink');
+    await expect(page.getByTestId('linkFor')).toContainText(first.address);
+
+    const otherTab = await page.context().newPage();
+    await openLink(otherTab, secondLink, '/signIn/emailedLink');
+    await otherTab.close();
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page).toHaveURL(frontendAddress('/signIn/emailedLink'));
+    await expect(page.getByTestId('anotherOpening')).toBeVisible();
+    await expect(page.getByTestId('linkFor')).toContainText(second.address);
+    await expect(page.getByTestId('linkFor')).not.toContainText(first.address);
+    await page.goto('/portal');
+    await expect(page, 'nobody was signed in').toHaveURL(startsWith(frontendAddress('/signIn')));
 });
 
 test('a reset link sets a new password, which then signs in where the old one no longer does', async ({ page, request }) => {

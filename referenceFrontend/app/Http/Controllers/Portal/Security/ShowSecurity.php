@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * `GET /portal/security`: where the person is signed in, with the device and when each was first seen and
  * last used, and the personal tokens they made, each list a page at a time by its own cursor
  * (docs/design.md POR-16, SEC-21, API-18). From here they end one session or all of them, make a token or
- * revoke one, and go to the server's own security page, where everything about how they sign in is done:
+ * revoke one, and go to the portal's own sign-in security pages, where everything about how they sign in is done:
  * the password, the sign-in address and the second factor (API-13).
  */
 final readonly class ShowSecurity
@@ -31,7 +31,7 @@ final readonly class ShowSecurity
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sessions these are.
      * @param  PortalAnswers  $answers  The page when the API refuses.
-     * @param  UrlGenerator  $urls  The way to the server's security page, which comes back here.
+     * @param  UrlGenerator  $urls  The way to the portal's sign-in security pages.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      */
@@ -68,7 +68,7 @@ final readonly class ShowSecurity
             'sessions' => $sessions,
             'tokens' => $tokens,
             'faults' => FormFaults::fromSession($this->session),
-            'serverSecurity' => $this->urls->route('signIn.security', ['returnTo' => $this->urls->route('portal.security', [], false)]),
+            'signInSecurity' => $this->urls->route('signIn.security', ['returnTo' => $this->urls->route('portal.security', [], false)]),
         ])->render());
     }
 }

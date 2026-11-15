@@ -15,7 +15,8 @@ use App\Support\LocalPath;
  * The one dialog that asks a person to confirm it is them, as a page draws it over itself (docs/design.md
  * SEC-59, SEC-21, D200): what is about to be done in the server's own words, the ways the API offered,
  * and where the answer is sent. It is made from what `beginFreshProof` or `beginSecondFactorAgain`
- * answered and kept in the session for the one page it is drawn on (App\Services\Admin\FreshProofs). It
+ * answered and kept in the session for the page it is drawn on, as long as what it asks for waits there
+ * (App\Services\Admin\FreshProofs). It
  * holds nothing the person typed: the passkey's options are a challenge for this browser, not a secret.
  *
  * The answer goes to `sendTo` with `method`: the kept form's own address, so the proof is given and the
@@ -23,6 +24,9 @@ use App\Support\LocalPath;
  */
 final readonly class ConfirmDialog
 {
+    /** How the dialog names the person's own record, which the server names by its id. */
+    public const string OWN_RECORD = 'Your own account';
+
     /**
      * @param  string  $state  The state the kept form or page waits under, which every answer carries.
      * @param  ProofKind  $kind  What is asked.
@@ -36,7 +40,6 @@ final readonly class ConfirmDialog
      * @param  ?string  $passkeyOptions  The passkey challenge for the browser, as JSON; null when a passkey is not a way.
      * @param  bool  $elsewhere  Whether the person's passkeys all belong to another address.
      * @param  bool  $setUpDue  Whether the person holds a role and has no second factor to give.
-     * @param  bool  $linkSent  Whether a link was sent, which is now opened in this browser.
      * @param  ?string  $error  The server's words for the answer refused just now; null for none.
      * @param  list<string>  $errorFields  What the server said of each field it named.
      */
@@ -53,7 +56,6 @@ final readonly class ConfirmDialog
         public ?string $passkeyOptions = null,
         public bool $elsewhere = false,
         public bool $setUpDue = false,
-        public bool $linkSent = false,
         public ?string $error = null,
         public array $errorFields = [],
     ) {}
@@ -91,24 +93,29 @@ final readonly class ConfirmDialog
             $sendTo,
             $pending->isPage() ? 'POST' : $pending->method,
             $begun instanceof BegunFreshProof ? $begun->action : null,
-            $begun instanceof BegunFreshProof ? $begun->records : [],
+            $begun instanceof BegunFreshProof ? self::recordsFor($begun->records, $pending->personId) : [],
             $ways,
             $begun instanceof BegunFreshProof && $begun->passwordInUse,
             $options,
             $begun->elsewhere,
             $begun instanceof SecondFactorAgain && $begun->state === SecondFactorAgainState::SetUpDue,
-            false,
             $error?->message,
             array_values($error === null ? [] : $error->fields),
         );
     }
 
     /**
-     * The same dialog, saying the link was sent and offering no other way.
+     * The records a proof is for, as the dialog names them: the person's own record as the pages name it,
+     * never by its id, and every other one in the server's words.
+     *
+     * @param  list<string>  $records  The records, in the server's words, which name a record it gives no
+     *                                 words for by its id.
+     * @param  ?string  $personId  The person who confirms it is them.
+     * @return list<string>
      */
-    public function withLinkSent(): self
+    public static function recordsFor(array $records, ?string $personId): array
     {
-        return new self($this->state, $this->kind, $this->shownAt, $this->sendTo, $this->method, $this->action, $this->records, [], false, null, false, false, true);
+        return array_map(static fn (string $record): string => $personId !== null && $record === $personId ? self::OWN_RECORD : $record, $records);
     }
 
     /**
@@ -124,7 +131,7 @@ final readonly class ConfirmDialog
     /**
      * The dialog as the session keeps it.
      *
-     * @return array{state: string, kind: string, shownAt: string, sendTo: string, method: string, action: ?string, records: list<string>, ways: list<string>, passwordInUse: bool, passkeyOptions: ?string, elsewhere: bool, setUpDue: bool, linkSent: bool, error: ?string, errorFields: list<string>}
+     * @return array{state: string, kind: string, shownAt: string, sendTo: string, method: string, action: ?string, records: list<string>, ways: list<string>, passwordInUse: bool, passkeyOptions: ?string, elsewhere: bool, setUpDue: bool, error: ?string, errorFields: list<string>}
      */
     public function toArray(): array
     {
@@ -141,7 +148,6 @@ final readonly class ConfirmDialog
             'passkeyOptions' => $this->passkeyOptions,
             'elsewhere' => $this->elsewhere,
             'setUpDue' => $this->setUpDue,
-            'linkSent' => $this->linkSent,
             'error' => $this->error,
             'errorFields' => $this->errorFields,
         ];
@@ -182,7 +188,6 @@ final readonly class ConfirmDialog
             is_string($options) ? $options : null,
             ($stored['elsewhere'] ?? false) === true,
             ($stored['setUpDue'] ?? false) === true,
-            ($stored['linkSent'] ?? false) === true,
             is_string($error) ? $error : null,
             self::strings($stored['errorFields'] ?? null),
         );

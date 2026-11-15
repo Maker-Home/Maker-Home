@@ -15,8 +15,10 @@ use Illuminate\Http\Response;
  * `GET /signIn/emailedLink`: the page a sign-in link leads to once it has landed (docs/design.md SEC-20,
  * SEC-32, S-13). It says whose sign-in the link is, by name and address, and whose sign-in in this
  * browser a press replaces, as the server said when the link was opened, and has the one button that
- * presses it. Opening it does nothing. With no sign-in link opened in this browser, it is the page that
- * says the link does not work. It names a person, so nothing between keeps it.
+ * presses it, which carries the opening's id. Opening it does nothing. With no sign-in link opened in this
+ * browser, it is the page that says the link does not work. Drawn after a press of a page that showed
+ * another link, it says that nothing was done and that this is the link open now. It names a person, so
+ * nothing between keeps it.
  */
 final readonly class ShowEmailedLink
 {
@@ -44,6 +46,7 @@ final readonly class ShowEmailedLink
         return new Response($this->views->make('signIn.links.emailedLink', [
             'opened' => $opened,
             'refusal' => $this->feedback->refusal(),
+            'anotherOpening' => $this->pages->anotherOpeningWasSent(),
         ])->render(), 200, ['Cache-Control' => 'no-store']);
     }
 }

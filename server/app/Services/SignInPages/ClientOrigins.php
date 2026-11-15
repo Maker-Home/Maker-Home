@@ -5,29 +5,30 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Models\SignIn\Client;
+use App\Support\FirstParty\FrontendOrigin;
 
 /**
  * The origins of the registered clients' return addresses (docs/design.md API-14, SEC-18): where the
  * sign-in pages send a browser back to once it has signed in or given a fresh proof, and so where the
- * pages' content security policy lets a form's post end up.
+ * pages' content security policy lets a form's post end up. Each origin is made canonical by the one
+ * function that makes an origin canonical ({@see FrontendOrigin}), so the pages and the first-party
+ * step agree about every return address; an address it gives no origin for is left out.
  */
 final readonly class ClientOrigins
 {
     /**
      * Every origin a client still registered returns to, each once, in order.
      *
-     * @return list<string> Each as `https://host[:port]`.
+     * @return list<string> Each as `https://host[:port]`, the port only where it is not the scheme's default.
      */
     public function all(): array
     {
         $origins = [];
         foreach (Client::query()->where('revoked', false)->get() as $client) {
             foreach ($client->redirect_uris as $address) {
-                $scheme = parse_url($address, PHP_URL_SCHEME);
-                $host = parse_url($address, PHP_URL_HOST);
-                $port = parse_url($address, PHP_URL_PORT);
-                if (is_string($scheme) && is_string($host) && preg_match('/^[A-Za-z0-9.-]+$/', $host) === 1) {
-                    $origins[] = strtolower($scheme).'://'.strtolower($host).(is_int($port) ? ':'.$port : '');
+                $origin = FrontendOrigin::ofAddress($address);
+                if ($origin !== null) {
+                    $origins[] = $origin->text();
                 }
             }
         }

@@ -13,8 +13,9 @@ use App\Support\SignInPages\SignInPagesNotices;
  * The operation setPasswordFromLink (docs/design.md SEC-20, SEC-21, R141): the reset link a browser
  * opened sets the password chosen, ends the person's other browsers' sign-ins and signs this browser in
  * with a new handle; a password the account does not take is `malformed` naming `password`, with nothing
- * changed and the link still unused; a browser with no reset link open is `linkNotWorking`; and a field
- * the operation does not declare is refused.
+ * changed and the link still unused; a password sent for an opening replaced by another link opened in
+ * the browser since is refused `anotherLinkOpened`, with nothing changed; a browser with no reset link
+ * open is `linkNotWorking`; and a field the operation does not declare is refused.
  */
 final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
 {
@@ -36,6 +37,29 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $open = $this->openSessionsOf($person);
         $this->assertCount(1, $open);
         $this->assertNotSame($elsewhere->id, $open[0]->id, 'The browser elsewhere is signed out.');
+    }
+
+    public function test_a_password_sent_from_the_page_of_one_link_is_never_set_for_the_link_opened_after_it(): void
+    {
+        $shown = $this->people->withSignIn();
+        $other = $this->people->withSignIn();
+        $this->givePassword($other, 'the password the other person keeps');
+        $shownLink = $this->linkFor($this->addressOf($shown), 'passwordReset', SignInPagesNotices::RESET_LINK);
+        $otherLink = $this->linkFor($this->addressOf($other), 'passwordReset', SignInPagesNotices::RESET_LINK);
+        $opened = $this->pass('openedLinks', ['secret' => $shownLink]);
+        $shownOpening = (string) $opened->json('openingId');
+        $later = $this->pass('openedLinks', ['secret' => $otherLink], $this->handleOf($opened));
+        $later->assertStatus(200)->assertJsonPath('name', $other->name);
+
+        $refused = $this->pass('newPasswords', ['password' => 'chosen on the page of the link shown', 'openingId' => $shownOpening], $this->handleOf($later));
+
+        $refused->assertStatus(409)->assertJsonPath('error.code', 'anotherLinkOpened');
+        $passwords = $this->app->make(Passwords::class);
+        $this->assertTrue($passwords->matches($other, 'the password the other person keeps'), 'The other person\'s password is not replaced.');
+        $this->assertFalse($passwords->matches($shown, 'chosen on the page of the link shown'));
+        $this->assertNull($this->linkOf($shownLink)->used_at);
+        $this->assertNull($this->linkOf($otherLink)->used_at);
+        $this->assertSame([], $this->openSessionsOf($other));
     }
 
     public function test_a_password_the_account_does_not_take_is_malformed_naming_it_and_nothing_changes(): void

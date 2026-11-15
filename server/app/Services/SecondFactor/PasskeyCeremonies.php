@@ -104,7 +104,7 @@ final readonly class PasskeyCeremonies
      * @param  Person  $person  Who answers it.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      */
-    public function waitsFor(string $kept, string $class, Person $person, string $answer): bool
+    public function waitsFor(string $kept, string $class, Person $person, #[\SensitiveParameter] string $answer): bool
     {
         $note = $this->cache->get(self::ISSUED.hash('sha256', $kept));
         if (! is_string($note) || ! hash_equals($note, self::note($class, $person))) {

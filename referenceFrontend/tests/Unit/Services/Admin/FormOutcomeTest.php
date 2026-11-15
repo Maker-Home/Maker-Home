@@ -29,14 +29,14 @@ final class FormOutcomeTest extends TestCase
 
     public function test_a_form_that_needs_a_proof_goes_back_to_its_page_with_the_dialog(): void
     {
-        $transport = new FakeApiTransport([[200, FreshProofsHarness::begun()]]);
+        $transport = new FakeApiTransport([[200, FreshProofsHarness::token()], [200, FreshProofsHarness::begun()]]);
 
         $answer = $this->outcome($transport)->refused($this->form(), self::proofNeeded(), 'sampleOperation', 'sampleForm', '/form', ['recordId' => 'R']);
 
         $this->assertSame('/page?tab=a', $answer->getTargetUrl());
         $this->assertSame(303, $answer->getStatusCode());
-        $this->assertSame([['method' => 'POST', 'path' => '/api/v1/frontendProofs']], $transport->calls);
-        $this->assertSame(['operationId' => 'sampleOperation', 'pathParameters' => ['recordId' => 'R']], $transport->sent[0]['body']);
+        $this->assertSame([['method' => 'GET', 'path' => '/api/v1/tokens/current'], ['method' => 'POST', 'path' => '/api/v1/frontendProofs']], $transport->calls);
+        $this->assertSame(['operationId' => 'sampleOperation', 'pathParameters' => ['recordId' => 'R']], $transport->sent[1]['body']);
         $dialog = $this->session->get(FreshProofs::DIALOG_KEY);
         $this->assertIsArray($dialog);
         $this->assertSame(['/page', '/form', 'POST'], [$dialog['shownAt'], $dialog['sendTo'], $dialog['method']]);
@@ -64,7 +64,7 @@ final class FormOutcomeTest extends TestCase
      */
     private function outcome(FakeApiTransport $transport): FormOutcome
     {
-        return new FormOutcome(new RefusalsForPeople(new MemoryLogger), FreshProofsHarness::proofs($this->session, $transport), new AdminFeedback($this->session));
+        return new FormOutcome(new RefusalsForPeople(new MemoryLogger), FreshProofsHarness::proofs($this->session, $transport, signedIn: true), new AdminFeedback($this->session));
     }
 
     /**

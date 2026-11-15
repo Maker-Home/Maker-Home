@@ -149,7 +149,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  string  $answer  The browser's public-key credential, as JSON.
      */
     #[\Override]
-    public function checkPasskey(SignInSession|Person $prover, string $challenge, string $answer): true|Refusal
+    public function checkPasskey(SignInSession|Person $prover, string $challenge, #[\SensitiveParameter] string $answer): true|Refusal
     {
         $person = $this->personProving($prover);
         if ($person instanceof Refusal) {

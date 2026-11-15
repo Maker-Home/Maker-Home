@@ -59,7 +59,7 @@ final class SystemScreenAnswersTest extends TestCase
     public function test_an_action_that_needs_a_proof_goes_back_to_its_page_with_the_dialog_and_is_done_when_sent_after_it(): void
     {
         $this->outcomes = [new ShownRefusal('freshProofNeeded', 'Prove it.'), 'It is done.'];
-        $transport = new FakeApiTransport([[200, FreshProofsHarness::begun()]]);
+        $transport = new FakeApiTransport([[200, FreshProofsHarness::token()], [200, FreshProofsHarness::begun()]]);
 
         $answer = $this->answers($transport)->carryOut($this->action(), self::form(), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done');
 
@@ -86,14 +86,14 @@ final class SystemScreenAnswersTest extends TestCase
 
     public function test_a_page_that_asks_for_a_proof_is_drawn_refused_under_the_dialog_and_keeps_its_query_to_be_opened_again(): void
     {
-        $transport = new FakeApiTransport([[200, FreshProofsHarness::begun()]]);
+        $transport = new FakeApiTransport([[200, FreshProofsHarness::token()], [200, FreshProofsHarness::begun()]]);
 
         $answer = $this->answers($transport)->proofForPage(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
 
         $this->assertNotInstanceOf(RedirectResponse::class, $answer);
         $this->assertSame('freshProofNeeded', $answer->code);
         $this->assertSame(['/admin/log', '/confirm', 'POST'], [$this->session->get(FreshProofs::DIALOG_KEY.'.shownAt'), $this->session->get(FreshProofs::DIALOG_KEY.'.sendTo'), $this->session->get(FreshProofs::DIALOG_KEY.'.method')]);
-        $this->assertContains(FreshProofs::DIALOG_KEY, $this->session->get('_flash.old', []), 'A page\'s dialog is for this request alone.');
+        $this->assertNotContains(FreshProofs::DIALOG_KEY, $this->session->get('_flash.old', []), 'A page\'s dialog is kept while the page waits, so a reload draws it again.');
         $waiting = $this->session->get(FreshProofs::SESSION_KEY);
         $this->assertIsArray($waiting);
         $kept = array_values($waiting)[0];
@@ -109,7 +109,7 @@ final class SystemScreenAnswersTest extends TestCase
      */
     private function answers(?FakeApiTransport $transport = null): SystemScreenAnswers
     {
-        return new SystemScreenAnswers(FreshProofsHarness::proofs($this->session, $transport ?? new FakeApiTransport), $this->session, new AdminFeedback($this->session));
+        return new SystemScreenAnswers(FreshProofsHarness::proofs($this->session, $transport ?? new FakeApiTransport, signedIn: true), $this->session, new AdminFeedback($this->session));
     }
 
     /**

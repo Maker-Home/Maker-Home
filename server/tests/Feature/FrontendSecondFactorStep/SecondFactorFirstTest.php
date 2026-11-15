@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecondFactorStep;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\Refusal;
 use App\Support\SignIn\IssuedSignInCode;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ final class SecondFactorFirstTest extends FrontendSecondFactorStepTestCase
         $elsewhere = $this->callOperation('POST', self::ANSWER, ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => $code], $other->headers($handle));
         $elsewhere->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
         $this->assertSignInNeeded($this->codeFor($handle), 'after a right answer through another frontend\'s key');
-        $this->assertSignInNeeded($this->codeFor($this->handleOf($elsewhere)), 'for the browser that other key opened');
+        $this->assertNull($elsewhere->headers->get(FirstPartyCall::HANDLE_HEADER), 'The other key opens no browser for a refused answer.');
 
         $this->answer($handle, 'password', self::PASSWORD)->assertStatus(400);
         $this->assertSignInNeeded($this->codeFor($handle), 'after the password given again as the second factor');

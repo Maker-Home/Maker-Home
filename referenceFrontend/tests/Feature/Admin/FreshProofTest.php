@@ -7,6 +7,9 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\ConfirmLink\RequestProofLink;
 use App\Services\Admin\FreshProofs;
+use App\Services\ConfirmLink\ProofLinks;
+use App\Support\ConfirmLink\LandingOutcome;
+use App\Support\ConfirmLink\LinkLanding;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
@@ -49,7 +52,10 @@ final class FreshProofTest extends AdminTestCase
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
         $state = $this->stateDrawnIn((string) $page->getContent());
-        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="confirmDialog"', false);
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('value="'.$state.'"', false);
+        $this->get('/events')->assertOk()->assertDontSee('data-testid="confirmDialog"', false);
+        // A reload or Back draws it again while the form waits.
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);
 
         $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
 
@@ -63,6 +69,41 @@ final class FreshProofTest extends AdminTestCase
             ->assertSee('data-testid="alreadySent"', false)->assertSee('cannot be shown again');
         $this->assertCount(2, $this->api->callsTo('PUT', self::SUSPENSION), 'A second press sends nothing.');
         $this->assertCount(1, $this->api->callsTo('POST', self::ANSWERS), 'A second press calls nothing.');
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="confirmDialog"', false);
+    }
+
+    public function test_a_second_press_that_waited_behind_the_first_on_the_session_before_the_proof_is_told_it_was_sent_and_keeps_the_browsers_new_session(): void
+    {
+        $this->asksAProof();
+        $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->answer('POST', self::ANSWERS, 204);
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+        $state = $this->drawnState();
+        $store = $this->app->make('session.store');
+        $before = $store->getId();
+
+        $this->withCookie('__Host-mhSession', $before)->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
+        $this->assertNotSame($before, $store->getId());
+        $store->flush();
+
+        $queued = $this->withCookie('__Host-mhSession', $before)->post(self::ACTION, $this->answer($state, '123456'));
+
+        $queued->assertStatus(409)->assertSee('data-testid="alreadySent"', false);
+        $queued->assertCookieMissing('__Host-mhSession');
+        $this->assertCount(2, $this->api->callsTo('PUT', self::SUSPENSION), 'The press that waited sends nothing.');
+        $this->assertCount(1, $this->api->callsTo('POST', self::ANSWERS), 'And calls nothing.');
+    }
+
+    public function test_the_confirm_press_cannot_change_the_kept_form_or_add_to_it(): void
+    {
+        $this->asksAProof();
+        $this->api->answer('POST', self::ANSWERS, 204);
+        $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
+
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Another reason typed with the answer.', 'extra' => 'A field the form never had.'] + $this->answer($this->drawnState(), '123456'))->assertSessionHas('admin.done');
+
+        $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body'], 'The API receives exactly the fields first typed.');
     }
 
     public function test_a_wrong_answer_draws_the_dialog_again_in_the_servers_words_and_the_form_still_waits(): void
@@ -107,7 +148,13 @@ final class FreshProofTest extends AdminTestCase
         $this->withCookie('__Host-mhSession', $before)->from(self::PAGE)->post(self::ACTION, $this->answer($state, 'RightCode5151'))->assertSessionHas('admin.done');
 
         $this->assertNotSame($before, $this->app->make('session.store')->getId(), 'The session id is replaced at the proof.');
-        $this->assertSame('', $handler->read($before), 'The entry under the old id is gone from the store.');
+        $left = $this->app->make('session.store')->getEncrypter()->decrypt((string) $handler->read($before));
+        $this->assertIsString($left);
+        $left = unserialize($left);
+        $this->assertIsArray($left);
+        $this->assertSame(['_flash', '_token', 'freshProofs'], self::sortedKeys($left), 'The entry under the old id holds nothing but the mark that the press was sent.');
+        $this->assertIsArray($left['freshProofs']);
+        $this->assertSame(['leftBehind', 'sent'], self::sortedKeys($left['freshProofs']));
         $kept = serialize($this->app['session.store']->all()).json_encode($log->entries());
         foreach (['WrongCode4242', 'RightCode5151'] as $answer) {
             $this->assertStringNotContainsString($answer, $kept, 'An answer is in neither the session nor the log.');
@@ -319,7 +366,8 @@ final class FreshProofTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('Email me a link')->assertSee('action="/confirm/linkRequest"', false)->assertDontSee('name="answer"', false);
-        $this->assertSame($state, app(FreshProofs::class)->stateFor(self::PROOF), 'The opened link finds the form that waits for its proof.');
+        $this->assertSame($state, app(FreshProofs::class)->waitingForProof(self::PROOF)[0] ?? null, 'The opened link finds the form that waits for its proof.');
+        $this->linkLanded();
 
         $this->post(self::ACTION, [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'emailedLink'])->assertSessionHas('admin.done');
 
@@ -342,12 +390,13 @@ final class FreshProofTest extends AdminTestCase
         foreach ($fields as $field) {
             $press[$field[1]] = html_entity_decode($field[2]);
         }
-        $this->assertSame([RequestProofLink::PROOF_FIELD => self::PROOF, RequestProofLink::STATE_FIELD => $state, RequestProofLink::METHOD_FIELD => 'POST', RequestProofLink::PATH_FIELD => self::ACTION], array_diff_key($press, ['_token' => true]));
+        $this->assertSame([RequestProofLink::PROOF_FIELD => self::PROOF], array_diff_key($press, ['_token' => true]), 'The press names the proof alone: what it is for is derived from the kept form.');
         $this->assertArrayNotHasKey(FreshProofs::STATE_FIELD, $press, 'The dialog\'s middleware never takes the request for an answer.');
 
         $this->post('/confirm/linkRequest', $press)->assertOk()->assertSee('data-testid="confirmLinkSent"', false);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs/'.self::PROOF.'/links'));
         $this->assertCount(1, $this->api->callsTo('PUT', self::SUSPENSION), 'Nothing was sent yet.');
+        $this->linkLanded();
 
         $this->post(self::ACTION, [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'emailedLink'])->assertSessionHas('admin.done');
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
@@ -431,6 +480,28 @@ final class FreshProofTest extends AdminTestCase
         $this->assertIsString($dialog['state']);
 
         return $dialog['state'];
+    }
+
+    /**
+     * The proof's emailed link, opened in this browser by the person signed in.
+     */
+    private function linkLanded(): void
+    {
+        $this->withSession([ProofLinks::LANDING_KEY => (new LinkLanding(LandingOutcome::Opened, self::ME, self::PROOF, self::WORDS))->toArray()]);
+    }
+
+    /**
+     * The keys of a stored array, sorted.
+     *
+     * @param  array<array-key, mixed>  $stored  The array.
+     * @return list<array-key>
+     */
+    private static function sortedKeys(array $stored): array
+    {
+        $keys = array_keys($stored);
+        sort($keys);
+
+        return $keys;
     }
 
     /**

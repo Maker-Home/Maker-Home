@@ -41,15 +41,16 @@ enum SecurityEventKind: string
 
     /**
      * A frontend's key past its number of password checks a minute made for browsers not yet known to the
-     * address typed (SEC-28, SEC-63): the checks it passes on are refused until the minute is over, and a
-     * known browser goes on.
+     * address typed (SEC-28, SEC-63): checks it passes on from a connection address new to it are refused
+     * until the minute is over, those from the frontend's own server go on, and a known browser goes on.
      */
     case KeyPasswordChecksOverLimit = 'keyPasswordChecksOverLimit';
 
     /**
      * A frontend's key past its number of sign-in and reset links an hour asked for browsers not yet known
-     * to the address typed (SEC-28, SEC-63): such requests are refused until the hour is over, and a known
-     * browser goes on.
+     * to the address typed (SEC-28, SEC-63): such requests from a connection address new to it are refused
+     * until the hour is over but for each address's one link an interval, those from the frontend's own
+     * server go on, and a known browser goes on.
      */
     case KeyLinkRequestsOverLimit = 'keyLinkRequestsOverLimit';
 

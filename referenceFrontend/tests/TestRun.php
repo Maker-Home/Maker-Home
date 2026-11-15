@@ -110,7 +110,6 @@ final class TestRun
             'MH_LOG_LEVEL' => 'debug',
             'MH_SESSION_STORE_KEY' => bin2hex(random_bytes(32)),
             'MH_API_URL' => 'https://api.mh.test',
-            'MH_SIGN_IN_URL' => 'https://signin.mh.test',
             'MH_FRONTEND_KEY' => 'mhk_testFront_'.bin2hex(random_bytes(16)),
             'MH_CLIENT_ID' => 'testClient'.bin2hex(random_bytes(6)),
             'MH_CLIENT_SECRET' => bin2hex(random_bytes(20)),

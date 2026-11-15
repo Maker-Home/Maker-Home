@@ -8,6 +8,7 @@ use App\Enums\SignInPages\LinkKind;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInPagesNotices;
 
 /**
@@ -28,6 +29,9 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
 
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $openingId = $response->json('openingId');
+        $this->assertIsString($openingId);
+        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $openingId, 'An opening is named by a public id.');
         $this->assertSame([
             'kind' => 'signIn',
             'name' => $person->name,
@@ -36,9 +40,13 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
             'leastLength' => null,
             'suggestedLength' => null,
             'secondFactorFirst' => false,
+            'openingId' => $openingId,
         ], $response->json());
         $this->assertNull($this->linkOf($secret)->used_at, 'Opening never acts.');
         $this->assertSame([], $this->openSessionsOf($person));
+        $again = $this->pass('openedLinks', ['secret' => $secret], $this->handleOf($response));
+        $again->assertStatus(200);
+        $this->assertNotSame($openingId, $again->json('openingId'), 'Each opening has an id of its own, even of the same link.');
     }
 
     public function test_a_reset_link_says_how_long_the_password_must_be(): void
@@ -98,6 +106,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $refused = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address), 'kind' => 'signIn']);
 
         $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['kind']]]);
-        $this->press($this->handleOf($refused))->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
+        $this->assertNull($refused->headers->get(FirstPartyCall::HANDLE_HEADER), 'A refused opening keeps no browser.');
+        $this->press($this->frontends->handle($this->frontend))->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
     }
 }

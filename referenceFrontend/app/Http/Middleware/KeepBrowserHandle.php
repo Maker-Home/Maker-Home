@@ -61,7 +61,7 @@ final readonly class KeepBrowserHandle
      * @param  string  $value  The handle, or nothing for a cookie that is taken away.
      * @param  int  $expires  When it runs out, in seconds since the Unix epoch.
      */
-    private static function cookie(string $value, int $expires): Cookie
+    private static function cookie(#[\SensitiveParameter] string $value, int $expires): Cookie
     {
         return Cookie::create(BrowserHandle::COOKIE, $value, $expires, '/', null, true, true, false, Cookie::SAMESITE_LAX);
     }

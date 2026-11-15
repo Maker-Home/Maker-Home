@@ -15,6 +15,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignIn\ClientService;
+use App\Support\FirstParty\FrontendOrigin;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -149,6 +150,9 @@ final class AddCommand extends Command
             if ($refused !== null) {
                 return $this->refuse("{$address}: {$refused}");
             }
+        }
+        if ($ownPages && ! FrontendOrigin::anyIn($addresses)) {
+            return $this->refuse('None of the return addresses is on a host a frontend can state as its own address, so a key that passes on sign-ins could never be used: give one on a plain host name.');
         }
         if ($withKey) {
             $addresses = FrontendReturnAddresses::withFreshProofs($addresses);

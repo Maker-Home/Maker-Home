@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
 use App\ApiClient\FrontendSignInState;
 use App\ApiClient\IssueSignInCodeRequest;
 use App\ApiClient\Refusal;
@@ -21,6 +22,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\FrontendWiring;
 use App\Support\LocalPath;
 use App\Support\SignIn\PendingSignIn;
+use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -39,9 +41,22 @@ use Psr\Log\LoggerInterface;
  * factor first, keeps that path under `signIn.afterSetUp` and goes to the set-up page. The same finish
  * runs at `/signIn/finish`, which the link's pages and the second factor's step send a browser to, and
  * silently when a page of a signed-in face is asked for by a browser with a handle and no token here.
+ * A browser that holds no handle has nothing the server could have signed in, so the finish asks
+ * nothing for it (SEC-7, SEC-55). And a handle the server has answered as not signed in is not asked
+ * about silently again: its digest is kept in the session, so a visitor's every page does not spend a
+ * call of the server's sign-in limits; a sign-in gives the browser a new handle, which is asked about.
+ *
+ * The return address stated to the server, for the code and its exchange, is built here and nowhere
+ * else: the frontend's own address the browser used where MH_FRONTEND_ADDRESSES lists it, and else the
+ * first listed ({@see FrontendWiring::addressToState()}), joined to {@see RETURN_PATH}. So a request's
+ * Host is never stated as it came (API-17).
  *
  * A password sent whose answer was lost (`unexpected`, which a write that may have gone through is
- * answered as) may have signed the browser in, so the finish is tried once. Signing out asks the server
+ * answered as) is not looked for: a sign-in it made gave the browser a new handle in that lost answer,
+ * and the handle the browser still holds is never signed in to it, so the person is told to sign in
+ * again, and the sign-in nobody holds ends by its idle time at the server. Only an answer that arrived,
+ * with the new handle it gave, and could not be read is finished once under that handle, which is the
+ * one a sign-in it made is held by. Signing out asks the server
  * to sign the handle's browser out, every time, and forgets this browser's session whatever it said;
  * where the server could not be told, the handle is forgotten too, so no silent finish follows from a
  * sign-in that may live on there.
@@ -66,6 +81,9 @@ final readonly class SignInFlow
      */
     public const string HOME = '/portal';
 
+    /** The path of the frontend's return address, which its client is registered with joined to each of its addresses: the path of the route `signIn.return`. */
+    public const string RETURN_PATH = '/signIn/return';
+
     /**
      * @param  SignInStore  $store  Where the token and the page to go back to are kept.
      * @param  AuthorizationServer  $server  The token address.
@@ -75,6 +93,7 @@ final readonly class SignInFlow
      * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
      * @param  FrontendWiring  $wiring  The frontend's key, named by its id in the log when the key may not pass sign-ins on.
      * @param  LoggerInterface  $log  Where a step that did not finish is told.
+     * @param  Request  $request  The request to the frontend, for the address the browser used.
      */
     public function __construct(
         private SignInStore $store,
@@ -85,6 +104,7 @@ final readonly class SignInFlow
         private RefusalsForPeople $refusals,
         private FrontendWiring $wiring,
         private LoggerInterface $log,
+        private Request $request,
     ) {}
 
     /**
@@ -98,11 +118,25 @@ final readonly class SignInFlow
     }
 
     /**
-     * Whether the browser holds a handle, from which a silent finish could follow.
+     * Whether a silent finish may be tried: the browser holds a handle, and it is not one the server has
+     * already answered as not signed in.
      */
-    public function browserHasHandle(): bool
+    public function mayFinishSilently(): bool
     {
-        return $this->handle->current() !== null;
+        $handle = $this->handle->current();
+
+        return $handle !== null && $this->store->handleNotSignedIn() !== self::digestOf($handle);
+    }
+
+    /**
+     * The return address stated to the server: the frontend's own address the browser used where it is
+     * listed, else the first listed, joined to the return path.
+     *
+     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     */
+    public function returnAddress(): string
+    {
+        return $this->wiring->addressToState($this->request->getSchemeAndHttpHost()).self::RETURN_PATH;
     }
 
     /**
@@ -110,32 +144,30 @@ final readonly class SignInFlow
      *
      * @param  string  $address  The address typed, as typed.
      * @param  string  $password  The password typed.
-     * @param  string  $redirectUri  The frontend's return address, exactly as its client registered it.
      * @return string|ShownRefusal|SignInRefusal The path to go to next: the page asked for once signed
      *                                           in, or the second factor's step. The server's refusal,
      *                                           in its own words, for the form to be drawn again empty
      *                                           with it. A refusal of this page's own where the sign-in
-     *                                           could not be finished.
+     *                                           could not be finished: AnswerLost where the server's
+     *                                           answer to the password was lost.
      */
-    public function withPassword(string $address, #[\SensitiveParameter] string $password, string $redirectUri): string|ShownRefusal|SignInRefusal
+    public function withPassword(string $address, #[\SensitiveParameter] string $password): string|ShownRefusal|SignInRefusal
     {
         try {
             $answer = $this->api->signInWithPassword(new SignInWithPasswordRequest($address, $password));
         } catch (UnexpectedAnswer $failure) {
-            $this->log->warning('The API answered a password with something unexpected, so the sign-in is looked for once', ['reason' => $failure->getMessage()]);
-
-            return $this->finishOrUnavailable($redirectUri);
+            return $this->handle->toWrite() !== null ? $this->finishUnderTheNewHandle($failure->getMessage()) : $this->answerLost($failure->getMessage());
         }
         if ($answer instanceof Refusal) {
             return match ($answer->error->code) {
                 RefusalCode::PermissionMissing->value => $this->keyMayNotSignIn('signInWithPassword'),
-                RefusalCode::Unexpected->value => $this->finishOrUnavailable($redirectUri),
+                RefusalCode::Unexpected->value => $this->answerLost($answer->error->devMessage),
                 default => $this->refusals->forPerson($answer, 'signInWithPassword'),
             };
         }
 
         return match ($answer->state) {
-            FrontendSignInState::SignedIn => $this->finish($redirectUri),
+            FrontendSignInState::SignedIn => $this->finish(),
             FrontendSignInState::SecondFactorNeeded => self::SECOND_FACTOR_STEP,
             FrontendSignInState::NewPasswordNeeded => self::NEW_PASSWORD,
             default => $this->unknownState($answer->state),
@@ -146,16 +178,23 @@ final readonly class SignInFlow
      * Finish the sign-in of a browser the server says is signed in: ask for its one-time code, exchange
      * it, keep the token, and answer where to go.
      *
-     * @param  string  $redirectUri  The frontend's return address, exactly as its client registered it.
      * @return string|SignInRefusal The path to go to, now signed in: the one kept, or the set-up page
      *                              when a second factor is to be set up first. NotSignedIn when the
-     *                              browser is not signed in at the server; KeyMayNotSignIn when the
-     *                              frontend's key may not pass sign-ins on; OverLimit and Unavailable
-     *                              when the code or the token could not be had now; Refused when the
-     *                              token address refused the code.
+     *                              browser is not signed in at the server, or holds no handle, which is
+     *                              then asked nothing; KeyMayNotSignIn when the frontend's key may not
+     *                              pass sign-ins on; OverLimit and Unavailable when the code or the
+     *                              token could not be had now; Refused when the token address refused
+     *                              the code.
+     *
+     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
      */
-    public function finish(string $redirectUri): string|SignInRefusal
+    public function finish(): string|SignInRefusal
     {
+        $handle = $this->handle->current();
+        if ($handle === null) {
+            return SignInRefusal::NotSignedIn;
+        }
+        $redirectUri = $this->returnAddress();
         $pending = PendingSignIn::start($this->random);
         try {
             $issued = $this->api->issueSignInCode(new IssueSignInCodeRequest($redirectUri, $pending->challenge()));
@@ -166,7 +205,7 @@ final readonly class SignInFlow
         }
         if ($issued instanceof Refusal) {
             return match ($issued->error->code) {
-                RefusalCode::SignInNeeded->value => SignInRefusal::NotSignedIn,
+                RefusalCode::SignInNeeded->value => $this->notSignedIn($handle),
                 RefusalCode::PermissionMissing->value => $this->keyMayNotSignIn('issueSignInCode'),
                 RefusalCode::OverLimit->value => SignInRefusal::OverLimit,
                 default => $this->notIssued($issued),
@@ -188,9 +227,13 @@ final readonly class SignInFlow
     }
 
     /**
-     * Sign out: ask the server to sign the handle's browser out, which ends its sign-in session and
-     * every token issued under it and answers a new handle, then forget this browser's session whatever
-     * the server said (SEC-21). It is asked every time, whether or not anyone is signed in here.
+     * Sign out: where a token is held here, end the sign-in session that token belongs to first, as any
+     * client signs a person out (`readCurrentToken`, then `endSignInSession`), since the handle may no
+     * longer name the browser that session was made in, as after the frontend's key was replaced or the
+     * handle's cookie was lost; then ask the server to sign the handle's browser out, which ends its
+     * sign-in session and every token issued under it and answers a new handle, and forget this
+     * browser's session whatever the server said (SEC-21). The handle's browser is asked every time,
+     * whether or not anyone is signed in here.
      *
      * @return bool Whether the server was told. False when it could not be (unreachable, over a limit,
      *              or refusing the frontend's key): the handle is then forgotten, so no silent finish
@@ -198,6 +241,9 @@ final readonly class SignInFlow
      */
     public function signOut(): bool
     {
+        if ($this->store->grant() !== null) {
+            $this->endTokensSession();
+        }
         try {
             $told = $this->api->signOutFrontendBrowser();
         } catch (UnexpectedAnswer $failure) {
@@ -216,15 +262,72 @@ final readonly class SignInFlow
     }
 
     /**
-     * After a password whose answer was lost, look once for the sign-in it may have made.
-     *
-     * @param  string  $redirectUri  The frontend's return address.
+     * End the sign-in session the token held here belongs to, and every token issued under it. Where it
+     * cannot be read or ended a warning says so, and the sign-out goes on.
      */
-    private function finishOrUnavailable(string $redirectUri): string|SignInRefusal
+    private function endTokensSession(): void
     {
-        $finished = $this->finish($redirectUri);
+        try {
+            $current = $this->api->readCurrentToken();
+            $ended = $current instanceof CurrentToken && $current->signInSessionId !== null ? $this->api->endSignInSession($current->personId, $current->signInSessionId) : $current;
+        } catch (UnexpectedAnswer $failure) {
+            $this->log->warning('The API answered the end of the token\'s sign-in session with something unexpected', ['reason' => $failure->getMessage()]);
 
-        return $finished === SignInRefusal::NotSignedIn ? SignInRefusal::Unavailable : $finished;
+            return;
+        }
+        if ($ended instanceof Refusal) {
+            $this->log->warning('The sign-in session of the token held here was not ended at the sign-out', ['code' => $ended->error->code]);
+        }
+    }
+
+    /**
+     * A password whose answer was lost: whatever it did at the server, this browser is not signed in to
+     * it, so the person signs in again.
+     *
+     * @param  string  $reason  What was answered, for the log.
+     */
+    private function answerLost(string $reason): SignInRefusal
+    {
+        $this->log->warning('The answer to a password was lost, so the person is told to sign in again', ['reason' => $reason]);
+
+        return SignInRefusal::AnswerLost;
+    }
+
+    /**
+     * An answer to a password that arrived with a new handle and could not be read: the sign-in it may
+     * have made is held by that handle, so it is finished once under it.
+     *
+     * @param  string  $reason  What could not be read, for the log.
+     */
+    private function finishUnderTheNewHandle(string $reason): string|SignInRefusal
+    {
+        $this->log->warning('The answer to a password came with a new handle and could not be read, so the sign-in is finished under that handle once', ['reason' => $reason]);
+        $finished = $this->finish();
+
+        return $finished === SignInRefusal::NotSignedIn ? SignInRefusal::AnswerLost : $finished;
+    }
+
+    /**
+     * The server answered that the browser of this handle is not signed in: note it, so no silent finish
+     * asks about it again.
+     *
+     * @param  string  $handle  The handle the code was asked for.
+     */
+    private function notSignedIn(#[\SensitiveParameter] string $handle): SignInRefusal
+    {
+        $this->store->noteHandleNotSignedIn(self::digestOf($handle));
+
+        return SignInRefusal::NotSignedIn;
+    }
+
+    /**
+     * The digest of a handle as the session keeps it, which gives nothing of the handle away.
+     *
+     * @param  string  $handle  The handle.
+     */
+    private static function digestOf(#[\SensitiveParameter] string $handle): string
+    {
+        return hash('sha256', $handle);
     }
 
     /**

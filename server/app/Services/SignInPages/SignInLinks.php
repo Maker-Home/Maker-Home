@@ -263,6 +263,24 @@ final readonly class SignInLinks
     }
 
     /**
+     * End the note that answers a second press of a link as its first (R96): the sign-in session the press
+     * started and where it went are forgotten, so no later press is signed in by it. A press that carried
+     * another answer than the first ends it.
+     *
+     * @param  SignInLink  $link  The link a press used.
+     */
+    public function endPressNote(SignInLink $link): void
+    {
+        $this->database->transaction(function () use ($link): void {
+            $stored = SignInLink::query()->whereKey($link->id)->lockForUpdate()->firstOrFail();
+            $stored->started_sign_in_session_id = null;
+            $stored->went_to = null;
+            $stored->save();
+            $link->setRawAttributes($stored->getAttributes(), true);
+        });
+    }
+
+    /**
      * The link of one of a page's kinds that this browser pressed within the last few seconds, whose
      * second press is answered as the first was; null when there is none (R96).
      *

@@ -32,6 +32,7 @@ use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Services\SignIn\ClientService;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -210,6 +211,25 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $this->ids->next()->value, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => true]));
 
         $this->assertSame(['board.personalDataKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
+    }
+
+    public function test_the_board_is_told_when_a_key_that_signs_people_in_is_made_naming_its_client(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $maker = $this->people->person(name: 'Sample Key Maker');
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $client = $this->app->make(ClientService::class)->register('Sample Frontend Client', ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return'])->client;
+        $unmarked = $keys->make('Sample unmarked key', [Permission::SystemCallerAddressState], null, null, $maker->publicId())->key;
+        $marked = $keys->make('Sample marked key', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $maker->publicId(), $client->public_id)->key;
+
+        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $unmarked->public_id, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false, 'firstParty' => false]));
+        $this->assertSame([], $this->boardMessages($boardMember), 'A key that signs nobody in is not told.');
+        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $marked->public_id, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false, 'firstParty' => true]));
+
+        $this->assertSame(['board.signInKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
+        $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
+        $this->assertStringContainsString("Sample Key Maker made the integration key Sample marked key, for the client Sample Frontend Client ({$marked->public_id}), which signs people in", $texts[0]);
     }
 
     public function test_the_board_is_told_who_changed_a_plugins_keys_and_of_no_other_change(): void

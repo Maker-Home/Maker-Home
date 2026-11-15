@@ -14,7 +14,7 @@ final readonly class MakeIntegrationKeyRequest
      *
      * @param  list<string>  $permissions
      * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the key ends by itself, where it should: a moment later than now.
-     * @param  string|Omitted  $clientId  The id of the registered client a first-party frontend's key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference. Set when the key is made and never changed.
+     * @param  string|Omitted  $clientId  The id of the registered client a first-party frontend's key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.
      */
     public function __construct(
         public string $name,

@@ -643,7 +643,7 @@ final class HttpApiTransportTest extends TestCase
     ): HttpApiTransport {
         $context = new Repository(new Dispatcher);
         $context->add(TraceRequest::CONTEXT_KEY, 'requestId123');
-        $wiring = new FrontendWiring('https://api.example/', 'https://signin.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $frontendAddresses);
+        $wiring = new FrontendWiring('https://api.example/', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $frontendAddresses);
         $server = ['REMOTE_ADDR' => $connectionAddress, 'HTTP_USER_AGENT' => $device ?? ''];
 
         return new HttpApiTransport(

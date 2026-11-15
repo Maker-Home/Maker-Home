@@ -25,8 +25,9 @@ use App\Support\SecondFactorPages\StepOutcome;
  *
  * The operation keeps its own transactions: each answer is counted against the person before it is
  * checked, outside any transaction, so a wrong guess stays counted when the answer is refused; a recovery
- * code that was right is used whatever follows. A wrong answer is `malformed` naming `answer`, in the same
- * words whichever way it came, and leaves the sign-in waiting; too many wrong answers are `overLimit`, with
+ * code that was right is used whatever follows. A wrong answer is `malformed` naming `answer`, in the words
+ * of the way it came, a code's, a recovery code's or a passkey's, since the person chose the way and its
+ * words tell nobody anything more, and leaves the sign-in waiting; too many wrong answers are `overLimit`, with
  * the wait in its words. A sign-in in progress that waited too long, or whose person may no longer sign
  * in, is ended and answered `signInRanOut`, as is a link's step whose link no longer works.
  *

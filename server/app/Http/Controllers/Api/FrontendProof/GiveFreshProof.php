@@ -27,7 +27,8 @@ use App\Support\SecondFactorPages\KeptInBrowser;
  * own transactions. A proof given by password gives the browser's session a new handle, which the
  * answer carries; one given with a second factor keeps it, and a second press of the same answer within
  * seconds is answered as the first, checking nothing again. A wrong answer is `malformed` naming
- * `answer`, in the same words whichever way it came, or `passwordInUse` for the password in use.
+ * `answer`, in the words of the way it came, since the person chose the way and naming it tells nobody
+ * anything, or `passwordInUse` for the password in use.
  * Every rule of it is {@see ProofGiving}'s.
  */
 final readonly class GiveFreshProof

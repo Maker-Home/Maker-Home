@@ -103,7 +103,7 @@ interface SecondFactorChecks
      *
      * @throws \LogicException When a transaction is open.
      */
-    public function checkPasskey(SignInSession|Person $prover, string $challenge, string $answer): true|Refusal;
+    public function checkPasskey(SignInSession|Person $prover, string $challenge, #[\SensitiveParameter] string $answer): true|Refusal;
 
     /**
      * Check a recovery code, and use it up.

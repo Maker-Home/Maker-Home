@@ -40,6 +40,12 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
     /** The browser's address the frontend states, the test's own. */
     protected string $statedAddress;
 
+    /** The opening a press names where the test knows of none: of the right shape, and held by no browser. */
+    protected const string NO_OPENING = '0000000000000000000000';
+
+    /** @var array<string, string> The opening each handle's browser last opened, as the frontend's page would carry it to the press. */
+    protected array $openings = [];
+
     #[\Override]
     protected function setUp(): void
     {
@@ -76,7 +82,9 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
     }
 
     /**
-     * Call one of the tag's operations through the test's frontend, for a browser.
+     * Call one of the tag's operations through the test's frontend, for a browser. A press, or a new
+     * password, that names no opening names the one the browser's handle last opened, as the frontend's
+     * page carries it, and the handle an answer gives goes on holding it.
      *
      * @param  string  $operation  The last segment of its path, such as `linkRequests`.
      * @param  ?array<string, mixed>  $body  The body; null sends none.
@@ -86,7 +94,22 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
      */
     protected function pass(string $operation, ?array $body = null, ?string $handle = null, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', self::BASE.$operation, $body, $this->frontend->headers($handle, [TrustedCallerAddress::STATED_ADDRESS_HEADER => $this->statedAddress, ...$more]));
+        $opening = $handle === null ? null : ($this->openings[$handle] ?? null);
+        if (in_array($operation, ['linkPresses', 'newPasswords'], true) && ! array_key_exists('openingId', $body ?? [])) {
+            $body = [...$body ?? [], 'openingId' => $opening ?? self::NO_OPENING];
+        }
+        $response = $this->callOperation('POST', self::BASE.$operation, $body, $this->frontend->headers($handle, [TrustedCallerAddress::STATED_ADDRESS_HEADER => $this->statedAddress, ...$more]));
+        $answered = $response->headers->get(FirstPartyCall::HANDLE_HEADER);
+        if (is_string($answered)) {
+            $openedNow = $operation === 'openedLinks' ? $response->json('openingId') : null;
+            if (is_string($openedNow)) {
+                $this->openings[$answered] = $openedNow;
+            } elseif ($opening !== null && $operation !== 'openedLinks') {
+                $this->openings[$answered] = $opening;
+            }
+        }
+
+        return $response;
     }
 
     /**

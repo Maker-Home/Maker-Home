@@ -42,11 +42,15 @@ final class ConfirmDialogTest extends TestCase
         $this->assertTrue(ConfirmDialog::begun('s', self::form(ProofKind::SecondFactor), '/admin', '/a', new SecondFactorAgain(SecondFactorAgainState::SetUpDue, [], null, false))->setUpDue);
     }
 
-    public function test_a_link_sent_offers_no_other_way(): void
+    public function test_the_persons_own_record_is_named_as_the_pages_name_it_and_never_by_its_id(): void
     {
-        $dialog = (new ConfirmDialog('state', ProofKind::FreshProof, '/admin', '/a', 'POST', 'Do it.', [], ['password', 'emailedLink'], true))->withLinkSent();
+        $begun = new BegunFreshProof('Proof01', 'Make a personal token.', ['Person01', 'Another record'], [ProofWay::RecoveryCode], false, null, false, new \DateTimeImmutable);
 
-        $this->assertSame([[], false, true, 'Do it.'], [$dialog->ways, $dialog->passwordInUse, $dialog->linkSent, $dialog->action]);
+        $dialog = ConfirmDialog::begun('state', self::form(), '/portal/security', '/portal/security/personalTokens', $begun);
+
+        $this->assertSame([ConfirmDialog::OWN_RECORD, 'Another record'], $dialog->records);
+        $this->assertSame(['Your own account', 'Person02'], ConfirmDialog::recordsFor(['Person01', 'Person02'], 'Person01'));
+        $this->assertSame(['Person01'], ConfirmDialog::recordsFor(['Person01'], null), 'Nobody known, nothing renamed.');
     }
 
     public function test_one_that_would_send_the_answer_off_the_frontend_is_not_read_back(): void

@@ -1,7 +1,8 @@
 {{--
     One client (App\Http\Controllers\Admin\Clients\ShowClient): the form that changes it, and removing it
     behind a dialog. For this site's own client ($ownClient) the page and the dialog say what stops working
-    and that only the command line restores it; $ownAddresses are the return addresses this site uses.
+    and that only the command line restores it; $ownAddresses are the return addresses this site uses, one
+    for each of its own addresses.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin :title="$client->name">
@@ -20,7 +21,7 @@
     @if ($ownClient)
         <div class="alert alert-warning" role="note" data-testid="ownClient">
             <h2 class="alert-title h4">This is this site's own client</h2>
-            <p>Everyone signs in to these screens through it. Removing it, or taking away one of its return addresses this site uses, stops everyone signing in here, you included, until a system admin runs <code>mh client add</code> on the server.</p>
+            <p>Everyone signs in to these screens through it. Removing it revokes this site's key, so every page here stops, for you and everyone else. A system admin puts it back with <code>mh client add --frontend-key --own-sign-in-pages</code> on the server, and puts the new id, secret and key into this site's environment. Taking away one of the return addresses below stops signing in at that address.</p>
             <p class="mb-0">This site's return addresses:</p>
             <ul class="mb-0">
                 @foreach ($ownAddresses as $address)
@@ -47,7 +48,7 @@
                     </div>
                     <div class="modal-body">
                         @if ($ownClient)
-                            <p class="text-danger" data-testid="ownClientWarning">This is this site's own client. Removing it stops everyone signing in here, you included, and ends every sign-in through it. Only a system admin running <code>mh client add</code> on the server puts it back.</p>
+                            <p class="text-danger" data-testid="ownClientWarning">This is this site's own client. Removing it revokes this site's key, so every page here stops, for you and everyone else. A system admin puts it back with <code>mh client add --frontend-key --own-sign-in-pages</code> on the server, and puts the new id, secret and key into this site's environment.</p>
                         @endif
                         <p class="mb-0">The client can no longer send people to sign in, exchange a code or renew a token. You will be asked to prove it is you again.</p>
                     </div>

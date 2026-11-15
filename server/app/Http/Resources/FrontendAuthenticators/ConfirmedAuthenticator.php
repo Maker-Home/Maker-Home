@@ -4,19 +4,38 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+
 /**
- * An authenticator app just set up (docs/design.md SEC-2): its record, and the person's new recovery codes,
- * which come with every factor set up, replace the set they had and are answered this once and never
- * again.
+ * An authenticator app just set up (docs/design.md SEC-2, SEC-10): its record, and the person's new
+ * recovery codes, each of the person's sign-in class. The codes come with every factor set up, replace the
+ * set they had and are answered this once and never again: a second press of the same set-up within
+ * seconds is answered with the same app and none.
  */
-final readonly class ConfirmedAuthenticator
+final readonly class ConfirmedAuthenticator implements PersonRecordAnswer
 {
     /**
      * @param  AuthenticatorApp  $authenticator  The app's record.
-     * @param  list<string>  $recoveryCodes  The person's new recovery codes, as they are shown.
+     * @param  list<string>  $recoveryCodes  The person's new recovery codes, as they are shown; empty in the answer to the
+     *                                       same confirm sent again moments later, since the first answer carried them.
+     * @param  PublicId  $personId  The person whose app it is; not a field.
      */
     public function __construct(
-        public AuthenticatorApp $authenticator,
-        #[\SensitiveParameter] public array $recoveryCodes,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public AuthenticatorApp $authenticator,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[\SensitiveParameter] public array $recoveryCodes,
+        private PublicId $personId,
     ) {}
+
+    /**
+     * The person it is about.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
 }

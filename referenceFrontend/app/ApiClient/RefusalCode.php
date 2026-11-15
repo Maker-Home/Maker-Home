@@ -112,6 +112,7 @@ enum RefusalCode: string
     case SignInRefused = 'signInRefused';
     case PasswordTooShort = 'passwordTooShort';
     case LinkNotWorking = 'linkNotWorking';
+    case AnotherLinkOpened = 'anotherLinkOpened';
     case SignInRanOut = 'signInRanOut';
     case SignInNeeded = 'signInNeeded';
     case NotEnoughCredit = 'notEnoughCredit';

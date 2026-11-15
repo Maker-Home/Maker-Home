@@ -15,6 +15,7 @@ final class RateLimitClasses
         'publicReading' => ['address'],
         'publicWriting' => ['address', 'target'],
         'signIn' => ['address', 'target'],
+        'signInStep' => ['address'],
         'checkout' => ['address', 'target'],
         'signedInMember' => ['person', 'token', 'target'],
         'admin' => ['person', 'key', 'target'],

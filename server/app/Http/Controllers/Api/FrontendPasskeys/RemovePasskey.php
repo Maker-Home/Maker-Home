@@ -9,8 +9,8 @@ use App\Models\SecondFactor\Passkey;
 use App\Services\SecondFactor\SecondFactorService;
 
 /**
- * Remove one of the person's passkeys or security keys through a first-party frontend (docs/design.md
- * SEC-2, SEC-59, R274): of this frontend's address or of any other, so one that works only elsewhere can
+ * Remove a passkey or security key (docs/design.md SEC-2, SEC-59, R274): a person removes one of their
+ * own through a first-party frontend, of this frontend's address or of any other, so one that works only elsewhere can
  * be removed here. It is told to the person through the security notices. When it was their last second
  * factor, their recovery codes go with it, and a role's powers are off until another is set up.
  */

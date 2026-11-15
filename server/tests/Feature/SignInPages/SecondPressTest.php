@@ -11,6 +11,7 @@ use App\Models\People\SignInAddressChange;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\KnownBrowsers;
+use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -165,13 +166,14 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->browse('GET', $this->linkSentTo(SignInPagesNotices::RESET_LINK, $this->addressOf($person)));
         $changes = $this->passwordChanges($person->id);
         $this->crossedBy(function (SignInLink $link) use ($person): void {
+            $this->app->make(Passwords::class)->set($person, 'the password both presses sent');
             $started = $this->app->make(SignInSessions::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
             $this->app->make(SignInLinks::class)->recordStarted($link, $started, '/signIn/security');
         });
 
-        $form = ['password' => 'the password the second press sent', 'passwordAgain' => 'the password the second press sent'];
+        $form = ['password' => 'the password both presses sent', 'passwordAgain' => 'the password both presses sent'];
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/newPassword', $form)));
-        $this->assertSame($changes, $this->passwordChanges($person->id), 'The losing press set no password.');
+        $this->assertSame($changes + 1, $this->passwordChanges($person->id), 'The crossing press set the password, and the losing press set none.');
         $this->browse('GET', '/signIn/security')->assertStatus(200);
     }
 

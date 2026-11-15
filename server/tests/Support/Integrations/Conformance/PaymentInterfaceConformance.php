@@ -814,7 +814,7 @@ abstract class PaymentInterfaceConformance extends TestCase
             'Conformance',
             'https://frontend.example.org/checkout/return',
             'https://frontend.example.org/checkout/cancel',
-            'state-'.bin2hex(random_bytes(12)),
+            'state-'.self::randomPart(random_bytes(12)),
         );
     }
 

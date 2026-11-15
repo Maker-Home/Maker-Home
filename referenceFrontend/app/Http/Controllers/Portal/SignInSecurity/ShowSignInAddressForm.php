@@ -22,8 +22,9 @@ use Illuminate\Http\Response;
  * the undo of the last one (`readSignInSecurity`): while it waits the page says until when and draws no
  * form, since the server refuses the change then. Otherwise it begins the fresh proof the change asks
  * (`beginFreshProof` for `requestOwnSignInAddressChange`), and the form carries its ways beside the new
- * address, so one post gives the proof and asks the change ({@see ChangeSignInAddress}). After a refusal
- * only the address typed is put back.
+ * address, so one post gives the proof and asks the change ({@see ChangeSignInAddress}). Where the post
+ * before gave the proof and the change was refused, no proof is begun and the page says the one given
+ * still counts. After a refusal only the address typed is put back.
  */
 final readonly class ShowSignInAddressForm
 {
@@ -61,7 +62,7 @@ final readonly class ShowSignInAddressForm
             return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
         $proof = null;
-        if ($security->signInAddressChangeWaitsUntil === null) {
+        if ($security->signInAddressChangeWaitsUntil === null && ! $this->forms->proofGiven(ChangeSignInAddress::OPERATION)) {
             $proof = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->personId);
             if ($proof instanceof Refusal) {
                 return $this->answers->refusedPage($proof, 'beginFreshProof', self::TITLE);

@@ -107,10 +107,11 @@
                     return;
                 }
                 answer.value = credentialJson(credential);
+                // Sent as a press is, so sendOnce.js sees it and a second click sends nothing more.
                 if (marked) {
                     form.requestSubmit(button);
                 } else {
-                    form.submit();
+                    form.requestSubmit();
                 }
             }).catch(() => {
                 say(form, 'That did not work, or was cancelled. Try again, or reload the page if it has been more than a minute.');

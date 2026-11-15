@@ -50,6 +50,9 @@ final readonly class SessionSignInStore implements SignInStore
     /** The session key of the moment a renewal was last asked for and not answered. */
     public const string RENEWAL_UNANSWERED = 'signIn.renewalUnansweredAt';
 
+    /** The session key of the digest of the handle the server last answered as not signed in. */
+    public const string HANDLE_NOT_SIGNED_IN = 'signIn.handleNotSignedIn';
+
     /**
      * @param  Session  $session  The browser's session.
      * @param  Repository  $context  Laravel's context, for the request.
@@ -93,6 +96,28 @@ final readonly class SessionSignInStore implements SignInStore
     }
 
     /**
+     * Note that the server answered a handle as not signed in.
+     *
+     * @param  string  $handleDigest  The handle's digest.
+     */
+    #[\Override]
+    public function noteHandleNotSignedIn(string $handleDigest): void
+    {
+        $this->session->put(self::HANDLE_NOT_SIGNED_IN, $handleDigest);
+    }
+
+    /**
+     * The digest of the handle the server last answered as not signed in.
+     */
+    #[\Override]
+    public function handleNotSignedIn(): ?string
+    {
+        $digest = $this->session->get(self::HANDLE_NOT_SIGNED_IN);
+
+        return is_string($digest) ? $digest : null;
+    }
+
+    /**
      * Keep the person's token under a new session id and a new forgery secret. What was typed and what a
      * page left for the next one are forgotten, so nothing of whoever used the browser before passes to
      * the person signing in (SEC-19); a form kept for a proof names its own person and is offered to
@@ -114,7 +139,7 @@ final readonly class SessionSignInStore implements SignInStore
             }
             $this->session->put($list, []);
         }
-        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED]);
+        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED, self::HANDLE_NOT_SIGNED_IN]);
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
     }

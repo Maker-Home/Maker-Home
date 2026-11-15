@@ -10,6 +10,7 @@ use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\ProofGiving;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
@@ -265,6 +266,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertSame('The browser the frontend saw', $signIns->deviceOf($this->flowRequest(self::newKey(), [SignIns::CALLER_DEVICE => '  The browser the frontend saw  '])));
         $this->assertSame(200, mb_strlen($signIns->deviceOf($this->flowRequest(self::newKey(), [SignIns::CALLER_DEVICE => str_repeat('é', 300)]))));
         $this->assertSame('A browser that did not say what it is', $signIns->deviceOf($this->flowRequest(self::newKey(), [SignIns::CALLER_DEVICE => ' '])));
+        $this->assertSame('A browser that did not say what it is', $signIns->deviceOf($this->flowRequest(self::newKey(), [ProofGiving::FIRST_PARTY_ORIGIN => 'https://front.example.org'], 'The frontend server\'s own HTTP library')), 'Through the first-party step the request\'s own User-Agent is never read.');
     }
 
     public function test_a_sign_in_through_a_frontend_records_the_device_it_stated(): void

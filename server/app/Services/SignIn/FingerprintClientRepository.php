@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Models\SignIn\Client;
+use App\Support\Dev\DevelopmentCredentials;
+use Illuminate\Contracts\Hashing\Hasher;
 use Laravel\Passport\Bridge\ClientRepository;
+use Laravel\Passport\ClientRepository as ClientModelRepository;
 
 /**
  * Passport's check of a client at the token address, with the client's secret compared to its
@@ -14,10 +17,22 @@ use Laravel\Passport\Bridge\ClientRepository;
  * registered or is removed, a call that sends no secret, and a client whose kept value is not the
  * fingerprint of what was sent, one kept under the slow hash among them, are refused, and the library
  * answers `invalid_client`, which the token address counts as a refused credential
- * ({@see TokenAddressLimiter}). The third of the overrides of Passport's internals, beside the two stores.
+ * ({@see TokenAddressLimiter}). Outside development the development frontend's secret, which the
+ * repository holds, is refused whatever the client's row keeps ({@see DevelopmentCredentials}). The
+ * third of the overrides of Passport's internals, beside the two stores.
  */
 final class FingerprintClientRepository extends ClientRepository
 {
+    /**
+     * @param  ClientModelRepository  $clients  Finds the client.
+     * @param  Hasher  $hasher  Passport's hasher, which this check never uses.
+     * @param  DevelopmentCredentials  $development  The development client's secret, refused outside development.
+     */
+    public function __construct(ClientModelRepository $clients, Hasher $hasher, private readonly DevelopmentCredentials $development)
+    {
+        parent::__construct($clients, $hasher);
+    }
+
     /**
      * Whether the client named is live and the secret sent is its own.
      *
@@ -30,6 +45,6 @@ final class FingerprintClientRepository extends ClientRepository
     {
         $record = $this->clients->findActive($clientIdentifier);
 
-        return $record instanceof Client && $clientSecret !== null && $record->secretMatches($clientSecret);
+        return $record instanceof Client && $clientSecret !== null && $record->secretMatches($clientSecret) && ! $this->development->refusesClientSecret($clientSecret);
     }
 }

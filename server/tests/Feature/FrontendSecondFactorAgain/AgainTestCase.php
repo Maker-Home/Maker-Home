@@ -20,15 +20,18 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\PasskeyAddress;
 use App\Support\SignIn\SignInSettings;
-use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
+use Laravel\Fortify\TwoFactorAuthenticationProvider;
 use PragmaRX\Google2FA\Google2FA;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
 use Tests\Support\MemoryLogger;
+use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -36,7 +39,9 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
  * operations through the whole kernel, called through a frontend of the test's own with a marked key, the
  * person's token and a browser's handle signed in to the session that token names. The second factor
  * part's real services run, the log is kept in memory, and an authenticator app's codes are made from its
- * secret for the time step now or one either side, as the server accepts them.
+ * secret for the time step now or one either side, as the server accepts them. The test's time stands
+ * still unless the test moves it, and the server's checker reads the same clock, so a code drawn for a
+ * step is checked against that step however slowly the run goes.
  */
 abstract class AgainTestCase extends FirstPartyTestCase
 {
@@ -74,6 +79,10 @@ abstract class AgainTestCase extends FirstPartyTestCase
         parent::setUp();
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
+        // The test's time stands still, and the app's codes are made and checked by its clock alone.
+        $this->freezeTime();
+        $this->codes = new ClockedAppCodes($this->app->make(ClockInterface::class));
+        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
         // What the run's first test made holds the announcer, the settings and the log that were bound then.
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
@@ -82,7 +91,6 @@ abstract class AgainTestCase extends FirstPartyTestCase
             $this->app->forgetInstance($holds);
         }
         $this->factors = $this->app->make(SecondFactorService::class);
-        $this->codes = new Google2FA;
         foreach (self::LEAK_TABLES as $table) {
             $this->before[$table] = (int) DB::table($table)->max('id');
         }
@@ -252,7 +260,7 @@ abstract class AgainTestCase extends FirstPartyTestCase
      */
     protected function assertNowhere(array $values, array $texts = []): void
     {
-        $everything = [...$texts, ...$this->browserSessions()];
+        $everything = [...$texts, ...$this->sessionsHeld()];
         foreach ($this->log->entries() as $entry) {
             $everything[] = $entry['message'].' '.json_encode($entry['context']);
             foreach ($entry['context'] as $value) {
@@ -270,22 +278,5 @@ abstract class AgainTestCase extends FirstPartyTestCase
                 $this->assertDoesNotMatchRegularExpression($word, $text, "The value {$value} is stored, logged or shown.");
             }
         }
-    }
-
-    /**
-     * What every browser's session in the store holds, decrypted, as the session store reads it.
-     *
-     * @return list<string>
-     */
-    private function browserSessions(): array
-    {
-        $encrypter = $this->app->make(Encrypter::class);
-        $held = [];
-        foreach (DB::table('sessions')->pluck('payload') as $payload) {
-            $held[] = $encrypter->decrypt((string) base64_decode((string) $payload, true), false);
-        }
-        $this->assertNotSame([], $held, 'The browser\'s sessions are in the store, to be searched.');
-
-        return array_map(strval(...), $held);
     }
 }

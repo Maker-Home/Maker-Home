@@ -236,7 +236,6 @@ final class StageCommand extends Command
             $run->temporaryDirectory,
             $frontendStorage,
             $this->address(self::LISTEN_ON, $server),
-            $this->address(self::SERVER_HOST, $server),
             $sessionStoreKey,
             $credentials,
         );

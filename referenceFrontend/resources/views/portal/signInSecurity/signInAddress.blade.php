@@ -37,12 +37,14 @@
                         @endif
                         A link is sent to the new address, and the change is made once it is opened there.
                     </p>
-                    @if ($proof === null)
+                    @if ($security->signInAddressChangeWaitsUntil !== null)
                         <div class="alert alert-info" role="status" data-testid="undoPending">
                             Your last change of sign-in address can still be undone from the link sent to the address you had before. You can change it again after <x-moment :at="$security->signInAddressChangeWaitsUntil" />.
                         </div>
                     @else
-                        <p data-testid="proof-action">{{ $proof->action }}</p>
+                        @if ($proof !== null)
+                            <p data-testid="proof-action">{{ $proof->action }}</p>
+                        @endif
                         <form method="post" action="{{ route('portal.security.signInAddress.change') }}" novalidate data-testid="signInAddressForm"
                               @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($proof->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
                             @csrf
@@ -55,9 +57,15 @@
                                     <div class="invalid-feedback" id="{{ $form }}-address-error">{{ $addressFault }}</div>
                                 @endif
                             </div>
-                            @include('portal.signInSecurity.proof', ['button' => 'Change address'])
+                            @if ($proof !== null)
+                                @include('portal.signInSecurity.proof', ['button' => 'Change address'])
+                            @else
+                                @include('portal.signInSecurity.proofGiven', ['button' => 'Change address'])
+                            @endif
                         </form>
-                        @include('portal.signInSecurity.proofLink', ['action' => route('portal.security.signInAddress.link')])
+                        @if ($proof !== null)
+                            @include('portal.signInSecurity.proofLink', ['action' => route('portal.security.signInAddress.link')])
+                        @endif
                     @endif
                 </div>
                 <div class="card-footer">

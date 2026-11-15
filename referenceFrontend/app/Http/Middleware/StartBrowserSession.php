@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Admin\FreshProofs;
+use App\Services\SignIn\SessionSignInStore;
 use App\Support\SecretFields;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\SessionManager;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Laravel's session step, with the lock on one browser's session as config/session.php sets it, and
@@ -19,6 +22,10 @@ use Illuminate\Session\SessionManager;
  * the link's secret once ({@see SecretFields::inAddress()}); the previous address stays what it was.
  * And a field that carries a sign-in secret is taken out of the fields flashed for a form drawn again,
  * whoever flashed them, just before the session is written, so no controller's slip keeps one.
+ *
+ * The answer to a request on a session a fresh proof left behind, which holds only the mark that a
+ * press was sent (App\Services\Admin\FreshProofs), sets no cookie: the browser keeps the new session
+ * the proof gave it, which the first press's answer named.
  */
 final class StartBrowserSession extends StartSession
 {
@@ -47,6 +54,22 @@ final class StartBrowserSession extends StartSession
             return;
         }
         parent::storeCurrentUrl($request, $session);
+    }
+
+    /**
+     * Name the session in the answer's cookie, unless it is one a fresh proof left behind and nobody has
+     * signed in to since.
+     *
+     * @param  Response  $response  The answer.
+     * @param  Session  $session  The request's session.
+     */
+    #[\Override]
+    protected function addCookieToResponse(Response $response, Session $session): void
+    {
+        if ($session->get(FreshProofs::LEFT_BEHIND_KEY) === true && ! $session->has(SessionSignInStore::GRANT)) {
+            return;
+        }
+        parent::addCookieToResponse($response, $session);
     }
 
     /**

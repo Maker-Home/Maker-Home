@@ -59,7 +59,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame(hash('sha256', $secret), DB::table('integration_keys')->where('public_id', $id)->value('secret_hash'), 'The record keeps the SHA-256 of the secret.');
         $this->assertSame(1, $this->entries($id, 'created'));
         $this->assertSame([[
-            'integrationKeyId' => $id, 'kind' => 'general', 'readsPersonalData' => false, 'madeByPersonId' => $admin['personId'],
+            'integrationKeyId' => $id, 'kind' => 'general', 'readsPersonalData' => false, 'firstParty' => false, 'madeByPersonId' => $admin['personId'],
         ]], $this->announced(HookName::IntegrationKeyCreated));
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $admin['headers'])->assertStatus(200);

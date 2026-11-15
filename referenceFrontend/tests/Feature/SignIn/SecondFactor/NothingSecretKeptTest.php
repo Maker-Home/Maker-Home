@@ -12,6 +12,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
+use Tests\Support\ReportedFailures;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -19,7 +20,8 @@ use Tests\TestCase;
  * A second factor typed on the step's page, or given by the browser's passkey call, passes through the
  * frontend and is kept nowhere (docs/design.md LOG-3, SEC-19, D199): not in the log, not in the
  * browser's session's entry, not on the page that answers, whether the server takes it, refuses it, or
- * answers outside its contract, debug on.
+ * answers outside its contract, debug on, with arguments kept in the failure's trace
+ * ({@see ReportedFailures}).
  */
 final class NothingSecretKeptTest extends TestCase
 {
@@ -76,16 +78,18 @@ final class NothingSecretKeptTest extends TestCase
         config(['app.debug' => true]);
         $this->api->answerOutsideTheContract('POST', self::ANSWER, 200, ['notAState' => true]);
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]);
+        $page = ReportedFailures::keepingArguments(fn (): TestResponse => $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]));
 
         $page->assertStatus(500)->assertSee('data-testid="errorPage"', false);
+        $this->assertTrue(ReportedFailures::keptArguments($this->log->entries()), 'The trace keeps the arguments of the calls.');
         $this->assertNotSame([], $this->log->entries());
         $this->assertKeptNowhere($answer, $page);
     }
 
     /**
      * The value is in none of the places a secret could be kept: the page, the log with every
-     * exception's trace and its arguments, and the browser's session's entry as it was stored.
+     * exception's trace and the arguments of the application's calls in it, and the browser's session's
+     * entry as it was stored.
      *
      * @param  string  $secret  The value sent.
      * @param  TestResponse<Response>  $page  The answer drawn.
@@ -100,7 +104,8 @@ final class NothingSecretKeptTest extends TestCase
     }
 
     /**
-     * Every entry of the log as text, an exception with its message, its trace and each frame's arguments.
+     * Every entry of the log as text, an exception with its message, its trace and the arguments of the
+     * application's calls in it.
      */
     private function logged(): string
     {
@@ -109,7 +114,7 @@ final class NothingSecretKeptTest extends TestCase
             $text .= $entry['message'].json_encode($entry['context'], JSON_PARTIAL_OUTPUT_ON_ERROR);
             foreach ($entry['context'] as $value) {
                 for ($failure = $value; $failure instanceof \Throwable; $failure = $failure->getPrevious()) {
-                    $text .= $failure->getMessage().$failure->getTraceAsString().json_encode($failure->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR);
+                    $text .= $failure->getMessage().$failure->getTraceAsString().ReportedFailures::argumentsOf($failure);
                 }
             }
         }

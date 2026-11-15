@@ -122,7 +122,7 @@ services:
         image: *developmentImage
         # The frontend's own short block, and nothing of the server's (OPS-20, OPS-21): the API's
         # address as the frontend reaches it (the web server by its service name, not server.localhost,
-        # which from inside a container is the container itself) and the server's as a browser does, its own key, its id and
+        # which from inside a container is the container itself), its own key, its id and
         # secret as a registered client, the key that encrypts its session store, the address its pages
         # link to for the source (POR-17), the front's address header (none in development, which has no
         # connector), its own addresses (the origins of the client's return addresses), and where its log goes. The key, the client id and the secret are the development
@@ -134,7 +134,6 @@ services:
         environment:
             MH_ENVIRONMENT: local
             MH_API_URL: http://mh-web
-            MH_SIGN_IN_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
             MH_FRONTEND_KEY: mhk_devFrontMark_theMarkedKeyForTheDevelopmentOne
             MH_CLIENT_ID: developmentFrontClient
             MH_CLIENT_SECRET: developmentFrontendClientSecretForDevelopmentOnly

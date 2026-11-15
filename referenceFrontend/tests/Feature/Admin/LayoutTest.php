@@ -171,6 +171,29 @@ final class LayoutTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('container-fluid', self::between((string) $page->getContent(), '<header', '</header>'));
     }
 
+    public function test_no_portal_page_no_page_under_the_dialog_and_no_list_pager_writes_the_address_it_was_drawn_at_into_a_link(): void
+    {
+        $this->signedIn();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['signInAddress' => 'member@example.org', 'hasPassword' => true, 'leastPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+
+        $portal = $this->get('/portal/security/signIn?code=aSecretInTheQuery')->assertOk();
+
+        $this->assertStringNotContainsString('aSecretInTheQuery', (string) $portal->getContent(), 'The portal layout.');
+
+        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', 'Your role\'s powers have lapsed.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('GET', '/api/v1/roles', 200, ['items' => [], 'nextCursor' => 'theNextPage']);
+
+        $refused = $this->get('/admin/roles?code=aSecretInTheQuery')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="refusal"', false);
+
+        $this->assertStringNotContainsString('aSecretInTheQuery', (string) $refused->getContent(), 'The refusal and the dialog over it.');
+
+        $listed = $this->get('/admin/roles?cursor=thisPage&code=aSecretInTheQuery')->assertOk()->assertSee('data-testid="nextPage"', false);
+
+        $listed->assertSee('href="http://localhost/admin/roles?cursor=theNextPage"', false)->assertSee('href="http://localhost/admin/roles"', false);
+        $this->assertStringNotContainsString('aSecretInTheQuery', (string) $listed->getContent(), 'The list\'s pager.');
+    }
+
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_first(): void
     {
         $this->get('/signInAndSecurity?returnTo=%2Fadmin')->assertRedirectContains('/signIn?returnTo=');

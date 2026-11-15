@@ -46,17 +46,30 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $page->assertDontSee('With your password');
     }
 
-    public function test_a_person_with_no_second_factor_proves_with_the_password_in_use_or_a_link(): void
+    public function test_a_person_with_no_second_factor_and_no_password_proves_with_a_link(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['password', 'emailedLink']);
+        $this->scriptProof(['emailedLink'], ['passwordInUse' => false]);
 
         $page = $this->get('/portal/security/password');
 
         self::assertPortalPage($page);
-        $page->assertSee('With your password')->assertSee('Password in use')->assertSee('With a link sent to your email');
+        $page->assertSee('With a link sent to your email')->assertDontSee('With your password');
         $page->assertSee('action="http://localhost/portal/security/password/link"', false)->assertSee('Email me a link');
+    }
+
+    public function test_a_person_with_a_password_is_offered_no_link_where_the_proof_asks_the_password_in_use(): void
+    {
+        $this->signInAsMember();
+        $this->scriptSecurity();
+        $this->scriptProof(['password', 'emailedLink'], ['passwordInUse' => true]);
+
+        $page = $this->get('/portal/security/password');
+
+        self::assertPortalPage($page);
+        $page->assertSee('With your password')->assertSee('Password in use');
+        $page->assertDontSee('With a link sent to your email')->assertDontSee('Email me a link')->assertDontSee('/portal/security/password/link');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'name="passwordInUse"'), 'The password in use is asked once.');
     }
 
@@ -185,6 +198,30 @@ final class PasswordFormTest extends SignInSecurityTestCase
 
         $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/password', 'At least 12 characters.', 'password-password');
         $this->assertKeptNowhere([self::PASSWORD_IN_USE, self::CODE]);
+    }
+
+    public function test_after_a_proof_given_and_a_change_refused_the_page_asks_no_proof_again_and_sends_the_change_alone(): void
+    {
+        $this->signInAsMember();
+        $this->scriptSecurity();
+        $this->scriptProof(['recoveryCode']);
+        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 204);
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('malformed', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
+        $this->get('/portal/security/password')->assertSee('With a recovery code');
+        $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['recoveryCode'], 'password' => 'short', 'recoveryCode' => 'abcd-efgh']);
+        $this->scriptSecurity();
+
+        $page = $this->get('/portal/security/password');
+
+        self::assertPortalPage($page);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs'), 'No new proof is begun, so no second recovery code is spent.');
+        $page->assertSee('data-testid="proofGiven"', false)->assertSee('You confirmed it is you a moment ago')
+            ->assertDontSee('name="freshProofId"', false)->assertDontSee('With a recovery code')->assertSee('>Change password</button>', false);
+
+        $this->post('/portal/security/password', ['password' => self::NEW_PASSWORD])->assertRedirect('http://localhost/portal/security/signIn');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers'), 'The change is sent alone.');
+        $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password')[1]['body']);
     }
 
     public function test_a_form_that_answers_no_way_sends_the_change_alone(): void

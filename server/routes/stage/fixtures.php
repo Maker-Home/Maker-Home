@@ -2,7 +2,7 @@
 
 /*
  * The browser stage's addresses: the fixture address (App\Http\Controllers\Stage\RunFixture) and the
- * stand-in for a client's return address (App\Http\Controllers\Stage\ShowClientReturn). Loaded by
+ * stage's client return page (App\Http\Controllers\Stage\ShowClientReturn). Loaded by
  * App\Providers\StageServiceProvider in the testing environment only, so in the local and production
  * environments the routes do not exist. Outside the API's group: they are in no contract, take no
  * credential and answer only the stage's own specs.

@@ -28,7 +28,8 @@ use Psr\Clock\ClockInterface;
  * The last way in is never refused. Past the address's hour's or day's number, one link in each interval
  * (a setting) still goes to the address, whoever asks: it lands in the owner's mailbox, so a stranger who
  * spends the address's numbers, and its wrong-password ceiling, never leaves the owner in a new browser
- * with no way to sign in. That link is counted by its source alone, never by the address.
+ * with no way to sign in. That link is counted by its source alone, never by the address. The same one
+ * link an interval goes past a frontend's key's own number ({@see takeLastWay()}).
  *
  * A link a signed-in browser asks for its person's own sign-in address (a fresh proof's, a security
  * proof's) is held to a day's number of its own, a setting, kept under the browser's mark and that
@@ -121,6 +122,26 @@ final readonly class LinkAddressLimits
             }
         }
         $this->hit($counts);
+
+        return null;
+    }
+
+    /**
+     * Take an address's last way in for a link asked through a frontend's key past the key's own number,
+     * from a connection address new to the key ({@see KeyAttemptLimits}): one link in each interval still
+     * goes to the address whatever the key's count says, whether or not the address is past its own
+     * numbers, by the same one place {@see count()} takes. Such a link is counted by its source alone.
+     *
+     * @param  string  $address  The address the link would go to.
+     * @return ?RefusalResponse Null once the interval's place is taken; `overLimit` with the seconds to wait
+     *                          where this interval's link has gone.
+     */
+    public function takeLastWay(string $address): ?RefusalResponse
+    {
+        $key = $this->lastWayKey($address);
+        if ($this->limiter->attempts($key) > 0 || $this->limiter->hit($key, $this->settings->integer(SignInPagesSettings::LINK_LAST_WAY_INTERVAL_SECONDS)) > 1) {
+            return $this->refuse($address, $this->limiter->availableIn($key));
+        }
 
         return null;
     }

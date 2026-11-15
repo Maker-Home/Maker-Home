@@ -13,9 +13,11 @@ final readonly class SetPasswordFromLinkRequest
      * The fields, as the contract names them.
      *
      * @param  string  $password  The new password. Its least length is the person's, which opening the link answers.
+     * @param  string  $openingId  The id of the opening the page that is pressed showed, as `openSignInLink` answered it. A password sent for an opening the browser no longer holds, another link having been opened in it since, is refused `anotherLinkOpened` and nothing is changed.
      */
     public function __construct(
         #[\SensitiveParameter] public string $password,
+        public string $openingId,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SetPasswordFromLinkRequest
     {
         return new self(
             password: Decode::asString(Decode::field($data, 'password')),
+            openingId: Decode::asString(Decode::field($data, 'openingId')),
         );
     }
 
@@ -41,6 +44,7 @@ final readonly class SetPasswordFromLinkRequest
     {
         $fields = [];
         $fields['password'] = $this->password;
+        $fields['openingId'] = $this->openingId;
 
         return $fields;
     }

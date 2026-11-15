@@ -85,6 +85,24 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
+     * Forget what was counted of one kind against one subject, in every window: what a fact that is no
+     * longer true was counted as, so that it is counted again when it is next true.
+     *
+     * @param  SecurityEventKind  $kind  The kind, never a limit's.
+     * @param  string  $subject  What it was counted against.
+     *
+     * @throws \InvalidArgumentException For a limit, whose counts are its own.
+     */
+    public function forget(SecurityEventKind $kind, string $subject): void
+    {
+        if ($kind === SecurityEventKind::OverLimit) {
+            throw new \InvalidArgumentException('A limit\'s counts are never forgotten before their age.');
+        }
+        $this->store->write(WorkingTable::SecurityEvents, static fn (Builder $table): int => $table->where('kind', $kind->value)
+            ->whereNull('rate_limit_class')->whereNull('counted_by')->where('subject', $subject)->delete());
+    }
+
+    /**
      * Count a caller refused an operation by the permission function, within the hour.
      *
      * @param  string  $caller  The caller as the log names it.

@@ -61,9 +61,11 @@ final class SecondFactorsTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have no authenticator app set up.')->assertSee('You have no passkey or security key.');
-        $page->assertDontSee('data-testid="noRecoveryCodes"', false);
+        $page->assertDontSee('data-testid="noRecoveryCodes"', false)->assertDontSee('You have 0 recovery codes left.')->assertDontSee('Make new recovery codes');
+        $page->assertSee('data-testid="noRecoveryCodesYet"', false)->assertSee('You have no recovery codes yet. They come with your first second factor');
 
-        $this->get('/portal/security/secondFactors')->assertSee('data-testid="noRecoveryCodes"', false)->assertDontSee('data-testid="setUpDue"', false);
+        $this->get('/portal/security/secondFactors')->assertSee('data-testid="noRecoveryCodes"', false)->assertSee('You have no recovery codes left.')
+            ->assertDontSee('You have 0 recovery codes left.')->assertDontSee('data-testid="noRecoveryCodesYet"', false)->assertDontSee('data-testid="setUpDue"', false);
     }
 
     public function test_a_read_the_api_refuses_is_the_refusal_page_in_its_words(): void
@@ -114,6 +116,17 @@ final class SecondFactorsTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'), 'Confirming asks no proof.');
         $this->assertNothingKept([self::RECOVERY_CODE, self::CODE], $log);
         $this->get('/portal/security/secondFactors')->assertDontSee(self::RECOVERY_CODE);
+    }
+
+    public function test_a_confirm_the_server_answers_again_with_no_codes_shows_none_and_says_where_new_ones_are_made(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', $this->path('authenticators'), 201, ['authenticator' => self::app('phoneApp', 'Phone'), 'recoveryCodes' => []]);
+
+        $answer = $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE]);
+
+        self::assertPortalPage($answer, 201);
+        $answer->assertSee('Phone now gives your second factor.')->assertSee('are not shown again')->assertDontSee('data-testid="recoveryCodes"', false)->assertDontSee('These are your new recovery codes');
     }
 
     public function test_a_wrong_code_comes_back_to_the_form_with_no_secret_and_the_code_kept_nowhere_with_debug_on(): void

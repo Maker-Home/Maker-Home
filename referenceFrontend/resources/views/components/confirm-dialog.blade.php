@@ -49,9 +49,7 @@
                 </div>
             @endif
 
-            @if ($dialog->linkSent)
-                <p data-testid="confirmLinkSent">We sent a link to your sign-in address. Open it in this browser, the one you are signed in with, and press Confirm on the page it opens.</p>
-            @elseif ($dialog->setUpDue)
+            @if ($dialog->setUpDue)
                 <p data-testid="setUpDue">Your role asks for a second factor, and you have none yet. Set one up, then do what you asked again.</p>
                 <a class="btn btn-primary" href="/portal/security/secondFactors">Set up a second factor</a>
             @else
@@ -111,18 +109,14 @@
                 @endif
 
                 @php
-                    $linkFor = $dialog->offers($ways::EmailedLink) ? app(\App\Services\Admin\FreshProofs::class)->waitingUnder($state) : null;
-                    $linkRequest = \App\Http\Controllers\ConfirmLink\RequestProofLink::class;
+                    $linkFor = $dialog->offers($ways::EmailedLink) && ! $dialog->passwordInUse ? app(\App\Services\Admin\FreshProofs::class)->waitingUnder($state) : null;
                 @endphp
                 @if ($linkFor !== null && $linkFor->proofId !== null)
                     <section class="mb-3" aria-labelledby="confirmRegion-link">
                         <h3 class="h4" id="confirmRegion-link">With a link sent to your email</h3>
-                        <form method="post" action="/confirm/linkRequest">
+                        <form method="post" action="{{ route('confirmLink.request', [], false) }}">
                             @csrf
-                            <input type="hidden" name="{{ $linkRequest::PROOF_FIELD }}" value="{{ $linkFor->proofId }}">
-                            <input type="hidden" name="{{ $linkRequest::STATE_FIELD }}" value="{{ $state }}">
-                            <input type="hidden" name="{{ $linkRequest::METHOD_FIELD }}" value="{{ $linkFor->method }}">
-                            <input type="hidden" name="{{ $linkRequest::PATH_FIELD }}" value="{{ $linkFor->path }}">
+                            <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::PROOF_FIELD }}" value="{{ $linkFor->proofId }}">
                             <button type="submit" class="btn btn-secondary">Email me a link</button>
                         </form>
                     </section>

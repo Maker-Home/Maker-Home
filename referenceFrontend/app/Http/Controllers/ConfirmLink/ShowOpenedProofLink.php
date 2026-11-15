@@ -7,8 +7,10 @@ namespace App\Http\Controllers\ConfirmLink;
 use App\ApiClient\ProofWay;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\FreshProofs;
 use App\Services\ConfirmLink\ProofLinks;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Admin\ConfirmDialog;
 use App\Support\Admin\Face;
 use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\ConfirmLink\LinkLanding;
@@ -23,8 +25,9 @@ use Illuminate\Http\Response;
  * {@see ProofWay::EmailedLink} under {@see WAY_FIELD}, to the kept form's own address with its method;
  * the dialog's middleware there gives the proof (`giveFreshProofByLink`) and sends the kept action in the
  * same request. For a page that only read, the press goes to the dialog's own address for a page,
- * `/confirm`. The kept form is the one a link was asked for from this browser for the same proof and the
- * same person ({@see ProofLinks::waitingFor()}).
+ * `/confirm`. The kept form is the one the dialog keeps for the same proof and the same person
+ * ({@see FreshProofs::waitingForProof()}): its state, method and address are derived from it, never from
+ * what the browser sent. The person's own record is named as the dialog names it.
  *
  * A link opened in a browser that is not signed in there, or signed in as someone else since, is told to
  * be opened where the person is signed in, and nothing is offered. A link that does not work, a refusal
@@ -40,13 +43,15 @@ final readonly class ShowOpenedProofLink
     public const string PAGE_CONFIRM_PATH = '/confirm';
 
     /**
-     * @param  ProofLinks  $links  What the landing found, and the forms that wait.
+     * @param  ProofLinks  $links  What the landing found.
+     * @param  FreshProofs  $proofs  The forms that wait for a proof.
      * @param  SignedInSession  $session  Whether anyone is signed in in this browser.
      * @param  CurrentPerson  $person  Who is signed in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ProofLinks $links,
+        private FreshProofs $proofs,
         private SignedInSession $session,
         private CurrentPerson $person,
         private Factory $views,
@@ -81,14 +86,17 @@ final readonly class ShowOpenedProofLink
         if ($personId === null || $personId !== $landing->personId || $landing->freshProofId === null) {
             return $this->elsewhere();
         }
-        $form = $this->links->waitingFor($landing->freshProofId, $personId);
-        if ($form === null) {
+        $waiting = $this->proofs->waitingForProof($landing->freshProofId);
+        if ($waiting === null) {
             return $this->page('confirmLink.nothing', [], 404);
         }
+        [$state, $form] = $waiting;
 
         return $this->page('confirmLink.opened', [
             'landing' => $landing,
-            'form' => $form,
+            'records' => ConfirmDialog::recordsFor($landing->records, $personId),
+            'state' => $state,
+            'method' => $form->isPage() ? 'POST' : $form->method,
             'face' => Face::of($form->path),
             'address' => $form->isPage() ? self::PAGE_CONFIRM_PATH : $form->path,
             'wayField' => self::WAY_FIELD,

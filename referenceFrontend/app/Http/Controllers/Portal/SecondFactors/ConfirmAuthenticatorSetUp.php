@@ -59,7 +59,8 @@ final readonly class ConfirmAuthenticatorSetUp
     ) {}
 
     /**
-     * Confirm the app and show the new recovery codes, once.
+     * Confirm the app and show the new recovery codes, once. The same confirm answered again, after a
+     * first whose page was lost, is answered with no codes, and the page says where new ones are made.
      *
      * @param  Request  $request  The form: `setUpId`, `name` and `code`.
      */
@@ -77,7 +78,9 @@ final readonly class ConfirmAuthenticatorSetUp
 
         return new Response($this->views->make('portal.secondFactors.codes', [
             'title' => 'The app was set up',
-            'lead' => $confirmed->authenticator->name.' now gives your second factor. These are your new recovery codes: the ones you had before stop working.',
+            'lead' => $confirmed->recoveryCodes === []
+                ? $confirmed->authenticator->name.' now gives your second factor. Its recovery codes were shown when it was first confirmed, and are not shown again: if you did not keep them, make new ones from your second factors.'
+                : $confirmed->authenticator->name.' now gives your second factor. These are your new recovery codes: the ones you had before stop working.',
             'codes' => $confirmed->recoveryCodes,
         ])->render(), 201);
     }

@@ -120,7 +120,7 @@
                                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#unsetModal">Put it back to its default</button>
                             </div>
                         @endif
-                        <p class="form-hint mt-3 mb-0">Changing a setting asks you to prove who you are again, on the sign-in page.</p>
+                        <p class="form-hint mt-3 mb-0">Changing a setting asks you to prove it is you again.</p>
                     </div>
                 </section>
             </div>

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Http\Controllers\SignIn\Links\AskForLink;
 use App\Services\SignIn\SignedInSession;
 use App\Services\SignIn\SignInFlow;
+use App\Support\Admin\FormFaults;
 use App\Support\LocalPath;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +19,9 @@ use Illuminate\Http\Response;
  * and a password, or an address to send a sign-in link to, and the way to a reset. `returnTo`, a path on
  * the frontend, is kept as the page to go to once signed in. A person already signed in here goes there
  * at once. The form asks for no shape of an address, since on a developer's machine the sample admin
- * signs in with a short name.
+ * signs in with a short name. A request for a link that was refused comes back here: its refusal, in the
+ * server's words, is drawn in the link's region with the address typed put back there
+ * ({@see AskForLink::SIGN_IN_FORM}).
  */
 final readonly class StartSignIn
 {
@@ -47,6 +51,13 @@ final readonly class StartSignIn
             $this->signIn->keepReturnTo($returnTo);
         }
 
-        return new Response($this->views->make('signIn.form', ['address' => '', 'refusal' => null])->render());
+        $linkAddress = $request->old('address');
+
+        return new Response($this->views->make('signIn.form', [
+            'address' => '',
+            'refusal' => null,
+            'linkRefusal' => FormFaults::fromSession($request->session())->refusalFor(AskForLink::SIGN_IN_FORM),
+            'linkAddress' => is_string($linkAddress) ? $linkAddress : '',
+        ])->render());
     }
 }

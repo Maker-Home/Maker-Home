@@ -9,10 +9,10 @@ use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\FrontendSignIn\ProofWay;
 use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\FrontendProof\BeginFreshProofRequest;
 use App\Http\Resources\FrontendProof\BegunFreshProof;
 use App\Services\SignInPages\FreshProofWords;
-use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\ProofGiving;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\FirstParty\FirstPartyRefusals;
@@ -33,8 +33,10 @@ use App\Support\SignIn\CurrentAccessToken;
  * A person who has a second factor is offered only the ways that are one, as the server's step offers
  * them (a passkey only where one belongs to the frontend's address, the challenge kept in the browser's
  * session for its one answer); one who has none is offered their password, where they have one, and an
- * emailed link. A proof for a change of the person's own password or sign-in address also asks the
- * password in use of a person who has one, and the answer says so.
+ * emailed link where a link may give the proof, as the server's own proof page offers them
+ * ({@see ProofGiving::waysFor()}). A proof for a change of the person's own password or sign-in address
+ * also asks the password in use of a person who has one, and the answer says so; such a proof is not
+ * offered a link, which never gives it ({@see ProofGiving::linkProves()}).
  */
 final readonly class BeginFreshProof
 {
@@ -44,8 +46,7 @@ final readonly class BeginFreshProof
      * @param  SignInAccounts  $accounts  The person who proves, while they may sign in.
      * @param  SecondFactorStep  $secondFactor  Whether the person proves with a second factor.
      * @param  SecondFactorChecks  $checks  The second-factor ways, and a passkey's challenge.
-     * @param  Passwords  $passwords  Whether the person has a password.
-     * @param  ProofGiving  $giving  Whether the proof also asks the password in use.
+     * @param  ProofGiving  $giving  The ways of a person who has no second factor, and whether the proof also asks the password in use.
      */
     public function __construct(
         private FreshProofs $proofs,
@@ -53,7 +54,6 @@ final readonly class BeginFreshProof
         private SignInAccounts $accounts,
         private SecondFactorStep $secondFactor,
         private SecondFactorChecks $checks,
-        private Passwords $passwords,
         private ProofGiving $giving,
     ) {}
 
@@ -87,7 +87,7 @@ final readonly class BeginFreshProof
             $options = $offer->passkeyOptions === null ? null : self::byName($offer->passkeyOptions);
             $elsewhere = $offer->elsewhere;
         } else {
-            $ways = $this->passwords->has($person) ? [ProofWay::Password, ProofWay::EmailedLink] : [ProofWay::EmailedLink];
+            $ways = array_map(static fn (SignInFactor $way): ProofWay => ProofWay::from($way->value), $this->giving->waysFor($proof));
         }
 
         return new BegunFreshProof(

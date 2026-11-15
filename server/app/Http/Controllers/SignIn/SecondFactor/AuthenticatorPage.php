@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\NewAuthenticatorRequest;
-use App\Models\SignIn\SignInSession;
-use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SecondFactorPages\AuthenticatorSetUpFlows;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
@@ -43,7 +41,9 @@ use Psr\Clock\ClockInterface;
  * (R128). A set-up begun while the person had no second factor, on the password alone, is not finished
  * once they have one, set up meanwhile elsewhere, which the set-up reads under the person's lock as it
  * stores the factor: it is forgotten and the browser goes to the step before a change, where the second
- * factor is given first (SEC-59).
+ * factor is given first (SEC-59). Each of these rules is the flow's ({@see AuthenticatorSetUpFlows}),
+ * which the operations of a first-party frontend call too; the page keeps the return addresses and the
+ * codes it shows once.
  */
 final readonly class AuthenticatorPage extends SignInPageController
 {
@@ -51,7 +51,7 @@ final readonly class AuthenticatorPage extends SignInPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  SecondFactorService  $factors  Sets the app up.
+     * @param  AuthenticatorSetUpFlows  $flows  The set-up's steps.
      * @param  SecondFactorStep  $step  The step before a change, where a set-up begun on the password alone goes once the person has a factor.
      * @param  ClockInterface  $clock  The time now.
      */
@@ -59,7 +59,7 @@ final readonly class AuthenticatorPage extends SignInPageController
         Factory $views,
         Redirector $redirect,
         private SignIns $signIns,
-        private SecondFactorService $factors,
+        private AuthenticatorSetUpFlows $flows,
         private SecondFactorStep $step,
         private ClockInterface $clock,
     ) {
@@ -92,7 +92,7 @@ final readonly class AuthenticatorPage extends SignInPageController
     }
 
     /**
-     * Confirm the app with its first code.
+     * Confirm the app with its first code, by the flow ({@see AuthenticatorSetUpFlows}).
      *
      * @param  NewAuthenticatorRequest  $form  What the person calls it, and the code.
      */
@@ -102,61 +102,28 @@ final readonly class AuthenticatorPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $pressedAgain = $this->pressedAgain($form, $session);
-        if ($pressedAgain !== null) {
-            return $pressedAgain;
+        $outcome = $this->flows->confirm($form, $session, $form->setUpId(), $form->name(), $form->code());
+        if ($outcome->pressedAgain) {
+            KeptInBrowser::recoveryCodesPressedAgain($form->session(), $session, $this->now());
+
+            return $this->onTo($outcome->next);
         }
-        $replaced = WaitingSetUp::otherThan($form->session(), $session, $form->setUpId(), $this->now());
-        if ($replaced !== null) {
-            return $this->replacedBy($form, $replaced);
+        if ($outcome->factorFirst) {
+            return $this->onTo($this->step->forChange($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
         }
-        $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now());
-        $waiting = WaitingSetUp::authenticatorOf($form->session(), $session, $this->now());
-        if ($waiting === null) {
-            return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+        if ($outcome->answer instanceof Refusal && $outcome->back) {
+            return $this->backTo($outcome->next, $outcome->answer->fields !== [] ? $outcome->answer->fields : ['code' => $outcome->answer->message], ['name' => $form->name()]);
         }
-        $setUp = $this->factors->setUpAuthenticator($session->signedInPerson(), $form->name(), $waiting->secret, $form->code(), $session, $hadSecondFactor);
-        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
-            return $this->givenFirst($form, $session);
+        if ($outcome->answer instanceof Refusal) {
+            return $this->replacedBy($form, $outcome->next, $outcome->notice);
         }
-        if ($setUp instanceof Refusal) {
-            return $this->backTo(SecondFactorPagesAddresses::AUTHENTICATOR, $setUp->fields !== [] ? $setUp->fields : ['code' => $setUp->message], ['name' => $form->name()]);
+        if ($outcome->setUp !== null) {
+            KeptInBrowser::keepRecoveryCodes($form->session(), $session, $outcome->setUp->recoveryCodes, $outcome->firstFactor, $this->now());
         }
-        WaitingSetUp::forget($form->session());
-        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, ! $hadSecondFactor, $this->now());
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 
-        return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
-    }
-
-    /**
-     * Where a press of the form that arrives once the set-up is done goes: to the page that shows the new
-     * recovery codes, while no set-up waits and they wait to be shown to this sign-in session or were shown
-     * to it moments ago, so a double press shows them and the same Done (R128); null otherwise.
-     *
-     * @param  Request  $form  The form's request, with the browser's session.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     */
-    private function pressedAgain(Request $form, SignInSession $session): ?RedirectResponse
-    {
-        return WaitingSetUp::idOf($form->session(), $session, $this->now()) === null && KeptInBrowser::recoveryCodesPressedAgain($form->session(), $session, $this->now())
-            ? $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES)
-            : null;
-    }
-
-    /**
-     * Where a set-up begun on the password alone goes once the person has a second factor, set up
-     * meanwhile elsewhere: it is forgotten, and the browser goes to the step before a change (SEC-59).
-     *
-     * @param  Request  $form  The form's request, with the browser's session.
-     * @param  SignInSession  $session  The browser's sign-in session.
-     */
-    private function givenFirst(Request $form, SignInSession $session): RedirectResponse
-    {
-        WaitingSetUp::forget($form->session());
-
-        return $this->onTo($this->step->forChange($session, SecondFactorPagesAddresses::AUTHENTICATOR) ?? SecondFactorPagesAddresses::FACTORS);
+        return $this->onTo($outcome->next);
     }
 
     /**
@@ -164,12 +131,13 @@ final readonly class AuthenticatorPage extends SignInPageController
      * saying a newer one replaced it, or to the factors page when none waits.
      *
      * @param  Request  $form  The form's request, with the browser's session.
-     * @param  string  $address  Where {@see WaitingSetUp::otherThan()} sends it.
+     * @param  string  $address  Where the flow sends it.
+     * @param  ?string  $notice  The line that says a newer set-up replaced it; null where none waits.
      */
-    private function replacedBy(Request $form, string $address): RedirectResponse
+    private function replacedBy(Request $form, string $address, ?string $notice): RedirectResponse
     {
-        if ($address !== SecondFactorPagesAddresses::FACTORS) {
-            $form->session()->flash('status', WaitingSetUp::REPLACED);
+        if ($notice !== null) {
+            $form->session()->flash('status', $notice);
         }
 
         return $this->onTo($address);

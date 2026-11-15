@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\IntegrationKeys;
 
 use App\Contracts\NamedLock;
+use App\Enums\IntegrationKeys\KeyAddressSeen;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
@@ -58,6 +59,6 @@ final class ConcurrentKeyCaller
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        fwrite(STDOUT, $addresses->count($key, $address) ? '1' : '0');
+        fwrite(STDOUT, $addresses->count($key, $address) === KeyAddressSeen::New ? '1' : '0');
     }
 }

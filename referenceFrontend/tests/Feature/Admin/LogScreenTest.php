@@ -89,6 +89,27 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->assertCount(1, $this->sent('GET', '/api/v1/logEntries'), 'The page is opened again by the browser, not by the return.');
     }
 
+    public function test_a_page_whose_proof_cannot_be_begun_for_want_of_a_sign_in_ends_it_keeps_the_page_with_its_query_and_opens_it_again_after(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->refuse('GET', '/api/v1/logEntries', 403, 'freshProofNeeded', 'Please prove it is you again before doing this.');
+        $this->refuse('POST', '/api/v1/frontendProofs', 401, 'signInNeeded', 'Sign in again to carry on.');
+        $this->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->answer('DELETE', '/api/v1/people/'.self::PERSON_ID.'/signInSessions/Session000000000000000001', 204);
+
+        $refused = $this->get('/admin/log?level=error');
+
+        $refused->assertStatus(303);
+        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $refused->headers->get('Location'));
+        $this->assertCount(1, $this->sent('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in was ended.');
+        $this->assertSame(['GET', '/admin/log', ['level' => 'error']], [session(FreshProofs::AFTER_SIGN_IN_KEY.'.method'), session(FreshProofs::AFTER_SIGN_IN_KEY.'.path'), session(FreshProofs::AFTER_SIGN_IN_KEY.'.input')]);
+
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->get('/confirm/again')->assertRedirect('/admin/log?level=error');
+        $this->assertNull(session(FreshProofs::AFTER_SIGN_IN_KEY));
+    }
+
     public function test_a_person_the_api_refuses_sees_its_words_and_no_menu_entry(): void
     {
         $this->signInHolding(PermissionKey::SystemAuditView);

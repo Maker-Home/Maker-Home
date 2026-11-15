@@ -20,8 +20,10 @@ use App\Support\SignInPages\SignInOutcome;
  * A person who has a second factor gives it first, in this browser, for this link: until they have, the
  * answer is `secondFactorNeeded`, nothing is changed and the link stays unused, so the mailbox alone
  * never replaces a password. A password the account does not take is `malformed` naming `password`, with
- * nothing changed. A second press moments later sets nothing again and is answered as the first. A
- * browser in which no reset link works, or whose link names a person who may no longer sign in, is
+ * nothing changed. A second press moments later sets nothing again and is answered as the first. The
+ * call names the opening its page showed: where another link was opened in the browser since, in another
+ * tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and
+ * nothing is changed, so a password is never set for a link the person was not shown. A browser in which no reset link works, or whose link names a person who may no longer sign in, is
  * answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's.
  * Setting it is the flow's ({@see SignInFlows::setPassword()}), which the server's pages run too.
  */
@@ -35,12 +37,13 @@ final readonly class SetPasswordFromLink
     /**
      * Set it.
      *
-     * @param  SetPasswordFromLinkRequest  $request  The password chosen.
-     * @return FrontendSignIn|Refusal A refusal with code `malformed` naming `password`, or `linkNotWorking`.
+     * @param  SetPasswordFromLinkRequest  $request  The password chosen, and the opening it is for.
+     * @return FrontendSignIn|Refusal A refusal with code `malformed` naming `password`, `anotherLinkOpened`, or
+     *                                `linkNotWorking`.
      */
     public function __invoke(SetPasswordFromLinkRequest $request): FrontendSignIn|Refusal
     {
-        $outcome = $this->flows->setPassword($request, $request->password());
+        $outcome = $this->flows->setPassword($request, $request->password(), $request->openingId());
 
         return $outcome instanceof SignInOutcome ? FrontendSignIn::of($outcome) : $outcome;
     }

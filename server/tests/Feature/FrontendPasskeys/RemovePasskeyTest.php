@@ -20,7 +20,7 @@ final class RemovePasskeyTest extends FrontendPasskeysTestCase
         $browser = $this->signedInBrowser(secondFactor: false);
         $elsewhere = $this->serverPasskey($browser['person']);
         $registered = $this->registerThrough($browser, new SoftwareAuthenticator($this->frontend->origin));
-        $here = (string) $registered->json('id');
+        $here = (string) $registered->json('passkey.id');
 
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $elsewhere->public_id), headers: $browser['headers'])->assertStatus(204);
         $this->assertSame([$here], array_map(static fn (object $key): string => (string) $key->public_id, $this->factors->passkeysOf($browser['person'])));

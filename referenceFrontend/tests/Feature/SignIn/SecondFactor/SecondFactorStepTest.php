@@ -261,5 +261,6 @@ final class SecondFactorStepTest extends TestCase
         parent::setUp();
         $this->api = new ScriptedApi;
         $this->app->instance(ApiTransport::class, $this->api);
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE);
     }
 }

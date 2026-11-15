@@ -178,7 +178,7 @@
                             @if ($ownKey && $key->firstParty && $key->clientId !== null)
                                 <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key, and nobody can sign in to this site without it. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add-key --client={{ $key->clientId }} --for=&lt;their person id&gt; --own-sign-in-pages</code> on the server and puts the new key into this site's environment.</p>
                             @elseif ($ownKey)
-                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add --frontend-key</code> on the server and puts the new key into this site's environment.</p>
+                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add-key</code> on the server for this site's client, which makes a key that signs people in here, and puts the new key into this site's environment.</p>
                             @endif
                         </div>
                         <div class="modal-footer">

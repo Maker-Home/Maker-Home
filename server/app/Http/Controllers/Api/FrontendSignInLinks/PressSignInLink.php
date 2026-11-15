@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendSignInLinks;
 
+use App\Http\Requests\FrontendSignInLinks\PressSignInLinkRequest;
 use App\Http\Resources\FrontendSignIn\FrontendSignIn;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInOutcome;
-use Illuminate\Http\Request;
 
 /**
  * Press the sign-in link the browser opened on a first-party frontend (docs/design.md SEC-20, SEC-32,
@@ -19,7 +19,10 @@ use Illuminate\Http\Request;
  *
  * A second press from the same browser moments later, after the first or crossing it, is answered as the
  * first, signed in to the session the first started, whether it comes with the handle the first answered
- * or the one the first came with (R96). A browser in which no sign-in link works and none was pressed
+ * or the one the first came with (R96). The press names the opening its page showed: where another link
+ * was opened in the browser since, in another tab or by another site sending the browser to its own link,
+ * it is refused `anotherLinkOpened` and nothing is changed, so a press never signs the browser in as a
+ * person the page did not name (S-13). A browser in which no sign-in link works and none was pressed
  * moments ago, or whose link names a person who may no longer sign in, is answered `linkNotWorking`. The
  * operation keeps its own transactions, as the flow opens the press's. The press is the flow's
  * ({@see SignInFlows::pressLink()}), which the server's pages run too.
@@ -34,12 +37,12 @@ final readonly class PressSignInLink
     /**
      * Press it.
      *
-     * @param  Request  $request  The press, with the browser's session.
-     * @return FrontendSignIn|Refusal A refusal with code `linkNotWorking`.
+     * @param  PressSignInLinkRequest  $request  The opening pressed, on the browser's session.
+     * @return FrontendSignIn|Refusal A refusal with code `anotherLinkOpened` or `linkNotWorking`.
      */
-    public function __invoke(Request $request): FrontendSignIn|Refusal
+    public function __invoke(PressSignInLinkRequest $request): FrontendSignIn|Refusal
     {
-        $outcome = $this->flows->pressLink($request);
+        $outcome = $this->flows->pressLink($request, $request->openingId());
 
         return $outcome instanceof SignInOutcome ? FrontendSignIn::of($outcome) : $outcome;
     }

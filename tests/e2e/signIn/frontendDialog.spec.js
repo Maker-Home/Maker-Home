@@ -6,7 +6,7 @@
 // the powers are lapsed, sent once the second factor is given again; a page read while they are lapsed,
 // opened again once it is given; a member with no second factor, with the password; and a person with no
 // password, by an emailed link that lands on the frontend, works in the browser that asked and in no
-// other; Cancel drops the kept form; and a browser whose sign-in the server no longer knows is signed in
+// other; a reload draws the dialog again while the form waits; Cancel drops the kept form; and a browser whose sign-in the server no longer knows is signed in
 // again and offered the kept form at /confirm/again. The browser never leaves the frontend. The powers are lapsed by the fixture that goes through the
 // same service as `mh dev lapse-role-powers`, so nothing waits out the timers.
 
@@ -193,6 +193,22 @@ test('a person with no password confirms by an emailed link, which works in the 
     await page.getByRole('button', { name: 'Confirm' }).click();
 
     await expectTheToken(page, name, '/portal/security');
+});
+
+test('a reload draws the dialog again while the form waits, and its Cancel still drops the form', async ({ page, request }) => {
+    const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
+    await signIn(page, admin, '/admin/sessions');
+    const name = `Reloaded script ${Date.now()}`;
+
+    await askForAToken(page, name);
+    await expect(page.getByTestId('confirmDialog')).toBeVisible();
+    await page.reload();
+
+    await expect(page.getByTestId('confirmDialog').getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await page.getByTestId('confirmDialog').getByRole('link', { name: 'Cancel' }).click();
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
 });
 
 test('Cancel drops the kept form, and the action pressed again is asked anew', async ({ page, request }) => {

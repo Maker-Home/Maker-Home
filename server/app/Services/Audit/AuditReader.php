@@ -156,6 +156,50 @@ final readonly class AuditReader
     }
 
     /**
+     * What an integration key vouched for since a moment, of some kinds of records made or changed: the
+     * history the written response to a frontend's host that was read takes, to find who typed or was
+     * shown a secret through that frontend (docs/design.md SEC-29, SEC-19). Each entry is given with the
+     * person whose record it was: the `personId` its own changes name, else the one the record's earliest
+     * entry named, else the person who acted. A secret field is never read. One query answers, oldest
+     * first.
+     *
+     * @param  string  $integrationKeyId  The key's public id, as entries name the key that vouched.
+     * @param  \DateTimeInterface  $since  From this moment.
+     * @param  list<string>  $recordKinds  The kinds of record, as entries name them (`signInSession`).
+     * @return list<array{personId: ?string, recordKind: string, action: string, at: CarbonImmutable}>
+     */
+    public function vouchedBy(string $integrationKeyId, \DateTimeInterface $since, array $recordKinds): array
+    {
+        if ($recordKinds === []) {
+            return [];
+        }
+        $entries = WriteGuard::AUDIT_ENTRIES;
+        $rows = $this->connections->connection()->table($entries.' AS vouched')
+            ->where('vouched.vouching_integration_key_id', $integrationKeyId)
+            ->where('vouched.created_at', '>=', CarbonImmutable::instance($since)->utc()->format('Y-m-d H:i:s.uP'))
+            ->whereIn('vouched.record_kind', $recordKinds)
+            ->orderBy('vouched.sequence')
+            ->selectRaw('vouched.record_kind, vouched.action, vouched.created_at, COALESCE('
+                ."(SELECT own->>'after' FROM jsonb_array_elements(vouched.changes) AS own WHERE own->>'field' = ? LIMIT 1), "
+                ."(SELECT made->>'after' FROM {$entries} AS earliest CROSS JOIN LATERAL jsonb_array_elements(earliest.changes) AS made "
+                ."WHERE earliest.record_kind = vouched.record_kind AND earliest.record_public_id = vouched.record_public_id AND made->>'field' = ? "
+                .'ORDER BY earliest.sequence LIMIT 1), vouched.actor_person_id) AS person_id', [self::PERSON_FIELD, self::PERSON_FIELD])
+            ->get();
+        $found = [];
+        foreach ($rows as $row) {
+            /** @var object{record_kind: string, action: string, created_at: string, person_id: ?string} $row */
+            $found[] = [
+                'personId' => $row->person_id,
+                'recordKind' => $row->record_kind,
+                'action' => $row->action,
+                'at' => CarbonImmutable::parse($row->created_at)->utc(),
+            ];
+        }
+
+        return $found;
+    }
+
+    /**
      * One page of the entries a filter asks for.
      *
      * @param  AuditFilter  $filter  Which entries.

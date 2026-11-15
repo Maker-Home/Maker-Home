@@ -18,7 +18,7 @@ final class ActorsTest extends FrontendPasskeysTestCase
     {
         $browser = $this->signedInBrowser();
         $registered = $this->registerThrough($browser, new SoftwareAuthenticator($this->frontend->origin));
-        $passkeyId = (string) $registered->json('id');
+        $passkeyId = (string) $registered->json('passkey.id');
 
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $passkeyId), headers: $browser['headers'])->assertStatus(204);
 

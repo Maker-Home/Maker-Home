@@ -34,6 +34,9 @@ final class MemorySignInStore implements SignInStore
     /** When a renewal was last asked for and not answered, kept across requests as the session keeps it. */
     private ?int $renewalUnansweredAt = null;
 
+    /** The digest of the handle last answered as not signed in; null for none. */
+    public ?string $handleNotSignedIn = null;
+
     /**
      * @param  ?TokenGrant  $grant  The token held from the start; null for nobody signed in.
      * @param  ?string  $returnTo  The path kept to go to once signed in; null for none.
@@ -78,6 +81,26 @@ final class MemorySignInStore implements SignInStore
     }
 
     /**
+     * Note that the server answered a handle as not signed in.
+     *
+     * @param  string  $handleDigest  The handle's digest.
+     */
+    #[\Override]
+    public function noteHandleNotSignedIn(string $handleDigest): void
+    {
+        $this->handleNotSignedIn = $handleDigest;
+    }
+
+    /**
+     * The digest of the handle last answered as not signed in.
+     */
+    #[\Override]
+    public function handleNotSignedIn(): ?string
+    {
+        return $this->handleNotSignedIn;
+    }
+
+    /**
      * Sign the person in.
      *
      * @param  TokenGrant  $grant  The token.
@@ -89,6 +112,7 @@ final class MemorySignInStore implements SignInStore
         $this->grant = $grant;
         $this->held = true;
         $this->renewalUnansweredAt = null;
+        $this->handleNotSignedIn = null;
     }
 
     /**
@@ -174,6 +198,7 @@ final class MemorySignInStore implements SignInStore
         $this->returnTo = null;
         $this->afterSetUp = null;
         $this->renewalUnansweredAt = null;
+        $this->handleNotSignedIn = null;
     }
 
     /**

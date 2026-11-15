@@ -1,7 +1,7 @@
 // Signing in on the frontend's own form, driven as a person does (docs/design.md API-13, API-16, SEC-7,
 // SEC-16, SEC-18, SEC-19, D199): a password signs the browser in and it comes back to the page it asked
-// for; a wrong password and an address nobody signs in with are told the same, and the password typed is
-// never drawn back; after the free wrong guesses the next one waits, and the right password goes through
+// for; a wrong password and an address nobody signs in with are told the same, in one sentence drawn
+// once, and the password typed is never drawn back; after the free wrong guesses the next one waits, and the right password goes through
 // once the wait is over; the browser holds the frontend's two cookies and none of the server's; signing
 // out signs the browser out, and the next page asks again. A person signing in here never visits the
 // server's host: the frontend passes what was typed to the API.
@@ -55,6 +55,8 @@ test('a wrong password and an address nobody signs in with are told the same, an
     await givePassword(page, made.address, WRONG);
     await expect(page.getByTestId('signInError')).toBeVisible();
     const wrong = await page.getByTestId('signInError').innerText();
+    const sentence = await page.getByTestId('signInError').getByRole('heading').innerText();
+    expect(wrong.split(sentence).length - 1, 'the server\'s sentence is drawn once').toBe(1);
     await expect(form.getByLabel('Password')).toHaveValue('');
     await expect(form.getByLabel('Email address')).toHaveValue(made.address);
     expect(await page.content(), 'the password typed is nowhere in the page').not.toContain(WRONG);

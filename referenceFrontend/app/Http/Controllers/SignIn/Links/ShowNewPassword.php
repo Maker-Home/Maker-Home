@@ -14,8 +14,9 @@ use Illuminate\Http\Response;
  * from the link's landing, or from the second factor's step for the link once the server answers that a
  * new password is needed. It says the least and the suggested length the server answered when the link
  * was opened, where this browser kept them, and asks for the password once; whether it is one the
- * account takes is the server's to say. The field is always drawn empty, a refusal included, and nothing
- * between keeps the page.
+ * account takes is the server's to say. The form carries the opening's id. Drawn after a password sent
+ * from a page drawn for another link, it says that nothing was done and that this is the link open now.
+ * The field is always drawn empty, a refusal included, and nothing between keeps the page.
  */
 final readonly class ShowNewPassword
 {
@@ -40,6 +41,7 @@ final readonly class ShowNewPassword
         return new Response($this->views->make('signIn.links.newPassword', [
             'opened' => $opened !== null && ! $opened->signsIn() ? $opened : null,
             'refusal' => $this->feedback->refusal(),
+            'anotherOpening' => $this->pages->anotherOpeningWasSent(),
         ])->render(), 200, ['Cache-Control' => 'no-store']);
     }
 }

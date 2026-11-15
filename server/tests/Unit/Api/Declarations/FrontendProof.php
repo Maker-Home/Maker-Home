@@ -72,7 +72,7 @@ final class FrontendProof
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['linkNotWorking'],
             'answerStatus' => 202,
             'firstParty' => true,
             'ownTransactions' => true,

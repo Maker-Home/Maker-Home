@@ -22,6 +22,7 @@ use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignIns;
+use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\Session\Session;
@@ -180,8 +181,10 @@ final readonly class SecurityPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        $address = $form->address();
-        $this->addressRequests->askOwn($person, $address, $session);
+        $asked = $this->addressRequests->askOwn($person, $form->address(), $session);
+        if ($asked !== true) {
+            return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $asked instanceof Refusal ? $asked->message : $asked->refusal->message]);
+        }
         $form->session()->flash('status', 'A link has been sent to the new address. Your sign-in address changes once it is opened there.');
 
         return $this->onTo(SignInPagesAddresses::SECURITY);

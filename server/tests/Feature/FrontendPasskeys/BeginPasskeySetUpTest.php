@@ -42,7 +42,7 @@ final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
         $this->beginSetUp($browser)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
 
         $this->proofs->given = true;
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => '{}'], $browser['headers'])
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}'], $browser['headers'])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

@@ -12,6 +12,7 @@ use App\Enums\SignInRefusal;
 use App\Http\Controllers\SignIn\SignInWithPassword;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\ShownRefusal;
 use App\Support\SignIn\LinkPaths;
 use App\Support\SignIn\OpenedLink;
 use Illuminate\Contracts\Session\Session;
@@ -31,11 +32,23 @@ use Illuminate\Http\Response;
  * (`permissionMissing`) is the sign-in form's own page for it, the one page every sign-in page answers it
  * with; any other is shown, in the API's words, on the page the form came from, through the one place a
  * refusal is kept for the next page ({@see AdminFeedback}).
+ *
+ * The landing draws no page whatever happens, so no page is drawn at an address that holds a link's
+ * secret: a refusal or a failure is kept for the page that says the link does not work, which draws it,
+ * a key that may not sign people in included (S-14). A form drawn for another opening than the link open
+ * now ({@see OpenedLink::isOpening()}) is sent nowhere: the browser goes to the page of the link that is
+ * open, which names it, with a sentence that says nothing was done.
  */
 final readonly class LinkPages
 {
     /** The session key of what the server said of the link opened in this browser. */
     public const string OPENED = 'signIn.openedLink';
+
+    /** The session key flashed when a form of another opening was sent, for the page drawn after it. */
+    public const string OTHER_OPENING = 'signIn.otherOpening';
+
+    /** What a landing whose call failed is told, on the page that says the link does not work. */
+    public const string LANDING_FAILED = 'The member system could not open this link just now. Try again in a minute.';
 
     /**
      * @param  Session  $session  The browser's session.
@@ -78,6 +91,60 @@ final readonly class LinkPages
     public function forget(): void
     {
         $this->session->forget(self::OPENED);
+    }
+
+    /**
+     * Where a form drawn for another opening than the link open now goes: to the page of the link that is
+     * open, which names it, or, with none open, to the page that says the link does not work. Nothing is
+     * sent to the server.
+     */
+    public function sentForAnotherOpening(): RedirectResponse
+    {
+        $open = $this->opened();
+        if ($open === null) {
+            return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+        }
+        $this->session->flash(self::OTHER_OPENING, true);
+
+        return new RedirectResponse($open->signsIn() ? LinkPaths::EMAILED_LINK : LinkPaths::NEW_PASSWORD, 303);
+    }
+
+    /**
+     * Whether the page is drawn after a form of another opening was sent, and so says nothing was done.
+     */
+    public function anotherOpeningWasSent(): bool
+    {
+        return $this->session->get(self::OTHER_OPENING) === true;
+    }
+
+    /**
+     * Where a landing whose call was refused goes: always a redirect, to the page that says the link does
+     * not work, which shows the refusal in the API's words, or this site's own page for a key that may not
+     * sign people in. A link that does not work is forgotten.
+     *
+     * @param  Refusal  $refusal  The API's refusal of `openSignInLink`.
+     */
+    public function landingRefused(Refusal $refusal): RedirectResponse
+    {
+        $shown = $this->refusals->forPerson($refusal, 'openSignInLink');
+        if ($shown->knownCode() === RefusalCode::LinkNotWorking) {
+            $this->forget();
+        } else {
+            $this->feedback->refused($shown);
+        }
+
+        return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+    }
+
+    /**
+     * Where a landing whose call failed goes: the page that says the link does not work, with the words
+     * that say to try again.
+     */
+    public function landingFailed(): RedirectResponse
+    {
+        $this->feedback->refused(new ShownRefusal(RefusalCode::Unavailable->value, self::LANDING_FAILED));
+
+        return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
     }
 
     /**

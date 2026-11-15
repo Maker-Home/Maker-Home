@@ -7,7 +7,6 @@
  * without the server's credentials (App\Support\FrontendWiring).
  *
  * - MH_API_URL: the API's address as the frontend reaches it.
- * - MH_SIGN_IN_URL: the server's address as a person's browser reaches it, where the sign-in pages are.
  * - MH_FRONTEND_KEY: the frontend's integration key, sent on every call (API-17).
  * - MH_CLIENT_ID, MH_CLIENT_SECRET: the frontend as a registered client, shown only at the token address.
  * - MH_SOURCE_URL: the address of the source the footer of every page links to (POR-17).
@@ -46,7 +45,6 @@ $read = static function (string $variableName): string {
 
 return [
     'api_url' => $read('MH_API_URL'),
-    'sign_in_url' => $read('MH_SIGN_IN_URL'),
     'frontend_key' => $read('MH_FRONTEND_KEY'),
     'client_id' => $read('MH_CLIENT_ID'),
     'client_secret' => $read('MH_CLIENT_SECRET'),

@@ -1,7 +1,7 @@
 {{--
     The answer to "Email me a link" in the dialog (App\Http\Controllers\ConfirmLink\RequestProofLink): the
     link is sent to the person's sign-in address and is to be opened in this browser. A second press asks
-    for another link with the same fields, none of them a secret. It is drawn in the layout of the face the
+    for another link for the same proof, by its id alone, which is no secret. It is drawn in the layout of the face the
     kept form belongs to (App\Support\Admin\Face), with that face's way home.
 --}}
 <x-layouts.face :face="$face" title="Check your email">
@@ -14,10 +14,7 @@
             <div class="btn-list">
                 <form method="post" action="{{ route('confirmLink.request') }}">
                     @csrf
-                    <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::PROOF_FIELD }}" value="{{ $form->freshProofId }}">
-                    <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::STATE_FIELD }}" value="{{ $form->state }}">
-                    <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::METHOD_FIELD }}" value="{{ $form->method }}">
-                    <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::PATH_FIELD }}" value="{{ $form->path }}">
+                    <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::PROOF_FIELD }}" value="{{ $proofId }}">
                     <button type="submit" class="btn btn-secondary">Send another link</button>
                 </form>
                 <a class="btn btn-link" href="{{ route($face->homeRoute()) }}">{{ $face->homeLabel() }}</a>

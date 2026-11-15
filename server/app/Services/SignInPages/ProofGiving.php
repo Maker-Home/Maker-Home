@@ -48,10 +48,14 @@ use Psr\Clock\ClockInterface;
  * their password or with an emailed link pressed in the same browser. A proof for one of the changes in
  * {@see PASSWORD_IN_USE}, by a person who has a password, also asks the password in use beside a second
  * factor, checked through {@see SecurityProofs} before the factor, so a signed-in browser and a recovery
- * code never stand in for a password; where the way is the password, it is the password in use. A proof
- * given by password or by link gives the browser's session a new id and a new forgery secret, as a
- * sign-in does; one given with a second factor does not, and its press is noted ({@see SecondPress}), so a
- * second press within seconds is answered as the first and nothing is checked again. On a call through a
+ * code never stand in for a password; where the way is the password, it is the password in use. Such a
+ * proof is never given by an emailed link: no link is sent for it and none gives it ({@see linkProves()}),
+ * so a signed-in browser and the mailbox never stand in for the password in use either. On the
+ * server's pages a proof given by password or by link gives the browser's session a new id and a new
+ * forgery secret, as a sign-in does; one given with a second factor does not. On a call through a
+ * first-party frontend no proof gives the browser a new handle. A press given with a second factor or a
+ * password is noted ({@see SecondPress}), and a link's press is recorded on the link, so a second press
+ * within seconds is answered as the first and nothing is checked again. On a call through a
  * first-party frontend the sample admin of a developer's machine, who proves with the sample password,
  * also has the development sign-in recorded again, so the one answer of the frontend's dialog brings the
  * role's powers back too, as the step of the second factor again does on the pages (R127).
@@ -146,6 +150,40 @@ final readonly class ProofGiving
     }
 
     /**
+     * The ways a person who has no second factor may give a proof, as the server's proof page and a
+     * first-party frontend's dialog both offer them: their password, where they have one, and an emailed
+     * link where a link may give it ({@see linkProves()}). None for a person who has a second factor, whom
+     * the step offers its own ways, nor for one who may no longer sign in.
+     *
+     * @param  FreshProof  $proof  The proof.
+     * @return list<SignInFactor> Of {@see SignInFactor::Password} and {@see SignInFactor::EmailedLink}, in that order.
+     */
+    public function waysFor(FreshProof $proof): array
+    {
+        $person = $this->secondFactor->forProof($proof) === null ? $this->accounts->ofProof($proof) : null;
+        if ($person === null) {
+            return [];
+        }
+        $ways = $this->storedPasswords->has($person) ? [SignInFactor::Password] : [];
+        if ($this->linkProves($proof)) {
+            $ways[] = SignInFactor::EmailedLink;
+        }
+
+        return $ways;
+    }
+
+    /**
+     * Whether an emailed link may give a proof: never one that also asks the password in use (SEC-59), so
+     * a person who has a password changes it, or their sign-in address, only with it.
+     *
+     * @param  FreshProof  $proof  The proof.
+     */
+    public function linkProves(FreshProof $proof): bool
+    {
+        return ! $this->asksPasswordInUse($proof);
+    }
+
+    /**
      * Give the proof with the password, for a person who has no second factor.
      *
      * @param  Request  $request  The request, with the browser's session.
@@ -160,6 +198,10 @@ final readonly class ProofGiving
      */
     public function byPassword(Request $request, string $proofId, #[\SensitiveParameter] string $password): ProofOutcome
     {
+        $again = $this->pressedBefore($request, $proofId);
+        if ($again !== null) {
+            return $again;
+        }
         $found = $this->awaiting($request, $proofId);
         if ($found instanceof ProofOutcome) {
             return $found;
@@ -182,8 +224,10 @@ final readonly class ProofGiving
         if ($this->isFirstParty($request) && $this->development->appliesTo($person, $password)) {
             $this->sessions->prove($browser, SignInFactor::DevelopmentSignIn);
         }
+        $outcome = $this->givenIn($request, $given);
+        SecondPress::note($request->session(), self::STEP, $browser->public_id.'|'.$proofId, $outcome->next, $this->now());
 
-        return $this->givenIn($request, $given);
+        return $outcome;
     }
 
     /**
@@ -203,13 +247,9 @@ final readonly class ProofGiving
      */
     public function bySecondFactor(Request $request, string $proofId, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] string $passwordInUse = ''): ProofOutcome
     {
-        $browser = $this->signIns->current();
-        $for = $browser === null ? null : $browser->public_id.'|'.$proofId;
-        if ($for !== null && SecondPress::pressed($request->session(), self::STEP, $for, $this->now())) {
-            $pressed = FreshProof::query()->where('public_id', $proofId)->whereNotNull('given_at')->first();
-            if ($pressed !== null) {
-                return ProofOutcome::given($pressed, SecondPress::recall($request->session(), self::STEP, $for, $this->now()));
-            }
+        $again = $this->pressedBefore($request, $proofId);
+        if ($again !== null) {
+            return $again;
         }
         $found = $this->awaiting($request, $proofId);
         if ($found instanceof ProofOutcome) {
@@ -244,7 +284,8 @@ final readonly class ProofGiving
      * @param  string  $proofId  The proof's id.
      * @return ProofOutcome Still waiting, back at the proof's page, once the link is sent; or
      *                      `secondFactorNeeded`, on to the step, and no link, since a link never proves
-     *                      a person who has a second factor.
+     *                      a person who has a second factor; or `linkNotWorking`, and no link, for a proof
+     *                      that also asks the password in use ({@see linkProves()}).
      */
     public function sendLink(Request $request, string $proofId): ProofOutcome
     {
@@ -253,6 +294,9 @@ final readonly class ProofGiving
             return $found;
         }
         [$proof, $person] = $found;
+        if (! $this->linkProves($proof)) {
+            return ProofOutcome::onTo(self::passwordInUseAsked(), SignInPagesAddresses::FRESH_PROOF.$proof->public_id);
+        }
         $step = $this->secondFactor->forProof($proof);
         if ($step !== null) {
             return ProofOutcome::onTo(self::secondFactorNeeded(), $step);
@@ -305,7 +349,9 @@ final readonly class ProofGiving
      * @param  Request  $request  The request, with the browser's session.
      * @return ProofOutcome Given, back to the client, also for a second press of the link within seconds,
      *                      which gives nothing again (R96); `secondFactorNeeded`, on to the step, for a
-     *                      person who has a second factor; otherwise as {@see opened()} refuses.
+     *                      person who has a second factor; `linkNotWorking`, the link left unused, for a
+     *                      proof that also asks the password in use ({@see linkProves()}); otherwise as
+     *                      {@see opened()} refuses.
      */
     public function byLink(Request $request): ProofOutcome
     {
@@ -314,6 +360,9 @@ final readonly class ProofGiving
             return $this->pressedAgain($request) ?? $found;
         }
         [$proof, $link, $browser] = $found;
+        if (! $this->linkProves($proof)) {
+            return ProofOutcome::onTo(self::passwordInUseAsked(), SignInPagesAddresses::LINK_NOT_WORKING);
+        }
         $step = $this->secondFactor->forProof($proof);
         if ($step !== null) {
             return ProofOutcome::onTo(self::secondFactorNeeded(), $step);
@@ -326,6 +375,25 @@ final readonly class ProofGiving
         }
 
         return $this->pressedAgain($request) ?? ProofOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
+    }
+
+    /**
+     * The answer to a press of a proof this browser's sign-in session was given moments ago with a
+     * password or a second factor: given, where the first went; null when there was no such press (R128).
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  string  $proofId  The proof's id.
+     */
+    private function pressedBefore(Request $request, string $proofId): ?ProofOutcome
+    {
+        $browser = $this->signIns->current();
+        $for = $browser === null ? null : $browser->public_id.'|'.$proofId;
+        if ($for === null || ! SecondPress::pressed($request->session(), self::STEP, $for, $this->now())) {
+            return null;
+        }
+        $pressed = FreshProof::query()->where('public_id', $proofId)->whereNotNull('given_at')->first();
+
+        return $pressed === null ? null : ProofOutcome::given($pressed, SecondPress::recall($request->session(), self::STEP, $for, $this->now()));
     }
 
     /**
@@ -408,16 +476,21 @@ final readonly class ProofGiving
     }
 
     /**
-     * A proof given by password or by link: the browser's session is given a new id and a new forgery
-     * secret first, as at a sign-in (SEC-19).
+     * A proof given by password or by link: on the server's pages the browser's session is given a new id
+     * and a new forgery secret first, as at a sign-in (SEC-19). On a call through a first-party frontend
+     * the handle is kept: the call carries the person's own token beside the key, so the handle alone
+     * opens nothing, and a second press, or a call already on its way, that states the handle it was sent
+     * with still finds the browser signed in (R96).
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  FreshProof  $proof  The proof given.
      */
     private function givenIn(Request $request, FreshProof $proof): ProofOutcome
     {
-        $request->session()->migrate(true);
-        $request->session()->regenerateToken();
+        if (! $this->isFirstParty($request)) {
+            $request->session()->migrate(true);
+            $request->session()->regenerateToken();
+        }
 
         return ProofOutcome::given($proof, self::toClient($proof));
     }
@@ -536,6 +609,14 @@ final readonly class ProofGiving
     private static function signInNeeded(): Refusal
     {
         return new Refusal(RefusalCode::SignInNeeded, 'Sign in again in this browser to confirm it is you.', 'The proof waits on a sign-in session this browser is not signed in to (R91).');
+    }
+
+    /**
+     * The refusal of a link for a proof that also asks the password in use.
+     */
+    private static function passwordInUseAsked(): Refusal
+    {
+        return new Refusal(RefusalCode::LinkNotWorking, 'This change asks for the password you use now. Confirm it with your password, not a link.', 'A proof for a change of one\'s own password or sign-in address, by a person who has a password, is given only with the password in use, never by an emailed link (SEC-59).');
     }
 
     /**

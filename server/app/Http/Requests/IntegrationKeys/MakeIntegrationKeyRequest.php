@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
  * name that client, is the operation's to answer.
  */
 #[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
-#[Describes('The id of the registered client a first-party frontend\'s key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference. Set when the key is made and never changed.', field: 'clientId')]
+#[Describes('The id of the registered client a first-party frontend\'s key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.', field: 'clientId')]
 #[Example(['name' => 'Frontend key', 'permissions' => ['system.callerAddress.state']])]
 final class MakeIntegrationKeyRequest extends ApiRequest
 {

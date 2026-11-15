@@ -83,7 +83,7 @@ final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
         $this->assertFalse($wrong->isGiven());
         $refused->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->assertTrue($given->isGiven());
-        $this->assertNotSame($sameHandle, $newHandle, 'A proof given by password gives the browser a new handle.');
+        $this->assertSame($sameHandle, $newHandle, 'A proof given through a first-party frontend gives the browser no new handle.');
         $changed->assertStatus(204);
         $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::NEW_PASSWORD));
     }

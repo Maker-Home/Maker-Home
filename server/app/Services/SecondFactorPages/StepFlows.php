@@ -58,6 +58,9 @@ final readonly class StepFlows
     /** What the person is told when their sign-in in progress has run out. */
     private const string RAN_OUT = 'That sign-in has run out. Sign in again.';
 
+    /** What a person is told who has a second factor and no way to give it at this address. */
+    public const string NO_WAY_HERE = 'Your second factor cannot be given here: your passkey works only at the address where you made it, and you have no recovery code left. Sign in there, or ask an admin to reset your second factor.';
+
     /** What the person is told when the link the step was for no longer works. */
     private const string LINK_GONE = 'That link has been used already or has run out. Ask for a new one.';
 
@@ -85,9 +88,11 @@ final readonly class StepFlows
     /**
      * Begin a step: what it offers, its passkey challenge kept in the browser's session; or, where it
      * cannot be shown, where the browser goes instead. A sign-in in progress that is gone, has run out,
-     * whose person may no longer sign in or has no way to give here, is ended and taken out of the
-     * browser's session. A link step whose link no longer works is ended; one whose person has no second
-     * factor needs no step and goes on to the new password.
+     * or whose person may no longer sign in is ended and taken out of the browser's session. A link step
+     * whose link no longer works is ended; one whose person has no second factor set up needs no step and
+     * goes on to the new password. A person who has one set up and no way to give it here, at either step,
+     * is answered `signInRanOut` in words that say why and what to do ({@see NO_WAY_HERE}), and the step
+     * ends: never read as having none.
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  SecondFactorStepKind  $step  Which step.
@@ -152,8 +157,16 @@ final readonly class StepFlows
             return $this->ranOut($request);
         }
         $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepKind::SignIn->value, $person);
+        if ($offer->ways === []) {
+            if ($this->step->forSignIn($signIn) === null) {
+                return $this->ranOut($request);
+            }
+            SignInInProgress::forget($request->session());
 
-        return $offer->ways === [] ? $this->ranOut($request) : $offer;
+            return self::noWayHere();
+        }
+
+        return $offer;
     }
 
     /**
@@ -167,9 +180,12 @@ final readonly class StepFlows
         if ($link === null || $person === null) {
             return self::linkGone();
         }
+        if ($this->step->forLink($link) === null) {
+            return StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
+        }
         $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepKind::Link->value, $person);
 
-        return $offer->ways === [] ? StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD) : $offer;
+        return $offer->ways === [] ? self::noWayHere() : $offer;
     }
 
     /**
@@ -263,6 +279,21 @@ final readonly class StepFlows
             new Refusal(RefusalCode::SignInRanOut, self::RAN_OUT, 'No sign-in waits for its second factor in this browser, or it waited too long, or its person may no longer sign in.'),
             SignInPagesAddresses::SIGN_IN,
             $notice,
+        );
+    }
+
+    /**
+     * The end of a step for a person who has a second factor set up and no way to give it here: every
+     * passkey belongs to another address and no recovery code is left. Whether a step is needed is asked
+     * of whether a factor is set up, never of the ways offered here, so such a person is never read as
+     * having none (SEC-2, SEC-61).
+     */
+    private static function noWayHere(): StepOutcome
+    {
+        return StepOutcome::ended(
+            new Refusal(RefusalCode::SignInRanOut, self::NO_WAY_HERE, 'The person has a second factor set up and no way to give it at this address: their passkeys belong to another address and no recovery code is left.'),
+            SignInPagesAddresses::SIGN_IN,
+            self::NO_WAY_HERE,
         );
     }
 

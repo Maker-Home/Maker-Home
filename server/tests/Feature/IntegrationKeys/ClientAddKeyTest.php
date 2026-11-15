@@ -21,13 +21,16 @@ use Tests\Support\FixedOperatorFacts;
 
 /**
  * `mh client add-key` (docs/design.md API-17, API-13, OPS-31): a frontend's key for a client on file,
- * made from the server for a system admin. With `--own-sign-in-pages` it holds the mark of a first-party
- * frontend and names the client, and without it it is a frontend's key with no mark; either is named as
- * the client is, printed once, and written on the audit path as the command line's for that person. The
- * client's other frontend's keys, those that name it and those of its name, are listed, revoked in the
- * same step when a person at a terminal says so, and left working otherwise, saying so; another client's
- * key is never touched. A person who may not make the key, one suspended, a client not on file or
- * removed, and no `--for` make nothing.
+ * made from the server for a system admin. It holds the mark of a first-party frontend and names the
+ * client unless `--no-sign-in` is given, when it is a frontend's key with no mark; either is named as the
+ * client is, printed once, and written on the audit path as the command line's for that person. Every
+ * other live frontend's key is named; the keys that name the client and the keys of its name that name no
+ * client are offered apart, revoked in the same step when a person at a terminal says so, and left
+ * working otherwise, saying so; another client's key is never touched, and a key that signs people in is
+ * never offered while a key with no mark is made. A person who holds global admin with no limit may make
+ * the key whatever their role's other permissions, and each role that carries global admin and not the
+ * mark is named; a holding limited to one record never gives the mark. A person who may not make the
+ * key, one suspended, a client not on file or removed, and no `--for` make nothing.
  */
 final class ClientAddKeyTest extends IntegrationKeysTestCase
 {
@@ -58,17 +61,88 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->assertStringNotContainsString($secret, (string) json_encode(DB::table('audit_entries')->where('record_public_id', $key->public_id)->get()), 'The secret is not on the trail.');
     }
 
-    public function test_without_the_option_the_key_holds_no_mark_and_names_no_client(): void
+    public function test_with_no_option_the_key_signs_people_in_and_with_no_sign_in_it_holds_no_mark_and_names_no_client(): void
     {
         $admin = $this->systemAdmin();
         $client = $this->client();
 
-        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id]);
+        [$byDefault, $marked] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id]);
+        [$unmarkedExit, $unmarked] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id, '--no-sign-in' => true]);
+        [$bothExit, $both] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id, '--no-sign-in' => true, '--own-sign-in-pages' => true]);
+
+        $this->assertSame([0, 0, 1], [$byDefault, $unmarkedExit, $bothExit], $marked.$unmarked.$both);
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $markedKey = $keys->liveKeyOf($this->printed('Frontend key', $marked));
+        $this->assertSame([[Permission::SystemCallerAddressState, Permission::SystemSignInPass], $client->public_id], [$markedKey?->givenPermissions(), $markedKey?->client_id]);
+        $this->assertStringContainsString('The key passes on sign-ins', $marked);
+        $unmarkedKey = $keys->liveKeyOf($this->printed('Frontend key', $unmarked));
+        $this->assertSame([[Permission::SystemCallerAddressState], null, $client->name], [$unmarkedKey?->givenPermissions(), $unmarkedKey?->client_id, $unmarkedKey?->name]);
+        $this->assertStringContainsString('The key passes on no sign-in', $unmarked);
+        $this->assertStringContainsString('Nothing was done.', $both);
+    }
+
+    public function test_making_a_key_with_no_mark_never_offers_to_revoke_a_key_that_signs_people_in(): void
+    {
+        $admin = $this->systemAdmin();
+        $client = $this->client();
+        $serving = $this->app->make(IntegrationKeyService::class)->make('Serving', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $admin->publicId(), $client->public_id)->key;
+
+        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id, '--no-sign-in' => true], "yes\n");
 
         $this->assertSame(0, $exit, $output);
+        $this->assertStringNotContainsString("Revoke {$serving->short_code}", $output);
+        $this->assertStringContainsString("Left working: {$serving->short_code} (Serving)", $output);
+        $this->assertNull($serving->fresh()?->revoked_at);
+        $this->assertSame([], $this->announced(HookName::IntegrationKeyRevoked));
+    }
+
+    public function test_keys_matched_by_name_alone_are_offered_apart_and_keys_under_other_names_are_named(): void
+    {
+        $admin = $this->systemAdmin();
+        $client = $this->client();
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $serving = $keys->make('Serving', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $admin->publicId(), $client->public_id)->key;
+        $byName = $keys->make($client->name, [Permission::SystemCallerAddressState], null, null, $admin->publicId())->key;
+        $renamed = $keys->make('Renamed '.$this->ids->next()->value, [Permission::SystemCallerAddressState], null, null, $admin->publicId())->key;
+
+        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id], "yes\nno\n");
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString("{$renamed->short_code} ({$renamed->name})", $output, 'A key under another name is named.');
+        $this->assertStringNotContainsString("Revoke {$renamed->short_code}", $output);
+        $this->assertStringContainsString("Revoke {$serving->short_code} in the same step?", $output);
+        $this->assertStringContainsString("Revoke {$byName->short_code} in the same step?", $output);
+        $this->assertStringContainsString('which may belong to another frontend registered under the same name: '.$byName->short_code, $output);
+        $this->assertNotNull($serving->fresh()?->revoked_at);
+        $this->assertNull($byName->fresh()?->revoked_at, 'A key matched by name alone is revoked only on its own yes.');
+        $this->assertNull($renamed->fresh()?->revoked_at);
+    }
+
+    public function test_a_global_admin_whose_role_lacks_the_mark_makes_it_here_and_the_role_is_named(): void
+    {
+        $admin = $this->admin(apart: [Permission::SystemGlobalAdmin]);
+        $client = $this->client();
+
+        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin['personId']]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString("The role {$admin['role']->name} ({$admin['role']->public_id}) carries global admin and not system.signIn.pass", $output);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($this->printed('Frontend key', $output));
-        $this->assertSame([[Permission::SystemCallerAddressState], null, $client->name], [$key?->givenPermissions(), $key?->client_id, $key?->name]);
-        $this->assertStringNotContainsString('passes on sign-ins', $output);
+        $this->assertInstanceOf(IntegrationKey::class, $key);
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
+        $this->assertFalse($this->app->make(IntegrationKeyService::class)->standingOf($key)->outlivesMaker, 'The global admin stands behind the key they made.');
+    }
+
+    public function test_a_holding_limited_to_one_record_never_gives_the_mark(): void
+    {
+        $listId = $this->limitedToAList();
+        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $this->giveSystemAdminLimitedTo($admin['person'], $listId);
+
+        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $this->client()->public_id, '--for' => $admin['personId']]);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('A key cannot be given a permission you do not hold.', $output);
     }
 
     public function test_on_a_terminal_the_clients_other_frontends_keys_are_revoked_in_the_same_step_when_asked(): void
@@ -80,17 +154,19 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $serving = $keys->make('Another name', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $admin->publicId(), $client->public_id)->key;
         $elsewhere = $keys->make($client->name, [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $admin->publicId(), $this->client()->public_id)->key;
 
-        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id, '--own-sign-in-pages' => true], "yes\n");
+        [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin->public_id, '--own-sign-in-pages' => true], "yes\nyes\n");
 
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString("{$byName->short_code} ({$byName->name}), {$serving->short_code} ({$serving->name})", $output);
+        $this->assertStringContainsString("that name this client: {$serving->short_code} ({$serving->name})", $output);
+        $this->assertStringContainsString("that name no client, which may belong to another frontend registered under the same name: {$byName->short_code} ({$byName->name})", $output);
         $this->assertStringContainsString("Revoked the frontend's key {$byName->short_code}.", $output);
         $this->assertStringContainsString("Revoked the frontend's key {$serving->short_code}.", $output);
         $this->assertNotNull($byName->fresh()?->revoked_at);
         $this->assertNotNull($serving->fresh()?->revoked_at);
         $this->assertNull($elsewhere->fresh()?->revoked_at, 'Another client\'s key of the same name is left alone.');
-        $this->assertStringNotContainsString($elsewhere->short_code, $output);
-        $this->assertSame([$byName->public_id, $serving->public_id], array_column($this->announced(HookName::IntegrationKeyRevoked), 'integrationKeyId'));
+        $this->assertStringNotContainsString("Revoke {$elsewhere->short_code}", $output, 'It is named, and never offered.');
+        $this->assertStringContainsString("{$elsewhere->short_code} ({$elsewhere->name})", $output);
+        $this->assertSame([$serving->public_id, $byName->public_id], array_column($this->announced(HookName::IntegrationKeyRevoked), 'integrationKeyId'));
         $this->assertInstanceOf(IntegrationKey::class, $keys->liveKeyOf($this->printed('Frontend key', $output)));
     }
 
@@ -102,11 +178,11 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $options = ['--client' => $client->public_id, '--for' => $admin->public_id, '--own-sign-in-pages' => true];
 
         [$offTerminal, $off] = $this->runCommand('mh:client:add-key', $options);
-        [$saidNo, $declined] = $this->runCommand('mh:client:add-key', $options, "no\n");
+        [$saidNo, $declined] = $this->runCommand('mh:client:add-key', $options, "no\nno\n");
 
         $this->assertSame([0, 0], [$offTerminal, $saidNo], $off.$declined);
         foreach ([$off, $declined] as $output) {
-            $this->assertStringContainsString("Left working: {$old->short_code} ({$old->name})", $output);
+            $this->assertMatchesRegularExpression('/^Left working: .*'.preg_quote("{$old->short_code} ({$old->name})", '/').'/m', $output);
             $this->printed('Frontend key', $output);
         }
         $this->assertNull($old->fresh()?->revoked_at);

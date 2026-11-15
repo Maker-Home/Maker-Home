@@ -6,7 +6,9 @@ namespace Tests\Feature\Stage;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonRecords;
+use App\Enums\EnvironmentName;
 use App\Services\Settings\SettingsStore;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hooks\OutboundHttpSettings;
 use Illuminate\Database\ConnectionInterface;
 use Tests\Support\Api\RecordingHookAnnouncer;
@@ -31,6 +33,20 @@ final class RunFixtureTest extends TestCase
         $this->postJson('/stage/fixtures/nothing/person', ['arguments' => []])
             ->assertNotFound()
             ->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_outside_the_testing_environment_a_stray_registration_answers_not_found_and_makes_nothing(): void
+    {
+        $people = fn (): int => $this->app->make(ConnectionInterface::class)->table('people')->count();
+        $before = $people();
+        foreach ([EnvironmentName::Local, EnvironmentName::Production] as $environment) {
+            $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
+
+            $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 40]])
+                ->assertNotFound()
+                ->assertJsonPath('error.code', 'notFound');
+        }
+        $this->assertSame($before, $people());
     }
 
     public function test_the_setting_fixture_sets_a_structured_setting_to_a_list(): void

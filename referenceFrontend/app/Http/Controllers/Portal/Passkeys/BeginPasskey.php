@@ -60,6 +60,7 @@ final readonly class BeginPasskey
         }
 
         return new Response($this->views->make('portal.passkeys.make', [
+            'setUpId' => $setUp->setUpId,
             'options' => $setUp->options,
             'name' => FormInput::text($request, 'name'),
             'numberAddress' => ShowPasskeys::isNumberAddress($request),

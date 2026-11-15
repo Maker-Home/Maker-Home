@@ -8,25 +8,31 @@ use App\Http\Requests\ApiRequest;
 use App\Services\SignInPages\Passwords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\SecretInput;
+use App\Support\PublicId;
 
 /**
  * The input of setting a new password from the reset link a browser opened (docs/design.md SEC-20,
- * SEC-21): the password chosen. How long it must be is the person's, so it is checked by
+ * SEC-21, SEC-32): the password chosen, and the id of the opening the page showed, so the password is set
+ * from that link and from no link opened in the browser since. How long it must be is the person's, so it is checked by
  * {@see Passwords} once the link names the person, and answered `malformed` naming `password`.
  */
 #[SecretInput('password')]
 #[Describes('The new password. Its least length is the person\'s, which opening the link answers.', field: 'password')]
+#[Describes('The id of the opening the page that is pressed showed, as `openSignInLink` answered it. A password sent for an opening the browser no longer holds, another link having been opened in it since, is refused `anotherLinkOpened` and nothing is changed.', field: 'openingId')]
 final class SetPasswordFromLinkRequest extends ApiRequest
 {
     /**
-     * The field.
+     * The fields.
      *
      * @return array<string, list<string>>
      */
     #[\Override]
     public function rules(): array
     {
-        return ['password' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH]];
+        return [
+            'password' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH],
+            'openingId' => ['required', 'string', 'regex:/^[0-9A-Za-z]{'.PublicId::LENGTH.'}$/'],
+        ];
     }
 
     /**
@@ -35,5 +41,13 @@ final class SetPasswordFromLinkRequest extends ApiRequest
     public function password(): string
     {
         return (string) $this->validated('password');
+    }
+
+    /**
+     * The id of the opening the password is set from.
+     */
+    public function openingId(): string
+    {
+        return (string) $this->validated('openingId');
     }
 }

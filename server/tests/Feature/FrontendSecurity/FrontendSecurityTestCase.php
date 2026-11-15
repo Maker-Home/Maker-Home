@@ -170,7 +170,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
 
     /**
      * Give a proof by password through the proof flow, as the frontend's dialog gives it on a call through
-     * the frontend, in the browser the handle names: the new handle the browser has afterwards.
+     * the frontend, in the browser the handle names: the handle the browser has afterwards.
      *
      * @param  string  $handle  The browser's handle.
      * @param  FreshProof  $proof  The proof.

@@ -20,6 +20,12 @@ use App\Support\Contract\Describes;
 final class RequestFreshProofRequest extends ApiRequest
 {
     /**
+     * What a path parameter's value may hold: the characters of an id or a key, and nothing a sentence
+     * needs, since the proof's page and its audit entry show a value no part describes as it was sent.
+     */
+    public const string PATH_PARAMETER_VALUE = 'regex:/^[A-Za-z0-9._-]+$/';
+
+    /**
      * The fields.
      *
      * @return array<string, list<string>>
@@ -30,7 +36,7 @@ final class RequestFreshProofRequest extends ApiRequest
         return [
             'operationId' => ['required', 'string', 'max:80', 'regex:/^[a-z][A-Za-z0-9]*$/'],
             'pathParameters' => ['present', 'array'],
-            'pathParameters.*' => ['string', 'max:128'],
+            'pathParameters.*' => ['string', 'max:128', self::PATH_PARAMETER_VALUE],
             'returnAddress' => ['required', 'string', 'url', 'max:2000'],
             'state' => ['required', 'string', 'min:16', 'max:256'],
         ];

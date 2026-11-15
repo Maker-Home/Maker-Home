@@ -23,12 +23,11 @@ final readonly class FrontendEnvironment
      * @param  string  $temporaryDirectory  The stage's temp directory, which also holds the frontend's log.
      * @param  string  $storage  The frontend's storage folder.
      * @param  string  $apiUrl  Where the frontend calls the server: the loopback, by number.
-     * @param  string  $signInUrl  The server's address for the browser, where sign-in is sent.
      * @param  string  $sessionStoreKey  The key of its session store, 64 hex digits.
      * @param  FrontendCredentials  $credentials  Its client id and secret and its key.
      * @return list<string>
      */
-    public static function variables(string $temporaryDirectory, string $storage, string $apiUrl, string $signInUrl, string $sessionStoreKey, FrontendCredentials $credentials): array
+    public static function variables(string $temporaryDirectory, string $storage, string $apiUrl, string $sessionStoreKey, FrontendCredentials $credentials): array
     {
         $variables = [
             'PATH' => self::SEARCH_PATH,
@@ -36,7 +35,6 @@ final readonly class FrontendEnvironment
             'TMPDIR' => $temporaryDirectory,
             'MH_ENVIRONMENT' => 'testing',
             'MH_API_URL' => $apiUrl,
-            'MH_SIGN_IN_URL' => $signInUrl,
             'MH_FRONTEND_KEY' => $credentials->frontendKey,
             'MH_CLIENT_ID' => $credentials->clientId,
             'MH_CLIENT_SECRET' => $credentials->clientSecret,

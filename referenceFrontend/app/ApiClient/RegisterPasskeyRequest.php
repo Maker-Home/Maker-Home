@@ -12,10 +12,12 @@ final readonly class RegisterPasskeyRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $setUpId  The id beginPasskeySetUp answered for the set-up waiting in this browser. A set-up begun again since replaces this one, which is then not found, and its options are left for the newer one.
      * @param  string  $name  What the person calls the passkey or security key, to tell it from others.
      * @param  string  $answer  The public-key credential the browser made for the options of the set-up waiting in this browser, as the JSON its WebAuthn call answers.
      */
     public function __construct(
+        public string $setUpId,
         public string $name,
         #[\SensitiveParameter] public string $answer,
     ) {}
@@ -30,6 +32,7 @@ final readonly class RegisterPasskeyRequest
     public static function fromArray(array $data): self
     {
         return new self(
+            setUpId: Decode::asString(Decode::field($data, 'setUpId')),
             name: Decode::asString(Decode::field($data, 'name')),
             answer: Decode::asString(Decode::field($data, 'answer')),
         );
@@ -43,6 +46,7 @@ final readonly class RegisterPasskeyRequest
     public function toArray(): array
     {
         $fields = [];
+        $fields['setUpId'] = $this->setUpId;
         $fields['name'] = $this->name;
         $fields['answer'] = $this->answer;
 

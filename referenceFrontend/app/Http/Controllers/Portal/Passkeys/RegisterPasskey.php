@@ -60,7 +60,7 @@ final readonly class RegisterPasskey
         if (! $token instanceof CurrentToken) {
             return $this->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $registered = $this->api->registerPasskey($token->personId, new RegisterPasskeyRequest(FormInput::text($request, 'name'), FormInput::text($request, 'answer')));
+        $registered = $this->api->registerPasskey($token->personId, new RegisterPasskeyRequest(FormInput::text($request, 'setUpId'), FormInput::text($request, 'name'), FormInput::text($request, 'answer')));
         if ($registered instanceof Refusal) {
             return $this->refused($request, $registered, 'registerPasskey');
         }

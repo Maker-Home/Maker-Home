@@ -44,9 +44,46 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
         $this->assertNotNull($this->stored($as['session'])->provenAt(SignInFactor::AuthenticatorCode), 'The first code proves the second factor in the session.');
         $this->assertStringNotContainsString(str_replace(' ', '', $secret), $this->sessionHeld($as['handle']), 'The secret leaves the browser\'s session.');
 
-        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor($secret)])
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $again = $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => '000000']);
+
+        $again->assertStatus(201)->assertJsonPath('authenticator.id', $confirmed->json('authenticator.id'));
+        $this->assertSame([], $again->json('recoveryCodes'), 'The same confirm sent again is answered with the app, and the codes are answered once.');
         $this->assertCount(1, $this->factors->authenticatorsOf($person), 'The set-up is confirmed once.');
+        $this->assertSame(9, $this->factors->unusedRecoveryCodes($person), 'The person\'s codes are not replaced again.');
+    }
+
+    public function test_once_the_time_a_set_up_waits_is_past_a_confirm_sent_again_is_not_found(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $setUpId = $begun->json('setUpId');
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $setUpId, 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))])->assertStatus(201);
+        $this->travel(601)->seconds();
+
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $setUpId, 'name' => 'Phone', 'code' => '000000'])
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_confirm_pressed_twice_is_answered_as_the_first_with_the_same_app_and_no_new_codes(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $body = ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))];
+
+        $first = $this->as('POST', $this->of($person, 'authenticators'), $as, $body);
+        $codes = (array) $first->json('recoveryCodes');
+        $again = $this->as('POST', $this->of($person, 'authenticators'), $as, $body);
+        $otherBrowser = ['handle' => $this->frontends->signedInHandle($this->frontend, $as['session'])] + $as;
+        $elsewhere = $this->as('POST', $this->of($person, 'authenticators'), $otherBrowser, $body);
+
+        $first->assertStatus(201);
+        $again->assertStatus(201)->assertJsonPath('authenticator.id', $first->json('authenticator.id'))->assertJsonPath('recoveryCodes', []);
+        $this->assertCount(1, $this->factors->authenticatorsOf($person), 'The second press stores nothing.');
+        $this->assertSame(10, $this->factors->unusedRecoveryCodes($person), 'The second press makes no new codes.');
+        $this->assertTrue($this->factors->useRecoveryCode($person, (string) $codes[0]), 'The codes the first press answered still stand.');
+        $elsewhere->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_beginning_asks_a_fresh_proof_each_time_and_keeps_nothing_without_one(): void

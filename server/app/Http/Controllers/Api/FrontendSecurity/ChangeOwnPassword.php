@@ -10,8 +10,9 @@ use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\SignIns;
 
 /**
- * Change one's own password (docs/design.md SEC-20, SEC-21, SEC-59, R94, R99), as the server's own
- * security page changes it. The new password is judged before the fresh proof is looked at, and a
+ * Change your password (docs/design.md SEC-20, SEC-21, SEC-59, R94, R99). A person changes their own,
+ * as the server's own security page changes it, and the first sentence alone is what a person reads in
+ * the frontend's dialog that confirms it is them. The new password is judged before the fresh proof is looked at, and a
  * password refused is `malformed` naming `password`, with the proof left to be used. The change asks a
  * fresh proof each time, and for a person who has a password the proof is given only with the password in
  * use beside it, so a signed-in browser and a recovery code never stand in for a password.

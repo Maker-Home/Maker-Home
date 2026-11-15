@@ -39,12 +39,33 @@ export const stage = Object.freeze({
 });
 
 /**
- * The hosts the browser may reach: the stage's two, with their ports.
+ * A third name of the loopback, which the stage's server answers on its own port as it answers any name:
+ * the host of a client that is not first-party, whose return address is the stage's client return page,
+ * and of a page a spec draws itself on a sibling of the frontend's name. Its origin is neither the
+ * frontend's nor the sign-in pages', so a return to it crosses origins as a return to a real client does.
+ */
+export const SIBLING_HOST = 'client.localhost';
+
+/**
+ * An address on the sibling host, on the stage's server's port.
+ *
+ * @param {string} path The path, with its query where it has one.
+ * @returns {string} The whole address.
+ */
+export function siblingAddress(path) {
+    const address = new URL(path, stage.serverUrl);
+    address.hostname = SIBLING_HOST;
+    return address.href;
+}
+
+/**
+ * The hosts the browser may reach: the stage's two, and the sibling host on the server's port, each with
+ * its port.
  *
  * @returns {Set<string>} Each as host:port.
  */
 export function stageHosts() {
-    return new Set([new URL(stage.frontendUrl).host, new URL(stage.serverUrl).host]);
+    return new Set([new URL(stage.frontendUrl).host, new URL(stage.serverUrl).host, new URL(siblingAddress('/')).host]);
 }
 
 /**

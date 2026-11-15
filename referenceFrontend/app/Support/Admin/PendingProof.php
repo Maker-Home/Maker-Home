@@ -11,7 +11,8 @@ use App\Support\LocalPath;
  * (docs/design.md SEC-59, SEC-21): for a fresh proof, or for the second factor again. It is kept in the
  * frontend's session store, on its own server, so the form is sent, or the page opened again, in the
  * same request that gives the answer. It holds what the person typed and the proof's id, and it is never
- * written into a page. It never holds a sign-in secret: a form that takes one asks its proof on its own
+ * written into a page; the session entry holds a form without its fields, which are kept apart for the
+ * form's own life (App\Services\Admin\KeptFields). It never holds a sign-in secret: a form that takes one asks its proof on its own
  * page (App\Services\Admin\FreshProofs). It names the person who sent it, and is sent for nobody else
  * (SEC-19). It carries the dialogs the same form or page already went through before this one, so a call
  * refused again for one of them is shown refused and never asked again, while the other kind is still
@@ -38,6 +39,8 @@ final readonly class PendingProof
      *                             not read, and then it is sent for nobody.
      * @param  ProofKind  $kind  What it waits for.
      * @param  list<ProofKind>  $madeBefore  The dialogs the same form or page already went through before this one.
+     * @param  bool  $forLink  Whether it is a page that asks its own proof and waits for that proof's emailed
+     *                         link, kept apart from the one page that waits under a dialog.
      */
     public function __construct(
         public string $operationId,
@@ -51,6 +54,7 @@ final readonly class PendingProof
         public ?string $personId = null,
         public ProofKind $kind = ProofKind::FreshProof,
         public array $madeBefore = [],
+        public bool $forLink = false,
     ) {}
 
     /**
@@ -73,7 +77,18 @@ final readonly class PendingProof
      */
     public function waitingFor(ProofKind $kind, ?string $proofId, ?int $expiresAt, array $madeBefore): self
     {
-        return new self($this->operationId, $this->method, $this->path, $this->input, $proofId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $kind, $madeBefore);
+        return new self($this->operationId, $this->method, $this->path, $this->input, $proofId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $kind, $madeBefore, $this->forLink);
+    }
+
+    /**
+     * The same form or page, holding other fields: what the session entry holds of a form, whose fields
+     * are kept apart (App\Services\Admin\KeptFields), or the form with them put back.
+     *
+     * @param  array<array-key, mixed>  $input  The fields.
+     */
+    public function holding(array $input): self
+    {
+        return new self($this->operationId, $this->method, $this->path, $input, $this->proofId, $this->expiresAt, $this->from, $this->pathParameters, $this->personId, $this->kind, $this->madeBefore, $this->forLink);
     }
 
     /**
@@ -87,7 +102,7 @@ final readonly class PendingProof
     /**
      * The pending proof as the session store keeps it.
      *
-     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string, madeBefore: list<string>}
+     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string, madeBefore: list<string>, forLink: bool}
      */
     public function toArray(): array
     {
@@ -103,6 +118,7 @@ final readonly class PendingProof
             'personId' => $this->personId,
             'kind' => $this->kind->value,
             'madeBefore' => array_map(static fn (ProofKind $made): string => $made->value, $this->madeBefore),
+            'forLink' => $this->forLink,
         ];
     }
 
@@ -172,6 +188,6 @@ final readonly class PendingProof
             }
         }
 
-        return new self($operationId, $method, $path, $input, $proofId, $expiresAt, $from, $pathParameters, $personId, $kind, $madeBefore);
+        return new self($operationId, $method, $path, $input, $proofId, $expiresAt, $from, $pathParameters, $personId, $kind, $madeBefore, ($stored['forLink'] ?? false) === true);
     }
 }

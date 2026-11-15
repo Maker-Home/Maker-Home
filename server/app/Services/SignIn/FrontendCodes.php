@@ -106,12 +106,7 @@ final readonly class FrontendCodes
             return self::signInNeeded();
         }
         if ($client->revoked || ! $client->isRegistered() || ! in_array($returnAddress, $client->redirect_uris, true)) {
-            return new Refusal(
-                RefusalCode::ReturnAddressRefused,
-                'That address to come back to is not one this app registered.',
-                'The redirectUri is not exactly one of the addresses the key\'s client registered, or that client is removed.',
-                ['redirectUri' => 'This is not an address the client registered.'],
-            );
+            return self::returnAddressRefused('The redirectUri is not exactly one of the addresses the key\'s client registered, or that client is removed.');
         }
         if (! self::isS256($codeChallenge)) {
             return StandardRefusals::malformed(['codeChallenge' => 'A challenge is the SHA-256 digest of the verifier, base64url-encoded with no padding: 43 characters.']);
@@ -123,6 +118,23 @@ final readonly class FrontendCodes
         }
 
         return new IssuedSignInCode($code, $this->setUpDue($session));
+    }
+
+    /**
+     * The refusal of a code for a return address the client did not register, or for a client that is
+     * removed: the same words for each, since the frontend's person can do nothing about either, and the
+     * one answer wherever the client is found gone, before a code is asked or while it is made.
+     *
+     * @param  string  $devMessage  What the developer who called is told.
+     */
+    public static function returnAddressRefused(string $devMessage): Refusal
+    {
+        return new Refusal(
+            RefusalCode::ReturnAddressRefused,
+            'That address to come back to is not one this app registered.',
+            $devMessage,
+            ['redirectUri' => 'This is not an address the client registered.'],
+        );
     }
 
     /**
@@ -172,12 +184,7 @@ final readonly class FrontendCodes
             $location = $this->server->completeAuthorizationRequest($authorization, new Response)->getHeaderLine('Location');
         } catch (OAuthServerException $refused) {
             if ($refused->getErrorType() === 'invalid_client') {
-                return new Refusal(
-                    RefusalCode::ReturnAddressRefused,
-                    'That address to come back to is not one this app registered.',
-                    'The key\'s client is no longer registered.',
-                    ['redirectUri' => 'This is not an address the client registered.'],
-                );
+                return self::returnAddressRefused('The key\'s client is no longer registered.');
             }
 
             throw new \LogicException('The authorization server refused a request judged good: '.$refused->getErrorType().'.', 0, $refused);

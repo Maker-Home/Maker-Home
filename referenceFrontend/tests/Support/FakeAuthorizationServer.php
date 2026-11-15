@@ -30,7 +30,7 @@ final class FakeAuthorizationServer implements AuthorizationServer
      * @param  string  $redirectUri  The return address.
      */
     #[\Override]
-    public function exchange(string $code, string $verifier, string $redirectUri): TokenGrant|SignInRefusal
+    public function exchange(#[\SensitiveParameter] string $code, #[\SensitiveParameter] string $verifier, string $redirectUri): TokenGrant|SignInRefusal
     {
         $this->calls[] = ['exchange', [$code, $verifier, $redirectUri]];
 
@@ -43,7 +43,7 @@ final class FakeAuthorizationServer implements AuthorizationServer
      * @param  string  $refreshToken  The renewal value.
      */
     #[\Override]
-    public function renew(string $refreshToken): TokenGrant|SignInRefusal
+    public function renew(#[\SensitiveParameter] string $refreshToken): TokenGrant|SignInRefusal
     {
         $this->calls[] = ['renew', [$refreshToken]];
 

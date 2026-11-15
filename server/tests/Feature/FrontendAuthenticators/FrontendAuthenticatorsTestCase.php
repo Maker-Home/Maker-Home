@@ -25,19 +25,24 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
+use Laravel\Fortify\TwoFactorAuthenticationProvider;
 use PragmaRX\Google2FA\Google2FA;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
 use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\MemoryLogger;
+use Tests\Support\SecondFactor\ClockedAppCodes;
 
 /**
  * The base of the tests of the tag `frontendAuthenticators`: each operation called through the whole
  * kernel by a first-party frontend of the test's own, with its marked key and the person's token, for a
  * browser signed in to the token's sign-in session through that key. Fresh proofs are given unless a test
  * takes them back, the log is kept in memory, and each test states a caller's address of its own, so one
- * test's calls are never counted against another's.
+ * test's calls are never counted against another's. The test's time stands still unless the test moves
+ * it, and an app's codes are made and checked by that clock, so a code is never stale when it arrives.
  */
 abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
 {
@@ -73,6 +78,10 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
         parent::setUp();
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
+        // The test's time stands still, and the app's codes are made and checked by its clock alone.
+        $this->freezeTime();
+        $this->codes = new ClockedAppCodes($this->app->make(ClockInterface::class));
+        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
             SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class,
@@ -84,7 +93,6 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
         $this->proofs->given = true;
         $this->app->instance(FreshProofVerifier::class, $this->proofs);
         $this->factors = $this->app->make(SecondFactorService::class);
-        $this->codes = new Google2FA;
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->address = '2001:db8:47:'.dechex(++self::$addresses).'::1';
         foreach (self::LEAK_TABLES as $table) {
@@ -174,19 +182,6 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
         }
 
         return $about;
-    }
-
-    /**
-     * What the browser's session at the sign-in part holds, as the store keeps it decrypted.
-     *
-     * @param  string  $handle  The browser's handle.
-     */
-    protected function sessionHeld(string $handle): string
-    {
-        $payload = DB::table('sessions')->where('id', $handle)->value('payload');
-        $this->assertIsString($payload, 'The browser\'s session is stored.');
-
-        return (string) $this->app->make('encrypter')->decrypt(base64_decode($payload, true) ?: '', false);
     }
 
     /**

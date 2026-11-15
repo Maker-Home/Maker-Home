@@ -14,6 +14,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\FreshProof as FreshProofRecord;
 use App\Services\SignInPages\FreshProofWords;
+use App\Services\SignInPages\Passwords;
 use App\Support\Api\Caller;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Http\Request;
@@ -51,6 +52,17 @@ final class FreshProofPageTest extends SignInPagesTestCase
         $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'removeClient', ['ClientOne000000000000a']), 'Not for another operation.');
         $this->assertTrue($verifier->hasProof($caller, FreshProof::Each, 'changeClient', ['ClientOne000000000000a']));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/freshProof/'.$proof->public_id)), 'A proof is given once.');
+    }
+
+    public function test_a_person_with_no_password_is_offered_only_the_emailed_link_as_the_dialog_offers_it(): void
+    {
+        $signedIn = $this->browserSignedIn();
+        $asked = $this->ask($signedIn, 'registerClient', []);
+        $this->assertTrue($this->app->make(Passwords::class)->forget($signedIn['person']));
+
+        $page = $this->browse('GET', (string) parse_url((string) $asked->json('proofAddress'), PHP_URL_PATH));
+
+        $page->assertStatus(200)->assertDontSee('proof-password')->assertDontSee('/password"', false)->assertSee('Email me a link');
     }
 
     public function test_a_wrong_password_gives_no_proof(): void

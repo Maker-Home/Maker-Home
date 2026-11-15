@@ -90,7 +90,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
      * @throws \RuntimeException When the API's address or the client's credentials are not set.
      */
     #[\Override]
-    public function exchange(string $code, string $verifier, string $redirectUri): TokenGrant|SignInRefusal
+    public function exchange(#[\SensitiveParameter] string $code, #[\SensitiveParameter] string $verifier, string $redirectUri): TokenGrant|SignInRefusal
     {
         return $this->askForToken('authorization_code', [
             'code' => $code,
@@ -107,7 +107,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
      * @throws \RuntimeException When the API's address or the client's credentials are not set.
      */
     #[\Override]
-    public function renew(string $refreshToken): TokenGrant|SignInRefusal
+    public function renew(#[\SensitiveParameter] string $refreshToken): TokenGrant|SignInRefusal
     {
         return $this->askForToken('refresh_token', ['refresh_token' => $refreshToken]);
     }
@@ -118,7 +118,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
      * @param  string  $grantType  OAuth's `grant_type`.
      * @param  array<string, string>  $fields  The grant's own fields.
      */
-    private function askForToken(string $grantType, array $fields): TokenGrant|SignInRefusal
+    private function askForToken(string $grantType, #[\SensitiveParameter] array $fields): TokenGrant|SignInRefusal
     {
         $headers = [HttpApiTransport::KEY_HEADER => $this->wiring->frontendKey()];
         $facts = $this->addresses->of($this->request);

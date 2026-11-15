@@ -146,6 +146,23 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         self::assertAdminPage($page, 403);
     }
 
+    public function test_a_role_holder_with_no_second_factor_refused_on_a_form_whose_operation_asks_a_proof_is_led_to_set_one_up_and_nothing_is_kept(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof(['password']));
+        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE)->assertRedirect('/admin/roles/new');
+
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs/secondFactorAgainSteps'), 'The proof offers no second factor, so the API is asked whether one is due.');
+        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'Nothing is kept: a password would bring no powers back.');
+        $page = $this->get('/admin/roles/new');
+        $page->assertSee('data-testid="setUpDue"', false)->assertSee('href="/portal/security/secondFactors"', false)->assertDontSee('name="answer"', false);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'), 'Nothing was sent again.');
+    }
+
     public function test_a_wrong_answer_on_a_page_draws_it_again_with_the_dialog_and_the_servers_words(): void
     {
         $this->signInHolding(['system.role.view']);

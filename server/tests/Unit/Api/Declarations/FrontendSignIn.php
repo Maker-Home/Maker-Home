@@ -18,7 +18,7 @@ final class FrontendSignIn
     public const array OPERATIONS = [
         'issueSignInCode' => [
             'permission' => 'public',
-            'rateLimitClass' => 'signIn',
+            'rateLimitClass' => 'signInStep',
             'freshProof' => 'none',
             'scopes' => [],
             'ownRecords' => false,

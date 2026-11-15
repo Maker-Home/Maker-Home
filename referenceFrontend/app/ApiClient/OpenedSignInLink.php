@@ -21,6 +21,7 @@ final readonly class OpenedSignInLink
      * @param  int|null  $leastLength  For a link that sets a password, the least length of the password, in characters; null for a sign-in link.
      * @param  int|null  $suggestedLength  For a link that sets a password, the length suggested beside the least; null for a sign-in link, and where the least already asks as much.
      * @param  bool  $secondFactorFirst  For a link that sets a password, whether the person's second factor is given first, in this browser, for this link (`beginSecondFactorStep` with the step `link`), before a password is taken; false for a sign-in link, whose second factor follows the press.
+     * @param  string  $openingId  The id of this opening, a public id, which `pressSignInLink` or `setPasswordFromLink` names: another link opened in the browser after replaces it, and a press naming this one is then refused `anotherLinkOpened`.
      */
     public function __construct(
         public FrontendLinkKind|string $kind,
@@ -30,6 +31,7 @@ final readonly class OpenedSignInLink
         public ?int $leastLength,
         public ?int $suggestedLength,
         public bool $secondFactorFirst,
+        public string $openingId,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ final readonly class OpenedSignInLink
             leastLength: (Decode::field($data, 'leastLength')) === null ? null : Decode::asInt(Decode::field($data, 'leastLength')),
             suggestedLength: (Decode::field($data, 'suggestedLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedLength')),
             secondFactorFirst: Decode::asBool(Decode::field($data, 'secondFactorFirst')),
+            openingId: Decode::asString(Decode::field($data, 'openingId')),
         );
     }
 
@@ -67,6 +70,7 @@ final readonly class OpenedSignInLink
         $fields['leastLength'] = $this->leastLength;
         $fields['suggestedLength'] = $this->suggestedLength;
         $fields['secondFactorFirst'] = $this->secondFactorFirst;
+        $fields['openingId'] = $this->openingId;
 
         return $fields;
     }

@@ -5,18 +5,24 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecondFactorStep;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\HookName;
+use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Services\SignInPages\Passwords;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\MemoryLogger;
 
 /**
  * No answer to the step is kept anywhere on the way (docs/design.md LOG-3, SEC-19, section 7 of the
- * plan): a code, a recovery code and a passkey's answer, right and wrong, and a right one whose sign-in
- * fails on a collaborator that throws, with debug off and on, are in no log line, no exception as
- * reported with its trace, no stored log line, no audit entry, no security event, no hook, no job, no
- * kept idempotency answer, no browser session's entry and no answer.
+ * plan): a code, a recovery code and a passkey's answer, right and wrong, and a code or a passkey's
+ * answer whose check or sign-in fails on a collaborator that throws, with debug off and on, are in no log
+ * line, no exception as reported with its trace and every argument kept in it, no stored log line, no
+ * audit entry, no security event, no hook, no job, no kept idempotency answer, no browser session's entry
+ * as the store would read it, decrypted, and no answer.
  */
 final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
 {
@@ -95,14 +101,110 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
                 }
             });
 
-            $answered = $this->answer($handle, 'authenticatorCode', $code);
+            $answered = $this->withArgumentsInTraces(fn (): TestResponse => $this->answer($handle, 'authenticatorCode', $code));
 
             $answered->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
             $this->assertSame([], $this->sessionsOf($made['person']), 'Nothing of the sign-in stands.');
-            $this->assertNotSame([], array_filter($this->log->entries(), static fn (array $entry): bool => ($entry['context']['exception'] ?? null) instanceof \Throwable), 'The failure was reported.');
+            $this->assertStringContainsString('SensitiveParameterValue', $this->reportedArguments(), 'The trace keeps arguments, and the code\'s is hidden.');
             $this->assertNowhere([$code], [$answered]);
             $this->app->instance(HookAnnouncer::class, $this->hooks);
         }
+    }
+
+    public function test_a_passkeys_answer_whose_check_fails_on_a_collaborator_is_kept_nowhere_with_arguments_in_traces(): void
+    {
+        $this->app->make('config')->set('app.debug', true);
+        $person = $this->people->withSignIn();
+        $this->app->make(Passwords::class)->set($person, self::PASSWORD);
+        $key = $this->passkeyAt($person, $this->frontend->origin);
+        $handle = $this->passwordGiven($person);
+        $answer = $key['device']->answer((array) $this->begin($handle)->json('passkeyOptions'));
+        $signature = (string) json_decode($answer, true, 512, JSON_THROW_ON_ERROR)['response']['signature'];
+        $this->begin($handle)->assertStatus(200);
+        $this->app->instance(LoggerInterface::class, new class($this->log) extends AbstractLogger
+        {
+            /**
+             * @param  MemoryLogger  $kept  Where every other line is kept.
+             */
+            public function __construct(private readonly MemoryLogger $kept) {}
+
+            /**
+             * Fail where the check writes that an answer's challenge no longer waits, and keep every other line.
+             *
+             * @param  string  $level  The level.
+             * @param  string|\Stringable  $message  The message.
+             * @param  array<string, mixed>  $context  The context.
+             *
+             * @throws \RuntimeException For the line of a challenge that no longer waits.
+             */
+            #[\Override]
+            public function log(mixed $level, string|\Stringable $message, array $context = []): void
+            {
+                if (str_starts_with((string) $message, 'Passkey answer to a challenge that no longer waits')) {
+                    throw new \RuntimeException('The log could not be written.');
+                }
+                $this->kept->log($level, $message, $context);
+            }
+        });
+        $this->app->forgetInstance(SecondFactorCheckService::class);
+        $this->app->forgetInstance(SecondFactorChecks::class);
+
+        $answered = $this->withArgumentsInTraces(fn (): TestResponse => $this->answer($handle, 'passkeyOrSecurityKey', $answer));
+
+        $answered->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
+        $this->assertSame([], $this->sessionsOf($person), 'Nothing of the sign-in stands.');
+        $arguments = $this->reportedArguments();
+        $this->assertStringContainsString('checkPasskey', $this->reportedTraces(), 'The failure is inside the check of the answer.');
+        $this->assertStringContainsString('SensitiveParameterValue', $arguments, 'The trace keeps arguments, and the answer\'s is hidden.');
+        $this->assertStringNotContainsString($signature, $arguments);
+        $this->assertNowhere([$signature], [$answered]);
+        $this->app->instance(LoggerInterface::class, $this->log);
+    }
+
+    /**
+     * The arguments of every call in every exception reported, in full, as a report that keeps them would
+     * show them. Fails when nothing was reported.
+     */
+    private function reportedArguments(): string
+    {
+        $text = '';
+        foreach ($this->reportedExceptions() as $exception) {
+            $text .= self::traceArgumentText($exception);
+        }
+
+        return $text;
+    }
+
+    /**
+     * The traces of every exception reported, as text. Fails when nothing was reported.
+     */
+    private function reportedTraces(): string
+    {
+        $text = '';
+        foreach ($this->reportedExceptions() as $exception) {
+            $text .= $exception->getTraceAsString();
+        }
+
+        return $text;
+    }
+
+    /**
+     * Every exception the log was given. Fails when there is none.
+     *
+     * @return list<\Throwable>
+     */
+    private function reportedExceptions(): array
+    {
+        $reported = [];
+        foreach ($this->log->entries() as $entry) {
+            $exception = $entry['context']['exception'] ?? null;
+            if ($exception instanceof \Throwable) {
+                $reported[] = $exception;
+            }
+        }
+        $this->assertNotSame([], $reported, 'The failure was reported.');
+
+        return $reported;
     }
 
     /**
@@ -123,19 +225,15 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
             for (; $exception instanceof \Throwable; $exception = $exception->getPrevious()) {
                 $everything[] = $exception->getMessage();
                 $everything[] = $exception->getTraceAsString();
-                foreach ($exception->getTrace() as $frame) {
-                    foreach ($frame['args'] ?? [] as $argument) {
-                        $everything[] = is_scalar($argument) ? (string) $argument : (is_array($argument) ? (string) json_encode($argument, JSON_PARTIAL_OUTPUT_ON_ERROR) : get_debug_type($argument));
-                    }
-                }
+            }
+            if (($entry['context']['exception'] ?? null) instanceof \Throwable) {
+                $everything[] = self::traceArgumentText($entry['context']['exception']);
             }
         }
         foreach (self::TABLES as $table) {
             $everything[] = (string) json_encode(DB::table($table)->where('id', '>', $this->before[$table])->get());
         }
-        foreach (DB::table('sessions')->pluck('payload') as $payload) {
-            $everything[] = (string) base64_decode((string) $payload, true);
-        }
+        array_push($everything, ...$this->sessionsHeld());
         foreach ($answers as $answer) {
             $everything[] = (string) $answer->getContent();
             $everything[] = (string) json_encode($answer->headers->all());

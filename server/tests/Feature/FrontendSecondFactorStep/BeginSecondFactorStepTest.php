@@ -68,7 +68,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
             $begun = $this->begin($handle);
 
             $begun->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
-            $this->assertIsString($begun->headers->get(FirstPartyCall::HANDLE_HEADER), "A refusal carries the handle too, for {$what}.");
+            $this->assertSame($handle, $begun->headers->get(FirstPartyCall::HANDLE_HEADER), "A refusal keeps the handle of a known browser, and opens none for a new one: {$what}.");
         }
     }
 
@@ -93,7 +93,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $begun = $this->callOperation('POST', self::BEGIN, ['step' => 'signIn'], $other->headers($handle));
 
         $begun->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
-        $this->assertNotSame($handle, $this->handleOf($begun), 'An unknown handle is never adopted.');
+        $this->assertNotSame($handle, $begun->headers->get(FirstPartyCall::HANDLE_HEADER), 'An unknown handle is never adopted.');
         $this->begin($handle)->assertStatus(200);
     }
 

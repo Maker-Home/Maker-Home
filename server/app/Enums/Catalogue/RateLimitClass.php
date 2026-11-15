@@ -19,11 +19,22 @@ enum RateLimitClass: string
     case PublicWriting = 'publicWriting';
 
     /**
-     * Signing in, and exchanging and renewing tokens. Counted also by the account and by the address an
-     * emailed link goes to (SEC-20). No operation in this file uses it: it limits the sign-in pages and
-     * the token address.
+     * Signing in, and exchanging and renewing tokens: every call that checks what a person typed, a
+     * password, a code, a recovery code, a passkey's answer or a link pressed, and every call that asks a
+     * link to be sent. Counted also by the account and by the address an emailed link goes to (SEC-20).
+     * It limits the sign-in pages, the token address and a first-party frontend's operations of signing
+     * in and of confirming.
      */
     case SignIn = 'signIn';
+
+    /**
+     * The steps of signing in on a first-party frontend that check nothing a person typed: beginning the
+     * step after the first factor, opening an emailed link that landed, and asking the one-time code for
+     * a browser signed in. Counted by source alone, apart from the sign-in class, so drawing a sign-in's
+     * pages spends none of what the guesses at one address are held to, as the sign-in pages leave their
+     * own drawing off it (SEC-7, SEC-63).
+     */
+    case SignInStep = 'signInStep';
 
     /** Public payment forms, counted together (SEC-12). No operation in this file uses it. */
     case Checkout = 'checkout';
@@ -56,6 +67,7 @@ enum RateLimitClass: string
     {
         return match ($this) {
             self::PublicReading,
+            self::SignInStep,
             self::IncomingNotification => [CountedBy::Address],
             self::PublicWriting,
             self::SignIn,

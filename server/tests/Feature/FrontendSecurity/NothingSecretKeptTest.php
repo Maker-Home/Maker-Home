@@ -89,8 +89,8 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
                 $this->assertStringNotContainsString($secret, (string) json_encode($row), "No row of {$table} holds it.");
             }
         }
-        foreach (DB::table('sessions')->pluck('payload') as $payload) {
-            $this->assertStringNotContainsString($secret, (string) base64_decode((string) $payload, true), 'No browser\'s session holds it.');
+        foreach ($this->sessionsHeld() as $held) {
+            $this->assertStringNotContainsString($secret, $held, 'No browser\'s session holds it.');
         }
     }
 }

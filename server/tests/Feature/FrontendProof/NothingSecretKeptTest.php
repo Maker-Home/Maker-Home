@@ -101,11 +101,7 @@ final class NothingSecretKeptTest extends FrontendProofTestCase
         foreach (self::TABLES as $table) {
             $places[$table] = (string) json_encode(DB::table($table)->get()->all());
         }
-        $sessions = '';
-        foreach (DB::table('sessions')->pluck('payload') as $payload) {
-            $sessions .= base64_decode((string) $payload, true);
-        }
-        $places['the browsers\' sessions'] = $sessions;
+        $places['the browsers\' sessions'] = implode("\n", $this->sessionsHeld());
         foreach ($values as $value) {
             $this->assertNotSame('', $value);
             foreach ($places as $place => $text) {

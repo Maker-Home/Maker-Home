@@ -14,6 +14,8 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\SignIn\ClientService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\FirstParty\FrontendOrigin;
+use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\Refusal;
 use Closure;
 
@@ -35,7 +37,14 @@ use Closure;
  *
  * A key is made from the command line for a person named there ({@see kindForNamedMaker()}), who has no
  * caller and so no live powers to ask about: the same rules are answered from the roles the person holds
- * now, with the permission to make keys among them, and a suspended person may make none.
+ * now, with the permission to make keys among them, and a suspended person may make none. There a person
+ * who holds global admin with no limit may be named as the maker of a frontend's key, the mark among its
+ * permissions, whatever their role's other permissions: the operator at the server's own terminal is the
+ * root of trust, and a role edited to lose the mark must not leave an install that nobody can sign in to
+ * ({@see KeyStanding::makerGives()}).
+ *
+ * Only a holding with no limit gives a permission to a key, on either path (PRM-5): a holding limited to
+ * one kind of record never gives the mark, nor stating callers' addresses, nor anything else.
  */
 final readonly class KeyGrantRules
 {
@@ -69,8 +78,10 @@ final readonly class KeyGrantRules
 
     /**
      * The kind of key a person named on the command line may make with these permissions, or the rule it
-     * breaks: the rules of {@see kindOf()}, answered from the roles the person holds now, with the
-     * permission to make keys held as well; a suspended person holds nothing to give.
+     * breaks: the rules of {@see kindOf()}, answered from the roles the person holds now by holdings with
+     * no limit, with the permission to make keys held as well; a suspended person holds nothing to give.
+     * A person who holds global admin with no limit may make a frontend's key, marked or not, whatever
+     * their role's other permissions.
      *
      * @param  Person  $maker  The person the key is made for.
      * @param  list<Permission>  $given  What the key would be given, each once.
@@ -89,7 +100,9 @@ final readonly class KeyGrantRules
             );
         }
         $holdings = $this->holdings->of($maker->id);
-        if (! $holdings->gives(Permission::SystemIntegrationKeyManage)) {
+        $kind = IntegrationKeyKind::of($given);
+        $frontendByGlobalAdmin = $kind === IntegrationKeyKind::Frontend && $holdings->gives(Permission::SystemGlobalAdmin);
+        if (! $frontendByGlobalAdmin && ! $holdings->gives(Permission::SystemIntegrationKeyManage)) {
             return new Refusal(
                 RefusalCode::PermissionMissing,
                 'Only a person who may make keys can have one made for them.',
@@ -98,19 +111,23 @@ final readonly class KeyGrantRules
             );
         }
 
-        return $this->rules(static fn (Permission $permission): bool => $holdings->gives($permission), $given, $endsAt);
+        return $this->rules(static fn (Permission $permission): bool => $kind !== null && KeyStanding::makerGives($holdings, $kind, $permission), $given, $endsAt);
     }
 
     /**
      * Whether a key given these permissions may name this client: a key that holds the mark of a
-     * first-party frontend names a registered client that has not been removed, and any other key names
-     * none (API-17, API-13).
+     * first-party frontend names a registered client that has not been removed, one of whose return
+     * addresses has an origin the first-party step compares ({@see FrontendOrigin}), and any other key
+     * names none (API-17, API-13). The client's row is held against a removal until the current
+     * transaction ends ({@see ClientService::findHeld()}), so a caller asks this in the transaction that
+     * makes the key.
      *
      * @param  list<Permission>  $given  What the key would be given, each once, fitting a kind.
      * @param  ?string  $clientId  The public id of the client named; null for none.
      * @return true|Refusal A refusal with code `malformed` naming `clientId` for the mark with no client or
-     *                      a client with no mark, or `unknownReference` for a client that is not
-     *                      registered or was removed.
+     *                      a client with no mark or a client none of whose return addresses a frontend
+     *                      can state as its own address, or `unknownReference` for a client that is
+     *                      not registered or was removed.
      */
     public function clientFor(array $given, ?string $clientId): true|Refusal
     {
@@ -127,12 +144,19 @@ final readonly class KeyGrantRules
                 'clientId is sent only beside system.signIn.pass, the mark of a first-party frontend (API-17).',
             );
         }
-        if ($clientId !== null && $this->clients->find($clientId) === null) {
+        $client = $clientId === null ? null : $this->clients->findHeld($clientId);
+        if ($clientId !== null && $client === null) {
             return new Refusal(
                 RefusalCode::UnknownReference,
                 'There is no registered client with that id.',
                 'clientId names no client that is registered and not removed.',
                 ['clientId' => 'No such client.'],
+            );
+        }
+        if ($client !== null && ! FrontendOrigin::anyIn($client->redirect_uris)) {
+            return StandardRefusals::malformed(
+                ['clientId' => 'None of this client\'s return addresses is on a host a frontend can state as its own address: a host in brackets, with an underscore or in letters other than a to z is not. Register an address on a plain host name first.'],
+                'A marked key names a client one of whose return addresses has an origin the first-party step compares (API-17, FrontendOrigin).',
             );
         }
 

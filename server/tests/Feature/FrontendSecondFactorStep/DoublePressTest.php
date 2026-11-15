@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSecondFactorStep;
 
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignIn\IssuedSignInCode;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +50,6 @@ final class DoublePressTest extends FrontendSecondFactorStepTestCase
         $right->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
         $this->assertSame($bad + 1, (int) DB::table('security_events')->where('kind', 'badCredential')->sum('count'), 'The other answer is counted, though the call was refused.');
         $this->assertCount(1, $this->sessionsOf($made['person']));
-        $this->assertNotInstanceOf(IssuedSignInCode::class, $this->codeFor($this->handleOf($right)));
+        $this->assertNull($right->headers->get(FirstPartyCall::HANDLE_HEADER), 'The refused press opens no browser that could be given a code.');
     }
 }

@@ -41,6 +41,15 @@ final class MiddlewareTest extends TestCase
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
     }
 
+    public function test_every_answer_to_a_secure_request_tells_the_browser_to_use_https_for_a_year_and_a_plain_one_does_not(): void
+    {
+        $secure = (new ContentSecurityHeaders)->handle(Request::create('https://members.example.org/signIn'), static fn (): Response => new Response('page'));
+        $plain = (new ContentSecurityHeaders)->handle(Request::create('http://localhost/signIn'), static fn (): Response => new Response('page'));
+
+        $this->assertSame('max-age=31536000', $secure->headers->get('Strict-Transport-Security'));
+        $this->assertFalse($plain->headers->has('Strict-Transport-Security'), 'A browser ignores it over plain HTTP, and a developer\'s plain address is left alone.');
+    }
+
     public function test_each_request_gets_an_id_of_its_own_in_the_context_and_on_the_answer(): void
     {
         $context = new Repository(new Dispatcher);

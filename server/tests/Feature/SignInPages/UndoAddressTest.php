@@ -17,6 +17,7 @@ use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Refusal;
@@ -200,6 +201,21 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertSame([], $this->openSessionsOf($person));
         $afterUndo = $this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person);
         $this->assertSame(RefusalCode::UndoPending, $afterUndo?->code, 'After an undo the person\'s own change waits the undo\'s time too.');
+    }
+
+    public function test_while_the_undo_can_be_pressed_the_ask_itself_refuses_an_own_change_whoever_calls_it(): void
+    {
+        [$person] = $this->movedByThemselves();
+        $session = $this->openSessionsOf($person)[0] ?? null;
+        $this->assertInstanceOf(SignInSession::class, $session);
+        $jobs = $this->waitingJobs();
+        $third = 'third-'.Str::lower(Str::random(10)).'@example.org';
+
+        $asked = $this->app->make(SignInAddressRequests::class)->askOwn($person, $third, $session);
+
+        $this->assertInstanceOf(Refusal::class, $asked);
+        $this->assertSame(RefusalCode::UndoPending, $asked->code);
+        $this->assertSame($jobs, $this->waitingJobs(), 'Nothing is asked of the new address.');
     }
 
     public function test_once_the_undos_time_ends_the_person_may_change_the_address_again_and_an_admin_may_at_any_time(): void

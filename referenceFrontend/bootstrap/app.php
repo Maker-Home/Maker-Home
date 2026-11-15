@@ -12,8 +12,9 @@
  * address no page has is answered by the fallback route, in the web group too, so its 404 page has the
  * browser's session and its mark.
  *
- * The layer every request passes through, in order: the request on the connector's listener marked
- * secure, its id, the content security policy, then Laravel's web group: no-store for a signed-in person
+ * The layer every request passes through, in order: in production, a Host that is not one of the
+ * frontend's own answered not found (a developer's machine answers any name, D202), the request on the
+ * connector's listener marked secure, its id, the content security policy, then Laravel's web group: no-store for a signed-in person
  * outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
  * request of a browser at a time, config/session.php, never keeping a link's landing address or a
  * sign-in secret flashed for a form), the forgery check, set to send no cookie of its own, the browser's
@@ -38,6 +39,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Public\ShowNotFound;
 use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\CheckCallerAddress;
+use App\Http\Middleware\CheckHost;
 use App\Http\Middleware\ConfirmAndResume;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\KeepBrowserHandle;
@@ -81,6 +83,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->use([
+            CheckHost::class,
             SecureOnConnector::class,
             TraceRequest::class,
             ContentSecurityHeaders::class,

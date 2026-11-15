@@ -1,7 +1,8 @@
 {{--
     The new password a reset link sets (App\Http\Controllers\SignIn\Links\ShowNewPassword): the least and
     the suggested length where this browser kept them from the link's opening, and one field, always drawn
-    empty. Whether a password is one the account takes is the server's to say.
+    empty, and the id of the opening it was drawn for. Whether a password is one the account takes is the
+    server's to say.
 --}}
 @php
     $fault = $refusal?->fields['password'] ?? null;
@@ -13,6 +14,9 @@
     @if ($refusal !== null)
         @include('signIn.links.refusal', ['refusal' => $refusal])
     @endif
+    @if ($anotherOpening)
+        @include('signIn.links.anotherOpening')
+    @endif
     <div class="card">
         <div class="card-body">
             @if ($opened !== null)
@@ -21,6 +25,9 @@
             <p id="newPassword-hint">@if ($opened?->leastLength !== null)Use at least {{ $opened->leastLength }} characters.@if ($opened->suggestedLength !== null) {{ $opened->suggestedLength }} or more is better.@endif @endif Any characters will do: a few words make a good one.</p>
             <form method="post" action="{{ \App\Support\SignIn\LinkPaths::NEW_PASSWORD }}" data-testid="newPasswordForm">
                 @csrf
+                @if ($opened !== null)
+                    <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">
+                @endif
                 <div class="mb-3">
                     <label class="form-label" for="newPassword">New password</label>
                     <input type="password" @class(['form-control', 'is-invalid' => $fault !== null]) id="newPassword" name="password" value=""

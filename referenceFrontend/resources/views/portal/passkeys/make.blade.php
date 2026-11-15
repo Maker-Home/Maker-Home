@@ -22,6 +22,7 @@
             <noscript><p class="text-danger">Making a passkey needs script in this browser. Switch it on and add the passkey again.</p></noscript>
             <form method="post" action="{{ route('portal.security.passkeys.register') }}" data-mh-passkey="create" data-mh-passkey-options="{{ $options }}">
                 @csrf
+                <input type="hidden" name="setUpId" value="{{ $setUpId }}">
                 <input type="hidden" name="name" value="{{ $name }}">
                 <input type="hidden" name="answer" value="">
                 <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>

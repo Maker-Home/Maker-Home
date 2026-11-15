@@ -9,8 +9,8 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\FrontendAuthenticators\AuthenticatorInPath;
 
 /**
- * Remove one of a person's own authenticator apps on a first-party frontend (docs/design.md SEC-2, SEC-59,
- * NTF-9): it asks a fresh proof each time. The removal is told to the person through the security notices,
+ * Remove an authenticator app (docs/design.md SEC-2, SEC-59, NTF-9): a person removes one of their own on
+ * a first-party frontend, with a fresh proof each time. The removal is told to the person through the security notices,
  * by the hook the second factor part announces. Where it was their last factor their recovery codes go
  * with it, and a person who holds a role has their role's powers off until they set another up.
  */

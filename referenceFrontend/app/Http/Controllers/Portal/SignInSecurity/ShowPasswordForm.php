@@ -21,8 +21,9 @@ use Illuminate\Http\Response;
  * POR-16, SEC-59, D200). The page reads how long a new password must be (`readSignInSecurity`) and begins
  * the fresh proof the change asks (`beginFreshProof` for `changeOwnPassword`), so the form carries the
  * ways to give it beside the new password, the password in use among them where the server asks it, and
- * one post gives the proof and makes the change ({@see ChangePassword}). Every password field is drawn
- * empty, after a refusal too.
+ * one post gives the proof and makes the change ({@see ChangePassword}). Where the post before gave the
+ * proof and the change was refused, no proof is begun: the proof given still counts, the page says so,
+ * and its post sends the change alone. Every password field is drawn empty, after a refusal too.
  */
 final readonly class ShowPasswordForm
 {
@@ -59,7 +60,7 @@ final readonly class ShowPasswordForm
         if ($security instanceof Refusal) {
             return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
-        $proof = $this->forms->begin(ChangePassword::OPERATION, $token->personId);
+        $proof = $this->forms->proofGiven(ChangePassword::OPERATION) ? null : $this->forms->begin(ChangePassword::OPERATION, $token->personId);
         if ($proof instanceof Refusal) {
             return $this->answers->refusedPage($proof, 'beginFreshProof', self::TITLE);
         }

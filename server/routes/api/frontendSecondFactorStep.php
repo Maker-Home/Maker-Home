@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/frontendSignIns/secondFactorSteps', [BeginSecondFactorStep::class, '__invoke'])->middleware([
     CheckPermission::public(),
-    RateLimit::using(RateLimitClass::SignIn),
+    RateLimit::using(RateLimitClass::SignInStep),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignInRanOut),

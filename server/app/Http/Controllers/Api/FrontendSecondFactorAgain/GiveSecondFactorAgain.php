@@ -21,8 +21,9 @@ use App\Support\SecondFactorPages\KeptInBrowser;
  * records the development sign-in again.
  *
  * A guess is counted before it is checked and the count stands when the answer is refused, so the
- * operation keeps its own transactions. A wrong answer is `malformed` naming `answer`, in the same words
- * whichever way it was given; past the free wrong answers a right one waits too, and is `overLimit`. A
+ * operation keeps its own transactions. A wrong answer is `malformed` naming `answer`, in the words of
+ * the way it was given, since the person chose the way and naming it tells nobody anything; past the free
+ * wrong answers a right one waits too, and is `overLimit`. A
  * right answer sent twice within seconds is one answer. A password from anyone but the sample admin of a
  * developer's machine is `notFound`.
  */

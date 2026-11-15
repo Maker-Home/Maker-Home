@@ -25,7 +25,11 @@ use App\Support\Refusal;
  *
  * Signed in, the answer is `signedIn` and the browser's handle is new: the frontend asks for its one-time
  * code next ({@see IssueSignInCode}). With a second factor to give, it is `secondFactorNeeded`, and nothing
- * is signed in until the step is answered. No token is answered here. On a developer's machine the sample
+ * is signed in until the step is answered. The handle the call came with names nothing once the browser is
+ * signed in, and no note of it is kept: a call that states it is never signed in to the new sign-in
+ * session. So where this answer never reaches the frontend, no retry finds the sign-in: the next call is
+ * answered as for a browser not signed in, the person signs in again, and the sign-in session nobody holds
+ * ends by its idle time. No token is answered here. On a developer's machine the sample
  * admin signs in with its short name and the sample password, as on the page.
  */
 final readonly class SignInWithPassword

@@ -37,6 +37,21 @@ interface SignInStore
     public function keepAfterSetUp(string $path): void;
 
     /**
+     * Note that the server answered a handle as not signed in, so a silent finish does not ask about it
+     * again. Kept until the browser signs in or out, in place of one noted before.
+     *
+     * @param  string  $handleDigest  The handle's digest, never the handle.
+     */
+    public function noteHandleNotSignedIn(string $handleDigest): void;
+
+    /**
+     * The digest of the handle the server last answered as not signed in.
+     *
+     * @return ?string Null when none is noted.
+     */
+    public function handleNotSignedIn(): ?string;
+
+    /**
      * Sign the person in: keep their token and give the browser a new session id (SEC-19).
      *
      * @param  TokenGrant  $grant  The token and its renewal value.

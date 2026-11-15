@@ -85,12 +85,12 @@ final class PasskeysTest extends PortalTestCase
         $this->scriptFactors([]);
         $options = '{"challenge":"aChallenge","rp":{"id":"localhost","name":"Members"},"user":{"id":"dXNlcg","name":"member@example.org","displayName":"Sample Member"}}';
 
-        $page = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['options' => $options], '/portal/security/passkeys', 'POST', '/portal/security/passkeySetUps', ['name' => 'Work key'], 'beginPasskeySetUp', ['personId' => $this->personId]);
+        $page = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0001', 'options' => $options], '/portal/security/passkeys', 'POST', '/portal/security/passkeySetUps', ['name' => 'Work key'], 'beginPasskeySetUp', ['personId' => $this->personId]);
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="makePasskey"', false)->assertSee('Work key');
         $page->assertSee('<form method="post" action="http://localhost/portal/security/passkeys" data-mh-passkey="create" data-mh-passkey-options="'.e($options).'">', false);
-        $page->assertSee('<input type="hidden" name="name" value="Work key">', false)->assertSee('<input type="hidden" name="answer" value="">', false);
+        $page->assertSee('<input type="hidden" name="setUpId" value="aSetUpOfThisBrowser0001">', false)->assertSee('<input type="hidden" name="name" value="Work key">', false)->assertSee('<input type="hidden" name="answer" value="">', false);
         $page->assertSee('data-mh-passkey-problem', false)->assertSee('<noscript>', false);
         $page->assertSee('<script src="/assets/passkey.js?v=', false);
         $this->assertNull($this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps')[1]['body'], 'Beginning sends nothing.');
@@ -114,17 +114,17 @@ final class PasskeysTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptFactors([self::passkey('workKey', 'Work key', 'http://localhost', true)]);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeys', 201, [
-            'id' => A::id('workKey'), 'name' => 'Work key', 'address' => 'http://localhost', 'recoveryCodes' => [self::CODE, 'recoveryCodeShownOnce2'],
+            'passkey' => self::passkey('workKey', 'Work key', 'http://localhost', true), 'recoveryCodes' => [self::CODE, 'recoveryCodeShownOnce2'],
         ]);
 
-        $made = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['name' => 'Work key', 'answer' => self::ANSWER]);
+        $made = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
 
         self::assertPortalPage($made, 201);
         $made->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::CODE)->assertSee('recoveryCodeShownOnce2');
         $made->assertSee('It works on these pages, at http://localhost, and nowhere else.')->assertSee('shown this once');
         $made->assertSee('href="/portal/security/secondFactors"', false)->assertDontSee(self::ANSWER, false);
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/passkeys')[0];
-        $this->assertSame(['name' => 'Work key', 'answer' => self::ANSWER], $call['body']);
+        $this->assertSame(['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER], $call['body']);
         $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);
         $later = (string) $this->get('/portal/security/passkeys')->getContent();
         foreach ([self::ANSWER, self::CODE] as $secret) {
@@ -142,7 +142,7 @@ final class PasskeysTest extends PortalTestCase
         $this->scriptFactors([]);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('malformed', 'That did not work. Begin again.', ['name' => 'Give it a shorter name.']));
 
-        $answer = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['name' => 'Work key', 'answer' => self::ANSWER]);
+        $answer = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
 
         $answer->assertSessionHas(AdminFeedback::REFUSAL.'.form', 'addPasskey');
         $this->assertStringNotContainsString(self::ANSWER, serialize($this->app->make(Session::class)->all()));
@@ -161,7 +161,7 @@ final class PasskeysTest extends PortalTestCase
         config(['app.debug' => true]);
         $this->signInAsMember();
 
-        $failed = $this->post('/portal/security/passkeys', ['name' => 'Work key', 'answer' => self::ANSWER]);
+        $failed = $this->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
 
         $failed->assertStatus(500);
         $this->assertStringNotContainsString(self::ANSWER, (string) $failed->getContent());

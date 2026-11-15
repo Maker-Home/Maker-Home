@@ -9,6 +9,7 @@ use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -22,9 +23,12 @@ use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use Database\Fixtures\CallerFixture;
@@ -187,5 +191,33 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
     protected function entries(string $publicId, string $action): int
     {
         return DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $publicId)->where('action', $action)->count();
+    }
+
+    /**
+     * A mailing list's id that a holding may be limited to, as the messages part would say it is on file.
+     */
+    protected function limitedToAList(): string
+    {
+        $listId = $this->ids->next()->value;
+        $records = new HoldingLimitRecords;
+        $records->add(HoldingLimitKind::MailingList, static fn (string $recordId): bool => $recordId === $listId);
+        $this->app->instance(HoldingLimitRecords::class, $records);
+        $this->app->forgetInstance(RoleGrantService::class);
+
+        return $listId;
+    }
+
+    /**
+     * Give a person the starting role that carries global admin, and the mark, limited to one mailing list.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $listId  The list's id.
+     */
+    protected function giveSystemAdminLimitedTo(Person $person, string $listId): void
+    {
+        $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
+        $this->assertInstanceOf(Role::class, $role);
+        $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleHoldings::class)->gives($role), 'The starting role gives the mark.');
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitKind::MailingList, $listId)));
     }
 }

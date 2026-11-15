@@ -226,7 +226,7 @@ final class OAuthAuthorizationServerTest extends TestCase
 
         return new OAuthAuthorizationServer(
             $this->http,
-            new FrontendWiring('https://api.example', 'https://signin.example/', 'mhk_frontKeyId0001_'.str_repeat('s', 32), 'frontendClient', 'clientSecret', 'https://source.example', ''),
+            new FrontendWiring('https://api.example', 'mhk_frontKeyId0001_'.str_repeat('s', 32), 'frontendClient', 'clientSecret', 'https://source.example', ''),
             $this->clock,
             $context,
             $this->log,

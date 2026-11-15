@@ -12,6 +12,7 @@ use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SecondFactorPages\AuthenticatorSetUpFlows;
 use App\Services\SecondFactorPages\PasskeySetUpFlows;
 use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignIns;
@@ -21,7 +22,6 @@ use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\RemovedFactor;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\SetUpReturn;
-use App\Support\SecondFactorPages\WaitingSetUp;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
@@ -63,6 +63,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
+     * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
      */
     public function __construct(
         Factory $views,
@@ -74,6 +75,7 @@ final readonly class FactorsPage extends SignInPageController
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
         private PasskeySetUpFlows $passkeys,
+        private AuthenticatorSetUpFlows $authenticators,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -118,7 +120,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        WaitingSetUp::authenticator($form->session(), $session, $this->factors->newAuthenticator($session->signedInPerson()), $this->factors->isSetUp($session->signedInPerson()), $this->now());
+        $this->authenticators->begin($form, $session);
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 

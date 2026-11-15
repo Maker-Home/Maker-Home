@@ -19,7 +19,9 @@ use App\Support\Api\RefusalResponse;
  * spends them: a minute's, an hour's and a day's, with one link an interval that is never refused, so a
  * stranger who spends an address's numbers never leaves its owner with no way in. A browser not known to
  * the address is held as well to the key's own number of link requests an hour. Past any of them the
- * answer is `overLimit` with `Retry-After`, the same on file or not. The asking is the flow's
+ * answer is `overLimit` with `Retry-After`, the same on file or not. The operation keeps its own
+ * transactions, so each count is made, and read back, before the call is judged and outside any
+ * transaction: calls sent together are each counted before any goes on. The asking is the flow's
  * ({@see SignInFlows::askLink()}), which the server's pages run too.
  */
 final readonly class RequestSignInLink

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -36,7 +37,9 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * there, it leaves that one as it is, so loading the samples twice changes nothing, but for a return
  * address the client lacks, which is added through the client service, and for a client that keeps
  * another secret than the one named, as one kept before its secret was a fingerprint does, which is
- * given the one named.
+ * given the one named. A client of that id that was removed, or a key of that short id that was revoked,
+ * has run out, or no longer has the text named, is never made again, since its id is taken: the fixture
+ * answers a refusal that says so and what a developer runs instead, and changes nothing.
  *
  * The development frontend returns to its name on this machine, and also to each address the development
  * site is reached by when one is configured and a sign-in can return to it, the first and a second
@@ -105,10 +108,17 @@ final readonly class FrontendFixture
      * its key made by the sample admin; and the earlier development key revoked where it still works,
      * answered as `revoked`, which is null where nothing was revoked.
      *
-     * @return array{client: Client, integrationKey: IntegrationKey, revoked: ?IntegrationKey}
+     * @return array{client: Client, integrationKey: IntegrationKey, revoked: ?IntegrationKey}|Refusal
+     *                                                                                                 A refusal with code `unknownReference`
+     *                                                                                                 where its client was removed or its key
+     *                                                                                                 can no longer be used, saying what to run.
      */
-    public function development(): array
+    public function development(): array|Refusal
     {
+        $gone = $this->goneAlready(self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_KEY);
+        if ($gone instanceof Refusal) {
+            return $gone;
+        }
         $made = $this->registered(
             self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS,
             array_map(DevelopmentSite::frontendReturnAddress(...), $this->site->signInAddresses()),
@@ -187,5 +197,36 @@ final readonly class FrontendFixture
     public static function freshProofReturnAddress(string $returnAddress): string
     {
         return FrontendReturnAddresses::freshProof($returnAddress);
+    }
+
+    /**
+     * Why a frontend's client or key of these values cannot be made again, where one of them is already
+     * there and can no longer be used: a client of that id that was removed, or a key of that short id that
+     * was revoked, has run out or has another secret. Each keeps its id, so it is never made twice.
+     *
+     * @param  string  $clientId  The client's id.
+     * @param  string  $frontendKey  The key's text.
+     * @return ?Refusal A refusal with code `unknownReference`, saying what a developer runs instead; null
+     *                  where both can be made or are there and usable.
+     */
+    public function goneAlready(string $clientId, string $frontendKey): ?Refusal
+    {
+        $shortId = KeyText::parse($frontendKey)?->shortId;
+        if ($this->clients->wasRemoved($clientId)) {
+            return new Refusal(
+                RefusalCode::UnknownReference,
+                "The frontend's client {$clientId} was removed, so it is not registered again under its id. Register a new client and key with mh client add --frontend-key --own-sign-in-pages, and put its client id, secret and key in compose.override.yml (MH_CLIENT_ID, MH_CLIENT_SECRET and MH_FRONTEND_KEY).",
+                'A removed client keeps its id.',
+            );
+        }
+        if ($shortId !== null && $this->keys->liveKeyOf($frontendKey) === null && $this->keys->withShortId($shortId) !== null) {
+            return new Refusal(
+                RefusalCode::UnknownReference,
+                "The frontend's key {$shortId} was revoked, has run out or has another secret, so it is not made again under its short id. Make a new key with mh client add-key --client={$clientId} --for=<a system admin's id>, and put it in compose.override.yml as MH_FRONTEND_KEY.",
+                'A key keeps its short id once made.',
+            );
+        }
+
+        return null;
     }
 }

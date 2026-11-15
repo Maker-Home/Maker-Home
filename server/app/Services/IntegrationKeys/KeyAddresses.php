@@ -6,6 +6,7 @@ namespace App\Services\IntegrationKeys;
 
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Enums\IntegrationKeys\KeyAddressSeen;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\WorkingTable;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -26,12 +27,17 @@ use Psr\Log\LoggerInterface;
  * address it has not called from before raises a security event of its own kind.
  *
  * An address is kept as a rate limit counts it (SEC-7): an IPv4 address as it is, an IPv6 one by its
- * /64, so a host that moves inside its own network is not new. Each call adds one to its key's row for
- * that address and that UTC day, which keeps the count of calls for each key and day that the alert on
- * a volume far from a key's norm reads. The first address a key ever calls from is recorded and
- * raises nothing. Whether a key called before is read under a lock on the key, taken once its new row is
- * written, so of two first calls at once from two addresses the later sees the earlier and raises its
- * event, and neither address is ever seen without one. While the table's migration is pending nothing is
+ * /64, so a host that moves inside its own network is not new. Every address of a private network or of
+ * the server's own host (10/8, 172.16/12, 192.168/16, fc00::/7 and loopback) is one address,
+ * {@see PRIVATE_NETWORK}: a frontend beside the server on the same host reaches it from there, and a
+ * container given another address on that network is the same caller, not a new one. Each call adds one
+ * to its key's row for that address and that UTC day, which keeps the count of calls for each key and day
+ * that the alert on a volume far from a key's norm reads. The first address a key ever calls from is
+ * recorded and raises no event, and is answered as the key's first, once for each key, so that a key
+ * that signs people in can say it went into use ({@see StoredKeyVerifier}). Whether a key called before
+ * is read under a lock on the key, taken once its new row is written, so of two first calls at once from
+ * two addresses the later sees the earlier and raises its event, and neither address is ever seen without
+ * one, nor is either key's first answered twice. While the table's migration is pending nothing is
  * counted, so a key still works.
  *
  * An address a key has not called from within the days a setting says
@@ -55,6 +61,9 @@ final readonly class KeyAddresses
 
     /** How long a new address waits for another new address of its key to be judged, in seconds. */
     private const float LOCK_WAIT_SECONDS = 5.0;
+
+    /** What every address of a private network or of the server's own host is counted as. */
+    public const string PRIVATE_NETWORK = 'privateNetwork';
 
     /**
      * @param  WorkingStore  $store  Writes and reads the rows.
@@ -83,21 +92,22 @@ final readonly class KeyAddresses
      *
      * @param  IntegrationKey  $key  The live key that called.
      * @param  string  $calledFrom  The address it called from, as the API layer read the connection.
-     * @return bool Whether the address is new for the key, and its event was raised.
+     * @return KeyAddressSeen Whether the address is the key's first, new for it (and its event was
+     *                        raised), or known; known while the table's migration is pending.
      *
      * @throws QueryException When a write fails for any reason but a pending migration.
      */
-    public function count(IntegrationKey $key, string $calledFrom): bool
+    public function count(IntegrationKey $key, string $calledFrom): KeyAddressSeen
     {
-        $address = IpAddress::parse($calledFrom)?->countedAs() ?? $calledFrom;
+        $address = self::countedAs($calledFrom);
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $day = $now->format('Y-m-d');
         $at = $now->format(self::MOMENT_FORMAT);
         $remembered = $now->startOfDay()->subDays(max(1, $this->settings->integer(IntegrationKeySettings::ADDRESS_KEEP_DAYS)))->format('Y-m-d');
         try {
-            $isNew = $this->database->transaction(function () use ($key, $address, $day, $at, $remembered): bool {
+            $seen = $this->database->transaction(function () use ($key, $address, $day, $at, $remembered): KeyAddressSeen {
                 if ($this->addOne($key, $address, $day, $at)) {
-                    return false;
+                    return KeyAddressSeen::Known;
                 }
                 $made = $this->store->statement(
                     WorkingTable::KeyAddresses,
@@ -108,7 +118,7 @@ final readonly class KeyAddresses
                 if ($made === 0) {
                     $this->addOne($key, $address, $day, $at);
 
-                    return false;
+                    return KeyAddressSeen::Known;
                 }
                 // Another new address of the key, written in a transaction not yet committed, is not seen
                 // here: held one after the other, the later reads the earlier's row once it commits.
@@ -118,13 +128,77 @@ final readonly class KeyAddresses
                 $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);
                 $seenHereLately = (clone $rows)->where('address', $address)->where('day', '<>', $day)->where('day', '>=', $remembered)->exists();
                 $calledBefore = (clone $rows)->where(static fn (Builder $other): Builder => $other->where('address', '<>', $address)->orWhere('day', '<>', $day))->exists();
-                if ($seenHereLately || ! $calledBefore) {
-                    return false;
+                if (! $calledBefore) {
+                    return KeyAddressSeen::First;
+                }
+                if ($seenHereLately) {
+                    return KeyAddressSeen::Known;
                 }
                 $this->events->countRefusal(SecurityEventKind::KeyNewAddress, $key->public_id.' '.$address);
 
-                return true;
+                return KeyAddressSeen::New;
             });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return KeyAddressSeen::Known;
+            }
+
+            throw $exception;
+        }
+        if ($seen === KeyAddressSeen::New) {
+            $this->log->warning('An integration key called from a new address', ['integrationKeyId' => $key->public_id, 'address' => $address]);
+        }
+
+        return $seen;
+    }
+
+    /**
+     * What an address a key called from is counted as: {@see PRIVATE_NETWORK} for one of a private
+     * network or of the server's own host, an IPv4 address as it is, an IPv6 one by its /64, and text
+     * that is no address as it came.
+     *
+     * @param  string  $calledFrom  The address, as the API layer read the connection.
+     */
+    public static function countedAs(string $calledFrom): string
+    {
+        $address = IpAddress::parse($calledFrom);
+        if ($address === null) {
+            return $calledFrom;
+        }
+        $text = $address->text();
+        if ($text === '::1' || str_starts_with($text, '127.') || filter_var($text, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE) === false) {
+            return self::PRIVATE_NETWORK;
+        }
+
+        return $address->countedAs();
+    }
+
+    /**
+     * Whether a key is established at an address, as against one new to it (docs/design.md SEC-63): it is
+     * the first address the key ever called from, or one the key called from on an earlier UTC day within
+     * the days an address is remembered. A frontend's own server is where its key is established; an
+     * address the key reached first today, after calling from elsewhere, is not, and is where a stolen key
+     * would be used, so it is new to the key until the day is over, as {@see count()} judges a new address
+     * by the day. The address is counted as {@see count()} counts it ({@see countedAs()}), so every address
+     * of a private network is one. While the table's migration is pending no address is established.
+     *
+     * @param  IntegrationKey  $key  The key.
+     * @param  string  $calledFrom  The address of the call, as the API layer read the connection.
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    public function isEstablished(IntegrationKey $key, string $calledFrom): bool
+    {
+        $address = self::countedAs($calledFrom);
+        $today = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay();
+        $remembered = $today->subDays(max(1, $this->settings->integer(IntegrationKeySettings::ADDRESS_KEEP_DAYS)))->format('Y-m-d');
+        try {
+            $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);
+            if ((clone $rows)->where('address', $address)->where('day', '<', $today->format('Y-m-d'))->where('day', '>=', $remembered)->exists()) {
+                return true;
+            }
+
+            return (clone $rows)->orderBy('first_at')->orderBy('day')->value('address') === $address;
         } catch (QueryException $exception) {
             if ($exception->getCode() === self::UNDEFINED_TABLE) {
                 return false;
@@ -132,11 +206,6 @@ final readonly class KeyAddresses
 
             throw $exception;
         }
-        if ($isNew) {
-            $this->log->warning('An integration key called from a new address', ['integrationKeyId' => $key->public_id, 'address' => $address]);
-        }
-
-        return $isNew;
     }
 
     /**

@@ -15,12 +15,14 @@ use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\SignIn\Client;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Dev\DevelopmentCredentials;
 use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
@@ -44,7 +46,9 @@ use Psr\Clock\ClockInterface;
  * new secret in one step, so the old text stops working at once, and makes the replacer its maker.
  * Revoking it ends it now; a revoked key, like one past its end, is refused at its next call. Making a
  * key announces `integrationKey.created`, replacing it `integrationKey.replaced` and revoking it
- * `integrationKey.revoked`, each in the transaction of the change and each naming the key's maker.
+ * `integrationKey.revoked`, each in the transaction of the change and each naming the key's maker; a key
+ * made is announced with whether it reads personal data and whether it signs people in (`firstParty`),
+ * each of which the board is told of (D127).
  * Revoking, replacing and changing read the key again under a lock inside their transaction and decide
  * from that copy, so two at once never both act on a key. What a maker may give a key is
  * {@see KeyGrantRules}' answer, asked before these write.
@@ -61,7 +65,9 @@ use Psr\Clock\ClockInterface;
  *
  * A development environment or a browser stage makes its frontend's key with a text it already names
  * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
- * source.
+ * source. Outside development a development key, whose text the repository holds, is no live key
+ * whatever its row says ({@see DevelopmentCredentials}), so a database that had the samples loaded and is
+ * later served as production keeps no key anyone can read.
  */
 final readonly class IntegrationKeyService
 {
@@ -83,6 +89,7 @@ final readonly class IntegrationKeyService
      * @param  Suspensions  $suspensions  Whether the maker is suspended now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
+     * @param  DevelopmentCredentials  $development  The development keys, refused outside development.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -96,6 +103,7 @@ final readonly class IntegrationKeyService
         private Suspensions $suspensions,
         private RuntimeEnvironment $environment,
         private KeySecretCheck $secrets,
+        private DevelopmentCredentials $development,
     ) {}
 
     /**
@@ -157,6 +165,9 @@ final readonly class IntegrationKeyService
      *
      * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
      *                                   without the mark or none for a key with it.
+     * @throws \LogicException When the client named is not registered, or was removed, by the time its
+     *                         row is held: its maker asks {@see KeyGrantRules::clientFor()} in the same
+     *                         transaction first, which holds the row.
      */
     private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId): MadeKey
     {
@@ -169,6 +180,9 @@ final readonly class IntegrationKeyService
         }
 
         return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId): MadeKey {
+            if ($clientId !== null && Client::query()->where('public_id', $clientId)->where('revoked', false)->sharedLock()->first() === null) {
+                throw new \LogicException('A key names a client that is registered and not removed, read in the transaction that makes it (API-17).');
+            }
             $key = new IntegrationKey([
                 'short_code' => $text->shortId,
                 'name' => $name,
@@ -185,6 +199,7 @@ final readonly class IntegrationKeyService
                 'integrationKeyId' => $key->public_id,
                 'kind' => $kind->value,
                 'readsPersonalData' => self::readsPersonalData($permissions),
+                'firstParty' => IntegrationKeyKind::marked($permissions),
                 'madeByPersonId' => $madeBy->value,
             ]);
 
@@ -284,6 +299,34 @@ final readonly class IntegrationKeyService
     }
 
     /**
+     * What a notice calls a key: what its admin called it, and for a key that signs people in, the name
+     * of the client it serves beside it, removed or not.
+     *
+     * @param  string  $publicId  The key's public id.
+     * @return ?string Null for a key not on file.
+     */
+    public function shownName(string $publicId): ?string
+    {
+        $key = $this->find($publicId);
+        if ($key === null || $key->client_id === null) {
+            return $key?->name;
+        }
+        $client = Client::query()->where('public_id', $key->client_id)->value('name');
+
+        return is_string($client) ? "{$key->name}, for the client {$client}" : $key->name;
+    }
+
+    /**
+     * A key by its short id, revoked or not: a short id, once given, is never given again.
+     *
+     * @param  string  $shortId  The short id, as a key's text carries it.
+     */
+    public function withShortId(string $shortId): ?IntegrationKey
+    {
+        return IntegrationKey::query()->where('short_code', $shortId)->first();
+    }
+
+    /**
      * A key by its row key, revoked or not.
      *
      * @param  int  $rowId  The row key.
@@ -295,7 +338,7 @@ final readonly class IntegrationKeyService
 
     /**
      * The live key a presented text is: found by its short id, its secret compared with the hash in
-     * constant time, not revoked and not past its end.
+     * constant time, not revoked, not past its end, and not a development key outside development.
      *
      * While the table's migration is pending no key is live, so the server still answers.
      *
@@ -317,7 +360,7 @@ final readonly class IntegrationKeyService
             throw $exception;
         }
         $matches = $this->secrets->matches($text, $key === null ? self::NO_KEY_HASH : $key->secret_hash);
-        if ($key === null || ! $matches || ! $key->isLiveAt($this->now())) {
+        if ($key === null || ! $matches || ! $key->isLiveAt($this->now()) || $this->development->refusesKey($presented)) {
             return null;
         }
 

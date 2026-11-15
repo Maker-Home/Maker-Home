@@ -11,11 +11,14 @@ use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
+use App\Services\SignIn\FingerprintClientRepository;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Dev\DevelopmentCredentials;
 use App\Support\Dev\DevelopmentSite;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
@@ -37,7 +40,10 @@ use Tests\Support\Dev\DevelopmentFiles;
  * outlived its maker; loading the samples revokes the development key from before the mark, once, and
  * says that the development key passes on sign-ins. Another client it registers is not first-party: it
  * returns to the one address given, holds no key, and the code it is given for a person signed in is
- * exchanged with its own secret.
+ * exchanged with its own secret. Where the development key was revoked, or its client removed, loading
+ * them again changes nothing and says what to run instead. Outside development the development key and
+ * the development client's secret, whose texts the repository holds, are refused at use whatever their
+ * rows say.
  */
 final class FrontendFixtureTest extends SignInTestCase
 {
@@ -86,6 +92,7 @@ final class FrontendFixtureTest extends SignInTestCase
     public function test_the_development_frontends_key_is_made_by_the_sample_admin_and_has_not_outlived_its_maker(): void
     {
         $made = $this->app->make(FrontendFixture::class)->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
 
         $key = $made['integrationKey'];
         $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
@@ -104,7 +111,9 @@ final class FrontendFixtureTest extends SignInTestCase
             $earlier = $keys->makeKnown(KeyText::parse(FrontendFixture::EARLIER_DEVELOPMENT_KEY) ?? throw new \LogicException('The earlier key has the shape of a key.'), 'Reference frontend', [Permission::SystemCallerAddressState], $this->people->person()->publicId())->key;
 
             $first = $fixture->development();
+            $this->assertNotInstanceOf(Refusal::class, $first);
             $second = $fixture->development();
+            $this->assertNotInstanceOf(Refusal::class, $second);
 
             $this->assertSame($earlier->public_id, $first['revoked']?->public_id);
             $this->assertNull($keys->liveKeyOf(FrontendFixture::EARLIER_DEVELOPMENT_KEY), 'The earlier key no longer works.');
@@ -127,10 +136,12 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $fixture = $this->app->make(FrontendFixture::class);
         $first = $fixture->development();
+        $this->assertNotInstanceOf(Refusal::class, $first);
         $clients = DB::table('oauth_clients')->count();
         $keys = DB::table('integration_keys')->count();
 
         $second = $fixture->development();
+        $this->assertNotInstanceOf(Refusal::class, $second);
 
         $this->assertSame([$first['client']->public_id, $first['integrationKey']->public_id], [$second['client']->public_id, $second['integrationKey']->public_id]);
         $this->assertSame([$clients, $keys], [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()]);
@@ -143,6 +154,7 @@ final class FrontendFixtureTest extends SignInTestCase
         config(['app.url' => 'https://server.localhost:8192']);
 
         $made = $this->app->make(FrontendFixture::class)->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
 
         $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/freshProof/return'], $made['client']->redirect_uris);
         $this->assertSame(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS, DevelopmentSite::frontendReturnAddress(DevelopmentSite::FRONTEND_HOST));
@@ -153,10 +165,13 @@ final class FrontendFixtureTest extends SignInTestCase
         config(['app.url' => 'https://192.0.2.1:8192']);
         $fixture = $this->app->make(FrontendFixture::class);
         $made = $fixture->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
         $first = $made['client']->redirect_uris;
 
         try {
-            $again = $fixture->development()['client']->redirect_uris;
+            $loadedAgain = $fixture->development();
+            $this->assertNotInstanceOf(Refusal::class, $loadedAgain);
+            $again = $loadedAgain['client']->redirect_uris;
             $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'returnAddress' => 'https://192.0.2.1:8191/signIn/return'];
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
@@ -178,10 +193,13 @@ final class FrontendFixtureTest extends SignInTestCase
         config(['app.url' => 'https://192.0.2.1:8192', 'app.development.second_address' => '192.0.2.1']);
         $fixture = $this->app->make(FrontendFixture::class);
         $made = $fixture->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
         $first = $made['client']->redirect_uris;
 
         try {
-            $again = $fixture->development()['client']->redirect_uris;
+            $loadedAgain = $fixture->development();
+            $this->assertNotInstanceOf(Refusal::class, $loadedAgain);
+            $again = $loadedAgain['client']->redirect_uris;
             $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'returnAddress' => 'https://192.0.2.1:8191/signIn/return'];
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
@@ -204,6 +222,7 @@ final class FrontendFixtureTest extends SignInTestCase
         config(['app.url' => 'https://server.localhost:8192', 'app.development.second_address' => '192.0.2.1']);
 
         $made = $this->app->make(FrontendFixture::class)->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
 
         $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/freshProof/return'], $made['client']->redirect_uris);
     }
@@ -213,6 +232,7 @@ final class FrontendFixtureTest extends SignInTestCase
         config(['app.url' => 'https://127.0.0.1:8192']);
 
         $made = $this->app->make(FrontendFixture::class)->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
 
         $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/freshProof/return'], $made['client']->redirect_uris);
     }
@@ -271,17 +291,17 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertStringContainsString('MH_CLIENT_ID: '.FrontendFixture::DEVELOPMENT_CLIENT_ID."\n", $compose);
         $this->assertStringContainsString('MH_CLIENT_SECRET: '.FrontendFixture::DEVELOPMENT_CLIENT_SECRET."\n", $compose);
         $this->assertStringContainsString('MH_FRONTEND_KEY: '.FrontendFixture::DEVELOPMENT_KEY."\n", $compose);
-        $this->assertStringContainsString('MH_SIGN_IN_URL: https://server.localhost:8192'."\n", $compose);
+        $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend signs people in on its own pages, and never sends a browser to the server.');
         $this->assertStringStartsWith('https://frontend.localhost:8191/', FrontendFixture::DEVELOPMENT_RETURN_ADDRESS);
         $this->assertStringContainsString('MH_SERVER_URL: https://server.localhost:8192'."\n", $compose);
 
         $atAddress = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
-        $this->assertStringContainsString('MH_SIGN_IN_URL: https://192.0.2.1:8192'."\n", $atAddress);
         $this->assertStringContainsString('MH_SERVER_URL: https://192.0.2.1:8192'."\n", $atAddress);
         $this->assertSame('192.0.2.1', (new DevelopmentSite(new Repository(['app' => ['url' => 'https://192.0.2.1:8192']])))->signInAddress(), 'The server reads the address back from its own.');
 
         $atBoth = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
-        $this->assertStringContainsString('MH_SIGN_IN_URL: https://192.0.2.1:8192'."\n", $atBoth, 'The frontend signs in at the first address.');
+        $this->assertStringContainsString('MH_SERVER_URL: https://192.0.2.1:8192'."\n", $atBoth, 'The frontend reaches the server at the first address.');
+        $this->assertStringNotContainsString('MH_SIGN_IN_URL', $atBoth, 'The frontend never sends a browser to the server.');
         $this->assertStringContainsString('MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://192.0.2.1:8191,https://192.0.2.1:8191'."\n", $atBoth, 'Each origin the client returns to.');
         preg_match('/^            MH_DEV_SECOND_ADDRESS: "([^"]*)"$/m', DevelopmentFiles::service($atBoth, 'mh-server'), $given);
         $server = new DevelopmentSite(new Repository(['app' => ['url' => 'https://192.0.2.1:8192', 'development' => ['second_address' => $given[1] ?? null]]]));
@@ -328,5 +348,48 @@ final class FrontendFixtureTest extends SignInTestCase
         }
         $this->assertSame([$clients, $keys], [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()]);
         $this->assertNull((new Client)->newQuery()->where('name', 'Refused')->first());
+    }
+
+    public function test_where_a_frontends_key_was_revoked_or_its_client_removed_the_fixture_says_what_to_run(): void
+    {
+        $fixture = $this->app->make(FrontendFixture::class);
+        $given = FrontendCredentials::fresh();
+        $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->assertNull($fixture->goneAlready($given->clientId, $given->frontendKey));
+        $this->app->make(IntegrationKeyService::class)->revoke($made['integrationKey']);
+
+        $revoked = $fixture->goneAlready($given->clientId, $given->frontendKey);
+
+        $this->assertInstanceOf(Refusal::class, $revoked);
+        $this->assertStringContainsString('mh client add-key --client='.$given->clientId, $revoked->message);
+        $this->assertStringContainsString('MH_FRONTEND_KEY', $revoked->message);
+
+        $this->app->make(ClientService::class)->remove($made['client']);
+        $removed = $fixture->goneAlready($given->clientId, $given->frontendKey);
+
+        $this->assertInstanceOf(Refusal::class, $removed);
+        $this->assertStringContainsString('mh client add --frontend-key --own-sign-in-pages', $removed->message);
+    }
+
+    public function test_outside_development_the_development_key_and_client_secret_are_refused_at_use(): void
+    {
+        $made = $this->app->make(FrontendFixture::class)->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
+        $this->assertNotNull($this->app->make(IntegrationKeyService::class)->liveKeyOf(FrontendFixture::DEVELOPMENT_KEY));
+        $this->assertTrue($this->app->make(FingerprintClientRepository::class)->validateClient(FrontendFixture::DEVELOPMENT_CLIENT_ID, FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'refresh_token'));
+
+        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        foreach ([DevelopmentCredentials::class, IntegrationKeyService::class, ClientService::class, FingerprintClientRepository::class] as $holds) {
+            $this->app->forgetInstance($holds);
+        }
+
+        $this->assertNull($this->app->make(IntegrationKeyService::class)->liveKeyOf(FrontendFixture::DEVELOPMENT_KEY));
+        $this->assertFalse($this->app->make(FingerprintClientRepository::class)->validateClient(FrontendFixture::DEVELOPMENT_CLIENT_ID, FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'refresh_token'));
+    }
+
+    public function test_the_development_fingerprints_are_of_the_values_the_samples_make(): void
+    {
+        $this->assertSame(DevelopmentCredentials::KEY_FINGERPRINTS, [hash('sha256', FrontendFixture::DEVELOPMENT_KEY), hash('sha256', FrontendFixture::EARLIER_DEVELOPMENT_KEY)]);
+        $this->assertSame(DevelopmentCredentials::CLIENT_SECRET_FINGERPRINT, hash('sha256', FrontendFixture::DEVELOPMENT_CLIENT_SECRET));
     }
 }

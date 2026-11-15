@@ -15,6 +15,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\AddressFacts;
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
@@ -287,14 +288,17 @@ final readonly class SignIns
     /**
      * A few words naming the device and browser, cut short: what the browser says it is, as a first-party
      * frontend states it for the browser it calls for ({@see CALLER_DEVICE}), or else as the browser says
-     * it to the pages itself. Shown to the person as text, and used for nothing else.
+     * it to the pages itself. On a call that came through the first-party step the request's own
+     * User-Agent is the frontend's server and is never read: a browser the frontend stated nothing for is
+     * one that did not say what it is. Shown to the person as text, and used for nothing else.
      *
      * @param  Request  $request  The request.
      */
     public function deviceOf(Request $request): string
     {
         $stated = $request->attributes->get(self::CALLER_DEVICE);
-        $agent = trim(is_string($stated) ? $stated : (string) $request->userAgent());
+        $throughFrontend = FirstPartyCall::isFirstParty($request);
+        $agent = trim(is_string($stated) ? $stated : ($throughFrontend ? '' : (string) $request->userAgent()));
 
         return $agent === '' ? 'A browser that did not say what it is' : mb_substr($agent, 0, self::DEVICE_LENGTH);
     }

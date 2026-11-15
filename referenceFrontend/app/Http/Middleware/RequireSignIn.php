@@ -23,10 +23,12 @@ use Symfony\Component\HttpFoundation\Response;
  * the frontend's own session ran out. For a page that is read (GET or HEAD), the sign-in is finished once
  * here and the browser sent on to the page, now signed in, or to set up a second factor first. A browser
  * that signed out holds no handle of a live sign-in: the sign-out signed its handle out at the server or
- * forgot it. A form sent with nobody signed in here is never finished silently: it goes to the form,
+ * forgot it. A handle the server has answered as not signed in is not asked about again
+ * ({@see SignInFlow::mayFinishSilently()}), so a visitor's pages spend nothing of the server's limits. A form sent with nobody signed in here is never finished silently: it goes to the form,
  * which brings the person back to the page the form was on, since the form's own address takes no GET:
  * the path of the page the browser says it came from, where that is a path on the frontend, and
- * otherwise the home of the face the form belongs to.
+ * otherwise the home of the face the form belongs to. The address it sends the browser to is a path, so
+ * no Host the request named reaches it.
  */
 final readonly class RequireSignIn
 {
@@ -36,7 +38,7 @@ final readonly class RequireSignIn
     /**
      * @param  SignedInSession  $session  Whether a person is signed in.
      * @param  SignInFlow  $signIn  The silent finish.
-     * @param  UrlGenerator  $urls  The sign-in's addresses.
+     * @param  UrlGenerator  $urls  The sign-in form's path.
      */
     public function __construct(
         private SignedInSession $session,
@@ -57,15 +59,15 @@ final readonly class RequireSignIn
             return $next($request);
         }
         $asked = $request->isMethodSafe() ? $request->getRequestUri() : $this->formsPage($request);
-        if ($request->isMethodSafe() && $this->signIn->browserHasHandle()) {
+        if ($request->isMethodSafe() && $this->signIn->mayFinishSilently()) {
             $this->signIn->keepReturnTo($asked);
-            $finished = $this->signIn->finish($this->urls->route('signIn.return'));
+            $finished = $this->signIn->finish();
             if (is_string($finished)) {
                 return new RedirectResponse($finished, 303);
             }
         }
 
-        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $asked]));
+        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $asked], false));
     }
 
     /**

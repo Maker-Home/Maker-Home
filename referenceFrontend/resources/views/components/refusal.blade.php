@@ -9,11 +9,17 @@
     (App\Services\Admin\FreshProofs::wayOn()). Straight after that dialog, or for a form's refusal, it
     offers instead to sign out and in again, and the way to the portal's security pages, where a second
     factor is set up.
+
+    A refusal because the server no longer knows the browser's sign-in (`signInNeeded`) offers one button
+    that ends the frontend's sign-in and goes to the sign-in form, coming back to this page by its path
+    (App\Http\Controllers\SignIn\SignOut::RETURN_TO), never by an address that holds a link's secret.
 --}}
 @props(['refusal'])
 @php
     $lapsed = $refusal->code === \App\ApiClient\RefusalCode::SecondFactorNeeded->value;
     $wayOn = $lapsed ? app(\App\Services\Admin\FreshProofs::class)->wayOn($refusal, request()) : null;
+    $signInNeeded = $refusal->code === \App\ApiClient\RefusalCode::SignInNeeded->value;
+    $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inAddress(request()) ? request()->getPathInfo() : null;
 @endphp
 <div class="alert alert-danger" role="alert" data-testid="refusal" data-code="{{ $refusal->code }}">
     <div class="d-flex">
@@ -31,6 +37,17 @@
                         <li>{{ $fieldMessage }}</li>
                     @endforeach
                 </ul>
+            @endif
+            @if ($signInNeeded)
+                <div class="btn-list mt-3" data-testid="signInAgainWay">
+                    <form method="post" action="{{ route('signOut', [], false) }}" data-mh-sign-out>
+                        @csrf
+                        @if ($comeBackTo !== null)
+                            <input type="hidden" name="{{ \App\Http\Controllers\SignIn\SignOut::RETURN_TO }}" value="{{ $comeBackTo }}">
+                        @endif
+                        <button type="submit" class="btn btn-primary">Sign in again</button>
+                    </form>
+                </div>
             @endif
             @if ($lapsed)
                 <div class="btn-list mt-3" data-testid="secondFactorWay">

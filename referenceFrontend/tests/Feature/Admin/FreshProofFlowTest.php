@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\FreshProofs;
+use App\Services\Admin\KeptFields;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Session\EncryptedStore;
@@ -25,6 +26,9 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
     private const string ANSWERS = '/api/v1/frontendProofs/'.self::PROOF_ID.'/answers';
 
     private const string END_SESSION = '/api/v1/frontendSignIns/signOuts';
+
+    /** The sign-in session the admin's token belongs to, which signing out here ends first. */
+    private const string TOKENS_SESSION = '/api/v1/people/AdminPersonId000000001/signInSessions/SignInSessionId0000001';
 
     public function test_a_proof_that_has_run_out_is_not_found_and_sends_nothing(): void
     {
@@ -64,6 +68,7 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->proofBegunAndRefusedForANewSignIn();
         $this->from('/admin/plugins/PluginId00000000000001')->put(self::FORM, ['state' => 'off']);
         $state = $this->askedState();
+        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
         $this->api->answer('POST', self::END_SESSION, 204, null);
 
         $back = $this->put(self::FORM, $this->answered($state));
@@ -95,6 +100,7 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginManage);
         $this->api->answer('PUT', self::PLUGIN_PATH, 403, self::freshProofNeeded());
         $this->api->answer('POST', '/api/v1/frontendProofs', 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
+        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
         $this->api->answer('POST', self::END_SESSION, 204, null);
 
         $sent = $this->from('/admin/plugins/PluginId00000000000001')->put(self::FORM, ['state' => 'off']);
@@ -102,7 +108,8 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $sent->assertStatus(303);
         $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', (string) parse_url((string) $sent->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $sent->headers->get('Location'), PHP_URL_QUERY));
         $this->assertNull(session(FreshProofs::DIALOG_KEY), 'No dialog is drawn for a proof that was not begun.');
-        $this->assertSame(['state' => 'off'], session(FreshProofs::AFTER_SIGN_IN_KEY.'.input'));
+        $this->assertSame([], session(FreshProofs::AFTER_SIGN_IN_KEY.'.input'), 'The session entry holds none of the fields.');
+        $this->assertSame(['state' => 'off'], app(KeptFields::class)->read((string) session(FreshProofs::AFTER_SIGN_IN_KEY.'.fieldsAt')), 'They are kept apart, for the form\'s own life.');
         $this->assertCount(1, $this->api->callsTo('POST', self::END_SESSION), 'The frontend\'s sign-in was ended at the API.');
         $this->get('/admin')->assertRedirect();
 
@@ -124,6 +131,7 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->api->answer('PUT', self::PLUGIN_PATH, 403, self::freshProofNeeded());
         $this->proofBegunAndRefusedForANewSignIn();
         $this->put(self::FORM, ['state' => 'off']);
+        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
         $this->api->answer('POST', self::END_SESSION, 204, null);
         $this->put(self::FORM, $this->answered($this->askedState()))->assertStatus(303);
 
@@ -135,20 +143,27 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
 
     public function test_a_form_kept_across_a_new_sign_in_is_gone_from_the_store_at_its_end_though_its_page_is_never_opened(): void
     {
+        config(['session.kept_forms' => sys_get_temp_dir().'/keptForms-'.bin2hex(random_bytes(6))]);
         $this->holding(PermissionKey::SystemPluginManage);
         $this->api->answer('PUT', self::PLUGIN_PATH, 403, self::freshProofNeeded());
         $this->proofBegunAndRefusedForANewSignIn();
         $this->put(self::FORM, ['state' => 'off']);
+        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
         $this->api->answer('POST', self::END_SESSION, 204, null);
         $this->put(self::FORM, $this->answered($this->askedState()))->assertStatus(303);
         $this->assertIsArray(session(FreshProofs::AFTER_SIGN_IN_KEY));
 
         $this->get('/')->assertOk();
         $this->assertIsArray(session(FreshProofs::AFTER_SIGN_IN_KEY), 'It waits while its time runs.');
+        $this->assertCount(1, glob(config('session.kept_forms').'/*') ?: []);
         $this->travel(11)->minutes();
         $this->get('/')->assertOk();
+        $this->assertIsArray(session(FreshProofs::AFTER_SIGN_IN_KEY), 'It waits the time a new sign-in takes, past what was left of the refused proof.');
+        $this->travel(5)->minutes();
+        $this->flushSession();
+        $this->get('/')->assertOk();
 
-        $this->assertNull(session(FreshProofs::AFTER_SIGN_IN_KEY));
+        $this->assertSame([], glob(config('session.kept_forms').'/*') ?: [], 'Its fields are gone from the store at its end, on another browser\'s request.');
     }
 
     public function test_an_answer_is_marked_sent_in_the_store_before_the_form_is_sent(): void

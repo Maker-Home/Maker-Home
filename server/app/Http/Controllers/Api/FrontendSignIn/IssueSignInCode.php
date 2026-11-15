@@ -23,7 +23,8 @@ use App\Support\SignIn\IssuedSignInCode;
  * live now: after a password alone, where a second factor is still to be given, it is not. A person
  * suspended or merged away since is answered the same. The code is for the client the frontend's key
  * names, and for no other: no client is sent, and a return address that client did not register is
- * refused. The challenge must be made with SHA-256. The answer says too whether the person is to be led
+ * refused, as is every code for a client removed, whether it was removed before the call or while it was
+ * answered. The challenge must be made with SHA-256. The answer says too whether the person is to be led
  * to set up a second factor first.
  */
 final readonly class IssueSignInCode
@@ -45,30 +46,32 @@ final readonly class IssueSignInCode
      * @param  IssueSignInCodeRequest  $request  The return address and the challenge, on the browser's session.
      * @return SignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in to a
      *                            live sign-in session; `returnAddressRefused` for an address the key's client
-     *                            did not register; `malformed` naming `codeChallenge` for a challenge that is
+     *                            did not register, or a client removed; `malformed` naming `codeChallenge` for a challenge that is
      *                            not one made with SHA-256.
      */
     public function __invoke(IssueSignInCodeRequest $request): SignInCode|Refusal
     {
-        $issued = $this->codes->issue($this->clientOf($request), $request->redirectUri(), $request->codeChallenge());
+        $client = $this->clientOf($request);
+        if ($client === null) {
+            return FrontendCodes::returnAddressRefused('The key\'s client is no longer registered.');
+        }
+        $issued = $this->codes->issue($client, $request->redirectUri(), $request->codeChallenge());
 
         return $issued instanceof IssuedSignInCode ? SignInCode::of($issued) : $issued;
     }
 
     /**
-     * The client the frontend's key names, which the first-party step found registered for this call.
+     * The client the frontend's key names, which the first-party step found registered for this call;
+     * null where it, or the key, was removed since the step found it, which the answer treats as a client
+     * that is removed.
      *
      * @param  IssueSignInCodeRequest  $request  The call.
-     *
-     * @throws \LogicException When the call came through no key that names a registered client, which the
-     *                         first-party step never lets through.
      */
-    private function clientOf(IssueSignInCodeRequest $request): Client
+    private function clientOf(IssueSignInCodeRequest $request): ?Client
     {
         $keyId = Caller::of($request)->integrationKeyId;
         $clientId = $keyId === null ? null : $this->keys->find($keyId->value)?->client_id;
-        $client = $clientId === null ? null : $this->clients->find($clientId);
 
-        return $client ?? throw new \LogicException('The first-party step passes only a key that names a registered client.');
+        return $clientId === null ? null : $this->clients->find($clientId);
     }
 }

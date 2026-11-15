@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Services\Admin\AdminFeedback;
+use App\Support\FrontendWiring;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -127,8 +128,26 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
-        $page->assertSee('mh client add')->assertSeeInOrder(['This site&#039;s return addresses', 'http://localhost/signIn/return'], false);
+        $page->assertSee('mh client add --frontend-key --own-sign-in-pages')->assertSeeInOrder(['This site&#039;s return addresses', 'http://localhost/signIn/return'], false);
+        $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
+        $page->assertSee("puts the new id, secret and key into this site's environment.", false);
+        $page->assertDontSee('stops everyone signing in here');
         $page->assertDontSee('<li><code>http://localhost/freshProof/return</code></li>', false);
+    }
+
+    public function test_this_sites_own_return_addresses_are_one_for_each_of_its_own_addresses_and_never_the_requests_host(): void
+    {
+        /** @var array<string, mixed> $configuration */
+        $configuration = config('frontend');
+        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...$configuration, 'frontend_addresses' => 'https://members.example.org,https://door.example.org:8443']));
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['https://members.example.org/signIn/return']));
+
+        $page = $this->get('/admin/clients/'.A::id('frontendClient'));
+
+        $page->assertSee('<li><code>https://members.example.org/signIn/return</code></li>', false);
+        $page->assertSee('<li><code>https://door.example.org:8443/signIn/return</code></li>', false);
+        $page->assertDontSee('<li><code>http://localhost/signIn/return</code></li>', false);
     }
 
     public function test_another_client_carries_no_warning_of_this_sites_own(): void

@@ -8,7 +8,6 @@ use App\ApiClient\RefusalCode;
 use App\Enums\SignInRefusal;
 use App\Services\SignIn\SignInFlow;
 use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,12 +25,10 @@ final readonly class SignInWithPassword
 {
     /**
      * @param  SignInFlow  $signIn  The sign-in.
-     * @param  UrlGenerator  $urls  The frontend's return address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private SignInFlow $signIn,
-        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -45,13 +42,13 @@ final readonly class SignInWithPassword
         $address = $request->request->get('address');
         $address = is_string($address) ? $address : '';
         $password = $request->request->get('password');
-        $next = $this->signIn->withPassword($address, is_string($password) ? $password : '', $this->urls->route('signIn.return'));
+        $next = $this->signIn->withPassword($address, is_string($password) ? $password : '');
         if (is_string($next)) {
             return new RedirectResponse($next, 303);
         }
         if ($next instanceof ShownRefusal) {
             return new Response(
-                $this->views->make('signIn.form', ['address' => $address, 'refusal' => $next])->render(),
+                $this->views->make('signIn.form', ['address' => $address, 'refusal' => $next, 'linkRefusal' => null, 'linkAddress' => ''])->render(),
                 $next->knownCode() === RefusalCode::OverLimit ? 429 : 422,
             );
         }
@@ -69,7 +66,7 @@ final readonly class SignInWithPassword
     {
         return new Response($views->make('signIn.refused', ['refusal' => $refusal])->render(), match ($refusal) {
             SignInRefusal::OverLimit => 429,
-            SignInRefusal::Unavailable, SignInRefusal::KeyMayNotSignIn => 503,
+            SignInRefusal::Unavailable, SignInRefusal::AnswerLost, SignInRefusal::KeyMayNotSignIn => 503,
             default => 400,
         });
     }

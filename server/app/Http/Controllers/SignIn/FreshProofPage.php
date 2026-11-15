@@ -6,6 +6,7 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Http\Requests\SignInPages\ProofPasswordRequest;
 use App\Models\SignIn\FreshProof;
@@ -79,7 +80,12 @@ final readonly class FreshProofPage extends SignInPageController
             return $this->onTo($step);
         }
 
-        return $this->page('signIn.freshProof', ['proof' => $proof, 'action' => $this->words->action($proof), 'records' => $this->words->records($proof)]);
+        return $this->page('signIn.freshProof', [
+            'proof' => $proof,
+            'action' => $this->words->action($proof),
+            'records' => $this->words->records($proof),
+            'byPassword' => in_array(SignInFactor::Password, $this->giving->waysFor($proof), true),
+        ]);
     }
 
     /**

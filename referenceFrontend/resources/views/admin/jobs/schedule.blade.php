@@ -71,7 +71,7 @@
                         <button type="submit" class="btn btn-primary">Put it on the schedule</button>
                         <button type="submit" class="btn btn-outline-primary" name="runNow" value="1">Run it once now</button>
                     </div>
-                    <p class="form-hint mt-3 mb-0">Scheduling a job asks you to prove who you are again, on the sign-in page. Its runs are the system's doing at your request.</p>
+                    <p class="form-hint mt-3 mb-0">Scheduling a job asks you to prove it is you again. Its runs are the system's doing at your request.</p>
                 </form>
             </div>
         </section>

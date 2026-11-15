@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\NamedLock;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\KeyAddressSeen;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\AuditPath;
@@ -13,6 +15,8 @@ use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\VerifiedIntegrationKey;
 use App\Support\IntegrationKeys\StatedClient;
 use App\Support\PublicId;
+use App\Support\System\AlertHandler;
+use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,18 +33,43 @@ use Psr\Log\LoggerInterface;
  *
  * A first-party frontend's key, one that holds `system.signIn.pass` and so passes on what people type to
  * sign in (API-13, SEC-28), is watched more closely, since whoever holds it can try passwords for every
- * browser it speaks for. A call of one from a connection address it has not called from before alerts
- * at once, as an error, beside the security event every key raises. And such a key that has outlived
- * its maker, who is gone, suspended or no longer holds every permission it was given, goes on working, so
- * that nobody is locked out of signing in, and is reported once: one security event naming the key,
- * which reaches the security events queue, and one alert, until that event is purged with its age. The
- * answer is a new key made by a current system admin, and this one revoked.
+ * browser it speaks for. Its first call, from the first address it ever calls from, alerts at once, as an
+ * error, once for each key: a key that signs people in went into use, and from where. A call of one from
+ * a connection address it has not called from before alerts at once as well, beside the security event
+ * every key raises. Each alert is about the key and the address, as they are counted
+ * ({@see KeyAddresses::countedAs()}: a private network is one address), so two keys or two addresses
+ * are two alerts. The address is the connection's, read before any address the key states is believed,
+ * so a thief who states the frontend's usual address still alerts.
+ *
+ * Such a key that has outlived its maker, who is gone, suspended or no longer holds every permission it
+ * was given, goes on working, so that nobody is locked out of signing in, and is reported once for each
+ * spell of outliving its maker: one security event naming the key and its maker, which reaches the
+ * security events queue, and one alert about the key. The claim to report is taken under a lock on the
+ * key, so two calls at once report once. Once the key no longer outlives its maker, because the maker's
+ * holding was given again or another admin replaced the key and so became its maker, the claim is
+ * forgotten, and the next spell is reported again; a new maker is a claim of its own. The answer is a new
+ * key made by a current system admin, and this one revoked.
  *
  * A call by a key alone that an operation reading personal data answered with people's data is written
  * on the audit path as an export, naming the key (REP-7, AUD-2): the one record that a key pulled them.
  */
 final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
 {
+    /** The first line a first-party frontend's key alerts with, from the first address it calls from. */
+    public const string WENT_INTO_USE = 'A key that signs people in went into use';
+
+    /** The line a first-party frontend's key alerts with from an address it has not called from before. */
+    public const string NEW_ADDRESS = 'A key that signs people in called from a new address';
+
+    /** The line a first-party frontend's key alerts with, once for each spell of outliving its maker. */
+    public const string OUTLIVES_MAKER = 'A key that signs people in has outlived its maker and still passes on sign-ins: a current system admin makes a new key and revokes this one';
+
+    /** How long a claim to report a key waits for another claim of the same key, in seconds. */
+    private const float CLAIM_WAIT_SECONDS = 5.0;
+
+    /** How many of a key's reports are read to find its maker's: one for each maker it has had, at most. */
+    private const int MAKERS_READ = 50;
+
     /**
      * @param  IntegrationKeyService  $keys  Finds and compares the key.
      * @param  KeyHealth  $health  Stamps the call.
@@ -48,6 +77,8 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
      * @param  KeyAddresses  $addresses  Counts the call against its address.
      * @param  SecurityEvents  $events  Reports a first-party frontend's key that outlived its maker.
      * @param  LoggerInterface  $log  Where a first-party frontend's key alerts.
+     * @param  ConnectionInterface  $database  The transaction a claim to report is taken in.
+     * @param  NamedLock  $locks  Puts two claims to report one key one after the other.
      */
     public function __construct(
         private IntegrationKeyService $keys,
@@ -56,6 +87,8 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
         private KeyAddresses $addresses,
         private SecurityEvents $events,
         private LoggerInterface $log,
+        private ConnectionInterface $database,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -73,9 +106,9 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
             return null;
         }
         $this->health->stamp($key, StatedClient::of($userAgent));
-        $isNewAddress = $this->addresses->count($key, $calledFrom);
+        $seen = $this->addresses->count($key, $calledFrom);
         if (IntegrationKeyKind::marked($key->givenPermissions())) {
-            $this->watchMarked($key, $isNewAddress, $calledFrom);
+            $this->watchMarked($key, $seen, KeyAddresses::countedAs($calledFrom));
         }
 
         return new VerifiedIntegrationKey($key->publicId());
@@ -98,25 +131,43 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
     }
 
     /**
-     * Alert for a first-party frontend's key called from a new address, and report it once where it has
-     * outlived its maker.
+     * Alert for a first-party frontend's key that went into use or called from a new address, and report
+     * it once for each spell of outliving its maker.
      *
      * @param  IntegrationKey  $key  The live key that called, which holds the mark.
-     * @param  bool  $isNewAddress  Whether the address it called from is new for it.
-     * @param  string  $calledFrom  The address it called from.
+     * @param  KeyAddressSeen  $seen  What the call said of the address it came from.
+     * @param  string  $address  The address it called from, as it is counted.
      */
-    private function watchMarked(IntegrationKey $key, bool $isNewAddress, string $calledFrom): void
+    private function watchMarked(IntegrationKey $key, KeyAddressSeen $seen, string $address): void
     {
-        if ($isNewAddress) {
-            $this->log->error('A first-party frontend\'s key called from a new address', ['integrationKeyId' => $key->public_id, 'address' => $calledFrom]);
+        if ($seen !== KeyAddressSeen::Known) {
+            $this->log->error($seen === KeyAddressSeen::First ? self::WENT_INTO_USE : self::NEW_ADDRESS, [
+                'integrationKeyId' => $key->public_id,
+                'address' => $address,
+                AlertHandler::ABOUT => "integration key {$key->public_id} from {$address}",
+            ]);
         }
+        $claim = $key->public_id.' '.$key->made_by_person;
         if (! $this->keys->standingOf($key)->outlivesMaker) {
+            $this->events->forget(SecurityEventKind::MarkedKeyOutlivesMaker, $claim);
+
             return;
         }
-        if ($this->events->aboutKeys([SecurityEventKind::MarkedKeyOutlivesMaker], [$key->public_id], 1) !== []) {
-            return;
+        $claimed = $this->database->transaction(function () use ($key, $claim): bool {
+            if (! $this->locks->takeForTransaction('integrationKey.outlivesMaker.'.$key->id, self::CLAIM_WAIT_SECONDS, $this->database)) {
+                return false;
+            }
+            foreach ($this->events->aboutKeys([SecurityEventKind::MarkedKeyOutlivesMaker], [$key->public_id], self::MAKERS_READ) as $reported) {
+                if ($reported->subject === $claim) {
+                    return false;
+                }
+            }
+            $this->events->countRefusal(SecurityEventKind::MarkedKeyOutlivesMaker, $claim);
+
+            return true;
+        });
+        if ($claimed) {
+            $this->log->error(self::OUTLIVES_MAKER, ['integrationKeyId' => $key->public_id, 'madeByPersonId' => $key->made_by_person, AlertHandler::ABOUT => "integration key {$key->public_id}"]);
         }
-        $this->events->countRefusal(SecurityEventKind::MarkedKeyOutlivesMaker, $key->public_id);
-        $this->log->error('A first-party frontend\'s key has outlived its maker and still passes on sign-ins: a current system admin makes a new key and revokes this one', ['integrationKeyId' => $key->public_id]);
     }
 }

@@ -19,6 +19,7 @@ use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\RateLimits\AfterTransactions;
+use App\Support\Api\RefusalResponse;
 use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -29,6 +30,7 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -68,6 +70,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SignInAccounts  $accounts  Finds the person a link names.
      * @param  LinkMessages  $messages  Sends the link.
      * @param  SignInAddressUndos  $undos  Whether the undo of the person's own last change can still be pressed.
+     * @param  SignInLinkLimits  $linkLimits  The counts by target of a link a first-party frontend's call asks.
      * @param  RateLimiter  $limiter  Counts a person's own asks.
      * @param  SettingsReader  $settings  The day's number of them.
      * @param  AfterTransactions  $after  Writes the count outside any transaction.
@@ -84,6 +87,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         private SignInAccounts $accounts,
         private LinkMessages $messages,
         private SignInAddressUndos $undos,
+        private SignInLinkLimits $linkLimits,
         private RateLimiter $limiter,
         private SettingsReader $settings,
         private AfterTransactions $after,
@@ -109,14 +113,32 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * Ask the new address to confirm the person's own change, made signed in with a fresh proof, in a
      * transaction of its own: the job that sends the link is pushed in it, so the link goes once the ask
      * is kept. Called inside an operation's transaction, it is a part of that one, so the server's page and
-     * the operation ask it one way.
+     * the operation ask it one way. While the undo of the person's last own change can still be pressed,
+     * nothing is asked (R241): the refusal is decided here, for every caller.
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The new address.
      * @param  SignInSession  $session  The session they are signed in with.
+     * @param  ?Request  $countedBy  The call of a first-party frontend, whose link is counted by its target
+     *                               here once the change may be asked ({@see SignInLinkLimits::byTarget()});
+     *                               null for the server's page, whose layer counted it.
+     * @return true|Refusal|RefusalResponse True once asked, the same for any address; a refusal with code
+     *                                      `undoPending` while the undo can still be pressed; the answer
+     *                                      `overLimit`, with `Retry-After`, past the numbers of links to the
+     *                                      new address, for a call that is counted here.
      */
-    public function askOwn(Person $person, string $address, SignInSession $session): void
+    public function askOwn(Person $person, string $address, SignInSession $session, ?Request $countedBy = null): true|Refusal|RefusalResponse
     {
+        $pending = $this->undos->ownChangeRefusal($person);
+        if ($pending !== null) {
+            return $pending;
+        }
+        if ($countedBy !== null) {
+            $over = $this->linkLimits->byTarget($countedBy, $address);
+            if ($over !== null) {
+                return $over;
+            }
+        }
         $this->database->transaction(function () use ($person, $address, $session): void {
             $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
             if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
@@ -129,6 +151,8 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
             });
             $this->push($person, $address, null, $session->public_id);
         });
+
+        return true;
     }
 
     /**

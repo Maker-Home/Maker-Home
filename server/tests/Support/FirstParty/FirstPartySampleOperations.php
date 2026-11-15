@@ -17,6 +17,9 @@ use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use App\Support\Api\ApiRouteFiles;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\FirstParty\Operations\KeepAndRefuseSample;
+use Tests\Support\FirstParty\Operations\LeaveNothingSample;
+use Tests\Support\FirstParty\Operations\LockProbeSample;
 use Tests\Support\FirstParty\Operations\PassOnOwnTransactionsSample;
 use Tests\Support\FirstParty\Operations\PassOnSample;
 use Tests\Support\FirstParty\Operations\ReadOwnSample;
@@ -24,7 +27,9 @@ use Tests\Support\FirstParty\Operations\ReadOwnSample;
 /**
  * The sample first-party operations, registered as a route file named `frontend…` is loaded, so each
  * stands behind the first-party step as a real one would: one that takes the key alone, one that takes
- * the key alone and keeps its own transactions, and one that takes the person's token beside the key.
+ * the key alone and keeps its own transactions, one that takes the person's token beside the key, one
+ * that leaves nothing in the session, one that keeps a value and refuses, and one that tries its
+ * browser's lock.
  * Each declares the refusals a first-party operation answers beyond the layer's.
  */
 final class FirstPartySampleOperations
@@ -34,6 +39,15 @@ final class FirstPartySampleOperations
 
     /** The path of the operation that takes the key alone and keeps its own transactions. */
     public const string OWN_TRANSACTIONS = '/api/v1/frontendSamples/ownTransactions';
+
+    /** The path of the operation that leaves nothing in the browser's session. */
+    public const string LEAVE_NOTHING = '/api/v1/frontendSamples/nothings';
+
+    /** The path of the operation that keeps a value in the browser's session and refuses. */
+    public const string KEEP_AND_REFUSE = '/api/v1/frontendSamples/keptRefusals';
+
+    /** The path of the operation that tries the lock on its browser's session while it runs. */
+    public const string LOCK_PROBE = '/api/v1/frontendSamples/lockProbes';
 
     /** The path of the operation that takes the person's token beside the key. */
     public const string READ_OWN = '/api/v1/frontendSamples/own';
@@ -58,6 +72,27 @@ final class FirstPartySampleOperations
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::PermissionMissing),
                 KeepsOwnTransactions::class,
+            ]);
+            Route::post('/frontendSamples/nothings', LeaveNothingSample::class)->middleware([
+                CheckPermission::public(),
+                RateLimit::using(RateLimitClass::SignIn),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::none(),
+                DeclareRefusals::using(RefusalCode::PermissionMissing),
+            ]);
+            Route::post('/frontendSamples/keptRefusals', KeepAndRefuseSample::class)->middleware([
+                CheckPermission::public(),
+                RateLimit::using(RateLimitClass::SignIn),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::none(),
+                DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::SignInNeeded),
+            ]);
+            Route::post('/frontendSamples/lockProbes', LockProbeSample::class)->middleware([
+                CheckPermission::public(),
+                RateLimit::using(RateLimitClass::SignIn),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::none(),
+                DeclareRefusals::using(RefusalCode::PermissionMissing),
             ]);
             Route::get('/frontendSamples/own', ReadOwnSample::class)->middleware([
                 CheckPermission::ownRecords(Permission::MembersSignInOwn),

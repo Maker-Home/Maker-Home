@@ -13,6 +13,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
+use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeApiTransport;
 use Tests\Support\FakeAuthorizationServer;
@@ -22,13 +23,18 @@ use Tests\Support\MemorySignInStore;
 
 final class SignInFlowTest extends TestCase
 {
-    private const string RETURN_ADDRESS = 'https://frontend.example/signIn/return';
+    /** The return address built from the first of the frontend's listed addresses. */
+    private const string RETURN_ADDRESS = 'https://members.example.org/signIn/return';
 
     private const string PASSWORDS = '/api/v1/frontendSignIns/passwords';
 
     private const string CODES = '/api/v1/frontendSignIns/codes';
 
     private const string SIGN_OUTS = '/api/v1/frontendSignIns/signOuts';
+
+    private const string CURRENT_TOKEN = '/api/v1/tokens/current';
+
+    private const string TOKENS_SESSION = '/api/v1/people/Person0000000000000000001/signInSessions/Session000000000000000001';
 
     private const string HANDLE = 'aBrowserHandleOfFortyLettersAndDigits123';
 
@@ -47,7 +53,7 @@ final class SignInFlowTest extends TestCase
         $server = new FakeAuthorizationServer([$grant]);
         $transport = new FakeApiTransport([[200, '{"state":"signedIn"}', ['MH-Browser-Session' => self::NEW_HANDLE]], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $next = $this->flow($server, $transport)->withPassword('someone@example.org', 'thePassword', self::RETURN_ADDRESS);
+        $next = $this->flow($server, $transport)->withPassword('someone@example.org', 'thePassword');
 
         $this->assertSame('/portal/badge', $next);
         $this->assertSame([['method' => 'POST', 'path' => self::PASSWORDS], ['method' => 'POST', 'path' => self::CODES]], $transport->calls);
@@ -70,7 +76,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"state":"secondFactorNeeded"}']]);
 
-        $this->assertSame('/signIn/secondFactor?step=signIn', $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS));
+        $this->assertSame('/signIn/secondFactor?step=signIn', $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
 
         $this->assertCount(1, $transport->calls, 'No code is asked for before the second factor.');
         $this->assertSame(0, $this->store->signIns);
@@ -80,7 +86,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[422, $this->refusal('signInRefused', 'That address and password do not go together.')]]);
 
-        $next = $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'wrong', self::RETURN_ADDRESS);
+        $next = $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'wrong');
 
         $this->assertInstanceOf(ShownRefusal::class, $next);
         $this->assertSame(['signInRefused', 'That address and password do not go together.'], [$next->code, $next->message]);
@@ -92,37 +98,59 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[403, $this->refusal('permissionMissing', 'You may not do that.', 'system.signIn.pass')]]);
 
-        $this->assertSame(SignInRefusal::KeyMayNotSignIn, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS));
+        $this->assertSame(SignInRefusal::KeyMayNotSignIn, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
 
         $this->assertTrue($this->log->has('error', 'The frontend\'s key may not pass sign-ins on, so nobody can sign in here until it is replaced by a key that holds system.signIn.pass'));
         $this->assertSame('frontendKeyId', $this->log->entries()[0]['context']['keyId'] ?? null);
     }
 
-    public function test_a_password_whose_answer_was_lost_looks_once_for_the_sign_in_it_may_have_made(): void
+    public function test_a_password_whose_answer_was_lost_says_to_sign_in_again_and_looks_for_nothing(): void
     {
-        $grant = new TokenGrant('access', 'refresh', time() + 600);
+        $server = new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]);
         $transport = new FakeApiTransport([[504, $this->refusal('unexpected', 'It may have gone through.')], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $this->assertSame('/portal', $this->flow(new FakeAuthorizationServer([$grant]), $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS), 'With no page kept, the member\'s home.');
+        $this->assertSame(SignInRefusal::AnswerLost, $this->flow($server, $transport)->withPassword('a@example.org', 'p'));
 
+        $this->assertCount(1, $transport->calls, 'A sign-in the lost answer made gave a handle this browser never got, so no code is asked for under the old one.');
+        $this->assertSame([], $server->calls);
+        $this->assertSame(0, $this->store->signIns);
+        $this->assertTrue($this->log->has('warning', 'The answer to a password was lost, so the person is told to sign in again'));
+    }
+
+    public function test_a_password_answered_outside_the_contract_with_no_new_handle_says_to_sign_in_again(): void
+    {
+        $transport = new FakeApiTransport([[200, '{"notAState":true}']]);
+
+        $this->assertSame(SignInRefusal::AnswerLost, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
+
+        $this->assertCount(1, $transport->calls);
+    }
+
+    public function test_a_password_answered_unreadably_with_a_new_handle_is_finished_once_under_that_handle(): void
+    {
+        $grant = new TokenGrant('access', 'refresh', time() + 600);
+        $transport = new FakeApiTransport([[200, '{"notAState":true}', ['MH-Browser-Session' => self::NEW_HANDLE]], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
+
+        $this->assertSame('/portal', $this->flow(new FakeAuthorizationServer([$grant]), $transport)->withPassword('a@example.org', 'p'), 'With no page kept, the member\'s home.');
+
+        $this->assertSame(self::NEW_HANDLE, $transport->headers[1]['MH-Browser-Session'], 'The code is asked for under the handle the answer gave.');
         $this->assertSame($grant, $this->store->grant());
     }
 
-    public function test_a_password_whose_answer_was_lost_and_made_no_sign_in_is_unavailable(): void
+    public function test_a_password_answered_unreadably_with_a_new_handle_that_signed_nobody_in_says_to_sign_in_again(): void
     {
-        $transport = new FakeApiTransport([[504, $this->refusal('unexpected', 'It may have gone through.')], [401, $this->refusal('signInNeeded', 'Sign in.')]]);
+        $transport = new FakeApiTransport([[200, '{"notAState":true}', ['MH-Browser-Session' => self::NEW_HANDLE]], [401, $this->refusal('signInNeeded', 'Sign in.')]]);
 
-        $this->assertSame(SignInRefusal::Unavailable, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS));
+        $this->assertSame(SignInRefusal::AnswerLost, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
 
-        $this->assertCount(2, $transport->calls, 'Looked for once, and no more.');
-        $this->assertSame(0, $this->store->signIns);
+        $this->assertCount(2, $transport->calls, 'Finished once, and no more.');
     }
 
     public function test_a_state_this_frontend_does_not_know_is_unavailable(): void
     {
         $transport = new FakeApiTransport([[200, '{"state":"somethingNew"}']]);
 
-        $this->assertSame(SignInRefusal::Unavailable, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS));
+        $this->assertSame(SignInRefusal::Unavailable, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
         $this->assertTrue($this->log->has('warning', 'The server answered a sign-in state this frontend does not know'));
     }
 
@@ -130,7 +158,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[422, $this->refusal('signInRefused', 'No.')]]);
 
-        $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'theTypedPassword', self::RETURN_ADDRESS);
+        $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'theTypedPassword');
 
         $this->assertStringNotContainsString('theTypedPassword', (string) json_encode($this->log->entries()));
     }
@@ -140,11 +168,56 @@ final class SignInFlowTest extends TestCase
         $this->store->keepReturnTo('/admin/people');
         $transport = new FakeApiTransport([[200, '{"code":"theCode","secondFactorSetUpDue":true}']]);
 
-        $next = $this->flow(new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]), $transport)->finish(self::RETURN_ADDRESS);
+        $next = $this->flow(new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]), $transport)->finish();
 
         $this->assertSame('/portal/security/secondFactors', $next);
         $this->assertSame('/admin/people', $this->store->afterSetUp);
         $this->assertSame(1, $this->store->signIns);
+    }
+
+    public function test_the_return_address_is_the_listed_address_the_browser_used_and_never_a_host_that_is_not_listed(): void
+    {
+        $listed = $this->flow(new FakeAuthorizationServer, null, 'https://frontend.example:8443/signIn/password')->returnAddress();
+        $forged = $this->flow(new FakeAuthorizationServer, null, 'https://forged.example/signIn/password')->returnAddress();
+
+        $this->assertSame('https://frontend.example:8443/signIn/return', $listed);
+        $this->assertSame(self::RETURN_ADDRESS, $forged);
+    }
+
+    public function test_a_finish_asks_the_code_and_exchanges_it_for_the_listed_return_address_whatever_the_host(): void
+    {
+        $server = new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]);
+        $transport = new FakeApiTransport([[200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
+
+        $this->flow($server, $transport, 'https://forged.example/signIn/finish')->finish();
+
+        $asked = $transport->sent[0]['body'];
+        $this->assertIsArray($asked);
+        $this->assertSame(self::RETURN_ADDRESS, $asked['redirectUri'] ?? null);
+        $this->assertSame(self::RETURN_ADDRESS, $server->calls[0][1][2]);
+    }
+
+    public function test_a_finish_for_a_browser_that_holds_no_handle_asks_the_server_nothing(): void
+    {
+        $this->handle->forget();
+        $transport = new FakeApiTransport;
+
+        $this->assertSame(SignInRefusal::NotSignedIn, $this->flow(new FakeAuthorizationServer, $transport)->finish());
+
+        $this->assertSame([], $transport->calls);
+    }
+
+    public function test_a_handle_answered_as_not_signed_in_is_not_finished_silently_again_and_another_handle_is(): void
+    {
+        $flow = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[401, $this->refusal('signInNeeded', 'Sign in.')]]));
+        $this->assertTrue($flow->mayFinishSilently());
+
+        $this->assertSame(SignInRefusal::NotSignedIn, $flow->finish());
+
+        $this->assertFalse($flow->mayFinishSilently());
+        $this->assertSame(hash('sha256', self::HANDLE), $this->store->handleNotSignedIn, 'The digest is kept, never the handle.');
+        $this->handle->replace(self::NEW_HANDLE);
+        $this->assertTrue($flow->mayFinishSilently());
     }
 
     public function test_a_finish_for_a_browser_not_signed_in_at_the_server_signs_nobody_in_and_keeps_the_page(): void
@@ -152,7 +225,7 @@ final class SignInFlowTest extends TestCase
         $this->store->keepReturnTo('/portal');
         $server = new FakeAuthorizationServer;
 
-        $this->assertSame(SignInRefusal::NotSignedIn, $this->flow($server, new FakeApiTransport([[401, $this->refusal('signInNeeded', 'Sign in.')]]))->finish(self::RETURN_ADDRESS));
+        $this->assertSame(SignInRefusal::NotSignedIn, $this->flow($server, new FakeApiTransport([[401, $this->refusal('signInNeeded', 'Sign in.')]]))->finish());
 
         $this->assertSame([], $server->calls);
         $this->assertSame('/portal', $this->store->returnTo);
@@ -160,7 +233,7 @@ final class SignInFlowTest extends TestCase
 
     public function test_a_code_the_token_address_refuses_signs_nobody_in(): void
     {
-        $answer = $this->flow(new FakeAuthorizationServer([SignInRefusal::Refused]), new FakeApiTransport([[200, '{"code":"theCode","secondFactorSetUpDue":false}']]))->finish(self::RETURN_ADDRESS);
+        $answer = $this->flow(new FakeAuthorizationServer([SignInRefusal::Refused]), new FakeApiTransport([[200, '{"code":"theCode","secondFactorSetUpDue":false}']]))->finish();
 
         $this->assertSame(SignInRefusal::Refused, $answer);
         $this->assertNull($this->store->grant());
@@ -168,9 +241,9 @@ final class SignInFlowTest extends TestCase
 
     public function test_a_code_that_is_not_given_is_over_the_limit_or_unavailable(): void
     {
-        $over = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[429, $this->refusal('overLimit', 'Wait.')]]))->finish(self::RETURN_ADDRESS);
-        $refused = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[422, $this->refusal('returnAddressRefused', 'Not registered.')]]))->finish(self::RETURN_ADDRESS);
-        $unreadable = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[200, '{}']]))->finish(self::RETURN_ADDRESS);
+        $over = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[429, $this->refusal('overLimit', 'Wait.')]]))->finish();
+        $refused = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[422, $this->refusal('returnAddressRefused', 'Not registered.')]]))->finish();
+        $unreadable = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[200, '{}']]))->finish();
 
         $this->assertSame([SignInRefusal::OverLimit, SignInRefusal::Unavailable, SignInRefusal::Unavailable], [$over, $refused, $unreadable]);
         $this->assertSame(0, $this->store->signIns);
@@ -188,15 +261,38 @@ final class SignInFlowTest extends TestCase
     public function test_signing_out_tells_the_server_keeps_the_new_handle_and_forgets_the_session(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
-        $transport = new FakeApiTransport([[204, '', ['MH-Browser-Session' => self::NEW_HANDLE]]]);
+        $transport = new FakeApiTransport([[200, $this->currentToken()], [204, ''], [204, '', ['MH-Browser-Session' => self::NEW_HANDLE]]]);
 
         $this->assertTrue($this->flow(new FakeAuthorizationServer, $transport)->signOut());
 
-        $this->assertSame([['method' => 'POST', 'path' => self::SIGN_OUTS]], $transport->calls);
-        $this->assertSame(self::HANDLE, $transport->headers[0]['MH-Browser-Session']);
+        $this->assertSame([['method' => 'GET', 'path' => self::CURRENT_TOKEN], ['method' => 'DELETE', 'path' => self::TOKENS_SESSION], ['method' => 'POST', 'path' => self::SIGN_OUTS]], $transport->calls);
+        $this->assertSame(self::HANDLE, $transport->headers[2]['MH-Browser-Session']);
         $this->assertSame(self::NEW_HANDLE, $this->handle->current());
         $this->assertSame(1, $this->store->signOuts);
         $this->assertNull($this->store->grant());
+    }
+
+    public function test_signing_out_ends_the_tokens_own_sign_in_session_where_the_handle_names_a_browser_signed_in_to_none(): void
+    {
+        $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
+        $transport = new FakeApiTransport([[200, $this->currentToken()], [204, ''], [204, '', ['MH-Browser-Session' => self::NEW_HANDLE]]]);
+
+        $this->assertTrue($this->flow(new FakeAuthorizationServer, $transport)->signOut());
+
+        $this->assertSame(['method' => 'DELETE', 'path' => self::TOKENS_SESSION], $transport->calls[1], 'The session the token names is ended, whatever the handle names.');
+        $this->assertNull($this->store->grant());
+    }
+
+    public function test_a_tokens_session_that_cannot_be_ended_is_told_and_the_sign_out_goes_on(): void
+    {
+        $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
+        $transport = new FakeApiTransport([[401, $this->refusal('notSignedIn', 'Sign in again.')], [204, '']]);
+
+        $this->assertTrue($this->flow(new FakeAuthorizationServer, $transport)->signOut());
+
+        $this->assertSame(['method' => 'POST', 'path' => self::SIGN_OUTS], $transport->calls[1]);
+        $this->assertTrue($this->log->has('warning', 'The sign-in session of the token held here was not ended at the sign-out'));
+        $this->assertSame(1, $this->store->signOuts);
     }
 
     public function test_signing_out_with_nobody_signed_in_here_still_tells_the_server(): void
@@ -213,7 +309,7 @@ final class SignInFlowTest extends TestCase
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
 
-        $this->assertFalse($this->flow(new FakeAuthorizationServer, new FakeApiTransport([[503, $this->refusal('unavailable', 'Not now.')]]))->signOut());
+        $this->assertFalse($this->flow(new FakeAuthorizationServer, new FakeApiTransport([[503, $this->refusal('unavailable', 'Not now.')], [503, $this->refusal('unavailable', 'Not now.')]]))->signOut());
 
         $this->assertNull($this->handle->current(), 'No silent finish follows from a handle whose sign-in may live on.');
         $this->assertTrue($this->handle->toForget());
@@ -229,14 +325,14 @@ final class SignInFlowTest extends TestCase
         $this->assertTrue($this->log->has('warning', 'The API answered the sign-out with something unexpected'));
     }
 
-    public function test_the_flow_knows_whether_the_browser_holds_a_handle(): void
+    public function test_a_browser_with_no_handle_is_never_finished_silently(): void
     {
         $flow = $this->flow(new FakeAuthorizationServer);
-        $this->assertTrue($flow->browserHasHandle());
+        $this->assertTrue($flow->mayFinishSilently());
 
         $this->handle->forget();
 
-        $this->assertFalse($flow->browserHasHandle());
+        $this->assertFalse($flow->mayFinishSilently());
     }
 
     #[\Override]
@@ -253,13 +349,22 @@ final class SignInFlowTest extends TestCase
      *
      * @param  FakeAuthorizationServer  $server  The token address.
      * @param  ?FakeApiTransport  $transport  The API; one that answers nothing when null.
+     * @param  string  $address  The address the request to the frontend was made at.
      */
-    private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null): SignInFlow
+    private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null, string $address = 'https://members.example.org/signIn/password'): SignInFlow
     {
         $transport = ($transport ?? new FakeApiTransport)->keepingHandlesIn($this->handle);
-        $wiring = new FrontendWiring('https://api.example', 'https://signin.example', 'mhk_frontendKeyId_theSecret', 'frontendClient', 'clientSecret', 'https://source.example', '');
+        $wiring = new FrontendWiring('https://api.example', 'mhk_frontendKeyId_theSecret', 'frontendClient', 'clientSecret', 'https://source.example', '', '', 'https://members.example.org, https://frontend.example:8443');
 
-        return new SignInFlow($this->store, $server, new FixedRandomSource, new ApiClient($transport), $this->handle, new RefusalsForPeople($this->log), $wiring, $this->log);
+        return new SignInFlow($this->store, $server, new FixedRandomSource, new ApiClient($transport), $this->handle, new RefusalsForPeople($this->log), $wiring, $this->log, Request::create($address, 'POST'));
+    }
+
+    /**
+     * The token in use, as the API answers it: of a person's sign-in session.
+     */
+    private function currentToken(): string
+    {
+        return (string) json_encode(['personId' => 'Person0000000000000000001', 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scope' => 'everything', 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null]);
     }
 
     /**

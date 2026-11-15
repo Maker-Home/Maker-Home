@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\ConfirmLink;
 
 use App\Http\Controllers\ConfirmLink\RequestProofLink;
+use App\Services\Admin\FreshProofs;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Http\Request;
 use Illuminate\Session\EncryptedStore;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -33,8 +36,12 @@ final class NothingSecretKeptTest extends PortalTestCase
     {
         $this->signInAsMember();
         $proofId = A::id('theProof');
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => $proofId, 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $form = Request::create('/portal/profile', 'PATCH', ['preferredName' => 'Sam']);
+        $form->setLaravelSession($this->app->make('session.store'));
+        app(FreshProofs::class)->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'updatePerson', ['personId' => $this->personId], $form);
         $this->api->answer('POST', '/api/v1/frontendProofs/'.$proofId.'/links', 202);
-        $this->post('/confirm/linkRequest', [RequestProofLink::PROOF_FIELD => $proofId, RequestProofLink::STATE_FIELD => 'aState', RequestProofLink::METHOD_FIELD => 'POST', RequestProofLink::PATH_FIELD => '/portal/profile'])->assertOk();
+        $this->post('/confirm/linkRequest', [RequestProofLink::PROOF_FIELD => $proofId])->assertOk();
         $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, ['freshProofId' => $proofId, 'action' => 'Change your profile.', 'records' => []]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);

@@ -3,11 +3,14 @@
 // browser signs in on the server's own sign-in pages, arrives back at the client's return address with a
 // code and the state it was sent with, and the client exchanges the code at the token address with its own
 // secret and reads the token it got. The reference frontend no longer signs people in this way; every
-// other client still does. The client's return address is the stage's stand-in for one, on the stage's
-// server host, which answers a plain page, so no request leaves the stage.
+// other client still does. The client's return address is the stage's client return page, on a third
+// name of the loopback on the server's port (helpers/stage.js), which answers a plain page: the return
+// crosses origins, as a return to a real client does, so the pages' form-action must name the client's
+// origin for the browser to follow it, and no request leaves the stage.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { runFixture } from '../helpers/fixtures.js';
+import { siblingAddress } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 import { checkSignInPage, expectOneCookie, serverAddress } from './signInPages.js';
 
@@ -25,7 +28,7 @@ function base64Url(bytes) {
 }
 
 test('a client that is not first-party sends the browser to the server\'s pages and exchanges the code it is given with its own secret', async ({ page, context, request }) => {
-    const returnAddress = serverAddress(`/stage/clientReturns/otherClient${Date.now()}`);
+    const returnAddress = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
     const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     const verifier = base64Url(randomBytes(48));

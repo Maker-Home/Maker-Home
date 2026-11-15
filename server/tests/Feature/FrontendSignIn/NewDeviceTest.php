@@ -31,4 +31,16 @@ final class NewDeviceTest extends FrontendSignInTestCase
         $this->assertCount(1, $sessions);
         $this->assertSame($device, $sessions[0]->device);
     }
+
+    public function test_a_sign_in_through_the_frontend_that_states_no_device_never_records_the_frontend_server_as_it(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+
+        $this->signIn($this->addressOf($person), more: ['User-Agent' => 'The frontend server\'s own HTTP library'])->assertStatus(200);
+
+        $sessions = $this->openSessionsOf($person);
+        $this->assertCount(1, $sessions);
+        $this->assertSame('A browser that did not say what it is', $sessions[0]->device);
+    }
 }

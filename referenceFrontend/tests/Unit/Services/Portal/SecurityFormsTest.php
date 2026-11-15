@@ -20,8 +20,9 @@ use Tests\Support\ScriptedApiTransport;
 
 /**
  * What the portal's security forms share (App\Services\Portal\SecurityForms): the proof begun for one
- * operation and the person, given only where the form answered it, a refusal of it named by the page's
- * fields, and the way back that puts back only what it is told.
+ * operation and the person, given only where the form answered it, a proof given replacing the browser's
+ * session id as the dialog's does, a refusal of it named by the page's fields, and the way back that puts
+ * back only what it is told.
  */
 final class SecurityFormsTest extends TestCase
 {
@@ -41,6 +42,7 @@ final class SecurityFormsTest extends TestCase
         parent::setUp();
         $this->api = new ScriptedApiTransport;
         $this->session = new Store('sample', new ArraySessionHandler(10));
+        $this->session->start();
         $this->log = new MemoryLogger;
     }
 
@@ -56,20 +58,47 @@ final class SecurityFormsTest extends TestCase
 
     public function test_a_form_that_answered_no_way_gives_nothing(): void
     {
-        $this->assertNull($this->forms()->prove(Request::create('/form', 'POST', ['freshProofId' => self::PROOF_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => ''])));
+        $before = $this->session->getId();
+
+        $this->assertNull($this->forms()->prove(Request::create('/form', 'POST', ['freshProofId' => self::PROOF_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => '']), 'changeOwnPassword'));
         $this->assertSame([], $this->api->calls);
+        $this->assertSame($before, $this->session->getId(), 'Nothing given, nothing replaced.');
+        $this->assertFalse($this->forms()->proofGiven('changeOwnPassword'));
+    }
+
+    public function test_a_proof_given_replaces_the_session_id_destroying_the_entry_under_the_old_one_and_tells_the_next_page(): void
+    {
+        $this->api->answer('POST', '/api/v1/frontendProofs/'.self::PROOF_ID.'/answers', 204);
+        $this->session->put('signIn.grant', ['kept' => true]);
+        $this->session->save();
+        $this->session->start();
+        $before = $this->session->getId();
+        $handler = $this->session->getHandler();
+        $this->assertNotSame('', $handler->read($before));
+
+        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['freshProofId' => self::PROOF_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']), 'changeOwnPassword');
+
+        $this->assertNull($refused);
+        $this->assertNotSame($before, $this->session->getId(), 'The session id is replaced at the proof.');
+        $this->assertSame('', $handler->read($before), 'The entry under the old id is gone from the store.');
+        $this->assertStringContainsString('kept', (string) $handler->read($this->session->getId()), 'The new entry is written at once, with what the session held.');
+        $this->assertTrue($this->forms()->proofGiven('changeOwnPassword'));
+        $this->assertFalse($this->forms()->proofGiven('requestOwnSignInAddressChange'));
     }
 
     public function test_a_refused_answer_is_named_by_the_pages_field_and_its_developers_message_logged(): void
     {
         $this->api->answer('POST', '/api/v1/frontendProofs/'.self::PROOF_ID.'/answers', 400, A::refusal('malformed', 'That did not work.', ['answer' => 'Wrong code.']));
 
-        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['freshProofId' => self::PROOF_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']));
+        $before = $this->session->getId();
+
+        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['freshProofId' => self::PROOF_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']), 'changeOwnPassword');
 
         $this->assertInstanceOf(ShownRefusal::class, $refused);
         $this->assertSame(['recoveryCode' => 'Wrong code.'], $refused->fields);
         $this->assertTrue($this->log->has('info', 'The API refused a call'));
         $this->assertStringNotContainsString('abcd-efgh', (string) json_encode($this->log->entries()));
+        $this->assertSame($before, $this->session->getId(), 'A proof refused replaces nothing.');
     }
 
     public function test_the_way_back_keeps_the_refusal_and_puts_back_only_what_it_is_told(): void
@@ -99,6 +128,6 @@ final class SecurityFormsTest extends TestCase
      */
     private function forms(): SecurityForms
     {
-        return new SecurityForms(new ApiClient($this->api), new RefusalsForPeople($this->log), new AdminFeedback($this->session));
+        return new SecurityForms(new ApiClient($this->api), new RefusalsForPeople($this->log), new AdminFeedback($this->session), $this->session);
     }
 }

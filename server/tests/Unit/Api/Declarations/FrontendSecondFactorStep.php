@@ -29,7 +29,7 @@ final class FrontendSecondFactorStep
         ],
         'beginSecondFactorStep' => [
             'permission' => 'public',
-            'rateLimitClass' => 'signIn',
+            'rateLimitClass' => 'signInStep',
             'freshProof' => 'none',
             'scopes' => [],
             'ownRecords' => false,

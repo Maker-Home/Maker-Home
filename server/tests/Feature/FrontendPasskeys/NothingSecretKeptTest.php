@@ -7,6 +7,8 @@ namespace Tests\Feature\FrontendPasskeys;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\SecondFactorStates;
 use App\Enums\Catalogue\HookName;
+use App\Http\Resources\FrontendPasskeys\RegisteredPasskey;
+use App\Models\SecondFactor\Passkey;
 use App\Services\SecondFactor\SecondFactorService;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
@@ -24,11 +26,11 @@ final class NothingSecretKeptTest extends FrontendPasskeysTestCase
         $browser = $this->signedInBrowser();
         $options = $this->optionsOf($this->beginSetUp($browser));
         $wrong = (new SoftwareAuthenticator('https://another.example.org'))->register($options);
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => $wrong], $browser['headers'])->assertStatus(400);
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $wrong], $browser['headers'])->assertStatus(400);
         $options = $this->optionsOf($this->beginSetUp($browser));
         $right = (new SoftwareAuthenticator($this->frontend->origin))->register($options);
 
-        $registered = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => $right], $browser['headers']);
+        $registered = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $right], $browser['headers']);
 
         $registered->assertStatus(201);
         $codes = $registered->json('recoveryCodes');
@@ -64,7 +66,7 @@ final class NothingSecretKeptTest extends FrontendPasskeysTestCase
         $ignored = ini_set('zend.exception_ignore_args', '0');
 
         try {
-            $failed = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => $answer], $browser['headers']);
+            $failed = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $answer], $browser['headers']);
         } finally {
             ini_set('zend.exception_ignore_args', (string) $ignored);
         }
@@ -87,6 +89,38 @@ final class NothingSecretKeptTest extends FrontendPasskeysTestCase
             }
         }
         $this->assertNowhere($this->answerValues($answer), [$browser['handle']], $texts);
+    }
+
+    public function test_a_failure_while_the_answer_is_made_shows_no_recovery_code_in_its_trace(): void
+    {
+        $person = $this->signedInBrowser()['person'];
+        $codes = ['aaaaa-bbbbb-ccccc-ddddd', 'eeeee-fffff-ggggg-hhhhh'];
+        $unsaved = new Passkey;
+        $ignored = ini_set('zend.exception_ignore_args', '0');
+
+        try {
+            RegisteredPasskey::of($unsaved, true, $person, $codes);
+            $this->fail('A passkey that was never stored cannot be answered.');
+        } catch (\Throwable $thrown) {
+            $failure = $thrown;
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $ignored);
+        }
+
+        $frame = array_find($failure->getTrace(), static fn (array $frame): bool => ($frame['class'] ?? '') === RegisteredPasskey::class && $frame['function'] === 'of');
+        $this->assertIsArray($frame, 'The trace holds the frame that makes the answer, with its arguments.');
+        $this->assertInstanceOf(\SensitiveParameterValue::class, $frame['args'][3] ?? null, 'The codes are marked, so the trace holds them hidden.');
+        $shown = [];
+        foreach ($failure->getTrace() as $traced) {
+            $arguments = $traced['args'] ?? [];
+            array_walk_recursive($arguments, static function (mixed $argument) use (&$shown): void {
+                $shown[] = is_scalar($argument) ? (string) $argument : '';
+            });
+        }
+        $this->assertNowhere($codes, [], [implode("\n", $shown), $failure->getTraceAsString()]);
+        $constructed = (new \ReflectionMethod(RegisteredPasskey::class, '__construct'))->getParameters()[1];
+        $this->assertSame('recoveryCodes', $constructed->getName());
+        $this->assertNotSame([], $constructed->getAttributes(\SensitiveParameter::class), 'The answer\'s own field of codes is marked too.');
     }
 
     /**

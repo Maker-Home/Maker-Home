@@ -13,9 +13,9 @@
     <div class="card" data-testid="confirmLinkOpened">
         <div class="card-body">
             <p class="fw-bold" data-testid="proof-action">{{ $landing->action }}</p>
-            @if ($landing->records !== [])
+            @if ($records !== [])
                 <ul data-testid="proofRecords">
-                    @foreach ($landing->records as $record)
+                    @foreach ($records as $record)
                         <li>{{ $record }}</li>
                     @endforeach
                 </ul>
@@ -24,10 +24,10 @@
             <div class="btn-list">
                 <form method="post" action="{{ $address }}">
                     @csrf
-                    @if (! in_array($form->method, ['GET', 'POST'], true))
-                        @method($form->method)
+                    @if (! in_array($method, ['GET', 'POST'], true))
+                        @method($method)
                     @endif
-                    <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::STATE_FIELD }}" value="{{ $form->state }}">
+                    <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::STATE_FIELD }}" value="{{ $state }}">
                     <input type="hidden" name="{{ $wayField }}" value="{{ $way }}">
                     <button type="submit" class="btn btn-primary">Confirm</button>
                 </form>

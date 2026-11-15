@@ -1,7 +1,7 @@
 {{--
     The person's sign-in security (App\Http\Controllers\Portal\Security\ShowSecurity): where they are signed
     in, ending one session or all of them, their personal tokens, making one and revoking one, and the way
-    to the server's own security page. A form that signs this browser out is marked for the portal's
+    to the portal's own sign-in security pages. A form that signs this browser out is marked for the portal's
     script, which forgets what it kept on the phone as the form is sent.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -19,11 +19,11 @@
     @include('admin.shared.done')
     <div class="row row-cards">
         <div class="col-12">
-            <section class="card" aria-labelledby="signInTitle" data-testid="serverSecurity">
+            <section class="card" aria-labelledby="signInTitle" data-testid="signInSecurityWay">
                 <div class="card-header"><h2 class="card-title" id="signInTitle">How you sign in</h2></div>
                 <div class="card-body">
                     <p>Change your password, the address you sign in with and your second factors.</p>
-                    <a class="btn btn-outline-primary" href="{{ $serverSecurity }}">Change how you sign in</a>
+                    <a class="btn btn-outline-primary" href="{{ $signInSecurity }}">Change how you sign in</a>
                 </div>
             </section>
         </div>

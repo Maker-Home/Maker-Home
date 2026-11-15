@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FirstParty;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -120,6 +121,21 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
             KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text(),
             ...$admin['headers'],
         ]));
+
+        $this->assertMarkMissing($response);
+    }
+
+    public function test_the_mark_is_asked_of_the_key_alone_and_never_of_the_key_beside_the_persons_token(): void
+    {
+        $admin = $this->callers->admin();
+        $this->app->make(SystemAdmins::class)->make($admin['person']);
+        $handle = $this->frontends->signedInHandle($this->frontend, $admin['session']);
+        $headers = $this->frontend->headers($handle, $admin['headers']);
+        $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $headers)->assertStatus(200);
+        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
+        $this->app->forgetInstance(FirstPartyOnly::class);
+
+        $response = $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $headers);
 
         $this->assertMarkMissing($response);
     }

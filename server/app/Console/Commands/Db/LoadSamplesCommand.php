@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Support\Audit\Actor;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Dev\DevelopmentSite;
+use App\Support\Refusal;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\FrontendFixture;
@@ -32,7 +33,8 @@ use Illuminate\Contracts\Container\Container;
  * (API-13), which the command says in one line each time, since its text is known to everyone; where the
  * development key from before that still worked it is revoked, and the command says so and that the
  * frontend's container must be made again to read the new one. Loading them again leaves what is there
- * as it is. They are written as the system's doing at a developer's request, under the
+ * as it is; where the development frontend's client was removed or its key revoked on the screens, it
+ * stops, loads nothing and says what to run instead. They are written as the system's doing at a developer's request, under the
  * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
  * the same: that the site is reached from other machines, naming each address, and the sample admin's
@@ -62,7 +64,12 @@ final class LoadSamplesCommand extends DatabaseCommand
             return self::FAILURE;
         }
         $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
-        $frontend = $actors->actingAs($system, static fn (): array => $container->make(FrontendFixture::class)->development());
+        $frontend = $actors->actingAs($system, static fn (): array|Refusal => $container->make(FrontendFixture::class)->development());
+        if ($frontend instanceof Refusal) {
+            $this->error($frontend->message.' Nothing was loaded.');
+
+            return self::FAILURE;
+        }
         $admin = $actors->actingAs($system, static fn (): Person => $container->make(SampleAdminFixture::class)->sampleAdmin());
 
         $this->info('Loaded the sample data.');

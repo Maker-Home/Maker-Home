@@ -114,6 +114,7 @@ final class RefusalCodes
         'signInRefused' => 422,
         'passwordTooShort' => 422,
         'linkNotWorking' => 422,
+        'anotherLinkOpened' => 409,
         'signInRanOut' => 409,
         'signInNeeded' => 401,
         // The ledger part.

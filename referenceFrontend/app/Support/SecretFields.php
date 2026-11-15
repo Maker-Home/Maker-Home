@@ -38,6 +38,15 @@ final class SecretFields
     ];
 
     /**
+     * The one field of those names that a form sends as a flag and not as a secret, with the flag's
+     * value: the settings form's button that saves a value as a secret sends `secret=1`. A link's secret
+     * reaches the frontend in a landing page's query alone, never in a form.
+     *
+     * @var array<string, string>
+     */
+    public const array FLAGS = ['secret' => '1'];
+
+    /**
      * The pages a link lands on with its secret in the query.
      *
      * @var list<string>
@@ -76,6 +85,27 @@ final class SecretFields
         }
         foreach (self::NAMES as $name) {
             if ($request->request->has($name) || $request->query->has($name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a request is one that is never kept while a proof waits (SEC-19): a form whose fields
+     * carry a sign-in secret, a field of one of those names that is not its flag ({@see FLAGS}), or a
+     * request whose address carries a link's secret.
+     *
+     * @param  Request  $request  The form, or the page.
+     */
+    public static function neverKept(Request $request): bool
+    {
+        if (self::inAddress($request)) {
+            return true;
+        }
+        foreach (self::NAMES as $name) {
+            if ($request->request->has($name) && (! isset(self::FLAGS[$name]) || $request->request->get($name) !== self::FLAGS[$name])) {
                 return true;
             }
         }

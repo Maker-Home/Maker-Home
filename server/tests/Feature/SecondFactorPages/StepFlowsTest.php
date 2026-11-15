@@ -8,15 +8,19 @@ use App\Enums\FrontendSignIn\SecondFactorStepKind;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Enums\SignInPages\LinkKind;
 use App\Http\Middleware\SignInPages\SignInPagesGroup;
+use App\Models\People\Person;
 use App\Services\SecondFactorPages\SignInPresses;
 use App\Services\SecondFactorPages\StepFlows;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\SecondFactor\FactorSetUp;
+use App\Support\SecondFactor\PasskeyAddress;
 use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SecondFactorPages\StepOutcome;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * The step after the first factor as a flow (docs/design.md SEC-2, SEC-20, API-13, R96, R128, R270): what
@@ -230,6 +234,60 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $this->assertSame($passed, $right);
         $this->assertSame($passed, $again, 'While the factor is kept for the link, an answer goes on with nothing checked.');
         $this->assertSame([], $this->sessionsOf($made['person']), 'The link step signs nobody in.');
+    }
+
+    public function test_a_sign_in_whose_person_has_a_factor_and_no_way_to_give_it_here_ends_saying_why(): void
+    {
+        $person = $this->withPasskeyElsewhere();
+        $this->signInWithPassword($this->addressOf($person));
+
+        $begun = $this->probe('GET', 'signIn');
+
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], $begun);
+        $this->assertFalse($this->inProgressKept(), 'The sign-in in progress is taken out.');
+        $this->assertSame([], $this->sessionsOf($person));
+    }
+
+    public function test_a_link_step_for_a_person_with_a_factor_and_no_way_to_give_it_here_ends_and_never_goes_to_the_new_password(): void
+    {
+        $person = $this->withPasskeyElsewhere();
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $this->cookie = null;
+        $this->browse('GET', self::linkPath($issued->address));
+
+        $begun = $this->probe('GET', 'link');
+        $page = $this->browse('GET', '/signIn/secondFactor/link');
+
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], $begun);
+        $this->assertSame('/signIn', $this->pathOf($page), 'The step\'s page sends the browser to sign in, not round to the new password.');
+        $this->assertNotNull($this->app->make(SignInLinks::class)->opened(self::secretOf($issued->address)), 'The link is left unused and still works.');
+    }
+
+    /**
+     * A person with a password whose one second factor is a passkey made at a frontend's address, so it
+     * does not work at the server's, and whose recovery codes are all used: a factor set up, and no way to
+     * give it at the sign-in pages.
+     */
+    private function withPasskeyElsewhere(): Person
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $origin = 'https://front-'.bin2hex(random_bytes(4)).'.example.org';
+        $request = Request::create(rtrim((string) config('app.url'), '/').'/api/v1/frontendPasskeys', 'POST');
+        $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
+        $this->app->instance('request', $request);
+        $device = new SoftwareAuthenticator($origin);
+        $registration = $this->factors->beginPasskey($person);
+        $setUp = $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser));
+        $this->assertInstanceOf(FactorSetUp::class, $setUp);
+        foreach ($setUp->recoveryCodes as $code) {
+            $this->assertTrue($this->factors->useRecoveryCode($person, $code));
+        }
+        $this->app->instance('request', Request::create(rtrim((string) config('app.url'), '/').'/signIn'));
+        $this->assertTrue($this->factors->isSetUp($person));
+        $this->assertSame([], $this->factors->passkeysHere($person));
+
+        return $person;
     }
 
     /**

@@ -10,8 +10,8 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Refusal;
 
 /**
- * Make a person's own new recovery codes on a first-party frontend (docs/design.md SEC-2, SEC-59): a new
- * set, answered this once, in place of the set they had, which stops working. It asks a fresh proof each
+ * Make new recovery codes (docs/design.md SEC-2, SEC-59): a person makes their own on a first-party
+ * frontend, a new set, answered this once, in place of the set they had, which stops working. It asks a fresh proof each
  * time. Recovery codes come with a second factor, so a person with none is refused. This is also how a
  * person whose codes they never saw, the answer that carried them lost on its way, gets a set they can
  * keep.

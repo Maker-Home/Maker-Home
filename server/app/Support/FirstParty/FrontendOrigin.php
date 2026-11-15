@@ -63,6 +63,23 @@ final readonly class FrontendOrigin
     }
 
     /**
+     * Whether any of some return addresses has an origin this compares: a marked key for a client none
+     * of whose addresses has one could never be matched by the first-party step.
+     *
+     * @param  list<string>  $addresses  The return addresses.
+     */
+    public static function anyIn(array $addresses): bool
+    {
+        foreach ($addresses as $address) {
+            if (self::ofAddress($address) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether this is the origin of one of some return addresses.
      *
      * @param  list<string>  $addresses  The return addresses.

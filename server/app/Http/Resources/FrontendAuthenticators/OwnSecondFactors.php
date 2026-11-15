@@ -4,24 +4,41 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+
 /**
  * A person's own second factors, as their security page on a first-party frontend shows them
- * (docs/design.md SEC-2, SEC-21, R274): their authenticator apps and their passkeys and security keys, each
- * by id and name, how many of their recovery codes are still unused, and whether they are to set one up
- * now. No secret and no code is in it.
+ * (docs/design.md SEC-2, SEC-10, SEC-21, R274): their authenticator apps and their passkeys and security
+ * keys, each by id and name, how many of their recovery codes are still unused, and whether they are to
+ * set one up now, each of the person's sign-in class. No secret and no code is in it.
  */
-final readonly class OwnSecondFactors
+final readonly class OwnSecondFactors implements PersonRecordAnswer
 {
     /**
      * @param  list<AuthenticatorApp>  $authenticators  The authenticator apps, the oldest first.
      * @param  list<ListedPasskey>  $passkeys  The passkeys and security keys, the oldest first, whatever address each belongs to.
      * @param  int  $unusedRecoveryCodes  How many of the person's recovery codes are still unused; 0 for a person with no second factor.
      * @param  bool  $setUpDue  Whether the person holds a role and has no second factor, so their role's powers start only once one is set up.
+     * @param  PublicId  $personId  The person whose factors these are; not a field.
      */
     public function __construct(
-        public array $authenticators,
-        public array $passkeys,
-        public int $unusedRecoveryCodes,
-        public bool $setUpDue,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $authenticators,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $passkeys,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public int $unusedRecoveryCodes,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $setUpDue,
+        private PublicId $personId,
     ) {}
+
+    /**
+     * The person it is about.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
 }

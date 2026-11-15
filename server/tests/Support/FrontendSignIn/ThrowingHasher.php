@@ -9,7 +9,8 @@ use Illuminate\Contracts\Hashing\Hasher;
 /**
  * A hasher that fails when it is asked to check a password, as a broken collaborator would, so that a test
  * can read what an exception reported in the middle of a sign-in carries. Making a hash still works, so a
- * person's password can be set before.
+ * person's password can be set before. The value checked is marked sensitive, as the framework's own
+ * hasher marks it, so a trace that keeps arguments hides it here as it would there.
  */
 final readonly class ThrowingHasher implements Hasher
 {
@@ -52,7 +53,7 @@ final readonly class ThrowingHasher implements Hasher
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function check(mixed $value, mixed $hashedValue, array $options = []): bool
+    public function check(#[\SensitiveParameter] mixed $value, mixed $hashedValue, array $options = []): bool
     {
         throw new \RuntimeException('The hasher could not be reached.');
     }

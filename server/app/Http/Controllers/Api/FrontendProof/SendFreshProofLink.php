@@ -43,7 +43,8 @@ final readonly class SendFreshProofLink
      * @param  AskedProof  $freshProofId  The proof the path named, which the caller's session asked for.
      * @return RefusalResponse|Refusal|null Null once it is sent; otherwise `overLimit` with the seconds to
      *                                      wait, `secondFactorNeeded` for a person who has a second factor,
-     *                                      `signInNeeded` for a proof that waits on another sign-in
+     *                                      `linkNotWorking` for a proof that also asks the password in use,
+     *                                      which a link never gives, `signInNeeded` for a proof that waits on another sign-in
      *                                      session, and `notFound` for one that no longer waits.
      *
      * @throws \LogicException When no token came, which the permission step never lets through.

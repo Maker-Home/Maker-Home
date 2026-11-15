@@ -28,9 +28,9 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
 
         $registered = $this->registerThrough($browser, $device, '  Laptop ');
 
-        $registered->assertStatus(201)->assertJsonPath('name', 'Laptop')->assertJsonPath('address', $this->frontend->origin);
+        $registered->assertStatus(201)->assertJsonPath('passkey.name', 'Laptop')->assertJsonPath('passkey.origin', $this->frontend->origin)->assertJsonPath('passkey.worksHere', true);
         $this->assertSame('no-store', $registered->headers->get('Cache-Control'));
-        $passkey = (new Passkey)->newQuery()->where('public_id', $registered->json('id'))->firstOrFail();
+        $passkey = (new Passkey)->newQuery()->where('public_id', $registered->json('passkey.id'))->firstOrFail();
         $this->assertSame($browser['person']->id, $passkey->person_id);
         $this->assertSame($device->credentialId(), $passkey->credential_id);
         $this->assertSame($this->frontend->origin, $passkey->origin);
@@ -54,11 +54,27 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $browser = $this->signedInBrowser();
         $device = new SoftwareAuthenticator($this->frontend->origin);
         $options = $this->optionsOf($this->beginSetUp($browser));
-        $body = ['name' => 'Laptop', 'answer' => $device->register($options)];
+        $body = ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $device->register($options)];
 
         $this->callOperation('POST', $this->passkeysPath($browser['person']), $body, $browser['headers'])->assertStatus(201);
         $this->callOperation('POST', $this->passkeysPath($browser['person']), $body, $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
+        $this->assertCount(1, $this->factors->passkeysOf($browser['person']));
+    }
+
+    public function test_an_answer_from_a_tab_whose_set_up_was_replaced_leaves_the_newer_set_up_waiting(): void
+    {
+        $browser = $this->signedInBrowser();
+        $device = new SoftwareAuthenticator($this->frontend->origin);
+        $older = $this->beginSetUp($browser);
+        $newer = $this->beginSetUp($browser);
+
+        $stale = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $older->json('setUpId'), 'name' => 'Old tab', 'answer' => $device->register($this->optionsOf($older))], $browser['headers']);
+        $current = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $newer->json('setUpId'), 'name' => 'New tab', 'answer' => $device->register($this->optionsOf($newer))], $browser['headers']);
+
+        $this->assertNotSame($older->json('setUpId'), $newer->json('setUpId'));
+        $stale->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $current->assertStatus(201)->assertJsonPath('passkey.name', 'New tab');
         $this->assertCount(1, $this->factors->passkeysOf($browser['person']));
     }
 
@@ -68,7 +84,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $other = $this->frontends->signedInHandle($this->frontend, $browser['session']);
         $options = $this->optionsOf($this->beginSetUp($browser));
 
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $this->frontend->headers($other, ['Authorization' => $browser['headers']['Authorization']]))
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $this->frontend->headers($other, ['Authorization' => $browser['headers']['Authorization']]))
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame([], $this->factors->passkeysOf($browser['person']), 'A set-up waits in the browser that began it, and in no other.');
@@ -80,8 +96,8 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $options = $this->optionsOf($this->beginSetUp($browser));
         $elsewhere = new SoftwareAuthenticator('https://another.example.org');
 
-        $refused = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => $elsewhere->register($options)], $browser['headers']);
-        $broken = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => '{"type":"public-key"}'], $browser['headers']);
+        $refused = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $elsewhere->register($options)], $browser['headers']);
+        $broken = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{"type":"public-key"}'], $browser['headers']);
 
         $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['passkey']]]);
         $broken->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['passkey']]]);
@@ -96,9 +112,9 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $options = $this->optionsOf($this->beginSetUp($browser));
         $answer = $device->register($options);
 
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => '   ', 'answer' => $answer], $browser['headers'])
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => '   ', 'answer' => $answer], $browser['headers'])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => $answer], $browser['headers'])->assertStatus(201);
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $answer], $browser['headers'])->assertStatus(201);
     }
 
     public function test_a_set_up_begun_on_the_password_alone_is_not_registered_once_the_person_has_a_second_factor(): void
@@ -108,7 +124,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $options = $this->optionsOf($this->beginSetUp($browser));
         $this->serverPasskey($browser['person']);
 
-        $late = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $browser['headers']);
+        $late = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $browser['headers']);
 
         $late->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertCount(1, $this->factors->passkeysOf($browser['person']), 'Only the factor set up meanwhile is on file.');
@@ -129,7 +145,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $other = $this->people->withSignIn();
         $this->optionsOf($this->beginSetUp($browser));
 
-        $this->callOperation('POST', $this->passkeysPath($other), ['name' => 'Laptop', 'answer' => '{}'], $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $this->passkeysPath($other), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}'], $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame([], $this->factors->passkeysOf($other));
     }
 
@@ -137,7 +153,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
     {
         $browser = $this->signedInBrowser();
 
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => '{}', 'setUp' => 'x'], $browser['headers'])
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}', 'setUp' => 'x'], $browser['headers'])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['setUp']]]);
     }
 
@@ -147,7 +163,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $options = $this->optionsOf($this->beginSetUp($browser));
         $this->proofs->given = false;
 
-        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $browser['headers'])
+        $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $browser['headers'])
             ->assertStatus(201);
     }
 

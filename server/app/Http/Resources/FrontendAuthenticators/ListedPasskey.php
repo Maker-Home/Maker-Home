@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
+use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * One of a person's passkeys or security keys, as their security page lists it beside their apps
- * (docs/design.md SEC-2, R274): what they call it, the address it belongs to, and whether it works at the
- * address of the frontend that asks. One of another address still counts as a second factor and can be
- * removed there.
+ * One of a person's passkeys or security keys (docs/design.md SEC-2, SEC-10, R274): what they call it, the
+ * address it belongs to, and whether it works at the address of the frontend that asks, each of the
+ * person's sign-in class. It is the one shape of a passkey, as their security page lists it beside their
+ * apps and as registering one answers it. One of another address still counts as a second factor and can
+ * be removed there.
  */
-final readonly class ListedPasskey
+final readonly class ListedPasskey implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The passkey's id.
@@ -24,14 +30,16 @@ final readonly class ListedPasskey
      * @param  bool  $worksHere  Whether it belongs to the address of the frontend that asks, and so is offered and accepted there.
      * @param  \DateTimeInterface  $createdAt  When it was registered.
      * @param  ?\DateTimeInterface  $lastUsedAt  When it was last used; null when it never was.
+     * @param  PublicId  $personId  The person whose passkey it is; not a field.
      */
     public function __construct(
-        public PublicId $id,
-        public string $name,
-        #[Format(StringFormat::Uri)] public string $origin,
-        public bool $worksHere,
-        public \DateTimeInterface $createdAt,
-        public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $name,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Format(StringFormat::Uri)] public string $origin,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $worksHere,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+        private PublicId $personId,
     ) {}
 
     /**
@@ -39,9 +47,19 @@ final readonly class ListedPasskey
      *
      * @param  Passkey  $passkey  The passkey.
      * @param  bool  $worksHere  Whether it belongs to the address of the request in hand.
+     * @param  Person  $person  The person whose passkey it is.
      */
-    public static function of(Passkey $passkey, bool $worksHere): self
+    public static function of(Passkey $passkey, bool $worksHere, Person $person): self
     {
-        return new self($passkey->publicId(), $passkey->name, $passkey->origin, $worksHere, $passkey->created_at, $passkey->last_used_at);
+        return new self($passkey->publicId(), $passkey->name, $passkey->origin, $worksHere, $passkey->created_at, $passkey->last_used_at, $person->publicId());
+    }
+
+    /**
+     * The person it is about.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
     }
 }

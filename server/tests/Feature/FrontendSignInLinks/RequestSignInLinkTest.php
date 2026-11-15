@@ -7,6 +7,7 @@ namespace Tests\Feature\FrontendSignInLinks;
 use App\Enums\Catalogue\Permission;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +30,7 @@ final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
         $response->assertStatus(202);
         $this->assertSame('', $response->getContent());
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->handleOf($response);
+        $this->assertNull($response->headers->get(FirstPartyCall::HANDLE_HEADER), 'A request that leaves nothing in a new browser\'s session keeps none.');
         $this->assertSame(1, $this->waitingJobs());
         $this->workQueue();
         $sent = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);

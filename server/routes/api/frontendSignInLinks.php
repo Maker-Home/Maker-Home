@@ -33,10 +33,11 @@ Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invok
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing),
     AnswerStatus::using(202),
+    KeepsOwnTransactions::class,
 ]);
 Route::post('/frontendSignIns/openedLinks', [OpenSignInLink::class, '__invoke'])->middleware([
     CheckPermission::public(),
-    RateLimit::using(RateLimitClass::SignIn),
+    RateLimit::using(RateLimitClass::SignInStep),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
@@ -46,7 +47,7 @@ Route::post('/frontendSignIns/linkPresses', [PressSignInLink::class, '__invoke']
     RateLimit::using(RateLimitClass::SignIn),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
     KeepsOwnTransactions::class,
 ]);
 Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__invoke'])->middleware([
@@ -54,6 +55,6 @@ Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__inv
     RateLimit::using(RateLimitClass::SignIn),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
     KeepsOwnTransactions::class,
 ]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSecondFactorStep;
 
+use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignInPages\Passwords;
 use App\Support\Refusal;
@@ -54,17 +55,24 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $this->answer($handle, 'authenticatorCode', $this->nextCode($made['secret']))->assertStatus(200)->assertJsonPath('state', 'signedIn');
     }
 
-    public function test_a_wrong_recovery_code_and_a_wrong_code_are_refused_in_the_same_words(): void
+    public function test_a_wrong_answer_is_refused_in_the_words_of_the_way_it_was_given(): void
     {
         $made = $this->withAuthenticator();
+        $this->passkeyAt($made['person'], $this->frontend->origin);
         $handle = $this->passwordGiven($made['person']);
+        $this->begin($handle)->assertStatus(200);
 
         $code = $this->answer($handle, 'authenticatorCode', $this->wrongCode($made['secret']));
         $recovery = $this->answer($handle, 'recoveryCode', 'not-a-recovery-code');
+        $passkey = $this->answer($handle, 'passkeyOrSecurityKey', '{"answer":"to no challenge of ours"}');
 
-        $this->assertSame('malformed', $recovery->json('error.code'));
-        $this->assertSame(['answer'], array_keys((array) $recovery->json('error.fields')));
-        $this->assertSame($code->json('error.message'), $recovery->json('error.message'));
+        foreach ([$code, $recovery, $passkey] as $refused) {
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->assertSame(['answer'], array_keys((array) $refused->json('error.fields')));
+        }
+        $this->assertSame('That code is not right, or was used already. Type the code your app shows now.', $code->json('error.fields.answer'));
+        $this->assertSame('That recovery code is not right, or was used already.', $recovery->json('error.fields.answer'));
+        $this->assertSame(SecondFactorCheckService::DRAW_AGAIN, $passkey->json('error.fields.answer'));
     }
 
     public function test_each_wrong_answer_stays_counted_though_refused_so_too_many_are_held_over_the_limit(): void

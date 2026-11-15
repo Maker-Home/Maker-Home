@@ -63,7 +63,7 @@ final class ProofGivingTest extends FlowsTestCase
         $this->app->make(FreshProofs::class)->request($token, 'registerClient', [], null, 'state-of-the-sample-client');
     }
 
-    public function test_through_a_first_party_frontend_the_password_gives_the_proof_and_the_browser_session_a_new_id(): void
+    public function test_through_a_first_party_frontend_the_password_gives_the_proof_and_keeps_the_browser_session_id(): void
     {
         $signedIn = $this->browserSignedIn();
         $proof = $this->askedWithNoAddress($signedIn['session']);
@@ -74,7 +74,7 @@ final class ProofGivingTest extends FlowsTestCase
         $this->assertTrue($given->isGiven());
         $this->assertNull($given->next, 'A proof asked with no address goes back nowhere.');
         $this->assertSame(SignInFactor::Password, $this->proofNow($proof)->given_with);
-        $this->assertNotSame($before, $this->cookie, 'The browser session has a new id.');
+        $this->assertSame($before, $this->cookie, 'On a first-party call the browser session keeps its id: the handle beside the token opens nothing alone.');
     }
 
     public function test_through_a_first_party_frontend_a_wrong_password_is_refused_naming_its_field_and_gives_nothing(): void

@@ -97,7 +97,7 @@ final class BrowserHandleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(FrontendWiring::class, new FrontendWiring('https://api.mh.test', 'https://signin.mh.test', 'mhk_testFront_secret', 'client', 'secret', 'https://source.mh.test', '', '', 'https://localhost'));
+        $this->app->instance(FrontendWiring::class, new FrontendWiring('https://api.mh.test', 'mhk_testFront_secret', 'client', 'secret', 'https://source.mh.test', '', '', 'https://localhost'));
         Route::middleware('web')->post('/aFirstPartyCall', static function (): string {
             app(ApiTransport::class)->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1', HttpApiTransport::KEY_ONLY_MARKER => '1']);
 

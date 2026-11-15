@@ -14,6 +14,7 @@ enum RateLimitClass: string
     case PublicReading = 'publicReading';
     case PublicWriting = 'publicWriting';
     case SignIn = 'signIn';
+    case SignInStep = 'signInStep';
     case Checkout = 'checkout';
     case SignedInMember = 'signedInMember';
     case Admin = 'admin';

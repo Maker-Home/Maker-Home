@@ -8,8 +8,11 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\Health;
 use App\ApiClient\Refusal;
+use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Api\BrowserHandle;
 use App\Services\SignIn\SessionSignInStore;
+use App\Services\SignIn\SignInFlow;
+use App\Support\FrontendWiring;
 use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Cache\CacheManager;
@@ -28,9 +31,11 @@ use Tests\TestCase;
  * Signing in on the frontend's own form through the whole application, with the server's first-party
  * operations scripted from the contract and its token address faked (docs/design.md API-13, API-14,
  * SEC-19, D199): the form, a password passed on, the code asked for and exchanged, the second factor's
- * step, each refusal, the finish and the silent finish, signing out, and the token's renewal.
+ * step, each refusal, the finish and the silent finish, signing out, and the token's renewal. The return
+ * address stated to the server is the frontend's own listed address, whatever Host a request names
+ * (API-17), and each address the browser is sent to on the frontend is a path.
  */
-final class SignInRoundTripTest extends TestCase
+final class SignInOnTheFrontendTest extends TestCase
 {
     private const string TOKEN_ADDRESS = 'https://api.mh.test/oauth/token';
 
@@ -39,6 +44,11 @@ final class SignInRoundTripTest extends TestCase
     private const string CODES = '/api/v1/frontendSignIns/codes';
 
     private const string SIGN_OUTS = '/api/v1/frontendSignIns/signOuts';
+
+    private const string CURRENT_TOKEN = '/api/v1/tokens/current';
+
+    /** The sign-in session the token held here belongs to, which signing out ends first. */
+    private const string TOKENS_SESSION = '/api/v1/people/PersonId00000000000001/signInSessions/SignInSessionId0000001';
 
     /** The handle the browser holds before. */
     private const string HANDLE = 'aBrowserHandleOfFortyLettersAndDigits123';
@@ -83,9 +93,9 @@ final class SignInRoundTripTest extends TestCase
         $before = $this->sessionId($this->get('/signIn?returnTo=/admin/people'));
 
         $signedIn = $this->withCookie('__Host-mhSession', $before)->withCookie(BrowserHandle::COOKIE, self::HANDLE)
-            ->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'thePassword']);
+            ->post('http://forged.example/signIn/password', ['address' => 'someone@example.org', 'password' => 'thePassword']);
 
-        $signedIn->assertStatus(303)->assertRedirect('/admin/people');
+        $signedIn->assertStatus(303)->assertHeader('Location', '/admin/people');
         $this->assertNotSame($before, $this->sessionId($signedIn), 'The session id is replaced at sign-in.');
         $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
         $this->assertNull(session('signIn.returnTo'), 'The page to go back to is used once.');
@@ -96,7 +106,7 @@ final class SignInRoundTripTest extends TestCase
         $code = $this->api->callsTo('POST', self::CODES)[0];
         $this->assertSame(self::NEW_HANDLE, $code['headers']['MH-Browser-Session'], 'The code is asked for the browser the sign-in named.');
         $this->assertIsArray($code['body']);
-        $this->assertSame('http://localhost/signIn/return', $code['body']['redirectUri']);
+        $this->assertSame('http://localhost/signIn/return', $code['body']['redirectUri'], 'The listed address, never the Host the request named.');
         $challenge = $code['body']['codeChallenge'];
         Http::assertSent(static function (SentRequest $request) use ($challenge): bool {
             return $request->url() === self::TOKEN_ADDRESS
@@ -134,6 +144,17 @@ final class SignInRoundTripTest extends TestCase
         $this->assertNull(session(SessionSignInStore::GRANT));
     }
 
+    public function test_a_refused_password_draws_the_servers_sentence_once_where_its_field_repeats_it(): void
+    {
+        $sentence = 'That address and password do not go together. Try again, or sign in with a link.';
+        $this->api->answer('POST', self::PASSWORDS, 422, ['error' => ['code' => 'signInRefused', 'message' => $sentence, 'devMessage' => 'Refused.', 'fields' => ['password' => $sentence]]]);
+
+        $again = $this->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'theWrongPassword']);
+
+        $again->assertStatus(422)->assertSee('data-testid="signInError"', false);
+        $this->assertSame(1, substr_count((string) $again->getContent(), $sentence), 'The sentence is drawn once.');
+    }
+
     public function test_a_wait_is_the_servers_words_with_its_status(): void
     {
         $this->api->answer('POST', self::PASSWORDS, 429, self::refusal('overLimit', 'Too many tries. Wait 30 seconds, then try again.'));
@@ -152,15 +173,15 @@ final class SignInRoundTripTest extends TestCase
         $page->assertSee('mh client add-key')->assertSee('Tell whoever runs this site.');
     }
 
-    public function test_a_password_whose_answer_was_lost_finds_the_sign_in_it_made(): void
+    public function test_a_password_whose_answer_was_lost_says_to_sign_in_again_and_asks_nothing_more(): void
     {
-        $this->fakeTokenAddress();
         $this->api->answer('POST', self::PASSWORDS, 500, self::refusal('unexpected', 'It may have gone through.'));
-        $this->api->answer('POST', self::CODES, 200, self::ISSUED);
 
-        $this->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'p'])->assertRedirect('/portal');
+        $page = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'p']);
 
-        $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
+        $page->assertStatus(503)->assertSee('data-refusal="answerLost"', false)->assertSee('Sign in again.');
+        $this->assertSame([], $this->api->callsTo('POST', self::CODES), 'The handle the browser holds is not the one a lost sign-in gave, so nothing is looked for.');
+        $this->assertNull(session(SessionSignInStore::GRANT));
     }
 
     public function test_a_person_who_is_to_set_up_a_second_factor_is_sent_there_with_the_page_kept_for_after(): void
@@ -169,7 +190,7 @@ final class SignInRoundTripTest extends TestCase
         $this->api->answer('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => true]);
         $this->get('/signIn?returnTo=/admin');
 
-        $this->get('/signIn/finish')->assertStatus(303)->assertRedirect('/portal/security/secondFactors');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/finish')->assertStatus(303)->assertHeader('Location', '/portal/security/secondFactors');
 
         $this->assertSame('/admin', session('signIn.afterSetUp'));
     }
@@ -180,9 +201,13 @@ final class SignInRoundTripTest extends TestCase
         $this->api->answer('POST', self::CODES, 200, self::ISSUED);
         $this->get('/signIn?returnTo=/portal/badge');
 
-        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/finish')->assertStatus(303)->assertRedirect('/portal/badge');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('http://forged.example/signIn/finish')->assertStatus(303)->assertHeader('Location', '/portal/badge');
 
-        $this->assertSame(self::HANDLE, $this->api->callsTo('POST', self::CODES)[0]['headers']['MH-Browser-Session']);
+        $code = $this->api->callsTo('POST', self::CODES)[0];
+        $this->assertSame(self::HANDLE, $code['headers']['MH-Browser-Session']);
+        $this->assertIsArray($code['body']);
+        $this->assertSame('http://localhost/signIn/return', $code['body']['redirectUri'], 'The listed address, never the Host the request named.');
+        Http::assertSent(static fn (SentRequest $request): bool => $request['redirect_uri'] === 'http://localhost/signIn/return');
         $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
     }
 
@@ -191,9 +216,17 @@ final class SignInRoundTripTest extends TestCase
         $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
         $this->api->answer('POST', self::CODES, 503, self::refusal('unavailable', 'Not now.'));
 
-        $this->get('/signIn/finish')->assertRedirect('http://localhost/signIn');
-        $this->get('/signIn/finish')->assertStatus(503)->assertSee('data-refusal="unavailable"', false);
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('http://forged.example/signIn/finish')->assertStatus(303)->assertHeader('Location', '/signIn');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/finish')->assertStatus(503)->assertSee('data-refusal="unavailable"', false);
         Http::assertNothingSent();
+    }
+
+    public function test_the_finish_of_a_browser_that_holds_no_handle_asks_the_server_nothing_and_shows_the_form(): void
+    {
+        $this->get('/signIn/finish')->assertStatus(303)->assertHeader('Location', '/signIn');
+        $this->get('/signIn/secondFactor?step=signIn')->assertStatus(303)->assertHeader('Location', '/signIn');
+
+        $this->assertSame([], $this->api->calls, 'Nothing can wait at the server for a browser with no handle, so no session is opened there.');
     }
 
     public function test_a_code_the_token_address_refuses_signs_nobody_in(): void
@@ -201,12 +234,13 @@ final class SignInRoundTripTest extends TestCase
         Http::fake([self::TOKEN_ADDRESS => Http::response(['error' => 'invalid_grant', 'error_description' => 'The code was used.'], 400)]);
         $this->api->answer('POST', self::CODES, 200, self::ISSUED);
 
-        $this->get('/signIn/finish')->assertStatus(400)->assertSee('data-refusal="refused"', false);
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/finish')->assertStatus(400)->assertSee('data-refusal="refused"', false);
         $this->assertNull(session(SessionSignInStore::GRANT));
     }
 
     public function test_the_registered_return_address_has_nothing_to_finish_and_calls_nothing(): void
     {
+        $this->assertSame(SignInFlow::RETURN_PATH, route('signIn.return', [], false), 'The return address the flow states is the route\'s own path.');
         $this->get('/signIn/return?code=aCode&state=aState')->assertOk()->assertSee('data-testid="nothingToFinish"', false)->assertSee('Nothing to finish');
 
         $this->assertSame([], $this->api->calls);
@@ -218,14 +252,14 @@ final class SignInRoundTripTest extends TestCase
         $this->fakeTokenAddress();
         $this->api->answer('POST', self::CODES, 200, self::ISSUED);
 
-        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal?view=all')->assertStatus(303)->assertRedirect('/portal?view=all');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal?view=all')->assertStatus(303)->assertHeader('Location', '/portal?view=all');
 
         $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
     }
 
     public function test_a_browser_with_no_handle_is_sent_to_the_form_and_nothing_is_asked(): void
     {
-        $this->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->get('http://forged.example/portal')->assertHeader('Location', '/signIn?returnTo=%2Fportal');
 
         $this->assertSame([], $this->api->calls);
     }
@@ -234,16 +268,32 @@ final class SignInRoundTripTest extends TestCase
     {
         $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
 
-        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal')->assertHeader('Location', '/signIn?returnTo=%2Fportal');
 
         Http::assertNothingSent();
+    }
+
+    public function test_a_handle_the_server_answered_as_not_signed_in_is_not_asked_about_again_by_the_pages_after(): void
+    {
+        $this->fakeTokenAddress();
+        $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
+        $this->api->answer('POST', self::CODES, 200, self::ISSUED);
+
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal')->assertHeader('Location', '/signIn?returnTo=%2Fportal');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal/security/signIn')->assertHeader('Location', '/signIn?returnTo=%2Fportal%2Fsecurity%2FsignIn');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/admin')->assertHeader('Location', '/signIn?returnTo=%2Fadmin');
+        $this->assertCount(1, $this->api->callsTo('POST', self::CODES), 'An honest visitor\'s pages spend one of the server\'s sign-in calls, not one each.');
+
+        $this->withCookie(BrowserHandle::COOKIE, self::NEW_HANDLE)->get('/portal')->assertStatus(303)->assertHeader('Location', '/portal');
+        $this->assertCount(2, $this->api->callsTo('POST', self::CODES), 'Another handle is asked about.');
+        $this->assertSame(self::NEW_HANDLE, $this->api->callsTo('POST', self::CODES)[1]['headers']['MH-Browser-Session']);
     }
 
     public function test_a_form_sent_with_nobody_signed_in_here_is_never_finished_silently(): void
     {
         Route::middleware(['web', 'signedIn'])->post('/aSignedInForm', static fn (): string => 'done');
 
-        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/aSignedInForm', [], ['Referer' => 'http://localhost/aPage'])->assertRedirect('http://localhost/signIn?returnTo=%2FaPage');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/aSignedInForm', [], ['Referer' => 'http://localhost/aPage'])->assertHeader('Location', '/signIn?returnTo=%2FaPage');
 
         $this->assertSame([], $this->api->calls);
     }
@@ -251,16 +301,23 @@ final class SignInRoundTripTest extends TestCase
     public function test_signing_out_signs_the_handles_browser_out_at_the_server_and_no_silent_finish_follows(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
+        $this->api->answer('GET', self::CURRENT_TOKEN, 200, [
+            'personId' => 'PersonId00000000000001', 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scope' => 'everything',
+            'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'SignInSessionId0000001',
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
+        ]);
+        $this->api->answer('DELETE', self::TOKENS_SESSION, 204);
         $this->api->answerWithHeaders('POST', self::SIGN_OUTS, 204, null, ['MH-Browser-Session' => self::NEW_HANDLE]);
         $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
 
-        $out = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signOut');
+        $out = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('http://forged.example/signOut');
 
-        $out->assertRedirect('http://localhost');
+        $out->assertHeader('Location', '/');
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::TOKENS_SESSION), 'The sign-in session the token belongs to is ended, whatever the handle names.');
         $this->assertSame(self::HANDLE, $this->api->callsTo('POST', self::SIGN_OUTS)[0]['headers']['MH-Browser-Session']);
         $this->assertNull(session(SessionSignInStore::GRANT));
         $this->assertSame(self::NEW_HANDLE, $this->handleCookie($out)?->getValue());
-        $this->withCookie(BrowserHandle::COOKIE, self::NEW_HANDLE)->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->withCookie(BrowserHandle::COOKIE, self::NEW_HANDLE)->get('/portal')->assertHeader('Location', '/signIn?returnTo=%2Fportal');
         Http::assertNothingSent();
     }
 
@@ -276,23 +333,25 @@ final class SignInRoundTripTest extends TestCase
     public function test_a_sign_out_the_server_cannot_be_told_of_forgets_the_handle_and_says_so(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
+        $this->api->always('GET', self::CURRENT_TOKEN, 503, self::refusal('unavailable', 'Not now.'));
         $this->api->answer('POST', self::SIGN_OUTS, 503, self::refusal('unavailable', 'Not now.'));
 
-        $out = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signOut');
+        $out = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('http://forged.example/signOut');
 
-        $out->assertRedirect('http://localhost/signOut/notFinished');
+        $out->assertHeader('Location', '/signOut/notFinished');
         $this->assertNull(session(SessionSignInStore::GRANT));
         $forgotten = $out->getCookie(BrowserHandle::COOKIE, false);
         $this->assertInstanceOf(Cookie::class, $forgotten);
         $this->assertTrue($forgotten->isCleared(), 'The handle is taken away, so no silent finish follows.');
         $page = $this->get('/signOut/notFinished');
         $page->assertOk()->assertSee('data-testid="signOutNotFinished"', false)->assertSee('will not be signed back in by itself');
-        $page->assertDontSee('https://signin.mh.test', false);
+        $page->assertDontSee('https://api.mh.test', false);
     }
 
     public function test_a_second_sign_out_sent_before_the_first_was_answered_still_says_the_server_was_not_told(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
+        $this->api->always('GET', self::CURRENT_TOKEN, 503, self::refusal('unavailable', 'Not now.'));
         $this->api->answer('POST', self::SIGN_OUTS, 503, self::refusal('unavailable', 'Not now.'));
         $this->api->answer('POST', self::SIGN_OUTS, 503, self::refusal('unavailable', 'Not now.'));
 
@@ -306,16 +365,20 @@ final class SignInRoundTripTest extends TestCase
 
     public function test_on_the_connectors_listener_the_form_and_the_return_address_are_https(): void
     {
+        config(['frontend.frontend_addresses' => 'http://localhost, https://localhost']);
+        $this->app->forgetInstance(FrontendWiring::class);
         $this->fakeTokenAddress();
-        $this->api->answer('POST', self::PASSWORDS, 200, ['state' => 'signedIn']);
+        $this->api->answerWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
         $this->api->answer('POST', self::CODES, 200, self::ISSUED);
         $connector = ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', 'HTTP_X_FORWARDED_PROTO' => 'https'];
 
-        $form = (string) $this->call('GET', '/signIn', ['returnTo' => '/portal'], server: $connector)->getContent();
+        $page = $this->call('GET', '/signIn', ['returnTo' => '/portal'], server: $connector);
+        $this->assertSame(ContentSecurityHeaders::TRANSPORT_POLICY, $page->headers->get(ContentSecurityHeaders::TRANSPORT_HEADER), 'A browser that reached the form over HTTPS is told to keep to it.');
+        $form = (string) $page->getContent();
         $this->assertStringContainsString('action="https://localhost/signIn/password"', $form);
         $this->assertStringNotContainsString('http://localhost', $form);
 
-        $this->call('POST', '/signIn/password', ['address' => 'someone@example.org', 'password' => 'p'], server: $connector)->assertRedirect('/portal');
+        $this->call('POST', '/signIn/password', ['address' => 'someone@example.org', 'password' => 'p'], server: $connector)->assertHeader('Location', '/portal');
         $code = $this->api->callsTo('POST', self::CODES)[0]['body'];
         $this->assertIsArray($code);
         $this->assertSame('https://localhost/signIn/return', $code['redirectUri']);

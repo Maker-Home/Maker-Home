@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInLinks;
 
 use App\ApiClient\ApiTransport;
+use App\Services\SignIn\LinkPages;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\OpenedLink;
+use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\Client\Response;
 use Illuminate\Session\EncryptedStore;
 use Illuminate\Testing\TestResponse;
@@ -12,15 +16,17 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response as PageResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
+use Tests\Support\ReportedFailures;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
  * A link's secret and a typed password pass through the pages of an emailed link and are kept nowhere
  * (docs/design.md LOG-3, SEC-18, SEC-19, D199): not in the session's entry as it is written to its
- * store, not in the log, not in an exception as it is reported, and not in a page drawn after, whether
- * the server answered, refused, or the call failed. A failure is drawn as the plain error page with
- * debug on.
+ * store, not in the log, not in an exception as it is reported with its arguments ({@see ReportedFailures}),
+ * and not in a page drawn after, whether the server answered, refused, or the call failed. A landing whose
+ * call failed draws no page at the secret's address, for a person signed in or not; a new password whose
+ * call failed is the plain error page with debug on.
  */
 final class NothingSecretKeptTest extends TestCase
 {
@@ -30,6 +36,9 @@ final class NothingSecretKeptTest extends TestCase
     /** A typed password. */
     private const string PASSWORD = 'aTypedPasswordNeverKeptAnywhere';
 
+    /** The id of the reset link's opening the new password form was drawn for. */
+    private const string OPENING = '0SampleOpening00000000';
+
     /** The frontend's log. */
     private MemoryLogger $log;
 
@@ -37,7 +46,7 @@ final class NothingSecretKeptTest extends TestCase
     {
         $api = $this->scripted()->answer('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
             'kind' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org', 'replaces' => null,
-            'leastLength' => null, 'suggestedLength' => null, 'secondFactorFirst' => false,
+            'leastLength' => null, 'suggestedLength' => null, 'secondFactorFirst' => false, 'openingId' => '0SampleOpening00000000',
         ]);
 
         $landing = $this->get('/signIn/link?secret='.self::SECRET);
@@ -61,16 +70,35 @@ final class NothingSecretKeptTest extends TestCase
         $this->assertKeptNowhere(self::SECRET, $first, $second, $page);
     }
 
-    public function test_a_link_whose_call_fails_is_the_plain_error_page_with_debug_on_and_leaves_its_secret_nowhere(): void
+    public function test_a_link_whose_call_fails_draws_no_page_at_its_address_and_leaves_its_secret_nowhere_with_debug_on(): void
     {
         config(['app.debug' => true]);
         $this->app->instance(ApiTransport::class, self::failing());
 
-        $landing = $this->get('/signIn/link?secret='.self::SECRET);
+        $landing = ReportedFailures::keepingArguments(fn (): TestResponse => $this->get('/signIn/link?secret='.self::SECRET));
+        $page = $this->get('/signIn/linkNotWorking');
 
-        $landing->assertStatus(500)->assertSee('data-testid="errorPage"', false)->assertDontSee('The API failed in a test.');
-        $this->assertNotSame([], $this->log->entries(), 'The failure was reported.');
-        $this->assertKeptNowhere(self::SECRET, $landing);
+        $landing->assertStatus(303)->assertHeader('Location', '/signIn/linkNotWorking');
+        $page->assertOk()->assertSee(LinkPages::LANDING_FAILED)->assertDontSee('The API failed in a test.');
+        $this->assertStringContainsString('The API failed in a test.', ReportedFailures::in($this->log->entries()), 'The failure was reported.');
+        $this->assertKeptNowhere(self::SECRET, $landing, $page);
+    }
+
+    public function test_a_link_that_is_refused_or_fails_for_a_person_signed_in_keeps_its_address_out_of_every_link_and_the_session(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
+        $this->scripted()->answer('POST', '/api/v1/frontendSignIns/openedLinks', 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
+
+        $refused = $this->get('/signIn/link?secret='.self::SECRET);
+        $keyPage = $this->get('/signIn/linkNotWorking');
+        $failed = $this->get('/signIn/link?secret='.self::SECRET);
+        $page = $this->get('/signIn/linkNotWorking');
+
+        $refused->assertStatus(303)->assertHeader('Location', '/signIn/linkNotWorking');
+        $keyPage->assertStatus(503)->assertSee('data-testid="keyMayNotSignIn"', false);
+        $failed->assertStatus(303)->assertHeader('Location', '/signIn/linkNotWorking');
+        $page->assertOk()->assertSee(LinkPages::LANDING_FAILED)->assertSee('data-testid="signInAndSecurity"', false);
+        $this->assertKeptNowhere(self::SECRET, $refused, $keyPage, $failed, $page);
     }
 
     public function test_a_password_set_or_refused_is_kept_nowhere_and_never_put_back(): void
@@ -78,10 +106,11 @@ final class NothingSecretKeptTest extends TestCase
         $api = $this->scripted()
             ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 400, A::refusal('malformed', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']))
             ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 200, ['state' => 'signedIn']);
+        $this->withAResetLinkOpen();
 
-        $refused = $this->post('/signIn/newPassword', ['password' => self::PASSWORD]);
+        $refused = $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => self::OPENING]);
         $drawn = $this->get('/signIn/newPassword');
-        $set = $this->post('/signIn/newPassword', ['password' => self::PASSWORD]);
+        $set = $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => self::OPENING]);
 
         $this->assertCount(2, $api->calls);
         $this->assertSame([], $this->app['session.store']->getOldInput());
@@ -92,11 +121,21 @@ final class NothingSecretKeptTest extends TestCase
     {
         config(['app.debug' => true]);
         $this->app->instance(ApiTransport::class, self::failing());
+        $this->withAResetLinkOpen();
 
-        $failed = $this->post('/signIn/newPassword', ['password' => self::PASSWORD]);
+        $failed = ReportedFailures::keepingArguments(fn (): TestResponse => $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => self::OPENING]));
 
         $failed->assertStatus(500)->assertSee('data-testid="errorPage"', false);
+        $this->assertStringContainsString(ReportedFailures::HIDDEN, ReportedFailures::in($this->log->entries()), 'The trace keeps arguments, and the body\'s is hidden.');
         $this->assertKeptNowhere(self::PASSWORD, $failed);
+    }
+
+    /**
+     * A reset link opened in this browser, as its landing keeps it, with its opening's id.
+     */
+    private function withAResetLinkOpen(): void
+    {
+        $this->withSession([LinkPages::OPENED => (new OpenedLink('passwordReset', 'Sample Member', null, null, 15, null, self::OPENING))->toArray()]);
     }
 
     /**
@@ -112,7 +151,7 @@ final class NothingSecretKeptTest extends TestCase
             $this->assertStringNotContainsString($value, (string) $page->getContent());
             $this->assertStringNotContainsString($value, (string) $page->headers);
         }
-        $this->assertStringNotContainsString($value, $this->logged());
+        $this->assertStringNotContainsString($value, $this->logged().ReportedFailures::in($this->log->entries()));
         $this->assertStringNotContainsString($value, $this->storedEntry());
         $this->assertStringNotContainsString($value, serialize($this->app['session.store']->all()));
     }

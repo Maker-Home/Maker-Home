@@ -64,7 +64,7 @@ final readonly class ChangePassword
         if (! $token instanceof CurrentToken) {
             return $this->forms->back($request, $this->forms->shown($token ?? PortalRefusals::unreadable(), 'readCurrentToken'), self::FORM, $backTo);
         }
-        $refused = $this->forms->prove($request);
+        $refused = $this->forms->prove($request, self::OPERATION);
         if ($refused !== null) {
             return $this->forms->back($request, $refused, self::FORM, $backTo);
         }

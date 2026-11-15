@@ -24,6 +24,9 @@ enum SignInRefusal: string
     /** The server could not be reached or answered something that is not what was asked. */
     case Unavailable = 'unavailable';
 
+    /** The server's answer to a password was lost: whatever it did, this browser is not signed in to it, so the person signs in again. */
+    case AnswerLost = 'answerLost';
+
     /** The frontend's own key may not pass a sign-in on (`permissionMissing`): nobody can sign in here until it is replaced. */
     case KeyMayNotSignIn = 'keyMayNotSignIn';
 
@@ -37,6 +40,7 @@ enum SignInRefusal: string
             self::Refused => 'Your sign-in has ended. Sign in again.',
             self::OverLimit => 'Too many sign-ins came from your connection just now. Wait a minute, then sign in again.',
             self::Unavailable => 'The member system could not finish signing you in just now. Try again in a minute.',
+            self::AnswerLost => 'The member system did not answer your sign-in, so you are not signed in. Sign in again.',
             self::KeyMayNotSignIn => 'This site cannot sign anyone in just now, because the member system does not let it pass a sign-in on. Tell whoever runs this site.',
         };
     }

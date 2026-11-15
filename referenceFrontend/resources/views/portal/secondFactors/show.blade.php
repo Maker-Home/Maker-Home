@@ -78,15 +78,19 @@
                         @if ($faults->refusalFor($codesForm) !== null)
                             <x-refusal :refusal="$faults->refusalFor($codesForm)" />
                         @endif
-                        <p>{{ $factors->unusedRecoveryCodes === 1 ? 'You have one recovery code left.' : 'You have '.$factors->unusedRecoveryCodes.' recovery codes left.' }} Each one works once, in place of your second factor, when you do not have it with you.</p>
-                        @if ($hasFactor && $factors->unusedRecoveryCodes === 0)
-                            <p data-testid="noRecoveryCodes">Make new ones now and keep them somewhere safe.</p>
+                        @if (! $hasFactor)
+                            <p data-testid="noRecoveryCodesYet">You have no recovery codes yet. They come with your first second factor: add an authenticator app or a passkey, and the page that follows shows your codes once. Each one works once, in place of your second factor, when you do not have it with you.</p>
+                        @else
+                            <p>{{ match ($factors->unusedRecoveryCodes) { 0 => 'You have no recovery codes left.', 1 => 'You have one recovery code left.', default => 'You have '.$factors->unusedRecoveryCodes.' recovery codes left.' } }} Each one works once, in place of your second factor, when you do not have it with you.</p>
+                            @if ($factors->unusedRecoveryCodes === 0)
+                                <p data-testid="noRecoveryCodes">Make new ones now and keep them somewhere safe.</p>
+                            @endif
+                            <form method="post" action="{{ route('portal.secondFactors.makeCodes') }}">
+                                @csrf
+                                <p class="form-hint">New codes replace the ones you have, which stop working. If you never saw your codes, make new ones. Making them asks you to prove it is you again, and the next page shows them once.</p>
+                                <button type="submit" class="btn btn-outline-primary">Make new recovery codes</button>
+                            </form>
                         @endif
-                        <form method="post" action="{{ route('portal.secondFactors.makeCodes') }}">
-                            @csrf
-                            <p class="form-hint">New codes replace the ones you have, which stop working. If you never saw your codes, make new ones. Making them asks you to prove it is you again, and the next page shows them once.</p>
-                            <button type="submit" class="btn btn-outline-primary">Make new recovery codes</button>
-                        </form>
                     </div>
                 </section>
             </div>

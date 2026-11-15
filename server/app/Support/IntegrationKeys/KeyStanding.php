@@ -25,6 +25,12 @@ use App\Support\Permissions\PersonHoldings;
  * maker is gone, suspended, or no longer holds by their roles every permission the key was given, the
  * mark among them: a first-party frontend's key that has is reported when it next calls
  * ({@see StoredKeyVerifier}).
+ *
+ * A maker gives a permission by a holding with no limit of a role that gives it, never by a limited one
+ * (PRM-5). A frontend's key, whose two permissions only state callers' addresses and pass on sign-ins,
+ * is also given its shape by a maker who holds global admin with no limit, whatever their role's other
+ * permissions: such a maker may be named as a frontend key's maker at the server's own command line,
+ * where the operator is the root of trust ({@see makerGives()}).
  */
 final readonly class KeyStanding
 {
@@ -54,12 +60,25 @@ final readonly class KeyStanding
         if ($state !== IntegrationKeyState::Working) {
             return new self($state, [], false);
         }
-        $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => $maker->gives($permission)));
+        $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::makerGives($maker, $kind, $permission)));
 
         return new self(
             $state,
             $kind === IntegrationKeyKind::General ? $makerGives : $given,
             $maker === null || count($makerGives) !== count($given),
         );
+    }
+
+    /**
+     * Whether what a maker's roles give now gives a key of a kind a permission: by a holding with no
+     * limit of a role that gives it, or, for a frontend's key, by holding global admin with no limit.
+     *
+     * @param  PersonHoldings  $maker  What the maker's roles give now.
+     * @param  IntegrationKeyKind  $kind  The key's kind.
+     * @param  Permission  $permission  One of the permissions it was given.
+     */
+    public static function makerGives(PersonHoldings $maker, IntegrationKeyKind $kind, Permission $permission): bool
+    {
+        return $maker->gives($permission) || ($kind === IntegrationKeyKind::Frontend && $maker->gives(Permission::SystemGlobalAdmin));
     }
 }

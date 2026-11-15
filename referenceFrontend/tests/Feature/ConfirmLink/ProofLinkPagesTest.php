@@ -8,6 +8,8 @@ use App\Http\Controllers\ConfirmLink\RequestProofLink;
 use App\Services\Admin\FreshProofs;
 use App\Services\ConfirmLink\ProofLinks;
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Http\Request;
 use Illuminate\Session\EncryptedStore;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -16,15 +18,13 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The three pages of a fresh proof given by an emailed link (App\Http\Controllers\ConfirmLink,
  * docs/design.md SEC-59, R91): the dialog's press that asks for the link, the landing that passes the
  * link's secret on and sends the browser on at once, and the page with the press, which sends the kept
- * form's state with the way `emailedLink` to the kept form's own address.
+ * form's state with the way `emailedLink` to the kept form's own address. The dialog's press sends the
+ * proof's id alone; what it is for is derived from the form the dialog keeps for that proof.
  */
 final class ProofLinkPagesTest extends PortalTestCase
 {
     /** A link's secret, as it arrives in the landing's query. */
     private const string SECRET = 'aSecretOfTheLinkAsItArrivedInItsQueryField0';
-
-    /** The state a kept form waits under, as the dialog names it. */
-    private const string STATE = 'theStateTheKeptFormWaitsUnder';
 
     /** The kept form's own address. */
     private const string FORM_PATH = '/portal/security/personalTokens';
@@ -34,6 +34,7 @@ final class ProofLinkPagesTest extends PortalTestCase
     public function test_asking_for_a_link_sends_it_and_says_to_open_it_in_this_browser(): void
     {
         $this->signInAsMember();
+        $state = $this->formWaits();
         $this->api->answer('POST', $this->linksPath(), 202);
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
@@ -42,18 +43,18 @@ final class ProofLinkPagesTest extends PortalTestCase
         $response->assertSee('data-testid="confirmLinkSent"', false)->assertSee('Open it in this browser');
         $this->assertCount(1, $this->api->callsTo('POST', $this->linksPath()));
         $this->assertNull($this->api->callsTo('POST', $this->linksPath())[0]['body']);
-        $response->assertSee('name="'.RequestProofLink::STATE_FIELD.'" value="'.self::STATE.'"', false);
+        $response->assertSee('name="'.RequestProofLink::PROOF_FIELD.'" value="'.$this->proofId.'"', false);
         $response->assertSee('action="'.route('confirmLink.request').'"', false)->assertSee('Send another link');
-        $response->assertDontSee('name="'.FreshProofs::STATE_FIELD.'"', false);
-        $this->assertSame(['freshProofId' => $this->proofId, 'state' => self::STATE, 'method' => 'POST', 'path' => self::FORM_PATH, 'personId' => $this->personId], session(ProofLinks::WAITING_KEY)[$this->proofId]);
+        $response->assertDontSee('name="'.FreshProofs::STATE_FIELD.'"', false)->assertDontSee($state);
     }
 
     public function test_a_link_asked_for_an_admin_form_is_drawn_in_the_admin_screens(): void
     {
         $this->signInHolding([]);
+        $this->formWaits('POST', '/admin/people/'.A::id('other').'/suspension');
         $this->api->answer('POST', $this->linksPath(), 202);
 
-        $response = $this->post('/confirm/linkRequest', $this->dialogPress([RequestProofLink::PATH_FIELD => '/admin/people/'.A::id('other').'/suspension']));
+        $response = $this->post('/confirm/linkRequest', $this->dialogPress());
 
         self::assertAdminPage($response);
         $response->assertSee('Back to the admin home');
@@ -62,18 +63,19 @@ final class ProofLinkPagesTest extends PortalTestCase
     public function test_a_proof_that_is_not_the_persons_is_the_apis_not_found_and_nothing_is_kept(): void
     {
         $this->signInAsMember();
+        $this->formWaits();
         $this->api->answer('POST', $this->linksPath(), 404, A::refusal('notFound', 'There is no such proof waiting.'));
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
 
         self::assertPortalPage($response, 404);
         $response->assertSee('There is no such proof waiting.')->assertDontSee('A developer\'s message the page never shows.');
-        $this->assertNull(session(ProofLinks::WAITING_KEY));
     }
 
     public function test_a_wait_before_another_link_is_the_apis_words(): void
     {
         $this->signInAsMember();
+        $this->formWaits();
         $this->api->answer('POST', $this->linksPath(), 429, A::refusal('overLimit', 'Wait a few minutes before asking for another link.'));
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
@@ -82,16 +84,16 @@ final class ProofLinkPagesTest extends PortalTestCase
         $response->assertSee('Wait a few minutes before asking for another link.');
     }
 
-    public function test_a_press_whose_form_is_not_whole_or_leads_off_the_frontend_asks_nothing(): void
+    public function test_a_press_for_a_proof_nothing_of_the_persons_waits_for_asks_nothing(): void
     {
         $this->signInAsMember();
+        $this->formWaits();
 
-        foreach ([[RequestProofLink::PATH_FIELD => '//elsewhere.example.org/form'], [RequestProofLink::METHOD_FIELD => 'TRACE'], [RequestProofLink::STATE_FIELD => ''], [RequestProofLink::PROOF_FIELD => 'not/an/id']] as $changed) {
-            $this->post('/confirm/linkRequest', $this->dialogPress($changed))->assertStatus(400)->assertSee('data-testid="confirmLinkNothing"', false);
+        foreach ([A::id('anotherProof'), '', 'not/an/id'] as $proofId) {
+            $this->post('/confirm/linkRequest', [RequestProofLink::PROOF_FIELD => $proofId])->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false);
         }
 
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => str_contains($call['path'], '/links'))));
-        $this->assertNull(session(ProofLinks::WAITING_KEY));
     }
 
     public function test_asking_for_a_link_needs_a_signed_in_browser(): void
@@ -104,12 +106,13 @@ final class ProofLinkPagesTest extends PortalTestCase
     public function test_an_opened_link_sends_the_browser_on_with_no_secret_and_the_press_goes_to_the_kept_form(): void
     {
         $this->signInAsMember();
-        $this->askedForALink();
+        $state = $this->askedForALink();
         $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, $this->openedAnswer());
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
 
         $landing->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
+        $this->assertSame('/confirm/linkOpened', $landing->headers->get('Location'), 'A path: no Host reaches it.');
         $this->assertStringNotContainsString(self::SECRET, (string) $landing->headers->get('Location'));
         $this->assertStringNotContainsString(self::SECRET, (string) $landing->getContent());
         $this->assertStringNotContainsString('data-testid', (string) $landing->getContent(), 'No page is drawn at the landing.');
@@ -122,7 +125,7 @@ final class ProofLinkPagesTest extends PortalTestCase
         $page->assertSee('<p class="fw-bold" data-testid="proof-action">Make a personal token named Door script.</p>', false)->assertSee('Door script');
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::FORM_PATH, '#').'">#', $html);
-        $page->assertSee('name="'.FreshProofs::STATE_FIELD.'" value="'.self::STATE.'"', false)->assertSee('name="way" value="emailedLink"', false);
+        $page->assertSee('name="'.FreshProofs::STATE_FIELD.'" value="'.$state.'"', false)->assertSee('name="way" value="emailedLink"', false);
         $page->assertSee('>Confirm</button>', false)->assertDontSee('name="_method"', false);
         $this->assertStringNotContainsString(self::SECRET, $html);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendProofs/linkPresses'), 'The press gives the proof, never the page.');
@@ -131,7 +134,7 @@ final class ProofLinkPagesTest extends PortalTestCase
     public function test_the_press_for_a_form_of_another_method_names_its_method(): void
     {
         $this->signInAsMember();
-        $this->askedForALink([RequestProofLink::METHOD_FIELD => 'patch', RequestProofLink::PATH_FIELD => '/portal/profile']);
+        $this->askedForALink('PATCH', '/portal/profile');
         $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, $this->openedAnswer());
 
         $this->get('/confirm/link?secret='.self::SECRET);
@@ -143,7 +146,7 @@ final class ProofLinkPagesTest extends PortalTestCase
     public function test_the_press_for_a_page_that_only_read_goes_to_the_dialogs_address_for_a_page(): void
     {
         $this->signInHolding([]);
-        $this->askedForALink([RequestProofLink::METHOD_FIELD => 'GET', RequestProofLink::PATH_FIELD => '/admin/keys']);
+        $this->askedForALink('GET', '/admin/keys');
         $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, $this->openedAnswer());
 
         $this->get('/confirm/link?secret='.self::SECRET);
@@ -220,25 +223,25 @@ final class ProofLinkPagesTest extends PortalTestCase
     public function test_a_form_kept_for_another_proof_is_not_offered_for_this_one(): void
     {
         $this->signInAsMember();
-        $this->askedForALink();
+        $state = $this->askedForALink();
         $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, ['freshProofId' => A::id('anotherProof'), 'action' => 'Something else.', 'records' => []]);
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
-        $this->get('/confirm/linkOpened')->assertNotFound()->assertDontSee(self::STATE);
+        $this->get('/confirm/linkOpened')->assertNotFound()->assertDontSee($state);
     }
 
     public function test_the_page_after_a_link_was_opened_by_someone_else_in_this_browser_offers_nothing(): void
     {
         $this->signInAsMember();
-        $this->askedForALink();
+        $state = $this->askedForALink();
         $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, $this->openedAnswer());
         $this->get('/confirm/link?secret='.self::SECRET);
         $landing = session(ProofLinks::LANDING_KEY);
         $this->assertIsArray($landing);
         $this->withSession([ProofLinks::LANDING_KEY => ['personId' => A::id('someoneElse')] + $landing]);
 
-        $this->get('/confirm/linkOpened')->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertDontSee(self::STATE);
+        $this->get('/confirm/linkOpened')->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertDontSee($state);
     }
 
     public function test_nothing_landed_is_nothing_to_confirm(): void
@@ -247,31 +250,48 @@ final class ProofLinkPagesTest extends PortalTestCase
     }
 
     /**
-     * The dialog's press of "Email me a link", with fields changed.
+     * The dialog's press of "Email me a link": the proof's id alone.
      *
-     * @param  array<string, string>  $changed  Fields in place of the defaults.
      * @return array<string, string>
      */
-    private function dialogPress(array $changed = []): array
+    private function dialogPress(): array
     {
-        return [
-            RequestProofLink::PROOF_FIELD => $this->proofId,
-            RequestProofLink::STATE_FIELD => self::STATE,
-            RequestProofLink::METHOD_FIELD => 'POST',
-            RequestProofLink::PATH_FIELD => self::FORM_PATH,
-            ...$changed,
-        ];
+        return [RequestProofLink::PROOF_FIELD => $this->proofId];
     }
 
     /**
-     * Ask for a link from the dialog, as the person signed in.
+     * A form, or a page, kept by the dialog for the proof, as a refusal that asks a proof keeps it.
      *
-     * @param  array<string, string>  $changed  Fields of the press in place of the defaults.
+     * @param  string  $method  The form's method, or GET for a page.
+     * @param  string  $path  Its address on the frontend.
+     * @return string The state it waits under.
      */
-    private function askedForALink(array $changed = []): void
+    private function formWaits(string $method = 'POST', string $path = self::FORM_PATH): string
     {
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => $this->proofId, 'action' => 'Make a personal token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $request = Request::create($path, $method, $method === 'GET' ? [] : ['name' => 'Door script']);
+        $request->setLaravelSession($this->app->make('session.store'));
+        app(FreshProofs::class)->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'makePersonalToken', ['personId' => $this->personId], $request);
+        $found = app(FreshProofs::class)->waitingForProof($this->proofId);
+        $this->assertNotNull($found, 'The dialog keeps it for the proof.');
+
+        return $found[0];
+    }
+
+    /**
+     * Ask for a link from the dialog, as the person signed in, for a form kept for the proof.
+     *
+     * @param  string  $method  The form's method, or GET for a page.
+     * @param  string  $path  Its address on the frontend.
+     * @return string The state the form waits under.
+     */
+    private function askedForALink(string $method = 'POST', string $path = self::FORM_PATH): string
+    {
+        $state = $this->formWaits($method, $path);
         $this->api->answer('POST', $this->linksPath(), 202);
-        $this->post('/confirm/linkRequest', $this->dialogPress($changed))->assertOk();
+        $this->post('/confirm/linkRequest', $this->dialogPress())->assertOk();
+
+        return $state;
     }
 
     /**

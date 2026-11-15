@@ -16,7 +16,6 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\PasskeyAddress;
-use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -41,6 +40,9 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
     protected MemoryLogger $log;
 
     protected SecondFactorService $factors;
+
+    /** @var array<string, string> The set-up last begun for each person, by their id. */
+    private array $setUpIds = [];
 
     /** The tables a secret or a code could leak into. */
     private const array LEAK_TABLES = ['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'jobs'];
@@ -99,7 +101,24 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
      */
     protected function beginSetUp(array $browser): TestResponse
     {
-        return $this->callOperation('POST', $this->setUpsPath($browser['person']), headers: $browser['headers']);
+        $begun = $this->callOperation('POST', $this->setUpsPath($browser['person']), headers: $browser['headers']);
+        $setUpId = $begun->json('setUpId');
+        if (is_string($setUpId)) {
+            $this->setUpIds[$browser['person']->public_id] = $setUpId;
+        }
+
+        return $begun;
+    }
+
+    /**
+     * The id of the set-up last begun for a person through {@see beginSetUp()}, which registering names;
+     * an id no set-up has where none was begun.
+     *
+     * @param  array{person: Person}  $browser  The browser.
+     */
+    protected function setUpIdOf(array $browser): string
+    {
+        return $this->setUpIds[$browser['person']->public_id] ?? str_repeat('a', 32);
     }
 
     /**
@@ -129,7 +148,7 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
     {
         $options = $this->optionsOf($this->beginSetUp($browser));
 
-        return $this->callOperation('POST', $this->passkeysPath($browser['person']), ['name' => $name, 'answer' => $device->register($options)], $browser['headers']);
+        return $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => $name, 'answer' => $device->register($options)], $browser['headers']);
     }
 
     /**
@@ -206,21 +225,6 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
     }
 
     /**
-     * The browser's session entry as the server keeps it, decrypted.
-     *
-     * @param  string  $handle  The browser's handle.
-     */
-    protected function sessionEntry(string $handle): string
-    {
-        $payload = DB::table('sessions')->where('id', $handle)->value('payload');
-        $this->assertIsString($payload, 'The browser\'s session is kept.');
-        $decoded = base64_decode($payload, true);
-        $this->assertIsString($decoded);
-
-        return (string) $this->app->make(Encrypter::class)->decrypt($decoded, false);
-    }
-
-    /**
      * Fail if any row this test wrote where a secret could leak, any log line, the browser's session entry
      * or any of the texts holds one of the values.
      *
@@ -235,7 +239,7 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
             $everything[$table] = (string) json_encode(DB::table($table)->where('id', '>', $this->before[$table])->get());
         }
         foreach ($handles as $handle) {
-            $everything['the session of '.$handle] = $this->sessionEntry($handle);
+            $everything['the session of '.$handle] = $this->sessionHeld($handle);
         }
         foreach ($texts as $n => $text) {
             $everything['text '.$n] = $text;

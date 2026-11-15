@@ -310,7 +310,7 @@ TEXT;
             ],
         ],
         'browserSession' => [
-            'description' => 'The handle of the browser\'s session at the sign-in part, on an answer of an operation marked `x-firstParty` (API-16): exactly 40 letters and digits. Where it differs from the handle stated, or none was stated, the frontend keeps this one for the browser and states it on the next such call. It is a secret: never logged, never in an address.',
+            'description' => 'The handle of the browser\'s session at the sign-in part, on an answer of an operation marked `x-firstParty` (API-16): exactly 40 letters and digits. Where it differs from the handle stated, or none was stated, the frontend keeps this one for the browser and states it on the next such call. An answer that carries none kept nothing for the browser: the frontend keeps what it held. It is a secret: never logged, never in an address.',
             'schema' => [
                 'type' => 'string',
                 'pattern' => FirstPartyCall::HANDLE_PATTERN,
@@ -384,7 +384,7 @@ TEXT;
             'name' => 'MH-Browser-Session',
             'in' => 'header',
             'required' => false,
-            'description' => 'The handle of the browser\'s session at the sign-in part, as an answer gave it (API-16): exactly 40 letters and digits. A handle the server did not give through this same key, one of another form, or none, starts a new session, whose handle the answer carries. It is a secret: never logged, never in an address.',
+            'description' => 'The handle of the browser\'s session at the sign-in part, as an answer gave it (API-16): exactly 40 letters and digits. A handle the server did not give through this same key, one of another form, or none, starts a new session, which is kept, and its handle answered, only where the call left something in it and did not fail. It is a secret: never logged, never in an address.',
             'schema' => [
                 'type' => 'string',
                 'pattern' => FirstPartyCall::HANDLE_PATTERN,

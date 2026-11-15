@@ -20,6 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
  * framed. A checkout page will add its payment plugin's script to its own answer when it comes.
  * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
  * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
+ * Every answer to a secure request tells the browser to reach the frontend over HTTPS alone for a year,
+ * as the server's sign-in pages do, since passwords are typed here (SEC-18); on the connector's listener
+ * a request the front states came over HTTPS is secure (App\Http\Middleware\SecureOnConnector), and a
+ * plain one, which a browser would not heed it on, is not told.
  */
 final readonly class ContentSecurityHeaders
 {
@@ -29,6 +33,12 @@ final readonly class ContentSecurityHeaders
     /** The policy. */
     public const string POLICY = "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; "
         ."connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+    /** The header that keeps a browser on HTTPS, and its value: a year. */
+    public const string TRANSPORT_HEADER = 'Strict-Transport-Security';
+
+    /** How long a browser keeps to HTTPS for the frontend, as the header says it. */
+    public const string TRANSPORT_POLICY = 'max-age=31536000';
 
     /**
      * Set the policy on the answer.
@@ -41,6 +51,9 @@ final readonly class ContentSecurityHeaders
         $response = $next($request);
         $response->headers->set(self::HEADER, self::POLICY);
         $response->headers->set('X-Content-Type-Options', 'nosniff');
+        if ($request->isSecure()) {
+            $response->headers->set(self::TRANSPORT_HEADER, self::TRANSPORT_POLICY);
+        }
         $response->headers->set('Referrer-Policy', SecretFields::inAddress($request) ? 'no-referrer' : 'same-origin');
 
         return $response;

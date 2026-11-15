@@ -9,9 +9,9 @@
         <h1 class="page-title">The passkey was added</h1>
     </div>
     <section class="card" aria-labelledby="madePasskeyTitle" data-testid="passkeyAdded">
-        <div class="card-header"><h2 class="card-title" id="madePasskeyTitle">{{ $registered->name }}</h2></div>
+        <div class="card-header"><h2 class="card-title" id="madePasskeyTitle">{{ $registered->passkey->name }}</h2></div>
         <div class="card-body">
-            <p>It works on these pages, at {{ $registered->address }}, and nowhere else.</p>
+            <p>It works on these pages, at {{ $registered->passkey->origin }}, and nowhere else.</p>
             <div class="alert alert-warning" role="status">These are your new recovery codes. Any codes you had before no longer work. Write them down or print them now and keep them somewhere safe: they are shown this once and never again. Each one signs you in once in place of your passkey.</div>
             <ul class="list-unstyled font-monospace mb-3" data-testid="recoveryCodes">
                 @foreach ($registered->recoveryCodes as $recoveryCode)
