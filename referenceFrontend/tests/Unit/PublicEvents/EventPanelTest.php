@@ -168,7 +168,7 @@ final class EventPanelTest extends TestCase
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
-            'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
+            'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
         ]);

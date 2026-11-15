@@ -16,12 +16,13 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16): the event as the calendar answers it. A
- * draft and a private event are not found, to every caller. An event for members is refused to a caller
- * outside its audience with `audienceExcludes`, which says who it is for, since its being there is no
- * secret (decision 14 of the plan). No answer names a person or carries an online link. It gives the
- * event's terms to every caller, and to a signed-in caller what the event is to them: registered, free to
- * register, or what is missing, in the words registering would refuse with.
+ * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16, R402): the event as the calendar answers
+ * it. A draft and a private event are not found, to every caller. An event for members is answered to a
+ * caller outside its audience in the short form, its id, title, audience and meetings, with the words
+ * that say who it is for, since its being there is no secret; nothing else of it is given. No answer
+ * names a person or carries an online link. A whole answer gives the event's terms, and to a signed-in
+ * caller what the event is to them: registered, free to register, or what is missing, in the words
+ * registering would refuse with.
  */
 final readonly class ReadEvent
 {
@@ -41,8 +42,7 @@ final readonly class ReadEvent
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $eventId  The event the path names.
-     * @return CalendarEvent|Refusal A refusal: `notFound` for a draft or a private event;
-     *                               `audienceExcludes` for an event for members, to a caller outside it.
+     * @return CalendarEvent|Refusal A refusal with code `notFound` for a draft or a private event.
      */
     public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal
     {
@@ -51,13 +51,9 @@ final readonly class ReadEvent
         }
         $caller = Caller::of($request);
         $viewer = $this->audiences->viewerOf($caller);
-        if ($eventId->audience === EventAudience::Members && $viewer->excluded !== null) {
-            return $viewer->excluded;
-        }
-
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        return $this->answers->calendar([$eventId], $viewer, $person)[0];
+        return $this->answers->calendar([$eventId], $viewer, $person, byId: true)[0];
     }
 }

@@ -43,8 +43,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * no calendar.
  *
  * A draft, a private event and an id that names nothing are the not-found page, alike. An event for
- * members asked for by a caller outside its audience draws the server's sentence and, for a visitor, the
- * sign-in form, and nothing of the event. Any other refusal is drawn in the server's words.
+ * members, which the server answers a caller outside its audience in its short form, draws its title, when
+ * it is and the server's one sentence that says who it is for, and, for a visitor, the member's sign-in,
+ * which comes back to this page; nothing else of the event, and no link to joining, which has no page
+ * yet ({@see EventPanel::forMembers()}). Any other refusal is drawn in the server's words.
  */
 final readonly class ShowEvent
 {
@@ -96,9 +98,16 @@ final readonly class ShowEvent
 
             return match ($shown->knownCode()) {
                 RefusalCode::NotFound => throw new NotFoundHttpException,
-                RefusalCode::AudienceExcludes => new Response($this->views->make('public.events.members', [...$page, 'refusal' => $shown])->render(), 403),
                 default => new Response($this->views->make('public.events.refused', [...$page, 'refusal' => $shown])->render(), AdminAnswers::statusOf($shown)),
             };
+        }
+        if (! $answer->whole) {
+            return new Response($this->views->make('public.events.members', [
+                ...$page,
+                'event' => $answer,
+                'panel' => EventPanel::forMembers($answer, $this->organization->zone()),
+                'forWhom' => $answer->forWhom ?? EventPanel::MEMBERS_ONLY,
+            ])->render());
         }
         $record = $signedIn ? $this->person->record() : null;
         $panel = EventPanel::of($answer, $this->organization->zone());

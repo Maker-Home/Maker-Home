@@ -86,6 +86,21 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame([], $line->marks);
     }
 
+    public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
+    {
+        $whole = C::event('members', 'Members night', self::at(2), meetings: 2, zone: self::ZONE);
+        $short = ['id' => $whole['id'], 'title' => $whole['title'], 'audience' => 'members', 'meetings' => $whole['meetings'], 'whole' => false];
+
+        $line = self::line($short);
+
+        $this->assertSame([CalendarLines::FOR_MEMBERS, CalendarTone::Plain, 'Members night'], [$line->kind, $line->kindTone, $line->title]);
+        $this->assertSame('6:30 pm to 8:30 pm', $line->whenAndWhere(), 'No place.');
+        $this->assertSame([null, null, null, CalendarSeats::NoSignUp], [$line->price, $line->otherPrice, $line->seatsWords, $line->seats]);
+        $this->assertSame([CalendarLines::ACTION, false, false], [$line->action, $line->actionLeads, $line->mine]);
+        $this->assertSame([[], [], []], [$line->asks, $line->lacks, $line->marks]);
+        $this->assertSame(array_map(static fn (array $meeting): string => $meeting['day'], $whole['meetings']), $line->days, 'It stands on the day of each meeting, for the month.');
+    }
+
     public function test_a_member_reads_the_members_price_as_the_price_because_the_server_says_so(): void
     {
         $line = self::line(C::event('member', 'A class', self::at(1), ['priceFor' => 'member']));

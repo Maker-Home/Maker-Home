@@ -79,15 +79,27 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['kind'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
     }
 
-    public function test_where_the_server_says_the_waiver_is_missing_the_tick_links_to_its_text_and_carries_its_current_version(): void
+    public function test_where_the_server_names_the_missing_waiver_the_tick_links_to_its_text_and_carries_its_current_version(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.')]);
-        $this->scriptAgreements();
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', 'Sign the form first.', agreement: ['liabilityWaiver', 3])]);
 
         $side = $this->side();
 
         $this->assertInOrder($side, ['name="waiverVersion" value="3"', 'type="checkbox" name="waiver" value="1"', 'I have read and I sign the <a href="/events/'.$this->eventId.'/waiver/liabilityWaiver/3">liability waiver</a>.', '>Register</button>']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'The agreement is the one the server names, and no list is searched for it.');
+    }
+
+    public function test_where_the_server_says_an_agreement_is_missing_and_names_none_its_words_stand_in_place_of_the_button(): void
+    {
+        $this->signInAsMember();
+        $words = 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.';
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', $words)]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('data-testid="eventMissing">'.e($words).'</p>', $side, 'The name inside the words is not read.');
+        $this->assertStringNotContainsString('name="waiver"', $side);
     }
 
     public function test_where_the_server_says_the_waiver_is_signed_there_is_no_tick(): void
@@ -239,8 +251,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->from($this->path())->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ef', 16), 'waiverVersion' => '3'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(['eventId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body']);
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', $words)]);
-        $this->scriptAgreements();
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', $words, agreement: ['liabilityWaiver', 3])]);
         $side = $this->side();
         $this->assertInOrder($side, ['data-testid="eventRefused"', e($words), 'name="waiver"', '>Register</button>']);
     }
@@ -379,15 +390,21 @@ final class MemberRegisterTest extends PortalTestCase
      * @param  ?string  $code  What is missing; null for nothing.
      * @param  string  $words  Its words.
      * @param  ?string  $registered  The state of their registration; null for none.
+     * @param  ?array{0: string, 1: int}  $agreement  The agreement the server names as missing, by its key and the number of its current version; null for none.
      * @return array<string, mixed>
      */
-    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null): array
+    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $agreement = null): array
     {
+        $missing = ['code' => $code, 'words' => $words];
+        if ($agreement !== null) {
+            $missing += ['agreementKey' => $agreement[0], 'agreementVersionNumber' => $agreement[1]];
+        }
+
         return [
             'registrationId' => $registered === null ? null : A::id('registration'),
             'registrationState' => $registered,
             'mayRegister' => $may,
-            'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
+            'missing' => $code === null ? null : $missing,
         ];
     }
 
@@ -412,17 +429,6 @@ final class MemberRegisterTest extends PortalTestCase
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false, ...$fields,
         ];
-    }
-
-    /**
-     * Script the member's agreements: the waiver, not signed, whose current version is 3.
-     */
-    private function scriptAgreements(): void
-    {
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([
-            ['personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => false, 'signatures' => []],
-            ['personId' => $this->personId, 'agreementKey' => 'codeOfConduct', 'name' => 'Code of conduct', 'currentVersionNumber' => 1, 'current' => false, 'signatures' => []],
-        ]));
     }
 
     /**

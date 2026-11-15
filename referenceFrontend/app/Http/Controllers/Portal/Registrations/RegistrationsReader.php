@@ -91,7 +91,7 @@ final readonly class RegistrationsReader
                 'when' => self::when($event, $zone, $now),
                 'where' => self::where($event),
                 'paying' => $yours->registrationState === RegistrationState::AwaitingPayment,
-                'givenBack' => TermsWords::givenBack($event->terms, $now, MemberSides::paid($event)),
+                'givenBack' => $event->terms === null ? '' : TermsWords::givenBack($event->terms, $now, MemberSides::paid($event)),
             ];
         }
 

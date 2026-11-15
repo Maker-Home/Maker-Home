@@ -1,11 +1,27 @@
 {{--
-    The panel of an event for members, for a caller outside its audience (public/events/members.blade.php):
-    the server's own sentence as its title, and nothing of the event. For a visitor the member's side
-    follows, alone, with the frontend's own sign-in, which comes back to this event; a person signed in
-    who is not in the audience is shown the sentence alone. $refusal is the server's refusal
-    (App\Support\Api\ShownRefusal), $signedIn whether a person is signed in, $here this page's path.
+    The panel of an event for members, for a caller outside its audience (public/events/members.blade.php),
+    one <x-event-panel> as the event's own panel is: the mark "For members", the title, when it is, and the
+    server's one sentence that says who it is for, and nothing else of the event. For a visitor the
+    member's side follows, alone, with the frontend's own sign-in, which comes back to this event; a person
+    signed in who is not in the audience is shown the sentence alone. No link to joining is drawn, since
+    joining has no page yet. $event is readEvent's short answer, $panel its words
+    (App\Http\Controllers\Public\Events\EventPanel::forMembers()), $forWhom the server's sentence,
+    $signedIn whether a person is signed in, $here this page's path.
 --}}
-<x-event-panel id="eventPanel" testid="eventPanel" :title="$refusal->message" :back="route('events')" data-code="{{ $refusal->code }}">
+<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" data-mh-modal-address>
+    <x-slot:facts>
+        @if ($panel->facts !== [])
+            <x-facts testid="eventFacts">
+                @foreach ($panel->facts as $fact)
+                    <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
+                @endforeach
+            </x-facts>
+        @endif
+        @if ($panel->meetingDays !== null)
+            <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
+        @endif
+    </x-slot:facts>
+    <x-slot:notice>{{ $forWhom }}</x-slot:notice>
     @unless ($signedIn)
         <x-slot:sides>
             <x-register id="eventRegister" label="Sign in" testid="eventRegister" :signed-in="false">

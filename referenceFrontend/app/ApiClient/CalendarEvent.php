@@ -16,47 +16,51 @@ final readonly class CalendarEvent
      *
      * @param  string  $id  The event's id.
      * @param  string  $title  What it is called.
-     * @param  string  $description  Plain text, which a client shows as the text it is.
-     * @param  EventKind|string  $kind  A class of a course, or a general event.
-     * @param  CalendarNamed|null  $course  The course a class teaches; null for a general event.
-     * @param  list<CalendarNamed>  $categories  Its categories, one or more.
      * @param  EventAudience|string  $audience  Who it is for.
-     * @param  CalendarPlace|null  $place  Where it is; null only for a draft with no place yet.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  EventRegistration|string  $registration  How a person comes: registration none is a thing to simply come to, and free.
-     * @param  CalendarSeats  $seats  How its seats stand.
-     * @param  CalendarPrices  $prices  Its prices, the member's and the nonmember's both.
-     * @param  EventPriceFor|string  $priceFor  Which of the two the caller would pay today.
-     * @param  list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words.
-     * @param  list<CalendarAgeLine>  $ageLines  A line for every age band as the bands are set now, the youngest first.
-     * @param  bool  $waiverAsked  Whether it asks the liability waiver.
-     * @param  bool  $over  Whether its last meeting has ended.
-     * @param  CalendarMove|null  $move  Its last move after it was published; null for none.
-     * @param  CalendarCancellation|null  $cancellation  Its canceling; null while it is not canceled.
-     * @param  CalendarTerms  $terms  Its terms for registering and canceling.
-     * @param  CalendarYours|null  $yours  What it is to the signed-in caller; null for a caller nobody signed in, and on the admins' answer.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, audience, meetings and, read by its id, the words that say who it is for.
+     * @param  string|null  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
+     * @param  string|null  $description  Plain text, which a client shows as the text it is; left out of the short answer.
+     * @param  EventKind|string|null  $kind  A class of a course, or a general event; left out of the short answer.
+     * @param  CalendarNamed|null  $course  The course a class teaches; left out for a general event, and of the short answer.
+     * @param  list<CalendarNamed>|null  $categories  Its categories, one or more; left out of the short answer.
+     * @param  CalendarPlace|null  $place  Where it is; left out only for a draft with no place yet, and of the short answer.
+     * @param  EventRegistration|string|null  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
+     * @param  CalendarSeats|null  $seats  How its seats stand; left out of the short answer.
+     * @param  CalendarPrices|null  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.
+     * @param  EventPriceFor|string|null  $priceFor  Which of the two the caller would pay today; left out of the short answer.
+     * @param  list<CalendarAsk>|null  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
+     * @param  list<CalendarAgeLine>|null  $ageLines  A line for every age band as the bands are set now, the youngest first; left out of the short answer.
+     * @param  bool|null  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
+     * @param  bool|null  $over  Whether its last meeting has ended; left out of the short answer.
+     * @param  CalendarMove|null  $move  Its last move after it was published; left out for none, and of the short answer.
+     * @param  CalendarCancellation|null  $cancellation  Its canceling; left out while it is not canceled, and of the short answer.
+     * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
+     * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
      */
     public function __construct(
         public string $id,
         public string $title,
-        public string $description,
-        public EventKind|string $kind,
-        public ?CalendarNamed $course,
-        public array $categories,
         public EventAudience|string $audience,
-        public ?CalendarPlace $place,
         public array $meetings,
-        public EventRegistration|string $registration,
-        public CalendarSeats $seats,
-        public CalendarPrices $prices,
-        public EventPriceFor|string $priceFor,
-        public array $asks,
-        public array $ageLines,
-        public bool $waiverAsked,
-        public bool $over,
+        public bool $whole,
+        public ?string $forWhom,
+        public ?string $description,
+        public EventKind|string|null $kind,
+        public ?CalendarNamed $course,
+        public ?array $categories,
+        public ?CalendarPlace $place,
+        public EventRegistration|string|null $registration,
+        public ?CalendarSeats $seats,
+        public ?CalendarPrices $prices,
+        public EventPriceFor|string|null $priceFor,
+        public ?array $asks,
+        public ?array $ageLines,
+        public ?bool $waiverAsked,
+        public ?bool $over,
         public ?CalendarMove $move,
         public ?CalendarCancellation $cancellation,
-        public CalendarTerms $terms,
+        public ?CalendarTerms $terms,
         public ?CalendarYours $yours,
     ) {}
 
@@ -72,25 +76,27 @@ final readonly class CalendarEvent
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             title: Decode::asString(Decode::field($data, 'title')),
-            description: Decode::asString(Decode::field($data, 'description')),
-            kind: Decode::caseOrValue(EventKind::class, Decode::asString(Decode::field($data, 'kind'))),
-            course: (Decode::field($data, 'course')) === null ? null : CalendarNamed::fromArray(Decode::asObject(Decode::field($data, 'course'))),
-            categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             audience: Decode::caseOrValue(EventAudience::class, Decode::asString(Decode::field($data, 'audience'))),
-            place: (Decode::field($data, 'place')) === null ? null : CalendarPlace::fromArray(Decode::asObject(Decode::field($data, 'place'))),
             meetings: array_map(static fn (mixed $item): CalendarMeeting => CalendarMeeting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
-            registration: Decode::caseOrValue(EventRegistration::class, Decode::asString(Decode::field($data, 'registration'))),
-            seats: CalendarSeats::fromArray(Decode::asObject(Decode::field($data, 'seats'))),
-            prices: CalendarPrices::fromArray(Decode::asObject(Decode::field($data, 'prices'))),
-            priceFor: Decode::caseOrValue(EventPriceFor::class, Decode::asString(Decode::field($data, 'priceFor'))),
-            asks: array_map(static fn (mixed $item): CalendarAsk => CalendarAsk::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'asks'))),
-            ageLines: array_map(static fn (mixed $item): CalendarAgeLine => CalendarAgeLine::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'ageLines'))),
-            waiverAsked: Decode::asBool(Decode::field($data, 'waiverAsked')),
-            over: Decode::asBool(Decode::field($data, 'over')),
-            move: (Decode::field($data, 'move')) === null ? null : CalendarMove::fromArray(Decode::asObject(Decode::field($data, 'move'))),
-            cancellation: (Decode::field($data, 'cancellation')) === null ? null : CalendarCancellation::fromArray(Decode::asObject(Decode::field($data, 'cancellation'))),
-            terms: CalendarTerms::fromArray(Decode::asObject(Decode::field($data, 'terms'))),
-            yours: (Decode::field($data, 'yours')) === null ? null : CalendarYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
+            whole: Decode::asBool(Decode::field($data, 'whole')),
+            forWhom: ($data['forWhom'] ?? null) === null ? null : Decode::asString($data['forWhom'] ?? null),
+            description: ($data['description'] ?? null) === null ? null : Decode::asString($data['description'] ?? null),
+            kind: ($data['kind'] ?? null) === null ? null : Decode::caseOrValue(EventKind::class, Decode::asString($data['kind'] ?? null)),
+            course: ($data['course'] ?? null) === null ? null : CalendarNamed::fromArray(Decode::asObject($data['course'] ?? null)),
+            categories: ($data['categories'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList($data['categories'] ?? null)),
+            place: ($data['place'] ?? null) === null ? null : CalendarPlace::fromArray(Decode::asObject($data['place'] ?? null)),
+            registration: ($data['registration'] ?? null) === null ? null : Decode::caseOrValue(EventRegistration::class, Decode::asString($data['registration'] ?? null)),
+            seats: ($data['seats'] ?? null) === null ? null : CalendarSeats::fromArray(Decode::asObject($data['seats'] ?? null)),
+            prices: ($data['prices'] ?? null) === null ? null : CalendarPrices::fromArray(Decode::asObject($data['prices'] ?? null)),
+            priceFor: ($data['priceFor'] ?? null) === null ? null : Decode::caseOrValue(EventPriceFor::class, Decode::asString($data['priceFor'] ?? null)),
+            asks: ($data['asks'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarAsk => CalendarAsk::fromArray(Decode::asObject($item)), Decode::asList($data['asks'] ?? null)),
+            ageLines: ($data['ageLines'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarAgeLine => CalendarAgeLine::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines'] ?? null)),
+            waiverAsked: ($data['waiverAsked'] ?? null) === null ? null : Decode::asBool($data['waiverAsked'] ?? null),
+            over: ($data['over'] ?? null) === null ? null : Decode::asBool($data['over'] ?? null),
+            move: ($data['move'] ?? null) === null ? null : CalendarMove::fromArray(Decode::asObject($data['move'] ?? null)),
+            cancellation: ($data['cancellation'] ?? null) === null ? null : CalendarCancellation::fromArray(Decode::asObject($data['cancellation'] ?? null)),
+            terms: ($data['terms'] ?? null) === null ? null : CalendarTerms::fromArray(Decode::asObject($data['terms'] ?? null)),
+            yours: ($data['yours'] ?? null) === null ? null : CalendarYours::fromArray(Decode::asObject($data['yours'] ?? null)),
         );
     }
 
@@ -104,24 +110,26 @@ final readonly class CalendarEvent
         $fields = [];
         $fields['id'] = $this->id;
         $fields['title'] = $this->title;
-        $fields['description'] = $this->description;
-        $fields['kind'] = ($this->kind instanceof EventKind ? $this->kind->value : $this->kind);
-        $fields['course'] = $this->course === null ? null : $this->course->toArray();
-        $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['audience'] = ($this->audience instanceof EventAudience ? $this->audience->value : $this->audience);
-        $fields['place'] = $this->place === null ? null : $this->place->toArray();
         $fields['meetings'] = array_map(static fn (CalendarMeeting $item): array => $item->toArray(), $this->meetings);
-        $fields['registration'] = ($this->registration instanceof EventRegistration ? $this->registration->value : $this->registration);
-        $fields['seats'] = $this->seats->toArray();
-        $fields['prices'] = $this->prices->toArray();
-        $fields['priceFor'] = ($this->priceFor instanceof EventPriceFor ? $this->priceFor->value : $this->priceFor);
-        $fields['asks'] = array_map(static fn (CalendarAsk $item): array => $item->toArray(), $this->asks);
-        $fields['ageLines'] = array_map(static fn (CalendarAgeLine $item): array => $item->toArray(), $this->ageLines);
+        $fields['whole'] = $this->whole;
+        $fields['forWhom'] = $this->forWhom;
+        $fields['description'] = $this->description;
+        $fields['kind'] = $this->kind === null ? null : ($this->kind instanceof EventKind ? $this->kind->value : $this->kind);
+        $fields['course'] = $this->course === null ? null : $this->course->toArray();
+        $fields['categories'] = $this->categories === null ? null : array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
+        $fields['place'] = $this->place === null ? null : $this->place->toArray();
+        $fields['registration'] = $this->registration === null ? null : ($this->registration instanceof EventRegistration ? $this->registration->value : $this->registration);
+        $fields['seats'] = $this->seats === null ? null : $this->seats->toArray();
+        $fields['prices'] = $this->prices === null ? null : $this->prices->toArray();
+        $fields['priceFor'] = $this->priceFor === null ? null : ($this->priceFor instanceof EventPriceFor ? $this->priceFor->value : $this->priceFor);
+        $fields['asks'] = $this->asks === null ? null : array_map(static fn (CalendarAsk $item): array => $item->toArray(), $this->asks);
+        $fields['ageLines'] = $this->ageLines === null ? null : array_map(static fn (CalendarAgeLine $item): array => $item->toArray(), $this->ageLines);
         $fields['waiverAsked'] = $this->waiverAsked;
         $fields['over'] = $this->over;
         $fields['move'] = $this->move === null ? null : $this->move->toArray();
         $fields['cancellation'] = $this->cancellation === null ? null : $this->cancellation->toArray();
-        $fields['terms'] = $this->terms->toArray();
+        $fields['terms'] = $this->terms === null ? null : $this->terms->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
 
         return $fields;

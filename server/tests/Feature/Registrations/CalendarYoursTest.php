@@ -9,6 +9,7 @@ use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventInput;
@@ -93,7 +94,30 @@ final class CalendarYoursTest extends RegistrationsTestCase
             $refused = $this->register($person, $event, $headers);
             $this->assertSame($code, $refused->json('error.code'), $code);
             $this->assertSame($yours['missing']['words'], $refused->json('error.message'), "The calendar's words for {$code} are registering's.");
+            if ($code !== 'agreementNeeded') {
+                $this->assertArrayNotHasKey('agreementKey', $yours['missing'], "Nothing is to be signed for {$code}.");
+                $this->assertArrayNotHasKey('agreementVersionNumber', $yours['missing'], $code);
+            }
         }
+    }
+
+    public function test_where_the_waiver_is_missing_the_answer_names_it_by_its_key_and_its_current_version(): void
+    {
+        $unsigned = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $unsigned);
+        [, $as] = $this->signedIn(person: $unsigned);
+        $event = $this->membersClass(price: 0);
+        $read = fn (): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.missing');
+
+        $missing = $read();
+        $this->assertSame(['agreementNeeded', $this->waiver->key, 1], [$missing['code'], $missing['agreementKey'], $missing['agreementVersionNumber']]);
+        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.');
+        $this->assertSame(2, $read()['agreementVersionNumber'], 'The version named is the one in effect now.');
+        $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $event->public_id));
+        $this->assertSame($this->waiver->key, $listed[0]['yours']['missing']['agreementKey'], 'The list names it as the read does.');
+
+        $this->signWaiver($unsigned);
+        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.missing'), 'Signed, nothing is missing.');
     }
 
     public function test_the_list_keeps_to_the_callers_own_where_asked_and_a_visitor_has_none(): void

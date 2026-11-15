@@ -98,6 +98,7 @@ final class EventWords
         $kind = match ($event->kind) {
             EventKind::ClassValue => $event->course === null ? 'A class' : 'A class of '.$event->course->name,
             EventKind::GeneralEvent => 'A general event',
+            null => 'An event',
             default => Words::of($event->kind),
         };
         $meetings = count($event->meetings);
@@ -132,6 +133,9 @@ final class EventWords
     public static function seats(CalendarEvent $event): string
     {
         $seats = $event->seats;
+        if ($seats === null) {
+            return 'Not known';
+        }
 
         return match ($seats->standing) {
             EventSeatsStanding::NotNeeded => 'No seats: nobody registers here',

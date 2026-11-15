@@ -26,8 +26,9 @@ use Database\Fixtures\EventFixture;
  * decisions 3, 11 to 15 and 25 of the plan): a visitor sees on today's mix the open nights and the classes
  * for everyone and nothing for members and nothing private; a member, in good standing or in grace, sees
  * the events for members too, and pays the member's price; a draft and a private event are on no list and
- * not found by their ids; an event for members is left out for anyone else with no count, and refused by
- * its id with its audience in words; a key alone, a personal token and a link's token for an address are
+ * not found by their ids; an event for members is answered to anyone else in the short form, its title,
+ * audience and meetings alone, kept by a filter of the span and left out by a filter on what that form
+ * does not give, and by its id with the words that say who it is for; a key alone, a personal token and a link's token for an address are
  * visitors. The span is of the organization's days, an event is listed once in the order of its first
  * meeting in the span, and pages neither repeat nor skip one. Seats left are the limit less what the
  * registry of seats taken sums.
@@ -72,7 +73,7 @@ final class CalendarTest extends EventsTestCase
         }
     }
 
-    public function test_an_event_for_members_is_left_out_for_anyone_else_with_no_count_and_refused_by_its_id_with_its_audience_in_words(): void
+    public function test_an_event_for_members_is_answered_to_anyone_else_by_its_title_audience_and_meetings_alone_and_by_its_id_with_who_it_is_for(): void
     {
         $room = $this->ground->room();
         $category = $this->ground->category();
@@ -80,14 +81,29 @@ final class CalendarTest extends EventsTestCase
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
         [, $nobody] = $this->signedIn();
         [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
+        $days = $this->span($category->id);
+        $span = substr($days, 0, (int) strpos($days, '&categoryId='));
 
         foreach ([[], $lapsed, $nobody, $personal, $this->key()] as $visitor) {
-            $page = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id), headers: $visitor)->assertStatus(200);
-            $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
-            $this->assertSame([], $page->json('items'));
-            $refused = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $visitor)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-            $this->assertSame('This is for members.', $refused->json('error.message'));
+            $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
+            $this->assertCount(1, $listed, 'The span of days alone keeps it.');
+            $this->assertSame(['id', 'title', 'audience', 'meetings', 'whole'], array_keys($listed[0]));
+            $this->assertSame([$social->title, 'members', false], [$listed[0]['title'], $listed[0]['audience'], $listed[0]['whole']]);
+            $this->assertSame(['id', 'startsAt', 'endsAt', 'day'], array_keys($listed[0]['meetings'][0]));
+            $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
+            $this->assertSame([], $this->listed($days, $visitor), 'Its category is not seen, so a filter by category leaves it out.');
+            foreach (['&free=true', '&kind=generalEvent', '&registration=none'] as $unseen) {
+                $this->assertNotContains($social->public_id, $this->listed($span.$unseen, $visitor), 'A filter on what is not seen leaves it out: '.$unseen);
+            }
+
+            $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $visitor)->assertStatus(200);
+            $this->assertSame(['id', 'title', 'audience', 'meetings', 'whole', 'forWhom'], array_keys((array) $read->json()));
+            $this->assertSame('This is for members.', $read->json('forWhom'));
         }
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $whole = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $member)->assertStatus(200);
+        $whole->assertJsonPath('whole', true)->assertJsonPath('priceFor', 'member')->assertJsonMissingPath('forWhom');
+        $this->assertContains($social->public_id, $this->listed($days, $member), 'A member is filtered on all of it.');
     }
 
     public function test_a_draft_and_a_private_event_are_on_no_list_and_not_found_by_their_ids_for_anyone(): void

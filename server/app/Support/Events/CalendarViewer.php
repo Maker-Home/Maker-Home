@@ -9,15 +9,15 @@ use App\Support\Refusal;
 
 /**
  * Who reads the calendar on one call, as the permission function answered once for it (docs/design.md
- * EVT-2; decision 13 of the plan): a member, who sees the events for members and pays a member's price, or
- * anyone else, who is answered the refusal that names the members wherever an event for members is asked
- * for by its id.
+ * EVT-2, R402; decision 13 of the plan): a member, who sees the events for members whole and pays a
+ * member's price, or anyone else, who is given them in the short form, which read by its id carries the
+ * words of the refusal that names the members, and is refused with that refusal on registering.
  */
 final readonly class CalendarViewer
 {
     /**
      * @param  ?Refusal  $excluded  Null for a member; for anyone else, the refusal with code
-     *                              `audienceExcludes` that an event for members is answered with.
+     *                              `audienceExcludes`, whose words say who an event for members is for.
      */
     public function __construct(public ?Refusal $excluded) {}
 

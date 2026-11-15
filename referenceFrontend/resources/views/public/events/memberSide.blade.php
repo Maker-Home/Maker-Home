@@ -10,6 +10,9 @@
     - registered: the head reads "You are registered", with when and where, and "Cancel my registration"
       behind a box that says first what is given back; while the payment goes through, that sentence and
       no cancel;
+    - the charge of the last press still being settled: that it is taking longer than usual and nothing
+      needs paying again, with a link that checks again, which assets/checkAgain.js presses by itself
+      after a few seconds; with script off the link is pressed by hand;
     - otherwise one sentence: what is missing in the server's words, that there is no saved card, or that
       it cannot be told now; and no button.
 
@@ -77,6 +80,12 @@
             </x-confirm-action>
             <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
         @endif
+    @elseif ($side->state === MemberSide::WAITING)
+        <div data-testid="eventWaiting" data-mh-check-again="{{ MemberSide::CHECK_AGAIN_SECONDS }}" data-mh-check-again-for="{{ $side->chargeId }}" role="status">
+            <p>{{ $side->sentence() }}</p>
+            <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventCheckAgain">Check again</a>
+        </div>
+        <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
     @else
         <p class="mb-0" data-testid="eventMissing">{{ $side->sentence() }}</p>
     @endif

@@ -20,8 +20,9 @@ use App\Support\Refusal;
  * order of that meeting, canceled ones included and marked until they are over, filtered by category, kind,
  * course, whether they are free and how a person comes, and, where asked, only those not yet over by the
  * server's clock. Anyone may read it, and any site may. Events for
- * members are listed for a member alone, and for anyone else are left out with no count; drafts and
- * private events are on no list. Each answer gives both prices and says which the caller would pay; none
+ * members are listed whole for a member, and for anyone else in the short form, its id, title, audience
+ * and meetings alone; a filter on what the short form does not give leaves them out for that caller
+ * (R402, API-5). Drafts and private events are on no list. Each whole answer gives both prices and says which the caller would pay; none
  * names a person or carries an online link. Each gives the event's terms: when registration closes, until
  * when a cancel gives back everything, and the share after that. To a signed-in caller each also says what
  * the event is to them, as registering would answer it: registered, with where it stands; free to register;

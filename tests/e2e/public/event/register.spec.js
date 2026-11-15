@@ -95,7 +95,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await side.getByRole('checkbox').check();
             await side.getByRole('button', { name: 'Register and pay $160' }).click();
 
-            await expect(page.getByTestId('eventDone')).toBeVisible();
+            await expect(page.getByTestId('eventDone').or(page.getByTestId('eventWaiting')), 'the press answers once the charge is settled, or says it is taking longer').toBeVisible();
+            await expect(page.getByTestId('eventDone')).toHaveText('You are registered.', { timeout: 9000 });
             await expect(async () => {
                 await page.reload();
                 await expect(page.getByTestId('eventRegisterMember').getByRole('heading', { name: 'You are registered' })).toBeVisible({ timeout: 1000 });

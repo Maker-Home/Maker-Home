@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PublicEvents;
+
+use App\Contracts\Pause;
+use App\Http\Controllers\Public\Events\ChargeOutcome;
+use App\Http\Controllers\Public\Events\ChargeWait;
+use App\Http\Controllers\Public\Events\RegisterForEvent;
+use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CountedPause;
+
+/**
+ * The press that registers and charges the saved card waits for the charge (docs/design.md PAY-16,
+ * EVT-3): the server orders it and a worker carries it out, so the press reads it, a short pause apart,
+ * and answers only once it is settled. Settled on a later read, the panel says the person is registered;
+ * failed, that the card was not charged and what to do; never settled while the press waits, that it is
+ * taking longer than usual and nothing needs paying again, with a link and a script that check again, and
+ * the page then reads the charge until it is settled. A check again never sends the registration again.
+ */
+final class ChargeWaitTest extends PortalTestCase
+{
+    /** The event's id. */
+    private string $eventId;
+
+    /** The charge's id. */
+    private string $chargeId;
+
+    /** The pause the press waits with. */
+    private CountedPause $pause;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->pause = new CountedPause;
+        $this->app->instance(Pause::class, $this->pause);
+        $this->eventId = A::id('event');
+        $this->chargeId = A::id('charge');
+    }
+
+    public function test_a_charge_settled_on_the_second_read_is_said_as_registered_on_the_panel(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('pending'));
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+
+        $this->press()->assertSessionHas('admin.done', RegisterForEvent::DONE)->assertSessionMissing(ChargeWait::SESSION.'.'.$this->eventId);
+
+        $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$this->chargeId), 'It stops reading once the charge is settled.');
+        $this->assertSame([ChargeWait::PAUSE_MILLISECONDS, ChargeWait::PAUSE_MILLISECONDS], $this->pause->asked);
+        $this->scriptEvent('confirmed');
+        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $this->side());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: ?string, 2: string}>
+     */
+    public static function notCharged(): array
+    {
+        return [
+            'declined' => ['failed', 'neverWorks', ChargeOutcome::DECLINED],
+            'try later' => ['failed', 'tryAgainLater', ChargeOutcome::TRY_LATER],
+            'the bank asks' => ['failed', 'payerMustAct', ChargeOutcome::ASK_THE_BANK],
+            'the company failed' => ['failed', 'companyFault', ChargeOutcome::TRY_LATER],
+            'dropped' => ['dropped', null, ChargeOutcome::NOT_TAKEN],
+        ];
+    }
+
+    #[DataProvider('notCharged')]
+    public function test_a_charge_that_fails_says_the_card_was_not_charged_and_what_to_do(string $state, ?string $reason, string $words): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge($state, $reason));
+
+        $this->press()->assertSessionMissing('admin.done')->assertSessionMissing(ChargeWait::SESSION.'.'.$this->eventId);
+
+        $this->scriptEvent(null);
+        $side = $this->side();
+        $this->assertStringContainsString('data-code="'.RegisterForEvent::NOT_CHARGED.'"', $side);
+        $this->assertStringContainsString(e($words), $side);
+        $this->assertStringNotContainsString(RegisterForEvent::DONE, $side);
+        $this->assertStringContainsString('data-testid="eventRegisterForm"', $side, 'The person may try again.');
+    }
+
+    public function test_a_charge_never_settled_while_the_press_waits_is_checked_again_until_it_is_and_nothing_is_sent_twice(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('sending'));
+
+        $this->press()->assertSessionMissing('admin.done')->assertSessionHas(ChargeWait::SESSION.'.'.$this->eventId, $this->chargeId);
+
+        $this->assertCount(ChargeWait::READS - 1, $this->api->callsTo('GET', '/api/v1/charges/'.$this->chargeId), 'The answer of the press is the first read.');
+        $this->scriptEvent('awaitingPayment');
+        $side = $this->side();
+        $this->assertStringContainsString(e(ChargeOutcome::WAITING), $side);
+        $this->assertStringContainsString('href="/events/'.$this->eventId.'" data-testid="eventCheckAgain">Check again</a>', $side);
+        $this->assertMatchesRegularExpression('#<script src="/assets/checkAgain\.js\?v=\d+" defer(="")?></script>#', $side);
+        $this->assertStringContainsString('data-mh-check-again-for="'.$this->chargeId.'"', $side);
+        $this->assertStringNotContainsString('<form', $side, 'Nothing to press that would charge again.');
+
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+        $this->scriptEvent('awaitingPayment');
+        $this->assertStringContainsString(e(ChargeOutcome::WAITING), $this->side(), 'A check while it is still being settled says so again.');
+        $this->scriptEvent('confirmed');
+        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $this->side());
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'A check again never registers again.');
+
+        $this->scriptEvent('confirmed');
+        $this->assertStringNotContainsString(RegisterForEvent::DONE, $this->side(), 'Once said, the charge is forgotten.');
+    }
+
+    public function test_a_press_sent_again_carries_the_first_key_and_waits_on_the_first_charge(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+
+        $this->press();
+        $this->press();
+
+        $calls = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations');
+        $this->assertSame([str_repeat('ab', 16), str_repeat('ab', 16)], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'], $calls));
+    }
+
+    /**
+     * Press the button that registers, with the key the panel drew.
+     *
+     * @return TestResponse<Response>
+     */
+    private function press(): TestResponse
+    {
+        return $this->from('/events/'.$this->eventId)->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('ab', 16)])
+            ->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
+    }
+
+    /**
+     * Script readEvent: a priced class the member is registered for, in this state, or may register for.
+     *
+     * @param  ?string  $state  Their registration's state; null for none, so they may register.
+     */
+    private function scriptEvent(?string $state): void
+    {
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+            'priceFor' => 'member',
+            'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
+            'yours' => ['registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null, 'missing' => null],
+        ]));
+        if ($state === null) {
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
+                'id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'kind' => 'card',
+                'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
+                'runsOutBeforeNextRenewal' => false,
+            ]]));
+            $money = C::money(2000);
+            $this->api->answer('POST', '/api/v1/priceQuotes', 200, [
+                'lines' => [['kind' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
+                'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
+            ]);
+        }
+    }
+
+    /**
+     * The member's side of the panel, as the event's page draws it.
+     */
+    private function side(): string
+    {
+        $document = HTMLDocument::createFromString((string) $this->get('/events/'.$this->eventId)->assertOk()->getContent(), LIBXML_NOERROR);
+        $element = $document->getElementById('eventRegisterMember');
+        $this->assertNotNull($element, 'The page draws the member\'s side.');
+
+        return $document->saveHtml($element);
+    }
+
+    /**
+     * What registering made: the member's registration awaiting payment, and the charge in this state.
+     *
+     * @param  string  $state  The charge's state.
+     * @return array<string, mixed>
+     */
+    private function made(string $state): array
+    {
+        return [
+            'registrations' => [[
+                'id' => A::id('registration'), 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
+                'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
+                'state' => 'awaitingPayment', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
+                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null,
+            ]],
+            'charge' => $this->charge($state),
+        ];
+    }
+
+    /**
+     * The charge as readCharge answers it.
+     *
+     * @param  string  $state  Where it stands.
+     * @param  ?string  $reason  Why it failed; null unless it did.
+     * @return array<string, mixed>
+     */
+    private function charge(string $state, ?string $reason = null): array
+    {
+        $settled = in_array($state, ['succeeded', 'failed', 'dropped'], true);
+
+        return [
+            'id' => $this->chargeId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state,
+            'amount' => C::money(2000), 'description' => 'Sample class', 'lines' => [], 'paymentMethodId' => A::id('method'),
+            'orderedAt' => A::MOMENT, 'settledAt' => $settled ? A::MOMENT : null, 'paymentId' => $state === 'succeeded' ? A::id('payment') : null,
+            'failureReason' => $reason,
+        ];
+    }
+}

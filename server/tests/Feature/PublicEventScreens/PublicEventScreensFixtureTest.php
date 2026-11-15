@@ -51,14 +51,14 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         foreach (['draft', 'privateBooking'] as $hidden) {
             $this->callOperation('GET', '/api/v1/events/'.$made[$hidden]->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
-        $this->callOperation('GET', '/api/v1/events/'.$made['forMembers']->public_id)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->assertFalse($read($made['forMembers'])['whole'], 'A visitor reads the event for members in the short form.');
 
         $member = $fixture->member(self::PASSWORD);
         [, $asMember] = $this->signedIn(person: $member['person']);
         $this->assertSame('member', $read($made['forMembers'], $asMember)['priceFor']);
         $nonmember = $fixture->nonmember(self::PASSWORD);
         [, $asNonmember] = $this->signedIn(person: $nonmember['person']);
-        $this->callOperation('GET', '/api/v1/events/'.$made['forMembers']->public_id, headers: $asNonmember)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->assertSame('This is for members.', $read($made['forMembers'], $asNonmember)['forWhom']);
         $this->assertSame('nonmember', $read($made['twoPriceClass'], $asNonmember)['priceFor']);
     }
 

@@ -41,7 +41,7 @@ final class CalendarAnswers
             ];
         }
 
-        return array_replace([
+        return self::given(array_replace([
             'id' => A::id($word),
             'title' => $title,
             'description' => 'A sample description.',
@@ -58,11 +58,39 @@ final class CalendarAnswers
             'asks' => [],
             'ageLines' => [],
             'waiverAsked' => false,
+            'whole' => true,
             'over' => false,
             'move' => null,
             'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
-        ], $fields);
+        ], $fields));
+    }
+
+    /**
+     * An event's answer as the server writes it: each field the contract leaves out where it has nothing
+     * to say (a course, a place, a move, a canceling, what it is to the caller, the words that say who it
+     * is for) left out where it is null, and so with the agreement that `yours.missing` names.
+     *
+     * @param  array<string, mixed>  $event  The event, with nulls where the server leaves fields out.
+     * @return array<string, mixed>
+     */
+    public static function given(array $event): array
+    {
+        foreach (['forWhom', 'description', 'kind', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'waiverAsked', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
+            if (array_key_exists($field, $event) && $event[$field] === null) {
+                unset($event[$field]);
+            }
+        }
+        $missing = $event['yours']['missing'] ?? null;
+        if (is_array($missing)) {
+            foreach (['agreementKey', 'agreementVersionNumber'] as $field) {
+                if (array_key_exists($field, $missing) && $missing[$field] === null) {
+                    unset($event['yours']['missing'][$field]);
+                }
+            }
+        }
+
+        return $event;
     }
 
     /**

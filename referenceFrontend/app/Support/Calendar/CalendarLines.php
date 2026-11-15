@@ -39,6 +39,9 @@ use App\Support\Admin\MoneyAmount;
  *   signed-in caller may register; "Details" otherwise, and always for a visitor.
  * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
  *   caller's, whether it is confirmed or its payment is still going through.
+ * - **For members:** an event for members that the server answers in its short form, to a caller outside
+ *   its audience, is its title and its time under the one mark "For members", with no place, no seats, no
+ *   price and the button "Details", which opens its page.
  */
 final class CalendarLines
 {
@@ -47,6 +50,9 @@ final class CalendarLines
 
     /** What the one button of a line says where the server says the caller may register. */
     public const string REGISTER = 'Register';
+
+    /** The one mark of an event for members that the server answers in its short form. */
+    public const string FOR_MEMBERS = 'For members';
 
     /** How many categories a line shows after its first mark. */
     public const int MORE_CATEGORIES = 2;
@@ -65,6 +71,10 @@ final class CalendarLines
         $meeting = self::shownMeeting($event->meetings, $span);
         if ($meeting === null) {
             return null;
+        }
+        $days = array_values(array_unique(array_map(static fn (CalendarMeeting $each): string => $each->day, $event->meetings)));
+        if (! $event->whole) {
+            return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $meeting->startsAt->setTimezone($zone), $meeting->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false, days: $days);
         }
         [$kind, $tone, $usedCategory] = self::firstMark($event, $zone);
         $member = $event->priceFor === EventPriceFor::Member;
@@ -86,9 +96,9 @@ final class CalendarLines
             $mayRegister ? self::REGISTER : self::ACTION,
             $mayRegister,
             $event->yours?->registrationId !== null,
-            asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks, static fn (CalendarAsk $ask): bool => $ask->kind === EventAskKind::Age))),
+            asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->kind === EventAskKind::Age))),
             marks: self::marks($event, $usedCategory),
-            days: array_values(array_unique(array_map(static fn (CalendarMeeting $each): string => $each->day, $event->meetings))),
+            days: $days,
         );
     }
 
@@ -148,7 +158,7 @@ final class CalendarLines
      */
     private static function marks(Answer $event, ?CalendarNamed $usedCategory): array
     {
-        $others = array_values(array_filter($event->categories, static fn (CalendarNamed $category): bool => $category->id !== $usedCategory?->id));
+        $others = array_values(array_filter($event->categories ?? [], static fn (CalendarNamed $category): bool => $category->id !== $usedCategory?->id));
         $marks = array_map(static fn (CalendarNamed $category): CalendarMark => new CalendarMark($category->name, CalendarTone::Plain), array_slice($others, 0, self::MORE_CATEGORIES));
         if ($event->move !== null) {
             $marks[] = new CalendarMark('Moved', CalendarTone::Lacking);
@@ -193,7 +203,7 @@ final class CalendarLines
         $left = $event->seats->left ?? 0;
         $leftWords = $left === 1 ? '1 seat left' : $left.' seats left';
 
-        return match ($event->seats->standing) {
+        return match ($event->seats?->standing) {
             EventSeatsStanding::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
             EventSeatsStanding::Many => [$leftWords, CalendarSeats::Plenty],
             EventSeatsStanding::Few => [$leftWords, CalendarSeats::Few],
@@ -214,7 +224,7 @@ final class CalendarLines
         if ($event->registration === EventRegistration::Elsewhere) {
             return null;
         }
-        $own = $member ? $event->prices->member : $event->prices->nonmember;
+        $own = $member ? $event->prices?->member : $event->prices?->nonmember;
 
         return $own === null ? null : self::amount($own);
     }
@@ -233,10 +243,10 @@ final class CalendarLines
             return null;
         }
         if ($member) {
-            return $event->prices->member === null ? null : 'member price';
+            return $event->prices?->member === null ? null : 'member price';
         }
-        $members = $event->prices->member;
-        $own = $event->prices->nonmember;
+        $members = $event->prices?->member;
+        $own = $event->prices?->nonmember;
         if ($members === null || $own === null || ($members->amount === 0 && $own->amount === 0)) {
             return null;
         }

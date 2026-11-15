@@ -20,7 +20,8 @@ use Tests\Support\CalendarAnswers as C;
  * sentence that a person cannot register here yet, and the member's sign-in that comes back to the event;
  * for a person signed in one side with the price the server says they pay; one line in place of the sides
  * for an event nobody registers for and for one whose sign-up is elsewhere; the facts, what it asks, a
- * move and a canceling; an event for members refused with the server's sentence and nothing of it; a
+ * move and a canceling; an event for members answered in its short form, with its title, when it is, the
+ * server's sentence and, for a visitor, the sign-in, and nothing else of it; a
  * draft, a private event and an unknown id as the not-found page. No page offers a field or a button for
  * registering, and each stands by itself with script off.
  */
@@ -225,33 +226,39 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('mh-modal__sides', $panel);
     }
 
-    public function test_an_event_for_members_asked_for_by_a_visitor_draws_the_servers_sentence_and_the_sign_in_and_nothing_of_the_event(): void
+    public function test_an_event_for_members_answered_short_to_a_visitor_draws_its_title_when_it_is_the_servers_sentence_and_the_sign_in(): void
     {
-        $this->eventId = A::id('membersEvent');
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('audienceExcludes', 'This is for members.'));
+        $this->scriptMembersEvent();
 
         $response = $this->get($this->path());
-        $html = self::assertPublicEventPage($response, 403);
+        $html = self::assertPublicEventPage($response);
         $panel = self::part($html, 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['data-code="audienceExcludes"', 'data-mh-modal-body', '<h1 class="mh-modal__heading" id="eventPanelTitle">This is for members.</h1>', 'I am a member', 'Email address', 'Password', 'Sign in']);
-        $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel);
-        $this->assertStringNotContainsString('Register as a guest', $panel);
-        $this->assertStringNotContainsString('data-testid="eventFacts"', $panel);
-        $this->assertStringNotContainsString('mh-register__rule', $panel);
+        $response->assertSee('<title>Members night · Sample organization</title>', false);
+        $this->assertSeeInOrder($panel, [
+            'data-mh-modal-address', 'data-mh-modal-body', 'badge bg-secondary-lt">'.EventPanel::FOR_MEMBERS.'</span>',
+            '<h1 class="mh-modal__heading" id="eventPanelTitle">Members night</h1>',
+            'data-testid="eventFacts"', 'When', '6:30 pm to 9:00 pm',
+            'data-testid="eventPanelNotice">This is for members.</p>',
+            'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link',
+        ]);
+        $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this event.');
+        foreach (['Where', 'Seats', 'Register as a guest', 'mh-register__rule', '$', '>Join', 'href="/join'] as $absent) {
+            $this->assertStringNotContainsString($absent, $panel);
+        }
+        $this->assertNothingToRegisterWith($panel);
     }
 
-    public function test_an_event_for_members_asked_for_by_a_person_signed_in_outside_its_audience_draws_the_sentence_alone(): void
+    public function test_an_event_for_members_answered_short_to_a_person_signed_in_outside_its_audience_draws_the_sentence_and_no_form(): void
     {
         $this->signInAsMember();
-        $this->eventId = A::id('membersEvent');
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('audienceExcludes', 'This is for members.'));
+        $this->scriptMembersEvent();
 
         $response = $this->get($this->path());
-        self::assertPortalPage($response, 403);
+        self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
-        $this->assertStringContainsString('This is for members.', $panel);
+        $this->assertSeeInOrder($panel, ['Members night', 'When', 'This is for members.']);
         $this->assertStringNotContainsString('<form', $panel);
     }
 
@@ -337,7 +344,7 @@ final class EventPageTest extends PortalTestCase
     {
         $this->eventId = A::id('event');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, [
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::given([
             'id' => $this->eventId,
             'title' => 'Sample class',
             'description' => "Three hours at the bench.\n\nBring closed shoes.",
@@ -354,11 +361,30 @@ final class EventPageTest extends PortalTestCase
             'asks' => [],
             'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']],
             'waiverAsked' => false,
+            'whole' => true,
             'over' => false,
             'move' => null,
             'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
+        ]));
+    }
+
+    /**
+     * Script readEvent to answer an event for members in its short form, as the server answers a caller
+     * outside its audience: its id, title, audience and meeting, and the words that say who it is for.
+     */
+    private function scriptMembersEvent(): void
+    {
+        $this->eventId = A::id('membersEvent');
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(18, 30);
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, [
+            'id' => $this->eventId,
+            'title' => 'Members night',
+            'audience' => 'members',
+            'meetings' => [self::meeting($starts, $starts->addMinutes(150))],
+            'whole' => false,
+            'forWhom' => 'This is for members.',
         ]);
     }
 

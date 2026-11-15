@@ -169,7 +169,7 @@ final class SampleSetTest extends ApiTestCase
         }
     }
 
-    public function test_a_visitor_sees_the_nights_to_come_to_and_the_classes_with_two_prices_and_nothing_for_members_private_or_draft(): void
+    public function test_a_visitor_sees_the_nights_to_come_to_the_classes_with_two_prices_and_the_members_classes_short_and_nothing_private_or_draft(): void
     {
         $items = $this->calendar([]);
         $titles = array_unique(array_column($items, 'title'));
@@ -178,9 +178,16 @@ final class SampleSetTest extends ApiTestCase
         $twoPrices = SampleSetWords::EVENTS['woodshopSafety']['title'];
         $this->assertContains($openNight, $titles);
         $this->assertContains($twoPrices, $titles);
+        $short = 0;
         foreach ($items as $item) {
-            $this->assertSame('everyone', $item['audience'], $item['title']);
-            $this->assertNotSame('private', $item['audience']);
+            $this->assertContains($item['audience'], ['everyone', 'members'], $item['title']);
+            if ($item['audience'] === 'members') {
+                $this->assertSame(['id', 'title', 'audience', 'meetings', 'whole'], array_keys($item), $item['title']);
+                $this->assertFalse($item['whole']);
+                $short++;
+
+                continue;
+            }
             if ($item['title'] === $openNight) {
                 $this->assertSame('none', $item['registration']);
             }
@@ -192,9 +199,11 @@ final class SampleSetTest extends ApiTestCase
         $drafts = array_map(static fn (Event $event): string => $event->public_id, $this->managed(EventState::Draft));
         $this->assertNotEmpty($drafts);
         $this->assertSame([], array_values(array_intersect($drafts, array_column($items, 'id'))));
-        foreach (['privateEvent', 'privateMeeting', 'privateMeetingDay', 'newMemberOrientation'] as $row) {
+        foreach (['privateEvent', 'privateMeeting', 'privateMeetingDay'] as $row) {
             $this->assertNotContains(SampleSetWords::EVENTS[$row]['title'], $titles);
         }
+        $this->assertContains(SampleSetWords::EVENTS['newMemberOrientation']['title'], $titles, 'A class for members is shown to a visitor, short.');
+        $this->assertGreaterThan(0, $short);
     }
 
     public function test_the_sample_member_sees_the_members_classes_at_the_members_price(): void
@@ -347,7 +356,7 @@ final class SampleSetTest extends ApiTestCase
             foreach ((array) $answer->json('items') as $item) {
                 if (in_array($item['event']['title'], array_column(SampleSetWords::EVENTS, 'title'), true)) {
                     $states[$item['state']] = true;
-                    $moved += $item['event']['move'] === null ? 0 : 1;
+                    $moved += isset($item['event']['move']) ? 1 : 0;
                     $past += $item['event']['over'] ? 1 : 0;
                 }
             }
@@ -506,7 +515,7 @@ final class SampleSetTest extends ApiTestCase
      */
     private function nextComing(string $row, array $headers): array
     {
-        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && $item['cancellation'] === null));
+        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation'])));
         usort($items, static fn (array $one, array $other): int => strcmp((string) $one['meetings'][0]['startsAt'], (string) $other['meetings'][0]['startsAt']));
         $this->assertNotEmpty($items, "A {$row} is coming.");
 

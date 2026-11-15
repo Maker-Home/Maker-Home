@@ -31,9 +31,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * the organization is ({@see EventDays}), so a meeting late in the evening there is on that evening's day
  * whatever the day is in UTC. Each event is listed once, in the order of the first meeting it has in the
  * span, so a series is one line and two pages neither repeat nor skip one. A canceled event is listed,
- * marked, until it is over. An event for members is listed only to a member, and never counted for anyone
- * else; a draft and a private event are on no calendar. The admins' list holds every event, private ones
- * included, by its first meeting, those with none last.
+ * marked, until it is over. An event for members is listed to a member, and to anyone else only where
+ * the list is filtered on nothing but what its short form gives, the span of days and whether it is still
+ * to come (API-5, R402): a filter by category, course, kind, free or how a person comes, or of the
+ * caller's own, leaves it out for them. A draft and a private event are on no calendar. The admins' list
+ * holds every event, private ones included, by its first meeting, those with none last.
  */
 final readonly class EventLists
 {
@@ -63,7 +65,9 @@ final readonly class EventLists
      * One page of the calendar.
      *
      * @param  CalendarFilter  $filter  The span and the filters.
-     * @param  bool  $members  Whether the caller is a member, who also sees the events for members.
+     * @param  bool  $members  Whether the caller is a member, who sees the events for members whole; anyone
+     *                         else is given them in the short form, and only where the filter asks
+     *                         nothing that form leaves out.
      * @param  PageRequest  $request  The page of the list asked for.
      * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the events they hold a
      *                              registration for, as the registrations part answers them; none for a
@@ -78,7 +82,7 @@ final readonly class EventLists
         $from = $this->days->startOf($filter->from)->format(self::MOMENT);
         $until = $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
-        $audiences = $members ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
+        $audiences = $members || ! self::filtersUnseen($filter) ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
         $inner = $this->database->table('events')
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereNotNull('events.published_at')
@@ -319,5 +323,18 @@ final readonly class EventLists
             ->orWhere('events.member_price_amount', '>', 0)
             ->orWhere('events.nonmember_price_amount', '>', 0)
             ->orWhere('events.materials_fee_amount', '>', 0));
+    }
+
+    /**
+     * Whether a filter of the calendar asks about what the short form of an event for members leaves out:
+     * its category, course or kind, whether it is free, how a person comes, or whether the caller holds a
+     * registration for it.
+     *
+     * @param  CalendarFilter  $filter  The span and the filters.
+     */
+    private static function filtersUnseen(CalendarFilter $filter): bool
+    {
+        return $filter->categoryId !== null || $filter->courseId !== null || $filter->kind !== null
+            || $filter->registration !== null || $filter->free !== null || $filter->mine;
     }
 }

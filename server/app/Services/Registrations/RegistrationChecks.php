@@ -130,6 +130,30 @@ final readonly class RegistrationChecks
     }
 
     /**
+     * The agreement a refusal of these checks says is missing, as a screen offers it to be signed
+     * (docs/design.md EVT-3, AGR-4): the waiver's key and the number of its current version, for a
+     * refusal with code `agreementNeeded` where the waiver is set up; null for any other refusal, and
+     * where no agreement is named as the waiver, since then there is nothing to sign. The waiver is the
+     * one agreement these checks ask for.
+     *
+     * @param  Event  $event  The event the refusal was for.
+     * @param  Refusal  $refusal  What the checks answered.
+     * @return ?array{key: string, versionNumber: int}
+     */
+    public function missingAgreement(Event $event, Refusal $refusal): ?array
+    {
+        if ($refusal->code !== RefusalCode::AgreementNeeded) {
+            return null;
+        }
+        $version = $this->waiverVersion($event);
+        if (! $version instanceof AgreementVersion) {
+            return null;
+        }
+
+        return ['key' => $this->agreementBook->agreementOf($version)->key, 'versionNumber' => $version->number];
+    }
+
+    /**
      * Who is not current in the waiver an event asks, of some people.
      *
      * @param  AgreementVersion  $version  The waiver's current version.

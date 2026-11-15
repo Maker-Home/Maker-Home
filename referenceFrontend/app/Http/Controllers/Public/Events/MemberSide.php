@@ -26,6 +26,8 @@ use App\Support\Api\ShownRefusal;
  *   that says what is given back.
  * - {@see PAYING}: they are registered and the payment is still going through: so, and no cancel.
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
+ * - {@see WAITING}: the charge of their last press is still being settled: that it is taking longer than
+ *   usual and nothing needs paying again, a link that checks again, and the page checks again by itself.
  */
 final readonly class MemberSide
 {
@@ -46,6 +48,12 @@ final readonly class MemberSide
 
     /** The server did not say what the event is to the person. */
     public const string UNKNOWN = 'unknown';
+
+    /** The charge of the person's last press is still being settled. */
+    public const string WAITING = 'waiting';
+
+    /** How many seconds the page waits before it checks the charge again by itself. */
+    public const int CHECK_AGAIN_SECONDS = 3;
 
     /** The name of the form that registers, as its refusal names it. */
     public const string REGISTER_FORM = 'register';
@@ -80,6 +88,7 @@ final readonly class MemberSide
      * @param  ?ShownRefusal  $refusal  The server's refusal of the last press, drawn on the side.
      * @param  ?string  $done  What the last press did, drawn on the side.
      * @param  string  $key  The idempotency key of the side's one form.
+     * @param  ?string  $chargeId  The charge still being settled, which the page checks again; null otherwise.
      */
     public function __construct(
         public string $state,
@@ -95,6 +104,7 @@ final readonly class MemberSide
         public ?ShownRefusal $refusal,
         public ?string $done,
         public string $key,
+        public ?string $chargeId = null,
     ) {}
 
     /**
@@ -123,6 +133,7 @@ final readonly class MemberSide
             self::MISSING => $this->missing,
             self::PAYING => self::PAYING_WORDS,
             self::UNKNOWN => self::UNKNOWN_WORDS,
+            self::WAITING => ChargeOutcome::WAITING,
             default => null,
         };
     }

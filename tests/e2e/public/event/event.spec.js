@@ -4,7 +4,7 @@
 // pixels, each with its price and the sentence that a person cannot register here yet, and no button but
 // Sign in; a sign-in from the member's side comes back to the event, which then shows the member's side
 // alone; an event nobody registers for and one whose sign-up is elsewhere each say so on one line; an
-// event for members draws the server's sentence and the sign-in; a draft and a private booking are not
+// event for members draws its title, when it is, the server's sentence and the sign-in; a draft and a private booking are not
 // found. Opened from a line of the calendar it is the modal over the calendar, showing its own address,
 // and Back closes it. With script off it is the box at the top of its own page.
 //
@@ -156,14 +156,16 @@ test('a series says from its first day and names each meeting\'s day, and a canc
     await expect(page.getByTestId('eventRegister')).toHaveCount(0);
 });
 
-test('an event for members draws the server\'s sentence and the sign-in, and a draft and a private booking are not found', async ({ page, request }) => {
+test('an event for members draws its title, when it is, the server\'s sentence and the sign-in, and a draft and a private booking are not found', async ({ page, request }) => {
     const events = await makeEvents(request);
 
-    expectErrorStatus(page, pathOf(events.forMembers), 403);
-    expect((await page.goto(pathOf(events.forMembers))).status()).toBe(403);
+    expect((await page.goto(pathOf(events.forMembers))).status()).toBe(200);
     await expect(page.getByTestId('eventPanel').getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByTestId('eventFacts')).toHaveCount(0);
+    await expect(page.getByTestId('eventFacts')).toContainText('When');
+    await expect(page.getByTestId('eventFacts')).not.toContainText('Seats');
+    await expect(page.getByTestId('eventPanelNotice')).toHaveText('This is for members.');
     await expect(page.getByTestId('eventRegisterMember').getByLabel('Password')).toBeVisible();
+    await expect(page.getByTestId('eventRegisterGuest')).toHaveCount(0);
     await checkAccessibility(page);
 
     for (const hidden of [events.draft, events.privateBooking]) {

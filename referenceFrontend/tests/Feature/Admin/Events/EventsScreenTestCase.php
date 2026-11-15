@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers;
 
 /**
  * The base of the admin event screens' tests: answers of the events operations as the contract
@@ -109,7 +110,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         $starts = self::at('+2 days');
         $ends = self::at('+2 days +2 hours');
 
-        return [
+        return CalendarAnswers::given([
             'id' => self::EVENT,
             'title' => 'Safety class one',
             'description' => "A first line.\nA second line.",
@@ -126,12 +127,13 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'asks' => [['kind' => 'waiver', 'words' => 'You sign the liability waiver.']],
             'ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'withGuardian'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']],
             'waiverAsked' => true,
+            'whole' => true,
             'over' => false,
             'move' => null,
             'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
-        ];
+        ]);
     }
 
     /**

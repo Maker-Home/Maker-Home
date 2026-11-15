@@ -35,7 +35,7 @@ final class Calendar
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['audienceExcludes'],
+            'refusals' => [],
         ],
     ];
 }

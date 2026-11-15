@@ -71,14 +71,48 @@ final readonly class EventAnswers
     ) {}
 
     /**
-     * Events as the calendar answers them.
+     * Events as the calendar answers them: whole, but for an event for members to a caller outside its
+     * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, audience and meetings,
+     * and, read by its id, the words that say who it is for.
+     *
+     * @param  list<Event>  $events  The events.
+     * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay and whether they are in the audience of the events for members.
+     * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
+     * @param  bool  $byId  Whether the event was read by its id, so a short answer also says who it is for.
+     * @return list<CalendarEvent> In the order given.
+     */
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false): array
+    {
+        $outside = $viewer->excluded;
+        $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $event->audience !== EventAudience::Members));
+        $whole = [];
+        foreach ($this->whole($shown, $viewer, $caller) as $index => $answer) {
+            $whole[$shown[$index]->id] = $answer;
+        }
+        if ($outside === null) {
+            return array_values($whole);
+        }
+        $meetings = $this->book->meetingsOf(array_values(array_filter($events, static fn (Event $event): bool => ! isset($whole[$event->id]))));
+
+        return array_map(fn (Event $event): CalendarEvent => $whole[$event->id] ?? new CalendarEvent(
+            $event->publicId(),
+            $event->title,
+            $event->audience,
+            $this->meetingAnswers($meetings[$event->id] ?? []),
+            false,
+            forWhom: $byId ? $outside->message : null,
+        ), $events);
+    }
+
+    /**
+     * Events answered whole, as a caller in their audience and the admins read them.
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
      * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller): array
     {
         if ($events === []) {
             return [];
@@ -106,34 +140,35 @@ final readonly class EventAnswers
             return new CalendarEvent(
                 $event->publicId(),
                 $event->title,
-                $event->description,
-                $event->course_id === null ? EventKind::GeneralEvent : EventKind::ClassOfCourse,
-                $course === null ? null : new CalendarNamed($course->id, $course->name),
-                $named,
                 $event->audience,
-                match ($event->place_kind) {
+                $this->meetingAnswers($own),
+                true,
+                description: $event->description,
+                kind: $event->course_id === null ? EventKind::GeneralEvent : EventKind::ClassOfCourse,
+                course: $course === null ? null : new CalendarNamed($course->id, $course->name),
+                categories: $named,
+                place: match ($event->place_kind) {
                     null => null,
                     EventPlaceKind::Room => new CalendarPlace(EventPlaceKind::Room, $room === null ? null : new CalendarNamed($room->id, $room->name), null),
                     EventPlaceKind::Online => new CalendarPlace(EventPlaceKind::Online, null, null),
                     EventPlaceKind::Elsewhere => new CalendarPlace(EventPlaceKind::Elsewhere, null, $event->place_words),
                 },
-                array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $this->days->dayOf($meeting->starts_at)), $own),
-                $event->registration,
-                $seats[$event->id],
-                new CalendarPrices(
+                registration: $event->registration,
+                seats: $seats[$event->id],
+                prices: new CalendarPrices(
                     $event->memberPrice() === null ? null : Money::of($event->memberPrice()),
                     $event->nonmemberPrice() === null ? null : Money::of($event->nonmemberPrice()),
                     $event->materialsFee() === null ? null : Money::of($event->materialsFee()),
                 ),
-                $viewer->priceFor(),
-                $this->asks($event, $lines[$event->id]),
-                array_map(static fn (array $band): CalendarAgeLine => new CalendarAgeLine($band['band']->from, $band['band']->until, $band['line']), $this->ageLines->forEveryBand($lines[$event->id])),
-                $event->waiver_asked,
-                $this->book->isOver($own),
-                $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
-                $event->canceled_at === null || $event->cancel_reason === null ? null : new CalendarCancellation($event->canceled_at, $event->cancel_reason),
-                $this->termsAnswer($event, $own),
-                isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
+                priceFor: $viewer->priceFor(),
+                asks: $this->asks($event, $lines[$event->id]),
+                ageLines: array_map(static fn (array $band): CalendarAgeLine => new CalendarAgeLine($band['band']->from, $band['band']->until, $band['line']), $this->ageLines->forEveryBand($lines[$event->id])),
+                waiverAsked: $event->waiver_asked,
+                over: $this->book->isOver($own),
+                move: $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
+                cancellation: $event->canceled_at === null || $event->cancel_reason === null ? null : new CalendarCancellation($event->canceled_at, $event->cancel_reason),
+                terms: $this->termsAnswer($event, $own),
+                yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
             );
         }, $events);
     }
@@ -147,7 +182,7 @@ final readonly class EventAnswers
      */
     public function managed(array $events, CalendarViewer $viewer): array
     {
-        $calendar = $this->calendar($events, $viewer);
+        $calendar = $this->whole($events, $viewer, null);
         $runEnds = $this->runEnds($events);
         $firsts = [];
         $firstKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->first_of_run_event_id, $events), static fn (?int $key): bool => $key !== null)));
@@ -165,6 +200,17 @@ final readonly class EventAnswers
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
             $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
         ), $events, $calendar);
+    }
+
+    /**
+     * An event's meetings as the calendar gives them.
+     *
+     * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
+     * @return list<CalendarMeeting>
+     */
+    private function meetingAnswers(array $meetings): array
+    {
+        return array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $this->days->dayOf($meeting->starts_at)), $meetings);
     }
 
     /**
@@ -193,7 +239,7 @@ final readonly class EventAnswers
             $id instanceof PublicId ? $id : null,
             $fact->state,
             $fact->mayRegister,
-            $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
+            $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message, $fact->agreementKey, $fact->agreementVersionNumber),
         );
     }
 

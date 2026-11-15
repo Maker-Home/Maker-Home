@@ -20,6 +20,8 @@ final readonly class RegistrationFact
      * @param  ?RegistrationState  $state  Where that registration stands; null for none.
      * @param  bool  $mayRegister  Whether registering now would pass every check before the payment.
      * @param  ?Refusal  $whyNot  What registering would answer now where they may not; null where they may, or hold a registration.
+     * @param  ?string  $agreementKey  Where what is missing is an agreement to sign, its key; null otherwise.
+     * @param  ?int  $agreementVersionNumber  Where what is missing is an agreement to sign, the number of its current version, which is the one signed; null otherwise.
      *
      * @throws \InvalidArgumentException When a registration is given without its state, or the facts disagree.
      */
@@ -28,12 +30,17 @@ final readonly class RegistrationFact
         public ?RegistrationState $state,
         public bool $mayRegister,
         public ?Refusal $whyNot,
+        public ?string $agreementKey = null,
+        public ?int $agreementVersionNumber = null,
     ) {
         if (($registrationId === null) !== ($state === null)) {
             throw new \InvalidArgumentException('A registration is given with its state, and only then.');
         }
         if ($mayRegister && ($registrationId !== null || $whyNot !== null)) {
             throw new \InvalidArgumentException('A person who may register holds no registration and is refused nothing.');
+        }
+        if (($agreementKey === null) !== ($agreementVersionNumber === null) || ($agreementKey !== null && $whyNot === null)) {
+            throw new \InvalidArgumentException('An agreement is named with its version, and only where something is missing.');
         }
     }
 }
