@@ -1,0 +1,480 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\People\PersonRecords;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Models\Events\Event;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Events\EventBook;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Services\People\PersonListing;
+use App\Services\Registrations\Registrations;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Ledger\NewPayment;
+use App\Support\Ledger\NewRefund;
+use App\Support\Ledger\RefundPart;
+use App\Support\Memberships\Money;
+use App\Support\People\NewPerson;
+use App\Support\People\PersonFilter;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationAsk;
+use Carbon\CarbonImmutable;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The last chapter of the sample set: registrations for events (docs/design.md EVT-3, EVT-6, EVT-7), made
+ * through the registrations part as an admin at the front desk makes them, so that every state the
+ * calendar draws has data behind it.
+ *
+ * Ten people with a record and no membership are made once, each signing the waiver. Through the walk,
+ * each past class of this load is registered for three days before it starts, by a believable number,
+ * each priced seat's invoice paid as the set pays its dues; some are canceled two days before, in good
+ * time, and given back what they paid, and one is canceled the morning of its class, after the deadline,
+ * and given nothing back. At the real now, and again at each load after, the coming events are filled as
+ * the set's words say: the next woodshop class to three seats left with the sample member among them, the
+ * next laser class full with Ben among them, the sample member on the last woodshop class of the coming
+ * weeks, a child registered with their guardian where an age line asks it, and the rest part full. A load
+ * counts the registrations each event holds and adds only what is missing, so a second load adds nothing
+ * and a load weeks on fills the events that have come to be the next ones.
+ *
+ * No saved method is made: the development payment plugin gives a method only through a checkout it
+ * began, and keeps it in its memory for a day, so a method saved by a load would stop working the next
+ * day. A priced seat is registered by the sample admin with its invoice left to pay, and paid at once.
+ * Every registration passes the checks of registering, so none is for a person an event's audience or
+ * age lines shut out, and every count of seats is the server's.
+ */
+final readonly class RegistrationSamples implements SampleChapter
+{
+    /** How long before a past class people register for it. */
+    private const string REGISTERED_AHEAD = '-3 days';
+
+    /** How long before a class a cancel in good time is made. */
+    private const string CANCELED_EARLY = '-2 days';
+
+    /** How long before a class the one late cancel is made. */
+    private const string CANCELED_LATE = '-6 hours';
+
+    /** The sample people registered only where named: the sample member and Ben. */
+    private const array NAMED = ['Ada', 'Ben'];
+
+    /** The plugin the set's payments name, as its dues do. */
+    private const string PLUGIN = 'SamplePayments';
+
+    /**
+     * @param  Registrations  $registrations  Registers and cancels.
+     * @param  SampleEventsFound  $found  The events there already.
+     * @param  PersonRecords  $people  Makes the registrants.
+     * @param  PersonListing  $listing  Finds the registrants made before.
+     * @param  AgreementBook  $agreementBook  The waiver.
+     * @param  Agreements  $agreements  Records each registrant's signature.
+     * @param  Ledger  $ledger  Pays each seat, and gives back a cancel's.
+     * @param  LedgerReader  $reader  What an invoice owes, and its lines.
+     * @param  ClockInterface  $clock  The moment, as the walk moves it.
+     * @param  EventBook  $events  An event's age lines.
+     */
+    public function __construct(
+        private Registrations $registrations,
+        private SampleEventsFound $found,
+        private PersonRecords $people,
+        private PersonListing $listing,
+        private AgreementBook $agreementBook,
+        private Agreements $agreements,
+        private Ledger $ledger,
+        private LedgerReader $reader,
+        private ClockInterface $clock,
+        private EventBook $events,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'registrations';
+    }
+
+    /**
+     * What it holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'registrations for events, past and coming';
+    }
+
+    /**
+     * Find the registrants, making those that are not there yet, each with the waiver signed.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        $word = '.'.SampleSetWords::REGISTRANT_WORD.'@';
+        $found = [];
+        $listed = RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([$word], true), $page));
+        $byKey = [];
+        foreach ($listed as $person) {
+            $byKey[$person->id] = $person;
+        }
+        foreach ($this->people->emailsOf($listed) as $key => $point) {
+            $found[strtolower($point->value)] = $byKey[$key];
+        }
+        $waiver = $this->agreementBook->find(OrganizationSamples::WAIVER);
+        $made = 0;
+        foreach (SampleSetWords::REGISTRANTS as $place => $name) {
+            $email = strtolower($name).$word.SampleSetWords::EMAIL_DOMAIN;
+            $person = $found[$email] ?? null;
+            if ($person === null) {
+                $person = $this->people->create(new NewPerson(
+                    name: $name.' '.SampleSetWords::FAMILY_NAME,
+                    dateOfBirth: CarbonImmutable::instance($this->clock->now())->subYears(22 + $place * 5)->subDays($place * 37)->toDateTimeImmutable(),
+                    email: $email,
+                ));
+                if ($waiver !== null) {
+                    $version = $this->agreementBook->currentVersions([$waiver])[$waiver->id];
+                    self::accepted($this->agreements->record(new SignatureToRecord($version, $person, $person->name, AgreementSigningPlace::Portal)));
+                }
+                $made++;
+            }
+            $context->registrants[] = $person;
+        }
+
+        return $made;
+    }
+
+    /**
+     * Register people for each past class of this load three days before it, cancel some of them in good
+     * time and one late.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        $actions = [];
+        $late = false;
+        $index = 0;
+        foreach ($context->planned as $row => $events) {
+            $facts = SampleSetWords::EVENTS[$row];
+            if (($facts['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($facts['course'] ?? null)) {
+                continue;
+            }
+            foreach ($events as $event) {
+                $key = $row.':'.$event->step;
+                $at = $event->start()->modify(self::REGISTERED_AHEAD);
+                if ($event->end() >= $context->now || $at < $context->walkStart) {
+                    continue;
+                }
+                $index++;
+                /** @var \ArrayObject<int, Registration> $made The registrations its act makes, which its cancels read. */
+                $made = new \ArrayObject;
+                $wanted = 2 + $event->step % 3;
+                $actions[] = new SampleAction($at, $this->key(), function () use ($context, $key, $wanted, $made, $index): int {
+                    $found = $context->events[$key] ?? null;
+                    if ($found === null) {
+                        return 0;
+                    }
+                    foreach ($this->fill($context, $found, $wanted, $this->candidates($context, [], $index)) as $registration) {
+                        $made[] = $registration;
+                    }
+
+                    return count($made);
+                });
+                if ($index % 4 === 1) {
+                    $actions[] = new SampleAction($event->start()->modify(self::CANCELED_EARLY), $this->key(), fn (): int => $this->cancel($context, $made, 0, SampleSetWords::REASONS['canceledEarly'], true));
+                }
+                if (! $late && $index % 4 === 2) {
+                    $late = true;
+                    $actions[] = new SampleAction($event->start()->modify(self::CANCELED_LATE), $this->key(), fn (): int => $this->cancel($context, $made, 0, SampleSetWords::REASONS['canceledLate'], false));
+                }
+            }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * Fill the coming events as the set's words say, adding only what each lacks.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $until = $context->now->modify('+'.($context->size->weeksAhead * 7).' days');
+        $ada = $this->named($context, 'Ada');
+        $ben = $this->named($context, 'Ben');
+        $made = 0;
+        foreach ($this->found->byTitle($context->categories) as $title => $list) {
+            $row = self::rowOf($title);
+            if ($row === null || ! isset(SampleSetWords::COMING_REGISTRATIONS[$row])) {
+                continue;
+            }
+            $coming = array_values(array_filter($list, static fn (array $found): bool => $found['start'] > $now && $found['start'] < $until && $found['event']->state() === EventState::Published));
+            if ($coming === []) {
+                continue;
+            }
+            $next = $coming[0]['event'];
+            $first = match ($row) {
+                'woodshopSafety' => $ada === null ? [] : [$ada],
+                'laserOrientation' => $ben === null ? [] : [$ben],
+                default => [],
+            };
+            $made += count($this->fill($context, $next, $this->target($next, SampleSetWords::COMING_REGISTRATIONS[$row]), $this->candidates($context, $first, 0, $this->asksGuardian($next))));
+            if ($row === 'woodshopSafety' && $ada !== null && count($coming) > 1) {
+                $made += count($this->fill($context, $coming[count($coming) - 1]['event'], 1, [[$ada, []]]));
+            }
+        }
+
+        return $made;
+    }
+
+    /**
+     * How many registrations an event is filled to.
+     *
+     * @param  Event  $event  The event.
+     * @param  int|string  $wanted  A number, `full`, or `left:N`.
+     */
+    private function target(Event $event, int|string $wanted): int
+    {
+        if (is_int($wanted)) {
+            return $event->seat_limit === null ? $wanted : min($wanted, $event->seat_limit);
+        }
+        if ($wanted === 'full') {
+            return $event->seat_limit ?? 0;
+        }
+
+        return max(0, ($event->seat_limit ?? 0) - (int) substr($wanted, 5));
+    }
+
+    /**
+     * Register people for an event until it holds so many registrations not canceled, each as the sample
+     * admin at the front desk, its invoice paid at once. A person a check refuses is passed over.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Event  $event  The event.
+     * @param  int  $wanted  How many it is to hold.
+     * @param  list<array{0: Person, 1: list<Person>}>  $candidates  Each person, with any child registered along, in the order they are asked.
+     * @return list<Registration> Those made.
+     */
+    private function fill(SampleContext $context, Event $event, int $wanted, array $candidates): array
+    {
+        $live = $this->registrations->liveOf($event);
+        $holding = array_map(static fn (Registration $registration): int => $registration->person_id, $live);
+        $made = [];
+        foreach ($candidates as [$person, $children]) {
+            if (count($live) + count($made) >= $wanted) {
+                break;
+            }
+            if (in_array($person->id, $holding, true) || count($live) + count($made) + 1 + count($children) > $wanted) {
+                continue;
+            }
+            $answer = $this->registrations->register(new RegistrationAsk($event, $person, $children, $context->admin(), adminReason: SampleSetWords::REASONS['registered']));
+            if ($answer instanceof Refusal) {
+                continue;
+            }
+            foreach ($answer->registrations as $registration) {
+                $made[] = $registration;
+                $holding[] = $registration->person_id;
+            }
+            $invoiceKey = $answer->registrations[0]->invoice_id;
+            if ($invoiceKey !== null) {
+                $this->pay($context, $invoiceKey);
+            }
+        }
+
+        return $made;
+    }
+
+    /**
+     * Pay what is owed on a registration's invoice now, as the set pays its dues.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  int  $invoiceKey  The invoice's row key.
+     */
+    private function pay(SampleContext $context, int $invoiceKey): void
+    {
+        $invoice = (new Invoice)->newQuery()->whereKey($invoiceKey)->firstOrFail();
+        $view = $this->reader->view($invoice);
+        $owed = $view->owed();
+        if ($owed <= 0) {
+            return;
+        }
+        $lines = array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
+        self::accepted($this->ledger->recordPayment(new NewPayment($view->payer, new Money($owed, $invoice->currency), LedgerPaymentMethod::Plugin, 'sample.'.$invoice->public_id, $context->dayOf(\DateTimeImmutable::createFromInterface($this->clock->now())), $lines, pluginId: self::PLUGIN)));
+    }
+
+    /**
+     * Cancel one of the registrations an act made, as the sample admin, giving back what was paid where it
+     * was canceled in good time.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  \ArrayObject<int, Registration>  $made  The registrations of the act.
+     * @param  int  $place  Which of them.
+     * @param  string  $reason  Why.
+     * @param  bool  $givesBack  Whether what was paid is given back.
+     */
+    private function cancel(SampleContext $context, \ArrayObject $made, int $place, string $reason, bool $givesBack): int
+    {
+        $registration = $made[$place] ?? null;
+        if (! $registration instanceof Registration) {
+            return 0;
+        }
+        $canceled = $this->registrations->cancel($registration, $context->admin(), true, $reason);
+        if ($canceled instanceof Refusal || ! $givesBack || $registration->invoice_id === null) {
+            return 0;
+        }
+        $payment = (new Payment)->newQuery()->where('reference', 'sample.'.(new Invoice)->newQuery()->whereKey($registration->invoice_id)->value('public_id'))->first();
+        if ($payment === null) {
+            return 0;
+        }
+        $parts = [];
+        foreach ($this->reader->paymentView($payment)->paid as $share) {
+            if ($share->line->for_record === $registration->public_id && $share->amount > 0) {
+                $parts[] = new RefundPart($share->line, $share->amount);
+            }
+        }
+        if ($parts !== []) {
+            self::accepted($this->ledger->refund(new NewRefund($payment, 'sample.refund.'.$registration->public_id, SampleSetWords::REASONS['refunded'], $parts, $context->admin())));
+        }
+
+        return 0;
+    }
+
+    /**
+     * Who is asked to register, in order: those named first, then the sample people of the load but the two
+     * registered only where named, then the registrants, turned by an offset so classes are not all taken by the same people; a young person
+     * with a guardian in the load is asked along with that guardian.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  list<Person>  $first  Those asked first.
+     * @param  int  $offset  How far the rest are turned.
+     * @param  bool  $guardiansFirst  Whether a guardian with their young person is asked before anyone, for an event whose age line asks a guardian.
+     * @return list<array{0: Person, 1: list<Person>}>
+     */
+    private function candidates(SampleContext $context, array $first, int $offset, bool $guardiansFirst = false): array
+    {
+        $rest = [];
+        $children = [];
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $person = $context->people[$sample->number] ?? null;
+            if ($person === null) {
+                continue;
+            }
+            if (in_array($sample->firstName, self::NAMED, true)) {
+                continue;
+            }
+            if ($sample->guardian !== null && $sample->age < 18 && isset($context->people[$sample->guardian])) {
+                $children[$context->people[$sample->guardian]->id][] = $person;
+
+                continue;
+            }
+            $rest[] = $person;
+        }
+        array_push($rest, ...$context->registrants);
+        if ($rest !== []) {
+            $turn = $offset % count($rest);
+            $rest = [...array_slice($rest, $turn), ...array_slice($rest, 0, $turn)];
+        }
+        $asked = [];
+        if ($guardiansFirst) {
+            foreach ($rest as $person) {
+                foreach ($children[$person->id] ?? [] as $child) {
+                    $asked[] = [$person, [$child]];
+                }
+            }
+        }
+        foreach ([...$first, ...$rest] as $person) {
+            if (isset($children[$person->id])) {
+                foreach ($children[$person->id] as $child) {
+                    $asked[] = [$person, [$child]];
+                }
+            }
+            $asked[] = [$person, []];
+        }
+
+        return $asked;
+    }
+
+    /**
+     * Whether an event's age lines ask some band to come with a guardian.
+     *
+     * @param  Event  $event  The event.
+     */
+    private function asksGuardian(Event $event): bool
+    {
+        return in_array(AgeLine::WithGuardian, $this->events->ageLinesOf([$event])[$event->id]->all(), true);
+    }
+
+    /**
+     * A sample person of the load by their first name; null where the load holds none.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $firstName  The name.
+     */
+    private function named(SampleContext $context, string $firstName): ?Person
+    {
+        foreach (SampleRoster::of($context->size) as $sample) {
+            if ($sample->firstName === $firstName) {
+                return $context->people[$sample->number] ?? null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The row of the set's events with a title; null for none.
+     *
+     * @param  string  $title  The title.
+     */
+    private static function rowOf(string $title): ?string
+    {
+        foreach (SampleSetWords::EVENTS as $row => $facts) {
+            if ($facts['title'] === $title) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * An answer that is not a refusal.
+     *
+     * @template T of object
+     *
+     * @param  T|Refusal  $answer  The answer.
+     * @return T
+     *
+     * @throws \LogicException When it is a refusal.
+     */
+    private static function accepted(object $answer): object
+    {
+        if ($answer instanceof Refusal) {
+            throw new \LogicException("The sample registrations were refused: {$answer->code->value}, {$answer->devMessage}");
+        }
+
+        return $answer;
+    }
+}

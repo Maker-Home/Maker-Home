@@ -39,6 +39,7 @@ final readonly class SampleSetLoader
      * @param  PeopleSamples  $people  The people.
      * @param  MoneySamples  $money  The year of money.
      * @param  RestSamples  $rest  The rest.
+     * @param  RegistrationSamples  $registrations  The registrations for events.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -52,8 +53,9 @@ final readonly class SampleSetLoader
         PeopleSamples $people,
         MoneySamples $money,
         RestSamples $rest,
+        RegistrationSamples $registrations,
     ) {
-        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest];
+        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $registrations];
     }
 
     /**

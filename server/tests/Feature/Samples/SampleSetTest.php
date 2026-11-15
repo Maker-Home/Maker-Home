@@ -6,11 +6,13 @@ namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\CredentialKind;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventState;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointKind;
@@ -29,6 +31,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
 use App\Support\Events\ManagedFilter;
 use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
@@ -74,6 +77,10 @@ final class SampleSetTest extends ApiTestCase
             $keys->make();
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5a:'.dechex(++self::$addresses).'::1']);
+        // A test run's load leaves the organization's settings as they are, so the run names the waiver
+        // the set's registrations are signed under, as a development site's first load does.
+        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER));
+        $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
     }
@@ -216,14 +223,14 @@ final class SampleSetTest extends ApiTestCase
             $this->app->make(StoredSettings::class)->refresh();
             $today = CarbonImmutable::now()->utc();
             $query = '/api/v1/events?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
-            $titles = [SampleSetWords::EVENTS['tableTop']['title'], SampleSetWords::EVENTS['teachToSew']['title']];
+
             $free = [];
             $cursor = null;
             do {
                 Once::flush();
                 $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
                 foreach ((array) $answer->json('items') as $item) {
-                    if (in_array($item['title'], $titles, true) && $item['yours']['mayRegister'] === true) {
+                    if ($item['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['prices']['member']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
                         $free[] = $item;
                     }
                 }
@@ -238,6 +245,79 @@ final class SampleSetTest extends ApiTestCase
             DB::rollBack();
             $this->app->make(StoredSettings::class)->refresh();
         }
+    }
+
+    public function test_the_next_woodshop_class_has_three_seats_left_and_the_next_laser_class_is_full_as_a_visitor_reads_them(): void
+    {
+        $woodshop = $this->nextComing('woodshopSafety', []);
+        $laser = $this->nextComing('laserOrientation', []);
+
+        $this->assertSame(3, $woodshop['seats']['left']);
+        $this->assertSame('few', $woodshop['seats']['standing']);
+        $this->assertSame(0, $laser['seats']['left']);
+        $this->assertSame('full', $laser['seats']['standing']);
+    }
+
+    public function test_the_sample_members_own_list_holds_the_two_and_the_woodshop_one_is_confirmed(): void
+    {
+        $ada = $this->person('Ada');
+        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
+        $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
+
+        $mine = $this->comingList($signedIn['headers'], '&mine=true');
+
+        $this->assertGreaterThanOrEqual(2, count($mine), 'The next woodshop class and one further ahead; a load weeks on, in the same run, may add the then next one.');
+        $this->assertContains($woodshop['id'], array_column($mine, 'id'));
+        $this->assertSame([SampleSetWords::EVENTS['woodshopSafety']['title']], array_values(array_unique(array_column($mine, 'title'))));
+        $this->assertSame('confirmed', $woodshop['yours']['registrationState']);
+        $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
+    }
+
+    public function test_a_second_load_adds_no_registration_and_a_load_two_weeks_on_fills_the_new_next_classes(): void
+    {
+        $before = DB::table('event_registrations')->count();
+        $this->assertGreaterThan(20, $before);
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($before, DB::table('event_registrations')->count(), 'A second load adds no registration.');
+        $firstWoodshop = $this->nextComing('woodshopSafety', [])['id'];
+
+        $this->travel(14)->days();
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $woodshop = $this->nextComing('woodshopSafety', []);
+        $this->assertNotSame($firstWoodshop, $woodshop['id']);
+        $this->assertSame(3, $woodshop['seats']['left']);
+        $this->assertSame('full', $this->nextComing('laserOrientation', [])['seats']['standing']);
+    }
+
+    public function test_no_registration_is_for_a_person_the_events_audience_or_age_lines_shut_out(): void
+    {
+        $standings = $this->app->make(MembershipStandings::class);
+        $ages = $this->app->make(PersonAges::class);
+        $book = $this->app->make(EventBook::class);
+        $checked = 0;
+        foreach (DB::table('event_registrations')->whereNull('canceled_at')->get() as $row) {
+            $event = $book->byKeys([(int) $row->event_id])[0];
+            $person = (new Person)->newQuery()->whereKey((int) $row->person_id)->sole();
+            $start = ($book->meetingsOf([$event])[$event->id] ?? [])[0]->starts_at->toDateTimeImmutable();
+            if ($start < now() || $event->state() !== EventState::Published) {
+                continue;
+            }
+            if ($event->audience->value === 'members') {
+                $this->assertContains($standings->personNow($person)->standing, [Standing::Good, Standing::Grace], $event->title);
+            }
+            $age = $ages->ageOn($person, $start);
+            $lines = $book->ageLinesOf([$event])[$event->id];
+            foreach ($ages->bands() as $band) {
+                if ($age !== null && $band->contains($age)) {
+                    $this->assertNotSame(AgeLine::NotAtAll, $lines->lineFor($band->from), $event->title);
+                }
+            }
+            $checked++;
+        }
+        $this->assertGreaterThan(10, $checked);
     }
 
     public function test_an_admin_sees_past_moved_canceled_draft_and_private_events(): void
@@ -415,6 +495,45 @@ final class SampleSetTest extends ApiTestCase
         }
 
         return array_values($events);
+    }
+
+    /**
+     * The next coming event of a row of the set, as a caller reads it on the calendar.
+     *
+     * @param  string  $row  The row of the set's events.
+     * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
+     * @return array<string, mixed>
+     */
+    private function nextComing(string $row, array $headers): array
+    {
+        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && $item['cancellation'] === null));
+        usort($items, static fn (array $one, array $other): int => strcmp((string) $one['meetings'][0]['startsAt'], (string) $other['meetings'][0]['startsAt']));
+        $this->assertNotEmpty($items, "A {$row} is coming.");
+
+        return $items[0];
+    }
+
+    /**
+     * The coming events of the next four weeks, as a caller reads the calendar, every page followed.
+     *
+     * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
+     * @param  string  $more  More of the query.
+     * @return list<array<string, mixed>>
+     */
+    private function comingList(array $headers, string $more): array
+    {
+        $today = CarbonImmutable::now()->utc();
+        $query = 'from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d').'&coming=true'.$more;
+        $items = [];
+        $cursor = null;
+        do {
+            Once::flush();
+            $answer = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            array_push($items, ...(array) $answer->json('items'));
+            $cursor = $answer->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $items;
     }
 
     /**

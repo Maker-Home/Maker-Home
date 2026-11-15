@@ -17,7 +17,10 @@ use Database\Fixtures\Samples\ChapterCount;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetLoader;
+use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\Samples\SampleSize;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
@@ -61,13 +64,31 @@ final class SampleSetWholeTest extends TestCase
             $made = array_combine(array_map(static fn (ChapterCount $count): string => $count->chapter, $first), array_map(static fn (ChapterCount $count): int => $count->made, $first));
             $this->assertSame(150, $made['people']);
             $this->assertEqualsWithDelta(185, $made['events'], 15);
-            $this->assertEqualsWithDelta(690, DB::table('invoices')->count(), 60);
-            $this->assertEqualsWithDelta(660, DB::table('payments')->count(), 60);
+            $this->assertEqualsWithDelta(760, DB::table('invoices')->count(), 60);
+            $this->assertEqualsWithDelta(730, DB::table('payments')->count(), 60);
             $this->assertStands();
+            $this->assertRegistrations();
         } finally {
             DB::disconnect();
             $guard->exec('DROP DATABASE IF EXISTS "'.$name.'" WITH (FORCE)');
         }
+    }
+
+    /**
+     * The registrations of the whole set: past classes with their history, some canceled in good time and
+     * given back what they paid, one canceled late, and a young person registered with their guardian.
+     */
+    private function assertRegistrations(): void
+    {
+        $past = DB::table('event_registrations')->whereExists(static fn (Builder $meetings): Builder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'event_registrations.event_id')->where('event_meetings.ends_at', '<', now()))->count();
+        $this->assertGreaterThan(30, $past);
+        $this->assertGreaterThan(0, DB::table('event_registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledEarly'])->count());
+        $this->assertSame(1, DB::table('event_registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledLate'])->count());
+        $this->assertGreaterThan(0, DB::table('refunds')->where('reason', SampleSetWords::REASONS['refunded'])->count(), 'What was paid for a registration canceled in good time is given back.');
+        $together = DB::table('event_registrations as child')->join('guardianships', 'guardianships.person_id', '=', 'child.person_id')
+            ->join('event_registrations as guardian', static fn (JoinClause $join): JoinClause => $join->on('guardian.event_id', '=', 'child.event_id')->on('guardian.person_id', '=', 'guardianships.guardian_person_id'))
+            ->whereNull('child.canceled_at')->count();
+        $this->assertGreaterThan(0, $together, 'A young person is registered with their guardian.');
     }
 
     /**

@@ -60,6 +60,9 @@ final class SampleContext
     /** @var array<int, list<string>> The events each person missed, by roster number: `row:step`. */
     public array $noShows = [];
 
+    /** @var list<Person> The people with a record and no membership who register for events, in the set's order. */
+    public array $registrants = [];
+
     /** @var array<string, Agreement> The agreements, by their keys. */
     public array $agreements = [];
 

@@ -297,6 +297,39 @@ final class SampleSetWords
         'waived' => 'Half off: a scholarship for the class.',
         'credit' => 'Paid twice at the front desk; kept as credit.',
         'cash' => 'Paid at the front desk.',
+        'registered' => 'Registered at the front desk.',
+        'canceledEarly' => 'Cannot come after all, said in good time.',
+        'canceledLate' => 'Cannot come after all, said the morning of the class.',
+        'refunded' => 'Given back for a registration canceled in good time.',
+    ];
+
+    /**
+     * The people with a record and no membership who register for events, each by their first name: their
+     * address is the name at the registrants' own word, so the people chapter never takes them for its own.
+     */
+    public const array REGISTRANTS = ['Gil', 'Hana', 'Ivo', 'June', 'Kai', 'Lena', 'Milo', 'Nell', 'Omar', 'Pia'];
+
+    /** The word of the registrants' addresses, before the domain. */
+    public const string REGISTRANT_WORD = 'registrant';
+
+    /**
+     * How many each coming event is filled to, by its row: a number, `full`, or seats left as `left:N`.
+     * Ada is registered for the next of the first and the last of it in the coming weeks; Ben for the next
+     * of the second; a young person with their guardian for an event whose age line asks it.
+     */
+    public const array COMING_REGISTRATIONS = [
+        'woodshopSafety' => 'left:3',
+        'laserOrientation' => 'full',
+        'jointerPlanerBandsaw' => 2,
+        'newMemberOrientation' => 4,
+        'penTurning' => 1,
+        'timer555' => 2,
+        'drawstringBag' => 1,
+        'firstAid' => 2,
+        'modelsAndSlicers' => 2,
+        'tableTop' => 3,
+        'teachToSew' => 3,
+        'solderGhost' => 2,
     ];
 
     /** The label of each sample person's printed code. */
