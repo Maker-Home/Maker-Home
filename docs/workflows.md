@@ -644,7 +644,7 @@ A course's name, description, default prices, length and seats are built with th
 ## Events and classes
 
 ### W-39 Scheduling a class or an event
-1. For a class, pick the course. Its description, prices, length, seats and age lines are filled in and can be changed for this offering. They are then the event's own, and a later change to the course changes no event. For a general event, start from blank or from a previous one, which fills in what is left out.
+1. For a class, pick the course. The class follows the course's rules and shows them: its name, its text, who can come and the waiver are the course's, and are changed on the course. The course's usual prices, length and seats are filled in and can be changed for this class: they are then the class's own. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
 2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
 3. Set the place: a room, online, or elsewhere, which is one line of words for a place that is no room of the hackerspace. Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
