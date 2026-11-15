@@ -176,12 +176,14 @@ abstract class SearchTestCase extends MembershipsTestCase
 
     /**
      * Place a fake search plugin in the test's folders and put it in use as an admin would.
+     *
+     * @param  array<string, mixed>  $changes  What its manifest has beside the fake's own.
      */
-    private function placeInUse(): InstalledPlugin
+    protected function placeInUse(array $changes = []): InstalledPlugin
     {
         $name = 'Search'.bin2hex(random_bytes(5));
         mkdir($this->folders->root.'/'.$name);
-        file_put_contents($this->folders->root.'/'.$name.'/manifest.json', json_encode(FakeSearchPlugin::manifest($name), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        file_put_contents($this->folders->root.'/'.$name.'/manifest.json', json_encode([...FakeSearchPlugin::manifest($name), ...$changes], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $this->readFolders();
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

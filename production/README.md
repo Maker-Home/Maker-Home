@@ -211,7 +211,20 @@ The search engine, `mh-search`, started with every service in step 7. It is on a
 docker compose -f compose.yml -f production/compose.yml ps mh-search
 ```
 
-The rest of this step is not built yet: making the server's own key from the engine's first key, switching the search plugin on with its address `http://mh-search:8108`, building the engine's copy of the records, and reading how it stands. Until then search stays off, and every list keeps its own filter. The first key, `TYPESENSE_API_KEY` in `search.env`, is used only to make the server's key, which may make, fill, search and remove the system's own collections and may not make keys, and it is kept nowhere else.
+On the admin screens, under Plugins, open the search plugin, set its address to `http://mh-search:8108` and save it, and leave it off. Then make the server's own key from the engine's first key, `TYPESENSE_API_KEY` in `search.env`, which the command asks for without showing it:
+
+```
+./mh search make-key --for=<the admin's person id>
+```
+
+The plugin makes a key that may make, fill, search and remove the system's own collections and may not make keys, and keeps it as its secret setting, encrypted. The first key is used for that one call and kept nowhere else but `search.env`. Switch the plugin on, on its page, then build the engine's copy of the records and read how it stands:
+
+```
+./mh search rebuild
+./mh search status
+```
+
+The rebuild says, for each kind of record, how many documents it wrote, removed and could not write. The status says whether the engine answers and, for each kind, its documents against the records, and fails while they differ. From here each change keeps the copy in step, and the scheduler's hourly catch-up mends what a change could not. Until the plugin is on, search says it is not set up, and every list keeps its own filter.
 
 Nothing in the engine is the record, so no backup carries it: an engine that will not start on its old data, after an update, has its volume removed and its copy is rebuilt from the records. While it reads its data back after a restart it answers that it is starting, and a search says it is not working, for a few seconds at this size.
 

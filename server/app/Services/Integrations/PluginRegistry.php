@@ -288,6 +288,21 @@ final readonly class PluginRegistry
     }
 
     /**
+     * A search plugin, guarded, in whatever state it is, to set it up before it is put in use, as its own
+     * test is made: for the one call that makes its key at the engine ({@see GuardedSearchPlugin::narrowKey()}),
+     * which a plugin with a needed key cannot be put in use without.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin, which has a record.
+     * @return GuardedSearchPlugin|Refusal As {@see messageTransport()}.
+     */
+    public function searchPluginToSetUp(InstalledPlugin $plugin): GuardedSearchPlugin|Refusal
+    {
+        $made = $this->make($plugin, Capability::SearchInterface, null);
+
+        return $made instanceof SearchInterface ? new GuardedSearchPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
+    }
+
+    /**
      * A payment plugin, guarded: the one wrapper the core is handed, which also carries the calls of
      * every ability that adds some, each made only of a plugin that declares it. Its type is the
      * wrapper's, so the core reaches those calls after asking the plugin what it declares, and never by

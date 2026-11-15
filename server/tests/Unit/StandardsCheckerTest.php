@@ -438,6 +438,17 @@ final class StandardsCheckerTest extends TestCase
             PHP));
     }
 
+    public function test_only_an_enum_of_the_catalogues_carries_the_mark_of_an_entry_a_path_may_name(): void
+    {
+        $sample = static fn (string $namespace, string $declaration): string => "<?php\ndeclare(strict_types=1);\nnamespace {$namespace};\nuse App\\Contracts\\CatalogueEntryInPath;\n/** A sample. */\n{$declaration}\n";
+
+        $this->assertSame([], $this->rules('server/app/Enums/Catalogue/SampleGroup.php', $sample('App\\Enums\\Catalogue', "enum SampleGroup: string implements CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")));
+        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Models/Sample.php', $sample('App\\Models', 'final class Sample implements CatalogueEntryInPath {}')), 'A record.');
+        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Enums/SampleKind.php', $sample('App\\Enums', "enum SampleKind: string implements CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")), 'An enum outside the catalogues.');
+        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Enums/Catalogue/Deeper/SampleKind.php', $sample('App\\Enums\\Catalogue\\Deeper', "enum SampleKind: string implements \\App\\Contracts\\CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")), 'An enum below the catalogues, named whole.');
+        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Contracts/SampleEntry.php', $sample('App\\Contracts', 'interface SampleEntry extends CatalogueEntryInPath {}')), 'An interface that passes the mark on.');
+    }
+
     public function test_a_models_static_query_is_found_outside_the_services(): void
     {
         $code = <<<'PHP'

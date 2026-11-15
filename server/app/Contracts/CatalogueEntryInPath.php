@@ -12,5 +12,9 @@ use App\Http\Middleware\CheckRecordPermission;
  * nothing of a person is in it, so the step for the records of a path does not ask the permission
  * function about it ({@see CheckRecordPermission}): the operation is asked as one whose path names no
  * record. Only an entry the catalogue holds is resolved, so another key is still not found.
+ *
+ * So only an enum of the catalogues, under `App\Enums\Catalogue`, implements it, and no PHP interface
+ * extends it: the standards test (rule `catalogueEntry`) fails any other class that does, a record among
+ * them. A record a path names beside such an entry is still asked about.
  */
 interface CatalogueEntryInPath {}

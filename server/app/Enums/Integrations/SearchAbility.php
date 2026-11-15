@@ -18,6 +18,10 @@ enum SearchAbility: string implements PluginAbility
     /** It says which words of each field matched, so a line can mark them. */
     case ReportsMatches = 'reportsMatches';
 
-    /** It makes, from the engine's first key, a key that may do no more than the plugin needs. */
+    /**
+     * It makes, from the engine's first key, a key that may do no more than the plugin needs. A plugin that
+     * declares it declares exactly one secret setting, which holds the key it makes: `mh search make-key`
+     * keeps the key there.
+     */
     case MakesNarrowKey = 'makesNarrowKey';
 }

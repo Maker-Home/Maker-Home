@@ -10,6 +10,7 @@ use App\Enums\Integrations\PluginSettingType;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Search\SearchCopy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -24,8 +25,9 @@ use Illuminate\Database\ConnectionInterface;
  * It runs only where that address is one the server may call, which it is where the environment names
  * the engine as a service of the system's own, so a test run and a host with no engine are left as they
  * are; and only where no other search plugin is in use. It sets the address and the key of the search
- * plugin whose settings are an address of a service of the system's own and a secret key, and puts it in
- * use where it is not. It makes no record. What it did is said in one line of the load's output.
+ * plugin whose settings are an address of a service of the system's own and a secret key, puts it in
+ * use where it is not, and ends by rebuilding the engine's copy from the records just loaded, so the site
+ * can search at once. It makes no record. What it did is said in one line of the load's output.
  */
 final class SearchSamples implements SampleChapterOutside
 {
@@ -49,12 +51,14 @@ final class SearchSamples implements SampleChapterOutside
      * @param  PluginAdministration  $administration  Sets the plugin up and puts it in use.
      * @param  OwnServiceHttp  $http  Whether the engine's address may be called here.
      * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  SearchCopy  $copy  Builds the engine's copy of the records.
      */
     public function __construct(
         private readonly PluginRegistry $registry,
         private readonly PluginAdministration $administration,
         private readonly OwnServiceHttp $http,
         private readonly ConnectionInterface $database,
+        private readonly SearchCopy $copy,
     ) {}
 
     /**
@@ -111,7 +115,7 @@ final class SearchSamples implements SampleChapterOutside
 
     /**
      * Set the search plugin up and put it in use, after the walk, so nothing of the walk is sent to the
-     * engine one record at a time.
+     * engine one record at a time, then build the copy from the records whole.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -139,7 +143,12 @@ final class SearchSamples implements SampleChapterOutside
                 return 0;
             }
         }
-        $this->did = 'search: the search engine on this machine is set up and in use';
+        $built = $this->copy->rebuild();
+        $this->did = match (true) {
+            $built instanceof Refusal => "search: set up and in use, and its copy could not be built: {$built->message} Run mh search rebuild once the engine answers.",
+            $built === null => 'search: set up and in use, and another run is building its copy now',
+            default => 'search: the search engine on this machine is set up and in use, and its copy is built',
+        };
 
         return 0;
     }

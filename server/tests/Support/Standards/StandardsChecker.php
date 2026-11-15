@@ -68,6 +68,9 @@ use PhpParser\ParserFactory;
  *   is exactly it, and in a script or a view a quoted text that is exactly it. So the register's
  *   company's name is found as a value and not as the shape it also names. The email product's company
  *   is left out, since a library the code uses carries its name.
+ * - `catalogueEntry`: only an enum whose namespace is `App\Enums\Catalogue` implements
+ *   `App\Contracts\CatalogueEntryInPath`, and no PHP interface extends it: the step that asks about a path's
+ *   records passes over whatever carries it, which is right for an entry of a fixed catalogue alone.
  * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
  * - `oldWord`: no line holds the old word for a plugin ({@see OldWordAllowlist::WORD}), in any case,
  *   where {@see OldWordAllowlist} does not allow it: the installable folder that connects an outside

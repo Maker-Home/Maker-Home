@@ -42,6 +42,12 @@ final class StandardsVisitor extends NodeVisitorAbstract
     /** The driver's own classes, which open a connection the write guard never sees. */
     private const array DRIVER_CLASSES = ['pdo', 'pdo\\pgsql'];
 
+    /** The mark of an entry of a fixed catalogue that a path may name, which the step for a path's records passes over. */
+    private const string CATALOGUE_ENTRY = 'App\\Contracts\\CatalogueEntryInPath';
+
+    /** The one namespace whose enums may carry that mark: the catalogues'. */
+    private const string CATALOGUE_NAMESPACE = 'App\\Enums\\Catalogue\\';
+
     /** The folder under the server whose code alone may reach the database driver: the audit path's own. */
     private const string DRIVER_ALLOWED = 'server/app/Services/Audit/';
 
@@ -254,6 +260,32 @@ final class StandardsVisitor extends NodeVisitorAbstract
         $this->parents[] = $parent;
         if (str_ends_with($name, 'Policy') || str_contains($this->relative, '/app/Policies/')) {
             $this->report('policy', 'a policy class; one permission function answers every question');
+        }
+        $this->catalogueEntryRule($class);
+    }
+
+    /**
+     * The rule of the mark for an entry of a fixed catalogue: only an enum under `App\Enums\Catalogue`
+     * carries {@see self::CATALOGUE_ENTRY}, by implementing it, since the step that asks about a path's
+     * records passes over whatever carries it. A class, a PHP interface that extends it, or an enum
+     * elsewhere is a finding.
+     *
+     * @param  Node\Stmt\ClassLike  $class  The class.
+     */
+    private function catalogueEntryRule(Node\Stmt\ClassLike $class): void
+    {
+        $marks = match (true) {
+            $class instanceof Node\Stmt\Class_, $class instanceof Node\Stmt\Enum_ => $class->implements,
+            $class instanceof Node\Stmt\Interface_ => $class->extends,
+            default => [],
+        };
+        $marked = array_filter($marks, fn (Node\Name $mark): bool => $this->resolvedName($mark) === self::CATALOGUE_ENTRY);
+        if ($marked === []) {
+            return;
+        }
+        $fullName = $class->namespacedName?->toString() ?? '';
+        if (! $class instanceof Node\Stmt\Enum_ || ! str_starts_with($fullName, self::CATALOGUE_NAMESPACE) || substr_count($fullName, '\\') !== substr_count(self::CATALOGUE_NAMESPACE, '\\')) {
+            $this->report('catalogueEntry', 'only an enum of App\\Enums\\Catalogue is an entry of a fixed catalogue in a path; the step that asks about a path\'s records passes it over');
         }
     }
 
