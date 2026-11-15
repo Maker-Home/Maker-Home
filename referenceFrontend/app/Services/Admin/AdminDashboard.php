@@ -26,7 +26,7 @@ use App\Support\Admin\PluginPage;
  * The parts of the admin home that need attention or are worth a glance (docs/design.md QUE-1, OPS-4,
  * OPS-12, OPS-36, INT-15, SEC-28, MIG-3): the server and its backups, the plugins with recent faults,
  * the failed jobs, who is over a limit now, the keys gone quiet and the last import. Each part is read
- * only for a person the API says may read it (`listPersonPermissions`), so a small role's home asks
+ * only for a person the API says may read it (`readCurrentToken`, the read of who is calling), so a small role's home asks
  * nothing it would be refused and shows nothing it may not see; each part is null for anyone else. A
  * part the API refuses for want of a permission all the same (a role changed since the menu was read)
  * is left out as well; any other refusal is kept, to be shown in the card in the API's words.

@@ -10,7 +10,8 @@
     (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the account,
     createdAt for the admin's). Each part beside the record is null when the person may not see it, a
     ShownRefusal when the API refused it, and otherwise the API's answer. $may holds each permission the
-    person has. $chatTransports is null when no chat account can be tied here, and otherwise the chat
+    person has, and $showsHistory whether the ways to the person's history on the audit trail's screen are
+    offered: the page reads no entry of the trail itself (R582). $chatTransports is null when no chat account can be tied here, and otherwise the chat
     plugins (listChatTransports), each with whether it takes a tie now; $refreshRun is the run a refresh
     from the import source started, as the API answers it now, or null; $signInKey and $emailLinkKey are
     the idempotency keys of the sign-in address form and of the form that sends the confirming link again.
@@ -604,7 +605,7 @@
                 </section>
             @endif
 
-            @if ($history !== null)
+            @if ($showsHistory)
                 <section class="card" aria-labelledby="historyTitle" data-testid="history">
                     <div class="card-header">
                         <h2 class="card-title" id="historyTitle">History</h2>
@@ -613,26 +614,6 @@
                             <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.audit', ['actorPersonId' => $person->id]) }}">What they did</a>
                         </div>
                     </div>
-                    @if ($history instanceof ShownRefusal)
-                        <div class="card-body"><x-refusal :refusal="$history" /></div>
-                    @elseif ($history->items === [])
-                        <x-empty testid="noHistory">Nothing is recorded about this person yet.</x-empty>
-                    @else
-                        <ul class="list-group list-group-flush">
-                            @foreach ($history->items as $entry)
-                                <li class="list-group-item" data-testid="historyEntry">
-                                    <div>{{ $entry->operationId !== null ? Words::of($entry->operationId) : Words::of($entry->record->kind).': '.strtolower(Words::of($entry->kind)) }}</div>
-                                    <div class="text-secondary small">
-                                        <span data-testid="historyActed">{{ $entry->actor->personId === $person->id ? 'By this person' : 'By someone else' }}</span> ·
-                                        <x-moment :at="$entry->at" />
-                                        @if ($entry->changes !== [])
-                                            · Changed: {{ implode(', ', array_map(static fn ($change): string => strtolower(Words::of($change->field)), $entry->changes)) }}
-                                        @endif
-                                    </div>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
                 </section>
             @endif
         </div>

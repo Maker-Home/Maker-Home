@@ -105,7 +105,8 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertSee('<span class="nav-link-title">Settings</span>', false);
         $response->assertSee('href="http://localhost/admin/settings"', false);
-        $this->assertCount(1, $this->sent('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions'));
+        $this->assertCount(1, $this->sent('GET', '/api/v1/tokens/current'));
+        $this->assertSame([], $this->sent('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions'));
     }
 
     public function test_one_setting_shows_a_form_shaped_by_its_declared_type(): void

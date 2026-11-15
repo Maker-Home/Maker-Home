@@ -145,19 +145,42 @@ final class LayoutTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/portal\/profile"\s*><span class="nav-link-title">Profile<\/span><\/a>/', $account);
         $this->assertStringContainsString('data-testid="signInAndSecurity"', $account);
         $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/signOut" class="mh-account__out" data-mh-sign-out>\s*<input type="hidden" name="_token"/', $account);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'The person is read once for the page.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling is read once for the page.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'The frame never reads the person\'s record.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'), 'Nor their permissions.');
     }
 
-    public function test_where_the_api_does_not_answer_the_persons_record_the_account_menu_says_signed_in(): void
+    public function test_where_the_api_does_not_answer_who_is_calling_the_account_menu_says_signed_in(): void
     {
-        $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'Later.'));
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->answer('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Later.'));
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
         self::assertAdminPage($page);
         $page->assertSee('<span class="mh-account__name">Signed in</span>', false)->assertDontSee(self::ACCOUNT_NAME)->assertDontSee('Later.');
+    }
+
+    public function test_the_admin_frame_asks_who_is_calling_and_the_organization_and_nothing_else(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $this->get('/admin/roles')->assertOk();
+
+        $this->assertSame(['/api/v1/roles', '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+    }
+
+    public function test_the_member_frame_asks_who_is_calling_and_the_organization_and_nothing_else(): void
+    {
+        $this->signInHolding([]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['signInAddress' => 'member@example.org', 'hasPassword' => true, 'leastPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+
+        $this->get('/portal/security/signIn')->assertOk();
+
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId.'/signInSecurity', '/api/v1/organization'], array_column($this->api->calls, 'path'));
     }
 
     public function test_a_page_says_its_width_in_one_word_and_the_layout_writes_the_class(): void
@@ -205,8 +228,7 @@ final class LayoutTest extends AdminScreenTestCase
     private function signedIn(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view')]));
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, ['system.role.view'], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
     }
 
     /**

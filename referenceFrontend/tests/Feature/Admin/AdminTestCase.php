@@ -56,6 +56,9 @@ abstract class AdminTestCase extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'personId' => self::ME,
+            'personName' => AdminScreenTestCase::ACCOUNT_NAME,
+            'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
+            'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'ClientClientClientCli01',
             'personalTokenId' => null,
             'scope' => 'everything',
@@ -67,11 +70,6 @@ abstract class AdminTestCase extends TestCase
             'rolePowersUntil' => null,
         ]);
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
-        $this->api->always('GET', '/api/v1/people/'.self::ME, 200, AdminScreenTestCase::ownRecord(self::ME));
-        $this->api->always('GET', '/api/v1/people/'.self::ME.'/permissions', 200, self::page(array_map(
-            static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']], 'limitedTo' => [], 'heldInGoodStanding' => false],
-            array_values($permissions),
-        )));
     }
 
     /**

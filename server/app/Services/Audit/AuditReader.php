@@ -69,9 +69,6 @@ final readonly class AuditReader
     /** How many steps down from a person's own records the records that refer to them are followed. */
     private const int REFERENCE_STEPS = 3;
 
-    /** How many values one search of the entries' changes looks for. */
-    private const int SEARCH_CHUNK = 500;
-
     /** How many of a person's records one call follows to the records that refer to them, by default. */
     public const int RECORD_CEILING = 10_000;
 
@@ -404,8 +401,11 @@ final readonly class AuditReader
     }
 
     /**
-     * The records with an entry whose changes hold any of the patterns, read through the index on what
-     * entries changed, a chunk of patterns at a time.
+     * The records with an entry whose changes hold any of the patterns, in one statement however many
+     * patterns there are (R583). Each pattern is looked up on its own in the index on what entries changed,
+     * joined to the list of patterns, so the database never weighs a long list of alternatives against
+     * every entry: what the search costs follows the patterns and the entries they find, never the size
+     * of the trail, and does not hang on what the database last learned of the table.
      *
      * @param  list<list<array<string, string>>>  $patterns  Each a list of changes an entry's changes contain.
      * @return array<string, array<string, true>> Record ids by kind.
@@ -414,16 +414,19 @@ final readonly class AuditReader
      */
     private function recordsMatching(array $patterns): array
     {
+        if ($patterns === []) {
+            return [];
+        }
+        $wanted = array_map(static fn (array $pattern): string => json_encode($pattern, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $patterns);
+        $rows = $this->connections->connection()->select(
+            'SELECT DISTINCT matched.record_kind, matched.record_public_id FROM unnest(?::jsonb[]) AS wanted(pattern) '
+            .'CROSS JOIN LATERAL (SELECT record_kind, record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' WHERE changes @> wanted.pattern) AS matched',
+            [self::textArray($wanted)],
+        );
         $found = [];
-        foreach (array_chunk($patterns, self::SEARCH_CHUNK) as $chunk) {
-            $bindings = array_map(static fn (array $pattern): string => json_encode($pattern, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $chunk);
-            $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
-                ->whereRaw(implode(' OR ', array_fill(0, count($chunk), 'changes @> ?::jsonb')), $bindings)
-                ->distinct()->get(['record_kind', 'record_public_id']);
-            foreach ($rows as $row) {
-                /** @var object{record_kind: string, record_public_id: string} $row */
-                $found[$row->record_kind][$row->record_public_id] = true;
-            }
+        foreach ($rows as $row) {
+            /** @var object{record_kind: string, record_public_id: string} $row */
+            $found[$row->record_kind][$row->record_public_id] = true;
         }
 
         return $found;

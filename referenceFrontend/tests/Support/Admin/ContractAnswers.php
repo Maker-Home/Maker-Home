@@ -57,12 +57,15 @@ final class ContractAnswers
      *
      * @param  string  $personId  Whose it is.
      * @param  string  $signInSessionId  Its sign-in session.
+     * @param  list<string>  $permissionsHeld  The permission keys the person holds.
+     * @param  string  $name  The person's name.
+     * @param  ?string  $signInAddress  The address they sign in with.
      * @return array<string, mixed>
      */
-    public static function currentToken(string $personId, string $signInSessionId): array
+    public static function currentToken(string $personId, string $signInSessionId, array $permissionsHeld = [], string $name = 'Sample Person', ?string $signInAddress = 'sample.person@example.org'): array
     {
         return [
-            'personId' => $personId, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scope' => 'everything',
+            'personId' => $personId, 'personName' => $name, 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
             'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z',
         ];

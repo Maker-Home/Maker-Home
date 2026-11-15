@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\PermissionKey;
-use App\ApiClient\Person;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalPerson;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -49,21 +47,20 @@ final class AdminServiceProvider extends ServiceProvider
      * Give the admin layout the menu the person is offered, in its groups with the one that holds the page
      * open; whether to draw the switch, which is drawn only for a person the API says holds a permission,
      * so has something on both sides (POR-16); and the person's name and sign-in address for the account
-     * menu, as readPerson answers them, or none where it does not.
+     * menu, as the read of who is calling answers them (R580), or none where it does not.
      */
     public function boot(): void
     {
         View::composer('components.layouts.admin', static function (BladeView $view): void {
             $person = app(CurrentPerson::class);
-            $record = app(PortalPerson::class)->record();
             $view->with([
                 'adminMenu' => app(AdminMenu::class)->sectionsFor(
                     static fn (PermissionKey $permission): bool => $person->holds($permission),
                     app(Router::class)->currentRouteName(),
                 ),
                 'showsSwitch' => $person->permissions() !== [],
-                'accountName' => $record instanceof Person ? $record->name : null,
-                'accountAddress' => $record instanceof Person ? $record->signInAddress : null,
+                'accountName' => $person->name(),
+                'accountAddress' => $person->signInAddress(),
             ]);
         });
     }

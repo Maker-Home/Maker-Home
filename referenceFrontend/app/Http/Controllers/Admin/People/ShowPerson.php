@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\AuditEntryKind;
 use App\ApiClient\ChatTransport;
 use App\ApiClient\ChatTransportList;
 use App\ApiClient\ImportRun;
@@ -43,12 +42,9 @@ use Illuminate\Http\Response;
  * searches the roll (listPeople) for a guardian to add or a record to merge, a page at a time by its
  * own cursor, each person found shown with their email address where the API answers it.
  *
- * The page leads to what is kept on other screens (ADM-2, AUD-7, W-110): the newest changes about the
- * person (listAuditEntries by aboutPersonId, changes only, so the page's own reads are left to the whole
- * trail): to their record and the records of their own, such as a contact point, the sign-in address
- * with the ID that was seen, a guardian, a suspension, a membership or a role, each with its kind of
- * record and whether the person did it or it was done to them; the way to the whole of it and to what
- * the person did, their roles, and resetting their second factor. The chat transports a tie can name are
+ * The page leads to what is kept on other screens (ADM-2, AUD-7, W-110): the person's history and what
+ * they did, on the audit trail's screen, which reads them when it is opened, so the page reads no entry
+ * of the trail when it opens (R582); their roles; and resetting their second factor. The chat transports a tie can name are
  * those listChatTransports gives a holder of the permission to tie one, and only those that take a tie
  * now are offered. Times are shown in the organization's time zone.
  *
@@ -71,9 +67,6 @@ final readonly class ShowPerson
 
     /** How many people the duplicates and the search show. */
     private const int FEW = 10;
-
-    /** How many of the newest changes to the record the page shows; its reads are left to the whole trail. */
-    public const int HISTORY = 5;
 
     /** The kind of record a person is in the audit trail. */
     public const string PERSON_RECORD = 'person';
@@ -144,8 +137,7 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonGivenRoles($personId, $cursors['roles']), 'listPersonGivenRoles') : null,
             'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
                 ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
-            'history' => $this->access->holds(PermissionKey::SystemAuditView)
-                ? $this->part($this->api->listAuditEntries(kind: AuditEntryKind::Change, aboutPersonId: $personId, limit: self::HISTORY), 'listAuditEntries') : null,
+            'showsHistory' => $this->access->holds(PermissionKey::SystemAuditView),
             'chatTransports' => $this->chatTransports($person),
             'refreshRun' => $this->refreshRun($request, $personId),
             'signInKey' => $this->keys->forForm($request, 'signInAddress'),

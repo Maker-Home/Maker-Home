@@ -72,12 +72,13 @@ abstract class AdminScreenTestCase extends TestCase
      *
      * @param  list<string>  $permissions  The permission keys the API says they hold.
      * @param  string  $timeZone  The organization's time zone.
+     * @param  string  $name  Their name, as the read of who is calling answers it.
+     * @param  ?string  $signInAddress  The address they sign in with, as the same read answers it.
      */
-    protected function signInHolding(array $permissions, string $timeZone = 'UTC'): void
+    protected function signInHolding(array $permissions, string $timeZone = 'UTC', string $name = self::ACCOUNT_NAME, ?string $signInAddress = self::ACCOUNT_ADDRESS): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list(array_map(A::personPermission(...), $permissions)));
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, $permissions, $name, $signInAddress));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization($timeZone));
     }
 

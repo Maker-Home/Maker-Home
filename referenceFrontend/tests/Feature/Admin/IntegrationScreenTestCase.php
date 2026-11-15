@@ -61,6 +61,9 @@ abstract class IntegrationScreenTestCase extends TestCase
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'personId' => self::PERSON_ID,
+            'personName' => AdminScreenTestCase::ACCOUNT_NAME,
+            'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
+            'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'FrontendClientId000001',
             'personalTokenId' => null,
             'scope' => 'everything',
@@ -70,16 +73,6 @@ abstract class IntegrationScreenTestCase extends TestCase
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
-        ]);
-        $this->api->always('GET', '/api/v1/people/'.self::PERSON_ID, 200, AdminScreenTestCase::ownRecord(self::PERSON_ID));
-        $this->api->always('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions', 200, [
-            'items' => array_map(static fn (PermissionKey $permission): array => [
-                'permission' => $permission->value,
-                'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']],
-                'limitedTo' => [],
-                'heldInGoodStanding' => false,
-            ], $permissions),
-            'nextCursor' => null,
         ]);
     }
 

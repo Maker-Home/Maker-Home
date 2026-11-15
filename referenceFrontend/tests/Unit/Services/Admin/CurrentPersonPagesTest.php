@@ -32,36 +32,24 @@ final class CurrentPersonPagesTest extends TestCase
         $this->api = new ScriptedApiTransport;
     }
 
-    public function test_it_holds_what_the_api_lists_for_the_tokens_person_over_every_page_read_once(): void
+    public function test_it_holds_what_the_read_of_who_is_calling_answers_and_asks_nothing_else(): void
     {
-        $this->currentToken();
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.plugin.view')], 'nextCursor' => 'second']);
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.import.view')], 'nextCursor' => null]);
-        $permissions = $this->permissions(signedIn: true);
+        $this->currentToken(['system.plugin.view', 'system.import.view']);
+        $person = $this->permissions(signedIn: true);
 
-        $this->assertTrue($permissions->holds(PermissionKey::SystemPluginView));
-        $this->assertTrue($permissions->holds(PermissionKey::SystemImportView));
-        $this->assertFalse($permissions->holds(PermissionKey::SystemPluginManage));
-        $calls = $this->api->callsTo('GET', self::PERMISSIONS_PATH);
-        $this->assertCount(2, $calls);
-        $this->assertSame(['limit' => '200'], $calls[0]['query']);
-        $this->assertSame(['cursor' => 'second', 'limit' => '200'], $calls[1]['query']);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'));
+        $this->assertTrue($person->holds(PermissionKey::SystemPluginView));
+        $this->assertTrue($person->holds(PermissionKey::SystemImportView));
+        $this->assertFalse($person->holds(PermissionKey::SystemPluginManage));
+        $this->assertSame('Sample Person', $person->name());
+        $this->assertSame(['GET /api/v1/tokens/current'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
+        $this->assertSame([], $this->api->callsTo('GET', self::PERMISSIONS_PATH));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::PERSON_ID));
     }
 
     public function test_nobody_signed_in_holds_nothing_and_the_api_is_not_asked(): void
     {
         $this->assertFalse($this->permissions(signedIn: false)->holds(PermissionKey::SystemPluginView));
         $this->assertSame([], $this->api->calls);
-    }
-
-    public function test_a_refused_list_holds_nothing(): void
-    {
-        $this->currentToken();
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.plugin.view')], 'nextCursor' => 'second']);
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 429, ['error' => ['code' => 'overLimit', 'message' => 'Not now.', 'devMessage' => 'Over the limit.', 'fields' => new \stdClass]]);
-
-        $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemPluginView));
     }
 
     public function test_a_refused_token_holds_nothing(): void
@@ -87,24 +75,15 @@ final class CurrentPersonPagesTest extends TestCase
 
     /**
      * Script the token's answer.
+     *
+     * @param  list<string>  $held  The permission keys the person holds.
      */
-    private function currentToken(): void
+    private function currentToken(array $held): void
     {
         $this->api->answer('GET', '/api/v1/tokens/current', 200, [
-            'personId' => self::PERSON_ID, 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scope' => 'everything',
+            'personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => $held, 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
         ]);
-    }
-
-    /**
-     * One permission as `listPersonPermissions` answers it.
-     *
-     * @param  string  $permission  Its key.
-     * @return array<string, mixed>
-     */
-    private static function item(string $permission): array
-    {
-        return ['permission' => $permission, 'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']], 'limitedTo' => [], 'heldInGoodStanding' => false];
     }
 }

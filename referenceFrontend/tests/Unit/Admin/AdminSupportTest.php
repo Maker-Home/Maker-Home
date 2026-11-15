@@ -49,11 +49,9 @@ final class AdminSupportTest extends TestCase
         $this->assertSame(['Home', 'People', 'Plans'], $labels($menu->entriesFor(static fn (PermissionKey $permission): bool => true)));
     }
 
-    public function test_access_reads_every_page_of_the_persons_permissions_once(): void
+    public function test_access_reads_the_token_once_and_holds_the_keys_it_names(): void
     {
-        $api = $this->signedInApi();
-        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 200, ['items' => [['permission' => 'members.person.list', 'roles' => [], 'limitedTo' => [], 'heldInGoodStanding' => false]], 'nextCursor' => 'second']);
-        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 200, ['items' => [['permission' => 'system.queue.work', 'roles' => [], 'limitedTo' => [], 'heldInGoodStanding' => false]], 'nextCursor' => null]);
+        $api = $this->signedInApi(['members.person.list', 'system.queue.work']);
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), new MemoryLogger);
 
         $this->assertTrue($access->holds(PermissionKey::MembersPersonList));
@@ -61,22 +59,19 @@ final class AdminSupportTest extends TestCase
         $this->assertFalse($access->holds(PermissionKey::MembersPersonCreate));
         $this->assertSame(self::ME, $access->id());
 
-        $pages = $api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions');
-        $this->assertCount(2, $pages);
-        $this->assertSame(['cursor' => 'second', 'limit' => '200'], $pages[1]['query']);
         $this->assertCount(1, $api->callsTo('GET', '/api/v1/tokens/current'));
+        $this->assertSame([], $api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
     }
 
-    public function test_access_holds_nothing_when_the_api_refuses_and_logs_why(): void
+    public function test_access_holds_nothing_when_the_api_refuses_and_logs_why_once(): void
     {
-        $api = $this->signedInApi();
-        $api->answer('GET', '/api/v1/people/'.self::ME.'/permissions', 503, ['error' => ['code' => 'unavailable', 'message' => 'Try again.', 'devMessage' => 'Down for a moment.', 'fields' => new \stdClass]]);
+        $api = (new ScriptedApi)->answer('GET', '/api/v1/tokens/current', 503, ['error' => ['code' => 'unavailable', 'message' => 'Try again.', 'devMessage' => 'Down for a moment.', 'fields' => new \stdClass]]);
         $log = new MemoryLogger;
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), $log);
 
         $this->assertFalse($access->holds(PermissionKey::MembersPersonList));
         $this->assertFalse($access->holds(PermissionKey::SystemQueueWork));
-        $this->assertCount(1, $api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
+        $this->assertCount(1, $api->callsTo('GET', '/api/v1/tokens/current'));
         $this->assertTrue($log->has('info', 'The person\'s permissions could not be read, so no admin screen that needs one is offered'));
     }
 
@@ -181,11 +176,16 @@ final class AdminSupportTest extends TestCase
 
     /**
      * An API that says the token stands for {@see ME}.
+     *
+     * @param  list<string>  $held  The permission keys it says they hold.
      */
-    private function signedInApi(): ScriptedApi
+    private function signedInApi(array $held): ScriptedApi
     {
         return (new ScriptedApi)->always('GET', '/api/v1/tokens/current', 200, [
             'personId' => self::ME,
+            'personName' => 'Sample Person',
+            'signInAddress' => null,
+            'permissionsHeld' => $held,
             'clientId' => null,
             'personalTokenId' => null,
             'scope' => 'everything',

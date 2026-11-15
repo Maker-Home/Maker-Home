@@ -61,8 +61,9 @@ abstract class PortalTestCase extends AdminScreenTestCase
      */
     protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
     {
-        $this->signInHolding($permissions);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, $fields));
+        $record = self::personAnswer($this->personId, $fields);
+        $this->signInHolding($permissions, 'UTC', (string) $record['name'], is_string($record['signInAddress']) ? $record['signInAddress'] : null);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list($memberships));
     }
 

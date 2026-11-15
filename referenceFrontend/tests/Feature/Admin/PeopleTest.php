@@ -317,7 +317,7 @@ final class PeopleTest extends AdminTestCase
         foreach (['Email for messages', 'Date of birth', 'Signs in with', 'Suspended', 'On record since', 'data-testid="guardians"', 'data-testid="detailsForm"'] as $absent) {
             $page->assertDontSee($absent, false);
         }
-        $this->assertSame([self::PEOPLE.'/'.self::OTHER, '/api/v1/tokens/current', self::PEOPLE.'/'.self::ME.'/permissions', '/api/v1/organization', self::PEOPLE.'/'.self::ME], array_column($this->api->calls, 'path'), 'Nothing beside the record and what every page reads (who is signed in, for the account menu, and what they may do) is asked of a person who may not see it.');
+        $this->assertSame([self::PEOPLE.'/'.self::OTHER, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing beside the record and what every page reads (who is signed in, with what they may do, and the organization) is asked of a person who may not see it.');
     }
 
     public function test_a_persons_page_shows_each_part_the_person_may_see(): void

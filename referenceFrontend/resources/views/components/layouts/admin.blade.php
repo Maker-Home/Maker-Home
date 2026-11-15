@@ -10,7 +10,7 @@
     its entry in its own service provider and never edits this file to add itself. Each group is a
     <details> element, open when it holds the page shown, so the menu works with script off. The switch is drawn only where
     $showsSwitch says the API gives the person a permission, so a member with no role never sees it; the
-    account menu shows $accountName and $accountAddress as readPerson answers them. All four come from
+    account menu shows $accountName and $accountAddress as the read of who is calling answers them. All four come from
     App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
     dialog that confirms it is you is drawn by the page shell.
 --}}

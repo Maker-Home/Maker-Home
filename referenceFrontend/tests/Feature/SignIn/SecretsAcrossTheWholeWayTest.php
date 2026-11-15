@@ -130,14 +130,10 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
     private function signedInAdmin(): void
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
-            'personId' => self::ME, 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scope' => 'everything',
+            'personId' => self::ME, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [PermissionKey::MembersPersonSuspend->value, PermissionKey::MembersPersonView->value], 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+10 minutes'), 'signInSessionId' => 'SessionSessionSession01',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
         ]);
-        $this->api->always('GET', '/api/v1/people/'.self::ME.'/permissions', 200, self::page(array_map(
-            static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']], 'limitedTo' => [], 'heldInGoodStanding' => false],
-            [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView],
-        )));
         $this->api->always('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
     }
 

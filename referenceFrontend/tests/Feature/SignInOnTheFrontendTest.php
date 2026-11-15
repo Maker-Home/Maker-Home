@@ -302,7 +302,7 @@ final class SignInOnTheFrontendTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
         $this->api->answer('GET', self::CURRENT_TOKEN, 200, [
-            'personId' => 'PersonId00000000000001', 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scope' => 'everything',
+            'personId' => 'PersonId00000000000001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'SignInSessionId0000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
         ]);

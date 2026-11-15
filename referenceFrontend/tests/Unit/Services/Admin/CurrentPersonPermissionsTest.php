@@ -21,25 +21,18 @@ final class CurrentPersonPermissionsTest extends TestCase
 {
     private const string PERSON_ID = 'Person0000000000000000001';
 
-    public function test_every_page_of_the_persons_permissions_is_read_once_a_request(): void
+    public function test_the_keys_name_and_address_come_from_the_one_read_of_who_is_calling_once_a_request(): void
     {
-        $transport = new FakeApiTransport([
-            [200, self::token()],
-            [200, self::permissionPage(['system.job.view'], 'secondPage')],
-            [200, self::permissionPage(['system.log.view'], null)],
-        ]);
+        $transport = new FakeApiTransport([[200, self::token(['system.job.view', 'system.log.view'])]]);
         $permissions = $this->permissions($transport, signedIn: true);
 
         $this->assertTrue($permissions->holds(PermissionKey::SystemJobView));
         $this->assertTrue($permissions->holds(PermissionKey::SystemLogView));
         $this->assertFalse($permissions->holds(PermissionKey::SystemSettingView));
-        $this->assertSame([
-            ['method' => 'GET', 'path' => '/api/v1/tokens/current'],
-            ['method' => 'GET', 'path' => '/api/v1/people/'.self::PERSON_ID.'/permissions'],
-            ['method' => 'GET', 'path' => '/api/v1/people/'.self::PERSON_ID.'/permissions'],
-        ], $transport->calls);
-        $this->assertSame(['limit' => '200'], $transport->sent[1]['query']);
-        $this->assertSame(['cursor' => 'secondPage', 'limit' => '200'], $transport->sent[2]['query']);
+        $this->assertSame('Sample Person', $permissions->name());
+        $this->assertSame('sample.person@example.org', $permissions->signInAddress());
+        $this->assertSame(self::PERSON_ID, $permissions->id());
+        $this->assertSame([['method' => 'GET', 'path' => '/api/v1/tokens/current']], $transport->calls);
     }
 
     public function test_nobody_signed_in_holds_nothing_and_the_api_is_not_asked(): void
@@ -53,10 +46,14 @@ final class CurrentPersonPermissionsTest extends TestCase
     public function test_a_refusal_leaves_the_person_holding_nothing_and_says_why_in_the_log(): void
     {
         $log = new MemoryLogger;
-        $transport = new FakeApiTransport([[200, self::token()], [403, self::refusal('permissionMissing')]]);
+        $transport = new FakeApiTransport([[403, self::refusal('scopeExcludes')]]);
+        $permissions = $this->permissions($transport, signedIn: true, log: $log);
 
-        $this->assertFalse($this->permissions($transport, signedIn: true, log: $log)->holds(PermissionKey::SystemJobView));
-        $this->assertStringContainsString('permissionMissing', (string) json_encode($log->entries()));
+        $this->assertFalse($permissions->holds(PermissionKey::SystemJobView));
+        $this->assertFalse($permissions->holds(PermissionKey::SystemLogView));
+        $this->assertNull($permissions->name());
+        $this->assertStringContainsString('scopeExcludes', (string) json_encode($log->entries()));
+        $this->assertCount(1, $transport->calls);
     }
 
     public function test_an_answer_the_client_cannot_read_leaves_the_person_holding_nothing(): void
@@ -83,11 +80,16 @@ final class CurrentPersonPermissionsTest extends TestCase
 
     /**
      * The token as readCurrentToken answers it.
+     *
+     * @param  list<string>  $held  The permission keys the person holds.
      */
-    private static function token(): string
+    private static function token(array $held): string
     {
         return (string) json_encode([
             'personId' => self::PERSON_ID,
+            'personName' => 'Sample Person',
+            'signInAddress' => 'sample.person@example.org',
+            'permissionsHeld' => $held,
             'clientId' => 'Client0000000000000000001',
             'personalTokenId' => null,
             'scope' => 'everything',
@@ -97,20 +99,6 @@ final class CurrentPersonPermissionsTest extends TestCase
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
-        ]);
-    }
-
-    /**
-     * A page of permissions as listPersonPermissions answers it.
-     *
-     * @param  list<string>  $keys  The permissions.
-     * @param  ?string  $nextCursor  The cursor for the next page.
-     */
-    private static function permissionPage(array $keys, ?string $nextCursor): string
-    {
-        return (string) json_encode([
-            'items' => array_map(static fn (string $key): array => ['permission' => $key, 'roles' => [['id' => 'Role00000000000000000001', 'name' => 'Sample role']], 'limitedTo' => [], 'heldInGoodStanding' => false], $keys),
-            'nextCursor' => $nextCursor,
         ]);
     }
 

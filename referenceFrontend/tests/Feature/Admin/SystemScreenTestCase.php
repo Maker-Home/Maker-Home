@@ -93,7 +93,7 @@ abstract class SystemScreenTestCase extends TestCase
     }
 
     /**
-     * Sign a person in who holds the permissions given, as the API answers listPersonPermissions.
+     * Sign a person in who holds the permissions given, as the read of who is calling answers them.
      *
      * @param  PermissionKey  ...$permissions  What their roles give.
      */
@@ -102,6 +102,9 @@ abstract class SystemScreenTestCase extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('theAccessToken', 'theRefreshToken', time() + 600))->toArray()]);
         $this->answer('GET', '/api/v1/tokens/current', 200, [
             'personId' => self::PERSON_ID,
+            'personName' => AdminScreenTestCase::ACCOUNT_NAME,
+            'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
+            'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'Client0000000000000000001',
             'personalTokenId' => null,
             'scope' => 'everything',
@@ -111,16 +114,6 @@ abstract class SystemScreenTestCase extends TestCase
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600),
-        ]);
-        $this->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, AdminScreenTestCase::ownRecord(self::PERSON_ID));
-        $this->answer('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions', 200, [
-            'items' => array_map(static fn (PermissionKey $permission): array => [
-                'permission' => $permission->value,
-                'roles' => [['id' => 'Role00000000000000000001', 'name' => 'Sample role']],
-                'limitedTo' => [],
-                'heldInGoodStanding' => false,
-            ], $permissions),
-            'nextCursor' => null,
         ]);
     }
 

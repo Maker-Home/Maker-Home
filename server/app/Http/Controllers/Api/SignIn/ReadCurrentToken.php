@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\RolePowers;
+use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Resources\SignIn\CurrentToken;
@@ -15,21 +17,32 @@ use App\Support\SignIn\CurrentAccessToken;
 use Illuminate\Http\Request;
 
 /**
- * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21): who it
- * stands for, its client, its scope and times, when each factor was last proven in its sign-in session,
- * and whether the person's roles count now. The token is never in a path, so it is the current one.
- * Whether the roles count is the permission function's own answer ({@see RolePowers}), so the token
- * never says they are live where a call a role allows would be told a second factor is needed.
+ * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21, R580): who it
+ * stands for, with their name, their sign-in address and the permission keys they hold apart from any
+ * one record, its client, its scope and times, when each factor was last proven in its sign-in session,
+ * and whether the person's roles count now. It is the one read of who is calling: a page's frame asks it
+ * and nothing else about the caller. The token is never in a path, so it is the current one, and the
+ * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
+ * are the permission function's own answers ({@see RolePowers}, {@see StandingPermissions}), so the
+ * token never says they are live where a call a role allows would be told a second factor is needed,
+ * and nothing about what is held is worked out here.
+ *
+ * Its largest cost is a fixed number of statements, the same for a person with one role and with
+ * twenty: the person's sign-in address, their roles' holdings and their standing are each read once.
  */
 final readonly class ReadCurrentToken
 {
     /**
      * @param  SignInSessions  $sessions  Until when the roles count in the session.
      * @param  RolePowers  $powers  Whether they count for the caller now.
+     * @param  StandingPermissions  $held  The permission keys the caller holds apart from any record.
+     * @param  SignInAddresses  $signIns  The address the person signs in with.
      */
     public function __construct(
         private SignInSessions $sessions,
         private RolePowers $powers,
+        private StandingPermissions $held,
+        private SignInAddresses $signIns,
     ) {}
 
     /**
@@ -54,9 +67,13 @@ final readonly class ReadCurrentToken
         }
         $powersUntil = $browser && $this->powers->areLive(Caller::of($request)) ? $this->sessions->rolePowersUntil($session) : null;
         $clientId = ! $browser || $token->clientId === null ? null : PublicId::fromText($token->clientId);
+        $person = $session->signedInPerson();
 
         return new CurrentToken(
-            $session->signedInPerson()->publicId(),
+            $person->publicId(),
+            $person->name,
+            $this->signIns->of($person)?->value,
+            $this->held->heldApartFromRecords(Caller::of($request)),
             $clientId instanceof PublicId ? $clientId : null,
             $personal ? $session->publicId() : null,
             $token->scopes[0],

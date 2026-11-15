@@ -11,7 +11,7 @@ use App\Services\Admin\FreshProofs;
  * The actions of a person's page beyond the record's own forms (docs/design.md ADM-2, MEM-21, SLK-2,
  * MIG-29, AUD-7, MSG-8): a sign-in address given after a photo ID is checked, through a fresh proof; a
  * chat account tied and untied by hand; the person brought up to date from the import source; the
- * record's history and the ways to the actions on other screens; and which messages were an admin's test.
+ * ways to the record's history and to the actions on other screens; and which messages were an admin's test.
  * Each is offered only to a person the API says may use it, and each refusal is shown in the API's words.
  */
 final class PersonPageTest extends AdminTestCase
@@ -246,30 +246,47 @@ final class PersonPageTest extends AdminTestCase
         $imported->assertDontSee('is not given here');
     }
 
-    public function test_the_page_shows_the_newest_changes_about_the_person_and_leads_to_the_trail_the_roles_and_the_second_factor_reset(): void
+    public function test_the_page_reads_no_history_and_leads_to_it_to_the_roles_and_to_the_second_factor_reset(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView, PermissionKey::SystemRoleView, PermissionKey::MembersSecondFactorReset);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::page([
-            self::auditEntry(),
-            self::auditEntry(['id' => 'EntryEntryEntryEntry02', 'actor' => ['kind' => 'person', 'personId' => self::OTHER, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
-                'operationId' => 'updatePersonDetails', 'record' => ['kind' => 'contactPoint', 'id' => 'PointPointPointPoint01'],
-                'changes' => [['field' => 'address', 'auditClass' => 'sensitive', 'before' => null, 'after' => null]]]),
-        ]) + ['recordsNotFollowed' => 0]);
         $this->api->answer('GET', self::PERSON.'/givenRoles', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        // Changes alone: every view of the page is a read on the person's trail, and would fill the card.
-        $this->assertSame(['kind' => 'change', 'aboutPersonId' => self::OTHER, 'limit' => '5'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
-        $page->assertSeeInOrder(['Update person details', 'By someone else', 'Changed: postal line1', 'Update person details', 'By this person', 'Changed: address']);
-        $page->assertDontSee('updatePersonDetails');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/auditEntries'), 'The history is read on the audit trail\'s screen, when it is opened.');
+        $page->assertSee('data-testid="history"', false)->assertDontSee('data-testid="historyEntry"', false);
         $page->assertSee('href="http://localhost/admin/audit?aboutPersonId='.self::OTHER.'"', false);
         $page->assertSee('href="http://localhost/admin/audit?actorPersonId='.self::OTHER.'"', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'"', false);
         $page->assertSee('<details class="mh-confirm-action" id="resetSecondFactor"', false)->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.self::OTHER.'"', false);
         $page->assertSee('data-testid="signsInWith">signs@example.org</dd>', false)->assertDontSee('data-testid="signInAddressForm"', false);
         self::assertEveryFormCarriesTheToken($page);
+    }
+
+    public function test_the_page_asks_only_for_what_it_draws_when_it_opens(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => null, 'contactPoints' => [self::chatPoint()]]));
+        $this->api->answer('GET', self::PERSON.'/possibleDuplicates', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/memberships', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/givenRoles', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', true)]));
+
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="history"', false)->assertSee('Sample chat: U0SAMPLE01');
+
+        $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
+        $this->assertSame([
+            'GET /api/v1/people/'.self::OTHER,
+            'GET /api/v1/tokens/current',
+            'GET /api/v1/people/'.self::OTHER.'/possibleDuplicates',
+            'GET /api/v1/people/'.self::OTHER.'/memberships',
+            'GET /api/v1/people/'.self::OTHER.'/givenRoles',
+            'GET /api/v1/people/'.self::OTHER.'/messages',
+            'GET /api/v1/chatTransports',
+            'GET /api/v1/organization',
+        ], $asked);
     }
 
     public function test_an_email_address_not_confirmed_says_so_and_its_link_is_sent_again_with_one_idempotency_key(): void
@@ -333,17 +350,6 @@ final class PersonPageTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="emailNotConfirmed"', false)->assertDontSee('Send the confirmation link again');
     }
 
-    public function test_a_history_the_api_refuses_is_shown_in_its_place_in_its_words(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', '/api/v1/auditEntries', 403, self::refusal('secondFactorNeeded', 'Give your second factor again to read the trail.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
-
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="history"', false)->assertSee('Give your second factor again to read the trail.')
-            ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
-    }
-
     public function test_a_message_an_admin_sent_as_a_test_is_marked_as_one_and_no_other_is(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView);
@@ -391,17 +397,14 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_cards_show_their_times_in_the_organizations_time_zone(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView);
+        $this->holding(PermissionKey::MembersPersonView);
         $person = self::person(self::OTHER);
         $this->api->answer('GET', self::PERSON, 200, $person);
-        $entry = self::auditEntry();
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::page([$entry]) + ['recordsNotFollowed' => 0]);
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $at = new \DateTimeImmutable((string) $entry['at']);
+        $at = new \DateTimeImmutable((string) $person['createdAt']);
         $page->assertSee($at->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y, H:i T'));
-        $page->assertSee((new \DateTimeImmutable((string) $person['createdAt']))->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y, H:i T'));
         $page->assertDontSee($at->setTimezone(new \DateTimeZone('UTC'))->format('j M Y, H:i').' UTC');
     }
 
@@ -440,32 +443,6 @@ final class PersonPageTest extends AdminTestCase
             'id' => 'RunRunRunRunRunRunRun01', 'pluginId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
             'startedByPersonId' => self::ME, 'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0,
             'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0,
-            ...$fields,
-        ];
-    }
-
-    /**
-     * An entry of the audit trail about the person, as the API answers it: by default a change another
-     * admin made to the person's record itself.
-     *
-     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
-     * @return array<string, mixed>
-     */
-    private static function auditEntry(array $fields = []): array
-    {
-        return [
-            'id' => 'EntryEntryEntryEntry01',
-            'at' => self::at('-2 hours'),
-            'kind' => 'change',
-            'actor' => ['kind' => 'person', 'personId' => self::ME, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
-            'credential' => ['kind' => 'token', 'scope' => 'everything'],
-            'operationId' => 'updatePersonDetails',
-            'record' => ['kind' => 'person', 'id' => self::OTHER],
-            'changes' => [
-                ['field' => 'postalLine1', 'auditClass' => 'sensitive', 'before' => null, 'after' => null],
-            ],
-            'from' => ['statedAddress' => null, 'connectionAddress' => null, 'vouchedBy' => 'none', 'vouchingIntegrationKeyId' => null],
-            'requestId' => null,
             ...$fields,
         ];
     }

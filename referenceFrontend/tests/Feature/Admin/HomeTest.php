@@ -72,7 +72,8 @@ final class HomeTest extends AdminTestCase
         $this->assertStringContainsString('<span class="nav-link-title">People</span>', $html);
         $this->assertStringContainsString('<span class="nav-link-title">Plans</span>', $html);
         $this->assertStringNotContainsString('<span class="nav-link-title">Memberships</span>', $html);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
     }
 
     public function test_a_person_the_api_holds_nothing_for_is_offered_only_the_home_and_their_own_pages_under_their_name(): void
@@ -172,6 +173,41 @@ final class HomeTest extends AdminTestCase
         }
 
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="organizationUnset"', false);
+    }
+
+    public function test_the_home_of_a_system_admin_asks_for_its_frame_its_queues_three_settings_and_its_cards(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
+            $this->api->answer('GET', '/api/v1/settings/'.$key, 200, self::setting($key, true, 'set'));
+        }
+        $this->api->answer('GET', '/api/v1/health', 200, ['status' => 'ok']);
+        $this->api->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastWholeStoredFiles' => null, 'lastRestoreTest' => null, 'stale' => true]);
+        foreach (['/api/v1/plugins', '/api/v1/jobQueueItems', '/api/v1/rateLimitHits', '/api/v1/integrationKeys', '/api/v1/importRuns'] as $list) {
+            $this->api->answer('GET', $list, 200, self::page([]));
+        }
+
+        $this->get('/admin')->assertOk();
+
+        $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
+        sort($asked);
+        // The settings stay one call each: no operation lists some settings by their keys.
+        $this->assertSame([
+            'GET /api/v1/backups/status',
+            'GET /api/v1/health',
+            'GET /api/v1/importRuns',
+            'GET /api/v1/integrationKeys',
+            'GET /api/v1/jobQueueItems',
+            'GET /api/v1/organization',
+            'GET /api/v1/plugins',
+            'GET /api/v1/queues',
+            'GET /api/v1/rateLimitHits',
+            'GET /api/v1/settings/organizationCurrency',
+            'GET /api/v1/settings/organizationName',
+            'GET /api/v1/settings/organizationTimeZone',
+            'GET /api/v1/tokens/current',
+        ], $asked);
     }
 
     public function test_no_setting_is_asked_of_a_person_who_may_not_see_the_settings(): void

@@ -289,8 +289,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_without_the_organizations_currency_no_price_can_be_typed_and_a_price_left_as_drawn_is_not_judged(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission(self::VIEW), A::personPermission(self::MANAGE)]));
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, [self::VIEW, self::MANAGE], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
         $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system cannot answer now.'));
         $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 

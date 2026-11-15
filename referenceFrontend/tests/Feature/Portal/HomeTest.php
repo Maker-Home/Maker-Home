@@ -159,14 +159,14 @@ final class HomeTest extends PortalTestCase
         $this->assertStringContainsString('AS', $menu);
     }
 
-    public function test_the_account_menu_says_signed_in_where_the_record_is_refused(): void
+    public function test_the_account_menu_names_the_person_from_who_is_calling_where_the_record_is_refused(): void
     {
         $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
 
         $menu = self::accountMenuOf($this->get('/portal'));
 
-        $this->assertStringContainsString('<span class="mh-account__name">Signed in</span>', $menu);
+        $this->assertStringContainsString('<span class="mh-account__name">'.self::ACCOUNT_NAME.'</span>', $menu);
         $this->assertStringContainsString('data-mh-sign-out', $menu);
     }
 
@@ -181,7 +181,8 @@ final class HomeTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="areaSwitch', $html);
         $this->assertStringNotContainsString('/admin', $html);
         $this->assertStringNotContainsString('Admin', $html);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'), 'The switch is asked for once a page.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling, with the keys the switch is drawn by, is asked for once a page.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'));
     }
 
     public function test_a_person_with_a_role_is_shown_the_switch_in_the_header_and_first_in_the_menu(): void

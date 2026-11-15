@@ -351,6 +351,30 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
     }
 
     /**
+     * The permissions the caller holds apart from any one record: what their roles give, whole or within a
+     * limit, live or not, and what they hold by their standing, read from what the function already holds
+     * ({@see held()}, {@see heldByStanding()}). A token that carries no roles holds neither.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return list<Permission>
+     */
+    #[\Override]
+    public function heldApartFromRecords(Caller $caller): array
+    {
+        if (! self::cameWithToken($caller) || ! self::carriesRoles($caller) || $caller->personId === null) {
+            return [];
+        }
+        $held = $this->held($caller);
+        $person = $this->people->find($caller->personId->value);
+        $byStanding = $person === null ? [] : $this->heldByStanding($person);
+
+        return array_values(array_filter(
+            Permission::cases(),
+            static fn (Permission $permission): bool => $held->gives($permission) || $held->givesWithin($permission) !== [] || in_array($permission, $byStanding, true),
+        ));
+    }
+
+    /**
      * Whether the person is in good standing or in grace now, which gives each permission held so.
      *
      * @param  Person  $person  The person.

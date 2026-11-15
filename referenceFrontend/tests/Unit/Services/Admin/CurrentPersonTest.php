@@ -30,21 +30,21 @@ final class CurrentPersonTest extends TestCase
         $this->assertSame([], $transport->calls);
     }
 
-    public function test_the_persons_permissions_are_what_the_api_answers_read_once_a_request(): void
+    public function test_the_person_and_their_permissions_are_what_the_read_of_who_is_calling_answers_once_a_request(): void
     {
         $personId = A::id('signedIn');
         $transport = new FakeApiTransport([
-            [200, (string) json_encode(A::currentToken($personId, A::id('session')))],
-            [200, (string) json_encode(A::list([A::personPermission('system.role.view')], 'more'))],
-            [200, (string) json_encode(A::list([A::personPermission('members.signIn.own')]))],
+            [200, (string) json_encode(A::currentToken($personId, A::id('session'), ['system.role.view', 'members.person.list'], 'Sample Admin', 'sample.admin@example.org'))],
         ]);
         $person = new CurrentPerson(new ApiClient($transport), $this->session(signedIn: true), new MemoryLogger);
 
         $this->assertSame($personId, $person->id());
-        $this->assertSame(['system.role.view', 'members.signIn.own'], $person->permissions());
+        $this->assertSame('Sample Admin', $person->name());
+        $this->assertSame('sample.admin@example.org', $person->signInAddress());
+        $this->assertSame(['system.role.view', 'members.person.list'], $person->permissions());
         $this->assertTrue($person->holds(PermissionKey::SystemRoleView));
         $this->assertFalse($person->holds(PermissionKey::SystemGlobalAdmin));
-        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$personId.'/permissions', '/api/v1/people/'.$personId.'/permissions'], array_column($transport->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current'], array_column($transport->calls, 'path'));
     }
 
     public function test_a_refusal_or_an_answer_that_cannot_be_read_holds_nothing(): void

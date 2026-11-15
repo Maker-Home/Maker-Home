@@ -12,11 +12,11 @@
     itself. On a phone the bar is a sheet under the header, opened by a link to its id.
 
     The switch between the member's pages and the admin pages is drawn only for a person the API says has
-    anything in the admin area: `listPersonPermissions` answers at least one permission
-    (App\Services\Admin\CurrentPerson, asked once a page and kept nowhere). A member with no role never
-    sees it, nor any word of the admin pages. It stands in the header on a wide screen and first in the
-    menu's sheet on a phone. The account menu names the person as `readPerson` answers them
-    ($portalPerson, App\Services\Portal\PortalPerson), and says "Signed in" where that read is refused.
+    anything in the admin area: the read of who is calling, `readCurrentToken`, holds at least one
+    permission (App\Services\Admin\CurrentPerson, asked once a page and kept nowhere). A member with no
+    role never sees it, nor any word of the admin pages. It stands in the header on a wide screen and first
+    in the menu's sheet on a phone. The account menu names the person as that same read answers them, and
+    says "Signed in" where that read is refused, so the frame asks the API about the caller once (R580).
 
     The banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots).
     `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`. `lead`, a
@@ -38,8 +38,7 @@
     $siteName = $offline ? \App\Services\Admin\OrganizationTime::NO_NAME : $organization->name();
     $bar = $portalMenu->barFor($offline ? null : $portalPerson);
     $accountEntries = $offline ? [] : $portalMenu->accountFor($portalPerson);
-    $record = $offline ? null : $portalPerson->record();
-    $person = $record instanceof \App\ApiClient\Person ? $record : null;
+    $caller = $offline ? null : app(\App\Services\Admin\CurrentPerson::class);
     $hasAdminPages = ! $offline && app(\App\Services\Admin\CurrentPerson::class)->permissions() !== [];
 @endphp
 <x-layouts.page :title="$title" area="member" :width="$width" body-class="mh-portal" :site-name="$siteName" :home="route('portal.home')">
@@ -84,7 +83,7 @@
             @if ($hasAdminPages)
                 <x-area-switch area="member" />
             @endif
-            <x-account-menu :name="$person?->name" :email="$person?->signInAddress">
+            <x-account-menu :name="$caller?->name()" :email="$caller?->signInAddress()">
                 @foreach ($accountEntries as $entry)
                     <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" />
                 @endforeach

@@ -9,7 +9,7 @@ use App\ApiClient\PermissionKey;
 /**
  * One entry of the admin screens' menu: what it says, the route it opens, its group and where it stands
  * in it, and the permissions that offer it. Whether the person holds one is the API's answer
- * (listPersonPermissions), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
+ * (readCurrentToken, the read of who is calling), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
  *
  *     (new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People)
  */

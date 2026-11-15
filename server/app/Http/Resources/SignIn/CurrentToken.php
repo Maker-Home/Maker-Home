@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Resources\SignIn;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
- * What the server holds about the token a call was made with (docs/design.md API-15, SSO-14, SEC-21):
- * who it stands for, its client, its scope, its times, its sign-in session with when each factor was
- * last proven there, and whether the person's roles count now. Every field is there for every caller:
+ * What the server holds about the token a call was made with (docs/design.md API-15, SSO-14, SEC-21,
+ * R580): who it stands for, with their name, the address they sign in with and the permission keys they
+ * hold apart from any one record, its client, its scope, its times, its sign-in session with when each
+ * factor was last proven there, and whether the person's roles count now. It is the one read of who is
+ * calling, so a page's frame needs no other call about the caller. Every field is there for every caller:
  * the only caller who reaches it is the person the token stands for. A personal token names no client and no
  * sign-in session, only itself, and proves no factor. The token itself is never in an answer.
  */
@@ -22,6 +27,9 @@ final readonly class CurrentToken implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $personId  The person it stands for.
+     * @param  string  $personName  That person's name.
+     * @param  ?string  $signInAddress  The address they sign in with; null where they have none.
+     * @param  list<Permission>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. Empty for a personal token, which carries none of its person's roles.
      * @param  ?PublicId  $clientId  The client it was issued to; null for a personal token.
      * @param  ?PublicId  $personalTokenId  The personal token it is; null for a client's token.
      * @param  TokenScope  $scope  Its scope.
@@ -34,6 +42,9 @@ final readonly class CurrentToken implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $personId,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $personName,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Format(StringFormat::Email)] public ?string $signInAddress,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $permissionsHeld,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $clientId,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $personalTokenId,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public TokenScope $scope,
