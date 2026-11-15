@@ -159,7 +159,7 @@ final class RouteWalkTest extends TestCase
         $changed = [
             'permission' => ['system.roleView', '"system.globalAdmin"', '"system.roleView"'],
             'rateLimitClass' => ['publicReading', '"admin"', '"publicReading"'],
-            'freshProof' => ['none', '"each"', '"none"'],
+            'freshProof' => ['none', '"recent"', '"none"'],
             'scopes' => [['personalToken'], '["everything"]', '["personalToken"]'],
             'ownRecords' => [true, 'false', 'true'],
             'idempotencyKey' => [true, 'false', 'true'],

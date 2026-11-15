@@ -50,7 +50,7 @@ final class IntegrationKeys
         'makeIntegrationKey' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -82,7 +82,7 @@ final class IntegrationKeys
         'replaceIntegrationKey' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

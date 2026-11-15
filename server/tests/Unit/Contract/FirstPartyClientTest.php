@@ -122,7 +122,7 @@ final class FirstPartyClientTest extends TestCase
         $this->assertSame(['makeSketch' => 'recent', 'removeSketch' => 'none', 'signInSketch' => 'none', 'unknown' => 'OutOfBoundsException'], $result);
 
         $committed = $this->app->make(ClientGenerator::class)->files(ContractFiles::read($this->app->make(ContractFiles::class)->contractPath()))['OperationProofs.php'];
-        $this->assertStringContainsString("        'makePersonalToken' => FreshProof::Each,", $committed);
+        $this->assertStringContainsString("        'changeOwnPassword' => FreshProof::Each,", $committed);
         $this->assertStringContainsString("        'assignMembership' => FreshProof::Recent,", $committed);
         $this->assertStringContainsString("        'listPeople' => FreshProof::None,", $committed);
     }

@@ -21,7 +21,7 @@ final class Imports
         'linkImportedRecord' => [
             'permission' => 'system.import.run',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -86,7 +86,7 @@ final class Imports
         'settleGoneImportRecord' => [
             'permission' => 'system.import.run',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -107,7 +107,7 @@ final class Imports
         'unlinkImportedRecord' => [
             'permission' => 'system.import.run',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

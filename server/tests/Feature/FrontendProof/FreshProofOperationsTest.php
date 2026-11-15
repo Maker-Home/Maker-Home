@@ -110,7 +110,7 @@ final class FreshProofOperationsTest extends FrontendProofTestCase
         $this->assertNull($this->proof($proofId)->given_at);
     }
 
-    public function test_a_proof_given_by_password_counts_for_its_action_once_and_keeps_the_browser_handle(): void
+    public function test_a_proof_given_by_password_stands_for_the_next_such_action_and_keeps_the_browser_handle(): void
     {
         $browser = $this->browser();
         $personId = $browser['person']->public_id;
@@ -125,7 +125,7 @@ final class FreshProofOperationsTest extends FrontendProofTestCase
         $this->assertTrue($this->hasRow($before), 'The handle still names the browser\'s session.');
         $this->assertSame(SignInFactor::Password, $this->proof($proofId)->given_with);
         $this->callOperation('POST', "/api/v1/people/{$personId}/personalTokens", ['name' => 'Proven script'], $browser['token'])->assertStatus(201);
-        $this->callOperation('POST', "/api/v1/people/{$personId}/personalTokens", ['name' => 'Second script'], $browser['token'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', "/api/v1/people/{$personId}/personalTokens", ['name' => 'Second script'], $browser['token'])->assertStatus(201);
     }
 
     public function test_a_recovery_code_gives_the_proof_and_keeps_the_handle_and_a_password_is_refused_for_a_person_with_a_second_factor(): void

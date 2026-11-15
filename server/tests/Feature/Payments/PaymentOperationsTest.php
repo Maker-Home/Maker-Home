@@ -183,7 +183,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $later->public_id)->assertJsonPath('items.0.runsOutBeforeNextRenewal', false);
     }
 
-    public function test_a_person_removes_their_own_saved_method_with_a_proof_each_time_and_its_removal_is_carried_out(): void
+    public function test_a_person_removes_their_own_saved_method_behind_a_standing_proof_and_its_removal_is_carried_out(): void
     {
         $plugin = $this->fakePlugin();
         [$person, $as] = $this->signedIn();
@@ -193,7 +193,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $admin)->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
-        $this->assertContains(['each', 'removePaymentMethod', [$person->public_id, $method->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
+        $this->assertContains(['recent', 'removePaymentMethod', [$person->public_id, $method->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(404);
         $this->work();
 

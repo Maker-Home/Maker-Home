@@ -523,6 +523,33 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/callsTheApi')->assertOk()->assertSee('newToken');
     }
 
+    public function test_a_person_who_comes_back_six_days_on_is_still_signed_in_and_the_page_is_drawn(): void
+    {
+        $this->overHttp();
+        $this->fakeRenewalAndHealth();
+        $id = $this->browserWithADueToken();
+
+        $this->travel(6)->days();
+
+        $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get($this->aSignedInPage())->assertOk()->assertSee('drawn');
+        $this->assertSame('newRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'The token was renewed with the renewal value held.');
+    }
+
+    public function test_a_person_who_comes_back_eight_days_on_is_sent_to_the_sign_in_form(): void
+    {
+        $this->overHttp();
+        $this->fakeRenewalAndHealth();
+        $id = $this->browserWithADueToken();
+        $this->app->instance(ApiTransport::class, $this->api);
+        $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
+
+        $this->travel(8)->days();
+
+        $this->asANewProcess()->withCookie('__Host-mhSession', $id)->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get($this->aSignedInPage())
+            ->assertHeader('Location', '/signIn?returnTo=%2FaSignedInPage');
+        $this->assertNull($this->app->make(SessionSignInStore::class)->grant());
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -585,6 +612,19 @@ final class SignInOnTheFrontendTest extends TestCase
 
             return is_array($sent) ? substr((string) ($sent[0]->header('Authorization')[0] ?? ''), strlen('Bearer ')) : '';
         });
+    }
+
+    /**
+     * Give the frontend a page that only a signed-in person reaches, which calls the API and says it was
+     * drawn.
+     *
+     * @return string The page's path.
+     */
+    private function aSignedInPage(): string
+    {
+        Route::middleware(['web', 'signedIn'])->get('/aSignedInPage', fn (): string => $this->app->make(ApiClient::class)->readHealth() instanceof Health ? 'drawn' : 'not drawn');
+
+        return '/aSignedInPage';
     }
 
     /**

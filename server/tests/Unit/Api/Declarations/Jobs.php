@@ -81,7 +81,7 @@ final class Jobs
         'scheduleJob' => [
             'permission' => 'system.job.schedule',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

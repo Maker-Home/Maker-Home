@@ -150,7 +150,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $orderId = (string) $ordered->json('id');
         $confirm = fn (array $headers): TestResponse => $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirmations', null, $headers);
         $confirm($as)->assertStatus(201)->assertJsonPath('id', $orderId)->assertJsonPath('amount.amount', 300);
-        $this->assertContains(['each', 'confirmCreditPayout', [$orderId]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked), 'The proof is asked for each time, for this order.');
+        $this->assertContains(['recent', 'confirmCreditPayout', [$orderId]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked), 'A standing proof is asked for, for this order.');
         $confirm($as)->assertStatus(201);
 
         $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $this->stored(CreditPayoutOrder::class)->where('public_id', $orderId)->sole()->id)->count(), 'Confirmed once.');
@@ -163,7 +163,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->json('id').'/confirmations', null, $member)->assertStatus(403);
     }
 
-    public function test_a_proof_given_for_one_payout_order_names_it_and_does_not_count_for_another(): void
+    public function test_a_proof_asked_for_one_payout_order_names_it_and_then_stands_for_another(): void
     {
         $this->app->forgetInstance(FreshProofVerifier::class);
         $made = $this->callers->signedIn();
@@ -187,8 +187,8 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->assertSame(['A payout of 2.00 USD to Sample Payer by check'], $this->app->make(FreshProofWords::class)->records($proof), 'The proof\'s page names the amount and the person, from the order.');
         $this->assertInstanceOf(FreshProof::class, $this->app->make(FreshProofs::class)->give($proof, $session, SignInFactor::AuthenticatorCode));
 
-        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->public_id.'/confirmations', null, $made['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$first->public_id.'/confirmations', null, $made['headers'])->assertStatus(201);
-        $this->assertSame(0, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $second->id)->count());
+        $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->public_id.'/confirmations', null, $made['headers'])->assertStatus(201);
+        $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $second->id)->count(), 'The proof stands for the second order as well.');
     }
 }

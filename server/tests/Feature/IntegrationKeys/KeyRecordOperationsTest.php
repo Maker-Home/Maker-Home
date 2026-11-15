@@ -98,7 +98,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
 
-        $this->assertSame([['each', 'replaceIntegrationKey', [$made['id']]], ['recent', 'revokeIntegrationKey', [$made['id']]]],
+        $this->assertSame([['recent', 'replaceIntegrationKey', [$made['id']]], ['recent', 'revokeIntegrationKey', [$made['id']]]],
             array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
         $this->assertNull(DB::table('integration_keys')->where('public_id', $made['id'])->value('revoked_at'));
     }

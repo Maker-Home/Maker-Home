@@ -41,7 +41,7 @@ Route::get('/integrationKeys', [ListIntegrationKeys::class, '__invoke'])->middle
 Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemIntegrationKeyManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference),
     AnswerStatus::using(201),
@@ -74,7 +74,7 @@ Route::delete('/integrationKeys/{integrationKeyId}', [RevokeIntegrationKey::clas
 Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrationKey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemIntegrationKeyManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
     AnswerStatus::using(201),

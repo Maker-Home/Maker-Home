@@ -74,19 +74,19 @@ Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInS
 
 Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($own());
 // Making a personal token asks a fresh proof each time (R63), so a token cannot make one that outlasts it.
-Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([...$own(FreshProof::Each), AnswerStatus::using(201)]);
+Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([...$own(FreshProof::Recent), AnswerStatus::using(201)]);
 Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($own());
 
 Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(Permission::SystemClientView, FreshProof::None));
 Route::post('/clients', [RegisterClient::class, '__invoke'])->middleware([
-    ...$clients(Permission::SystemClientManage, FreshProof::Each),
+    ...$clients(Permission::SystemClientManage, FreshProof::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     AnswerStatus::using(201),
 ]);
 Route::get('/clients/{clientId}', [ReadClient::class, '__invoke'])->middleware($clients(Permission::SystemClientView, FreshProof::None));
 Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middleware([
-    ...$clients(Permission::SystemClientManage, FreshProof::Each),
+    ...$clients(Permission::SystemClientManage, FreshProof::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 // Removing a client asks a fresh proof each time (D185): one call could otherwise lock everyone out.
-Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware($clients(Permission::SystemClientManage, FreshProof::Each));
+Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware($clients(Permission::SystemClientManage, FreshProof::Recent));

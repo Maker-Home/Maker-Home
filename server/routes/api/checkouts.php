@@ -107,7 +107,7 @@ Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, 
 Route::post('/people/{personId}/paymentMethodReplacements', [ReplacePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(...$beginning),
     KeepIdempotency::class,

@@ -43,7 +43,7 @@ Route::get('/scheduledJobs', [ListScheduledJobs::class, '__invoke'])->middleware
 Route::post('/scheduledJobs', [ScheduleJob::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemJobSchedule),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotSchedulable),
     AnswerStatus::using(201),

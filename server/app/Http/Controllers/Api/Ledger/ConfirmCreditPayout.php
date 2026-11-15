@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Confirm that a payout of credit was made (docs/design.md PAY-41, SEC-59): the person's credit is spent by
- * the order's amount. It asks for a fresh proof each time, whose page names the amount and the person, read
+ * the order's amount. It asks for a standing proof, whose page names the amount and the person, read
  * from the order as stored. An order confirmed before is answered as it stands and spends nothing again.
  * It takes an `Idempotency-Key`, so a second press is answered with the first answer (API-4).
  */

@@ -41,28 +41,28 @@ Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
 Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TaxRateNeeded),
 ]);
 Route::put('/lineKinds/{lineKind}/taxClass', [SetLineKindTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::put('/services/{serviceId}/taxClass', [SetServiceTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
 ]);

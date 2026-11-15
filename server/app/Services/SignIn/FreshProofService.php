@@ -43,8 +43,9 @@ use Psr\Clock\ClockInterface;
  * browser's token whose scope can give one; a personal token never has one. One asked for an operation
  * that asks for a recent proof, and given within the setting's seconds, is a recent proof for every such
  * operation. One asked for an operation that asks each time counts for one call of that operation on
- * exactly the records it was asked for, once, and never as a recent proof: the API layer's step names it
- * here, and the call claims it as the first statement of its own transaction ({@see claim()}), so a call
+ * exactly the records it was asked for, once, within its own shorter setting, and never as a recent
+ * proof: the API layer's step names it here, and the call claims it as the first statement of its own
+ * transaction ({@see claim()}), so a call
  * refused or failed afterwards rolls the claim back and leaves the proof unused. Of two calls racing for
  * one proof, the second waits on the first one's claim, finds it taken once that commits, and is refused
  * before its code runs.
@@ -105,8 +106,9 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
         if ($session === null) {
             return false;
         }
+        $within = $asked === FreshProofAsked::Recent ? SignInSettings::FRESH_PROOF_SECONDS : SignInSettings::ONE_CALL_PROOF_SECONDS;
         $given = FreshProof::query()->where('sign_in_session_id', $session->id)->whereNotNull('given_at')
-            ->where('given_at', '>=', $this->now()->subSeconds($this->settings->integer(SignInSettings::FRESH_PROOF_SECONDS))->format(SignInSessionService::MOMENT_FORMAT));
+            ->where('given_at', '>=', $this->now()->subSeconds($this->settings->integer($within))->format(SignInSessionService::MOMENT_FORMAT));
         if ($asked === FreshProofAsked::Recent) {
             return $given->whereIn('operation', $this->operationsAsking(FreshProofAsked::Recent))->exists();
         }

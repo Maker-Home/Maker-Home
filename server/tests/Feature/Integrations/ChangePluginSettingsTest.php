@@ -159,7 +159,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->proofs->given = true;
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(404);
-        $this->assertSame('each', $this->proofs->asked[0][0]->value);
+        $this->assertSame('recent', $this->proofs->asked[0][0]->value);
     }
 
     /**

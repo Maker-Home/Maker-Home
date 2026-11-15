@@ -93,14 +93,14 @@ Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->midd
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
-    ...$admin(Permission::MembersPersonMergeWithSignIn, FreshProof::Each),
+    ...$admin(Permission::MembersPersonMergeWithSignIn, FreshProof::Recent),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
-    ...$admin(Permission::MembersPersonSuspend, FreshProof::Each),
+    ...$admin(Permission::MembersPersonSuspend, FreshProof::Recent),
     DeclareRefusals::using(RefusalCode::AlreadySuspended),
 ]);
-Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($naming(Permission::MembersPersonSuspend, FreshProof::Each));
+Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($naming(Permission::MembersPersonSuspend, FreshProof::Recent));
 Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
     ...$naming(Permission::MembersGuardianManage),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * Confirm an order to give money back (docs/design.md PAY-10, SEC-59): the refund is sent to the payment
  * company that took the payment, by a worker, and the order is answered with its refund under way; it is
- * read until it settles. It asks for a fresh proof each time, whose page names the amount and the person,
+ * read until it settles. It asks for a standing proof, whose page names the amount and the person,
  * read from the order as stored. An order confirmed before is answered as it stands and gives nothing back
  * again. It is refused without an `Idempotency-Key` (API-4).
  */

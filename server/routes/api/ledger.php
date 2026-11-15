@@ -154,7 +154,7 @@ Route::get('/creditPayoutOrders/{creditPayoutOrderId}', [ReadCreditPayoutOrder::
 Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmCreditPayout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyCreditPayOut),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed),
     KeepIdempotency::class,

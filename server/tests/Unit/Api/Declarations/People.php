@@ -97,7 +97,7 @@ final class People
         'mergePeopleWithSignIn' => [
             'permission' => 'members.person.mergeWithSignIn',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -140,7 +140,7 @@ final class People
         'reinstatePerson' => [
             'permission' => 'members.person.suspend',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -162,7 +162,7 @@ final class People
         'suspendPerson' => [
             'permission' => 'members.person.suspend',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

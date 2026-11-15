@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersSignInAddressChangeForAnother),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,

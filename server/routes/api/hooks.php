@@ -38,7 +38,7 @@ Route::get('/webhookSubscriptions', [ListWebhookSubscriptions::class, '__invoke'
 Route::post('/webhookSubscriptions', [AddWebhookSubscription::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemWebhookSubscriptionManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AddressRefused, RefusalCode::ExportPermissionNeeded),
     AnswerStatus::using(201),
@@ -52,7 +52,7 @@ Route::get('/webhookSubscriptions/{webhookSubscriptionId}', [ReadWebhookSubscrip
 Route::patch('/webhookSubscriptions/{webhookSubscriptionId}', [ChangeWebhookSubscription::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemWebhookSubscriptionManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AddressRefused, RefusalCode::ExportPermissionNeeded),
 ]);

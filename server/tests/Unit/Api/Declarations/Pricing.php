@@ -20,7 +20,7 @@ final class Pricing
         'addTaxRate' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -41,7 +41,7 @@ final class Pricing
         'changeTaxClass' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -122,7 +122,7 @@ final class Pricing
         'setLineKindTaxClass' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -132,7 +132,7 @@ final class Pricing
         'setServiceTaxClass' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

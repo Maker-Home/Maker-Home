@@ -102,7 +102,7 @@ final class Checkouts
         'replacePaymentMethod' => [
             'permission' => 'money.paymentMethod.change',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

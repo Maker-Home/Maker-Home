@@ -43,14 +43,14 @@ Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
 Route::put('/plugins/{pluginId}/settings', [ChangePluginSettings::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemPluginChangeKeys),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AddressRefused),
 ]);
 Route::put('/plugins/{pluginId}/state', [ChangePluginState::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemPluginManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
 ]);

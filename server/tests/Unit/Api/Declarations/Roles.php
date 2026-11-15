@@ -21,7 +21,7 @@ final class Roles
         'changeGivenRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -32,7 +32,7 @@ final class Roles
         'changeRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -42,7 +42,7 @@ final class Roles
         'createRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -53,7 +53,7 @@ final class Roles
         'endGivenRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -64,7 +64,7 @@ final class Roles
         'giveRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -148,7 +148,7 @@ final class Roles
         'retireRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

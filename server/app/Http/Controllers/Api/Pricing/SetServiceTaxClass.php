@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * invoiced keeps the class it was priced in.
  *
  * Whether a service's lines are taxed is a decision of the tax table, so it is made under the tax table's
- * permission, `money.taxTable.manage`, which is for a person only (PRM-14), with a fresh proof each time,
+ * permission, `money.taxTable.manage`, which is for a person only (PRM-14), with a standing proof,
  * and never by the operations that make or change a service.
  */
 final readonly class SetServiceTaxClass

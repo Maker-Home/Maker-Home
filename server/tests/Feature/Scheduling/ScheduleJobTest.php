@@ -51,7 +51,7 @@ final class ScheduleJobTest extends JobsTestCase
         $this->assertSame('created', $entry->action);
         $this->assertSame($adminId->value, $entry->actor_person_id);
         $this->assertSame('scheduleJob', $entry->operation_id);
-        $this->assertSame([FreshProof::Each, 'scheduleJob', []], $this->proofs->asked[0]);
+        $this->assertSame([FreshProof::Recent, 'scheduleJob', []], $this->proofs->asked[0]);
     }
 
     public function test_a_one_off_job_needs_its_time_and_only_it_has_one(): void

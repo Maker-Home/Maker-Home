@@ -144,21 +144,16 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->waiting());
     }
 
-    public function test_a_proof_given_for_one_order_does_not_confirm_another(): void
+    public function test_confirming_a_refund_asks_a_standing_proof_which_covers_every_order(): void
     {
         $paid = $this->paid([1800]);
         $first = $this->ordered($paid['payment'], 500);
         $second = $this->ordered($paid['payment'], 600);
         [, $as] = $this->admin();
-        $this->app->instance(FreshProofVerifier::class, new class($first->public_id) implements FreshProofVerifier
+        $this->app->instance(FreshProofVerifier::class, new class implements FreshProofVerifier
         {
             /**
-             * @param  string  $givenFor  The one order a proof was given for.
-             */
-            public function __construct(private readonly string $givenFor) {}
-
-            /**
-             * A proof only of confirming the one order.
+             * A standing proof is there, given for another action; a proof for one call never is.
              *
              * @param  Caller  $caller  Who is calling.
              * @param  FreshProof  $asked  What is asked for.
@@ -168,7 +163,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             #[\Override]
             public function hasProof(Caller $caller, FreshProof $asked, string $operationId, array $recordIds): bool
             {
-                return $asked === FreshProof::Each && $operationId === 'confirmRefundOrder' && $recordIds === [$this->givenFor];
+                return $asked === FreshProof::Recent;
             }
 
             /**
@@ -181,11 +176,11 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             }
         });
 
-        $this->callOperation('POST', $this->confirmPath($second->public_id), null, [...$as, ...$this->key()])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->callOperation('POST', $this->confirmPath($first->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperation('POST', $this->confirmPath($second->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
 
-        $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($second)->state);
         $this->assertSame(PaymentReportsRefundState::Ordered, $this->fresh($first)->state);
+        $this->assertSame(PaymentReportsRefundState::Ordered, $this->fresh($second)->state);
     }
 
     public function test_a_confirmation_rolled_back_leaves_no_job_and_no_change(): void

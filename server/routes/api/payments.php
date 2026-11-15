@@ -44,7 +44,7 @@ Route::get('/people/{personId}/paymentMethods', [ListPersonPaymentMethods::class
 Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
@@ -78,7 +78,7 @@ Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '
 Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneySwitchManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PluginNotOffered),
     AnswerStatus::using(202),

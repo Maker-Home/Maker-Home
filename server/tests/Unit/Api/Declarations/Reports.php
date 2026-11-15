@@ -54,7 +54,7 @@ final class Reports
         'exportPersonalReportRun' => [
             'permission' => 'reports.personalData.export',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

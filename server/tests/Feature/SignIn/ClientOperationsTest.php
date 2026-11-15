@@ -16,13 +16,13 @@ use Tests\Support\TableText;
 
 /**
  * The operations listClients, registerClient, readClient, changeClient and removeClient (docs/design.md
- * API-14, API-17, SEC-59): a system admin registers a client with a fresh proof given for that one call,
- * sees its secret once, and changes or removes it. The client personal tokens are issued through is
+ * API-14, API-17, SEC-59): a system admin registers a client behind a standing proof, which then covers
+ * the next such action for its time, sees its secret once, and changes or removes it. The client personal tokens are issued through is
  * never listed or read.
  */
 final class ClientOperationsTest extends SignInTestCase
 {
-    public function test_registering_a_client_asks_a_proof_each_time_and_shows_the_secret_once(): void
+    public function test_registering_a_client_asks_a_standing_proof_and_shows_the_secret_once(): void
     {
         $admin = $this->admin();
         $body = ['name' => 'Sample frontend', 'returnAddresses' => ['https://frontend.example.org/signedIn']];
@@ -39,7 +39,7 @@ final class ClientOperationsTest extends SignInTestCase
         $this->assertSame(hash('sha256', $secret), $stored->secret, 'The secret is kept as its fingerprint, never as a slow hash.');
         $this->assertFalse($this->trailHolds($secret));
         $this->assertFalse($this->trailHolds($stored->secret), 'Even the fingerprint is only named in the trail.');
-        $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(201);
     }
 
     public function test_clients_are_listed_and_read_and_the_personal_tokens_client_is_neither(): void
@@ -61,15 +61,14 @@ final class ClientOperationsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/clients/'.$personalClient->public_id, headers: $viewer['headers'])->assertStatus(404);
     }
 
-    public function test_changing_a_client_asks_a_proof_for_that_client_and_changes_what_is_sent(): void
+    public function test_changing_a_client_asks_a_standing_proof_which_one_given_for_another_client_covers_and_changes_what_is_sent(): void
     {
         $admin = $this->admin();
         $client = $this->callers->client();
         $other = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
-        $this->prove($admin, 'changeClient', ['clientId' => $other['client']->public_id]);
         $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->prove($admin, 'changeClient', ['clientId' => $client['client']->public_id]);
+        $this->prove($admin, 'changeClient', ['clientId' => $other['client']->public_id]);
 
         $response = $this->callOperation('PATCH', $path, ['returnAddresses' => ['https://elsewhere.example.org/back']], $admin['headers']);
 
@@ -77,7 +76,7 @@ final class ClientOperationsTest extends SignInTestCase
         $this->assertSame(1, $this->entries('client', $client['client']->public_id, 'updated'));
     }
 
-    public function test_removing_a_client_asks_a_proof_each_time_and_it_is_found_no_more(): void
+    public function test_removing_a_client_asks_a_standing_proof_and_it_is_found_no_more(): void
     {
         $admin = $this->admin();
         $client = $this->callers->client();

@@ -34,7 +34,7 @@ final class Ledger
         'confirmCreditPayout' => [
             'permission' => 'money.credit.payOut',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

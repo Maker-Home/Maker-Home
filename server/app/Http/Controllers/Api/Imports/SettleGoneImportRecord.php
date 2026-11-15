@@ -11,7 +11,7 @@ use App\Support\Refusal;
 
 /**
  * Settle a record linked here that the source no longer gives (docs/design.md MIG-3, R117, R251), with a
- * fresh proof each time: the import ends nothing by itself, so an admin says the record is dealt with.
+ * standing proof: the import ends nothing by itself, so an admin says the record is dealt with.
  * Its link ends as settled, and it is listed and counted no more; for a membership the source bills, a
  * last day can be given, and each of its spans that reads later is corrected to it, in the caller's name.
  * A person's record also takes the person out of a household the source brought, their place ending

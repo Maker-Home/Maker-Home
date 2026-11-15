@@ -2662,7 +2662,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Replace an integration key, behind a fresh proof each time.
+     * Replace an integration key, behind a standing proof.
      *
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.
      *
@@ -3080,7 +3080,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Subscribe an outside address to chosen hooks, behind a fresh proof each time.
+     * Subscribe an outside address to chosen hooks, behind a standing proof.
      *
      * `POST /api/v1/webhookSubscriptions`, permission system.webhookSubscription.manage.
      *
@@ -3785,7 +3785,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Settle a record linked here that the source no longer gives, with a fresh proof each time.
+     * Settle a record linked here that the source no longer gives, with a standing proof.
      *
      * `POST /api/v1/importSettlements`, permission system.import.run.
      *
@@ -3804,7 +3804,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Link a source's record that a run could not place to a person by hand, with a fresh proof each time, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
+     * Link a source's record that a run could not place to a person by hand, with a standing proof, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
      *
      * `POST /api/v1/people/{personId}/importLinks`, permission system.import.run.
      *
@@ -3824,7 +3824,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Undo a link of a source's record to a person made by mistake, with a fresh proof each time.
+     * Undo a link of a source's record to a person made by mistake, with a standing proof.
      *
      * `DELETE /api/v1/people/{personId}/importLinks/{pluginId}`, permission system.import.run.
      *

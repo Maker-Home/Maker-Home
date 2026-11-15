@@ -12,7 +12,7 @@ use App\Support\SettingDeclaration;
  * Put a system setting back to its default. Its stored value is removed through the audit path, and the
  * setting then reads its declared default, a secret only where its declaration makes it one
  * (docs/design.md OPS-16, R133). A setting with nothing stored is answered the same, and nothing is written.
- * It asks a fresh proof each time, as every change to a setting does. A setting kept by key is never
+ * It asks a standing proof, as every change to a setting does. A setting kept by key is never
  * removed whole, which would leave it empty between two steps and take back a change made meanwhile
  * (R244): it is emptied in place with patchSetting.
  */

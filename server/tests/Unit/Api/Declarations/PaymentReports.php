@@ -44,7 +44,7 @@ final class PaymentReports
         'confirmRefundOrder' => [
             'permission' => 'money.payment.refund',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

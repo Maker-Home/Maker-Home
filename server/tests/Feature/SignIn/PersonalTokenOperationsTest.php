@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\DB;
  * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
  * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
  * It carries the personal token's scope alone, so it reaches no operation outside that scope and none of
- * the member's roles, and it ends when the setting says. Making one asks a fresh proof each time (R63).
+ * the member's roles, and it ends when the setting says. Making one asks a standing proof (SEC-59).
  * Another person's are answered as not found.
  */
 final class PersonalTokenOperationsTest extends SignInTestCase
 {
-    public function test_making_a_token_asks_a_fresh_proof_each_time(): void
+    public function test_making_a_token_asks_a_standing_proof_that_covers_the_next_one_for_its_time(): void
     {
         $signedIn = $this->callers->signedIn();
         $path = '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens';
@@ -30,10 +30,10 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $this->callOperation('POST', $path, ['name' => 'Unproven script'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->prove($signedIn);
         $this->callOperation('POST', $path, ['name' => 'Proven script'], $signedIn['headers'])->assertStatus(201);
-        $this->callOperation('POST', $path, ['name' => 'Second script'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', $path, ['name' => 'Second script'], $signedIn['headers'])->assertStatus(201);
 
         $names = array_column((array) $this->callOperation('GET', $path, headers: $signedIn['headers'])->json('items'), 'name');
-        $this->assertSame(['Proven script'], $names, 'Only the call the proof was given for made a token.');
+        $this->assertEqualsCanonicalizing(['Proven script', 'Second script'], $names, 'The proof stands for the second, and nothing was made without it.');
     }
 
     public function test_a_member_makes_a_token_shown_once_that_works_with_its_own_scope_and_end(): void

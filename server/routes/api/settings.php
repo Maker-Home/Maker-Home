@@ -39,21 +39,21 @@ Route::get('/settings/{settingKey}', [ReadSetting::class, '__invoke'])->middlewa
 Route::put('/settings/{settingKey}', [SetSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::KeyedSetting),
 ]);
 Route::patch('/settings/{settingKey}', [PatchSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotStructured),
 ]);
 Route::delete('/settings/{settingKey}', [UnsetSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::KeyedSetting),
 ]);

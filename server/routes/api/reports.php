@@ -71,7 +71,7 @@ Route::post('/reportRuns/{reportRunId}/exports', [ExportReportRun::class, '__inv
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
 ]);
 Route::post('/reportRuns/{reportRunId}/personalExports', [ExportPersonalReportRun::class, '__invoke'])->middleware([
-    ...$admin(Permission::ReportsPersonalDataExport, FreshProof::Each),
+    ...$admin(Permission::ReportsPersonalDataExport, FreshProof::Recent),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
 ]);
 

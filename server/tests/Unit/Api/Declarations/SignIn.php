@@ -21,7 +21,7 @@ final class SignIn
         'changeClient' => [
             'permission' => 'system.client.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class SignIn
         'changeSignInAddressForPerson' => [
             'permission' => 'members.signInAddress.changeForAnother',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -93,7 +93,7 @@ final class SignIn
         'makePersonalToken' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -124,7 +124,7 @@ final class SignIn
         'registerClient' => [
             'permission' => 'system.client.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -135,7 +135,7 @@ final class SignIn
         'removeClient' => [
             'permission' => 'system.client.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -156,7 +156,7 @@ final class SignIn
         'resetSecondFactor' => [
             'permission' => 'members.secondFactor.reset',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

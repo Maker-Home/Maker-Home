@@ -30,7 +30,7 @@ final class Settings
         'patchSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -50,7 +50,7 @@ final class Settings
         'setSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -60,7 +60,7 @@ final class Settings
         'unsetSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

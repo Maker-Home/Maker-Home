@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
  *
  * A person proves with the password in use, sent with the form, or, whether or not they have a password,
  * with an emailed security proof's link pressed in this browser, signed in to the session that asked,
- * within the setting `freshProofSeconds`, for exactly this change; the change uses the link's mark up.
+ * within the setting `oneCallProofSeconds`, for exactly this change; the change uses the link's mark up.
  * A password proof is recorded on the sign-in session, as an entry of its own. A person who has a
  * second factor is then also sent to the step after the first factor, which the caller asks.
  */
@@ -114,6 +114,6 @@ final readonly class SecurityProofs
      */
     private function markSince(): CarbonImmutable
     {
-        return CarbonImmutable::instance($this->clock->now())->utc()->subSeconds($this->settings->integer(SignInSettings::FRESH_PROOF_SECONDS));
+        return CarbonImmutable::instance($this->clock->now())->utc()->subSeconds($this->settings->integer(SignInSettings::ONE_CALL_PROOF_SECONDS));
     }
 }

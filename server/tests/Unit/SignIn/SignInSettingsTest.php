@@ -27,7 +27,7 @@ final class SignInSettingsTest extends TestCase
         }
 
         $this->assertSame(array_keys($checks), $names);
-        $this->assertCount(8, array_unique($names));
+        $this->assertCount(9, array_unique($names));
         $this->assertNotContains('rateLimitTokenAddressPerClientPerMinute', $names, 'The token address is counted by the numbers of the sign-in class (R109).');
     }
 
@@ -39,7 +39,10 @@ final class SignInSettingsTest extends TestCase
         }
 
         $this->assertSame(12 * 3600, $defaults[SignInSettings::ROLE_POWERS_SECONDS], 'About twelve hours after the second factor (R27).');
-        $this->assertSame(30 * 60, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'Thirty minutes idle (R27).');
+        $this->assertSame(3600, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'An hour idle (D247).');
+        $this->assertSame(30 * 86_400, $defaults[SignInSettings::IDLE_SECONDS], 'A sign-in session in use lasts for weeks, and a website is not cut shorter than a week (SEC-21).');
+        $this->assertSame(3600, $defaults[SignInSettings::FRESH_PROOF_SECONDS], 'A proof stands for an hour (R423).');
+        $this->assertSame(300, $defaults[SignInSettings::ONE_CALL_PROOF_SECONDS], 'A proof for one call is used within minutes and never stands (R424).');
         $this->assertGreaterThan($defaults[SignInSettings::TOKEN_SECONDS], $defaults[SignInSettings::IDLE_SECONDS], 'A renewal value outlives the token it renews.');
         $this->assertGreaterThanOrEqual($defaults[SignInSettings::IDLE_SECONDS], $defaults[SignInSettings::GREATEST_AGE_SECONDS]);
     }

@@ -95,7 +95,7 @@ final class FreshProofTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(FreshProofVerifier::class);
         $caller = $this->callerOf($signedIn['headers']);
-        $this->give($this->ask($signedIn, 'registerClient', []));
+        $this->give($this->ask($signedIn, 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]));
 
         $this->assertFalse($verifier->hasProof($caller, FreshProof::Recent, 'listIncomingWebhooks', []), 'A proof for one call does not count as a recent proof for any other.');
 
@@ -152,6 +152,28 @@ final class FreshProofTest extends SignInTestCase
         $caller = $this->callerOf($signedIn['headers']);
         $this->assertFalse($verifier->hasProof($caller, FreshProof::Recent, 'registerClient', []));
         $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'registerClient', []));
+    }
+
+    public function test_a_proof_given_once_stands_for_an_hour_for_every_action_that_asks_a_recent_one_and_never_for_one_asked_each_time(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $verifier = $this->app->make(FreshProofVerifier::class);
+        $this->give($this->ask($signedIn, 'assignMembership', []));
+        $own = [$signedIn['person']->public_id];
+        $this->give($this->ask($signedIn, 'changeOwnPassword', ['personId' => $own[0]]));
+
+        $this->travel(50)->minutes();
+
+        $caller = $this->callerOf($this->freshTokenOf($signedIn));
+        $this->assertTrue($verifier->hasProof($caller, FreshProof::Recent, 'raiseInvoice', []), 'Fifty minutes on, the proof still stands.');
+        $this->assertTrue($verifier->hasProof($caller, FreshProof::Recent, 'changeNotification', ['someNotification']));
+        $this->assertTrue($verifier->hasProof($caller, FreshProof::Recent, 'listLogEntries', []));
+        $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'changeOwnPassword', $own), 'A proof for one call is used within minutes, and a standing proof never covers it.');
+
+        $this->travel(20)->minutes();
+
+        $caller = $this->callerOf($this->freshTokenOf($signedIn));
+        $this->assertFalse($verifier->hasProof($caller, FreshProof::Recent, 'raiseInvoice', []), 'Seventy minutes on, it no longer stands.');
     }
 
     public function test_a_proof_asked_for_waits_only_its_time_and_only_on_a_live_session(): void
@@ -282,6 +304,20 @@ final class FreshProofTest extends SignInTestCase
         $session = (new SignInSession)->newQuery()->whereKey($proof->sign_in_session_id)->firstOrFail();
         $this->assertNotNull($proofs->awaiting($proof->public_id, $session));
         $this->assertInstanceOf(FreshProofRecord::class, $proofs->give($proof, $session, SignInFactor::AuthenticatorCode));
+    }
+
+    /**
+     * A new token on the same sign-in session, as the client has after renewing the one that ended.
+     *
+     * @param  array{session: SignInSession, client: Client, secret: string, headers: array<string, string>}  $signedIn  The signed-in caller.
+     * @return array<string, string> The headers that carry it.
+     */
+    private function freshTokenOf(array $signedIn): array
+    {
+        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'returnAddress' => $signedIn['client']->redirect_uris[0]];
+        $tokens = $this->callers->exchange($client, $this->callers->authorize($signedIn['session'], $client));
+
+        return ['Authorization' => 'Bearer '.$tokens['access_token']];
     }
 
     /**

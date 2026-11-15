@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * until the plugin says the payment company holds the new token, which a worker asks it afterwards; it then becomes the
  * saved method in place of the old, at this payment company, and the member does nothing. A pair that names no
  * saved method is not recorded. Refused unless the plugin declares that it receives methods this way.
- * It asks for a fresh proof each time.
+ * It asks for a standing proof.
  */
 final readonly class RecordHandedOverMethods
 {

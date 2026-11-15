@@ -56,7 +56,7 @@ final class Payments
         'recordHandedOverMethods' => [
             'permission' => 'money.switch.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -79,7 +79,7 @@ final class Payments
         'removePaymentMethod' => [
             'permission' => 'money.paymentMethod.change',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

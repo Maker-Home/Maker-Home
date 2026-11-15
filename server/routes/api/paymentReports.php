@@ -51,7 +51,7 @@ Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke']
 Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RefundOrderLapsed, RefusalCode::RefundTooLarge),
     KeepIdempotency::class,

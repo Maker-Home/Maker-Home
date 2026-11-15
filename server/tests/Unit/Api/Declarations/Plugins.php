@@ -20,7 +20,7 @@ final class Plugins
         'changePluginSettings' => [
             'permission' => 'system.plugin.changeKeys',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class Plugins
         'changePluginState' => [
             'permission' => 'system.plugin.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

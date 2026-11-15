@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Replace an integration key (docs/design.md API-22, PRM-12, R71), behind a fresh proof each time: the
+ * Replace an integration key (docs/design.md API-22, PRM-12, R71), behind a standing proof: the
  * key gets a new value in one step, the old value stops working at once, and the new one is shown this
  * once. Its id, short id, name and permissions stay; the replacer becomes its maker, which is how
  * another admin takes a key over, and the replacement announces `integrationKey.replaced`.

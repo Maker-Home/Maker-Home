@@ -20,7 +20,7 @@ final class Hooks
         'addWebhookSubscription' => [
             'permission' => 'system.webhookSubscription.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class Hooks
         'changeWebhookSubscription' => [
             'permission' => 'system.webhookSubscription.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'freshProof' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
