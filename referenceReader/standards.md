@@ -71,7 +71,7 @@ How the reference reader is written, for the people who write it and the people 
 
 ## The server's refusals
 - A 200 to the access check is a decision. Only a 200 whose `allowed` is true switches the latch on.
-- A refusal with the code `keyInDemonstration` is neither a fault nor a refused key. The reader asks its state at once, and enters the demonstration it finds.
+- A check answered with the reason `keyInDemonstration` is no refusal to show. The reader asks its state at once and enters the demonstration it finds, and answers that scan from its script. Where the state names none, the scan shows "Not checked, Scan again".
 - The reader refuses an empty scan, or one over 512 characters, itself, and never sends it.
 - 401 is not set up. The latch stays off.
 - 403 `permissionMissing` is out of order: the reader may not ask now. It sends no check, and asks the key's own state until `access.check.start` is among `permissionsHeld` again. The key's state without that permission is the same.

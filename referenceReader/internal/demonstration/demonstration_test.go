@@ -25,7 +25,7 @@ func TestEveryDemonstrationIsComplete(t *testing.T) {
 
 func TestANameHasALayoutsForm(t *testing.T) {
 	for name, good := range map[string]bool{
-		"frontDoor": true, "laser2": true, "": false, "front door": false, "front-door": false,
+		"frontDoor": true, "laser2": true, "2laser": false, "": false, "front door": false, "front-door": false,
 		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": true, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false, "café": false,
 	} {
 		if WellFormed(name) != good {

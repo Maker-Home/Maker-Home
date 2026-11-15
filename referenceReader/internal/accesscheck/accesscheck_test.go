@@ -236,9 +236,10 @@ func TestTheStateReadIsTheKeysOwnWithNoIDOrQueryForADoorAndADevice(t *testing.T)
 		mayCheck bool
 		every    time.Duration
 	}{
-		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}`, "", true, 0},
-		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}`, "welcome", true, 0},
-		{`{"name":"Sample reader","permissionsHeld":[],"expectedEverySeconds":120,"endsAt":"2030-01-01T00:00:00Z","screen":{"layout":"","values":{}}}`, "", false, 2 * time.Minute},
+		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}`, "", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}`, "welcome", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":[],"expectedEverySeconds":120,"endsAt":"2030-01-01T00:00:00Z","screen":{"layout":"","values":{}},"demonstration":null}`, "", false, 2 * time.Minute},
+		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-01T02:00:00Z"}}`, "welcome", true, 0},
 		{`{"permissionsHeld":["something.else"],"screen":{"layout":"","values":{"place":"no layout"}}}`, "", false, 0},
 	} {
 		for _, device := range []string{"", "laser1"} {
@@ -403,6 +404,7 @@ func TestTheStateReadCarriesTheDemonstrationAndWhenItEnds(t *testing.T) {
 		`{"demonstration":{"name":"laserFree","endsAt":"soon"}}`:                 {Demonstration: "laserFree"},
 		`{"demonstration":{"name":"backDoor","endsAt":"2030-01-02T15:04:05Z"}}`:  {Demonstration: "backDoor", DemonstrationEnds: ends},
 		`{"demonstration":{"name":"laser free"}}`:                                {Demonstration: core.NameUnreadable},
+		`{"demonstration":{"name":"2laser"}}`:                                    {Demonstration: core.NameUnreadable},
 		`{"demonstration":{"name":42}}`:                                          {Demonstration: core.NameUnreadable},
 		`{"demonstration":{}}`:                                                   {Demonstration: core.NameUnreadable},
 		`{"demonstration":"laserFree"}`:                                          {Demonstration: core.NameUnreadable},
@@ -424,5 +426,15 @@ func TestACheckRefusedForADemonstrationIsToldApart(t *testing.T) {
 	_, err := client.Start(context.Background(), "member")
 	if !errors.Is(err, core.ErrInDemonstration) || errors.Is(err, core.ErrKeyRefused) {
 		t.Fatalf("answered %v", err)
+	}
+}
+
+func TestACheckAnsweredAsMadeInADemonstrationIsReadAsTheServerSendsIt(t *testing.T) {
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"allowed":false,"reason":"keyInDemonstration","line1":"Demonstration only","line2":"Nobody is let in","sessionId":"","seconds":0}`))
+	})
+	answer, err := client.Start(context.Background(), "member")
+	if err != nil || answer.Allowed || answer.Reason != "keyInDemonstration" {
+		t.Fatalf("answer %+v, err %v", answer, err)
 	}
 }

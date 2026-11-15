@@ -228,7 +228,7 @@ func TestInADemonstrationASceneCardChangesNothing(t *testing.T) {
 	}
 }
 
-func TestACheckRefusedForADemonstrationAsksTheStateAtOnceAndEntersIt(t *testing.T) {
+func TestACheckAnsweredAsMadeInADemonstrationAsksTheStateAtOnceAndEntersIt(t *testing.T) {
 	r := start(t, standin.Options{}, "benchKey", "", func(_ *rig, o *core.Options) { o.Heartbeat = time.Hour })
 	r.waitForState(plugins.Ready)
 	if err := r.stand.Demonstrate("frontDoor", 0); err != nil {
@@ -240,9 +240,26 @@ func TestACheckRefusedForADemonstrationAsksTheStateAtOnceAndEntersIt(t *testing.
 		t.Fatalf("shown %+v, latch switched on %d times, %d checks", answered, r.everOn.Load(), r.stand.Checks())
 	}
 	for _, status := range r.output.everything() {
-		if status.State == plugins.Fault || status.State == plugins.NotSetUp {
-			t.Fatalf("the refusal was shown as %+v", status)
+		if status.State == plugins.Fault || status.State == plugins.NotSetUp || status.Line1 == demonstration.InDemonstration[0] {
+			t.Fatalf("the answer was shown as %+v", status)
 		}
+	}
+}
+
+func TestTheStandInAnswersACheckInADemonstrationAsTheServerDoes(t *testing.T) {
+	web := httptest.NewTLSServer(standin.New(standin.Options{Demonstration: "frontDoor"}).Handler())
+	defer web.Close()
+	request, _ := http.NewRequest(http.MethodPost, web.URL+"/api/v1/access/check", strings.NewReader(`{"credential":"member","action":"start"}`))
+	request.Header.Set("MH-Integration-Key", "benchKey")
+	response, err := web.Client().Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	want := `{"allowed":false,"reason":"keyInDemonstration","line1":"Demonstration only","line2":"Nobody is let in","sessionId":"","seconds":0}`
+	if response.StatusCode != http.StatusOK || strings.TrimSpace(string(body)) != want {
+		t.Fatalf("answered %d %s", response.StatusCode, body)
 	}
 }
 

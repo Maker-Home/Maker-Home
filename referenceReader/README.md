@@ -188,8 +188,6 @@ Each of these is a proposal of the reader's, and the real server has none of the
 - The version to run: `GET /api/v1/readers/release`, answered `{"version": "0.4.0"}`, or 204 for none. The files: `GET /api/v1/readers/releases/{version}/statement` and `.../program`, the program with a `Range` from where a cut download stopped. To confirm.
 - The statement's format, its Ed25519 signature, `backFrom` for going back, and where the release key's private half lives. To confirm.
 - Setting up with a code: `POST /api/v1/readers/enrolments` with `{"code": "K7QM3XWD", "proof": "<sha256 of the reader's secret, hex>"}`, answered 201 `{"link": "https://...", "seconds": 600}`; then `POST /api/v1/readers/enrolments/{code}/claim` with `{"secret": "..."}`, answered 202 while waiting, 200 `{"key": "..."}` once, and 404 for a code the server no longer holds or a secret that isn't the code's. Both are called with no key. To confirm.
-- The demonstration in the key's own state, as D240 and R576 set it: `"demonstration": {"name": "laserFree", "endsAt": "2030-01-02T15:04:05Z"}`, or null for none, the name of a layout's form. The reader treats anything there that isn't null as a demonstration, and a name it can't read as one it doesn't have. To confirm.
-- While a key is in a demonstration the server refuses every access check with the code `keyInDemonstration`. The stand-in answers it with 409. The code and the status are to confirm.
 - What the reader guards once it is set up with a code. The steward chooses it on the server, but the reader still takes its device from its settings. To confirm.
 
 ## Next

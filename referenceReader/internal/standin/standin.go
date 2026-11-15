@@ -15,7 +15,7 @@
 // A demonstration is the stand-in telling the reader to act: its state read names one, with when it
 // ends, and the reader plays it from internal/demonstration and asks nothing about a scan. It is set by
 // Demonstrate, the bench page, or Options.Demonstration, ends by itself at its end, and while it is
-// named every access check is refused with demonstration.RefusalCode, as the server does.
+// named every access check is answered with the reason demonstration.RefusalCode, as the server does.
 //
 // What a scene answers, by the scanned text, is the demonstration package's script (Play.Answer), and:
 //   - "scene:<name>": plays that scene, and is refused with two lines that name it, so the reader's
@@ -353,9 +353,6 @@ var callerRefusals = map[string]int{
 	"malformed":         http.StatusBadRequest,
 	"requestTooLarge":   http.StatusRequestEntityTooLarge,
 	"noCredential":      http.StatusUnauthorized,
-	// The code the server refuses a check with while the reader's key is in a demonstration, and its
-	// status, both to confirm with the server's team.
-	demonstration.RefusalCode: http.StatusConflict,
 }
 
 // refuseCaller answers a refusal of the caller in the server's shape.
@@ -391,8 +388,8 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 	demonstrating := s.demonstration
 	s.mu.Unlock()
 	if demonstrating != "" {
-		s.o.Log.Info("access check refused, since the reader is in a demonstration", "demonstration", demonstrating, "readerVersion", version)
-		refuseCaller(w, demonstration.RefusalCode, nil)
+		s.o.Log.Info("access check answered as one made in a demonstration", "demonstration", demonstrating, "readerVersion", version)
+		reply(w, answer{Reason: demonstration.RefusalCode, Line1: demonstration.InDemonstration[0], Line2: demonstration.InDemonstration[1]})
 		return
 	}
 	if name, ok := strings.CutPrefix(credential, SceneCard); ok {

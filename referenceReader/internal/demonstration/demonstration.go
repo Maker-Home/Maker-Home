@@ -46,9 +46,13 @@ type Demonstration struct {
 // LongestName is the most characters a demonstration's name may have, as for a layout's name.
 const LongestName = 32
 
-// RefusalCode is the code the server refuses an access check with while the reader's key is in a
-// demonstration. To confirm with the server's team.
+// RefusalCode is the reason the server answers an access check with while the reader's key is in a
+// demonstration, in an ordinary answer with a 200: allowed false, and InDemonstration's two lines.
 const RefusalCode = "keyInDemonstration"
+
+// InDemonstration is the two lines of the server's answer to a check made in a demonstration. The
+// reader never shows them: it enters the demonstration instead.
+var InDemonstration = [2]string{"Demonstration only", "Nobody is let in"}
 
 // Screen is a waiting screen: a layout's name and its values, in order. A value is one line of text.
 type Screen struct {
@@ -205,14 +209,14 @@ func Find(name string) (Demonstration, bool) {
 	return Demonstration{}, false
 }
 
-// WellFormed says whether a name has a demonstration's form: letters and digits only, at most
-// LongestName. The server keeps any name of that form, whether or not the reader has it.
+// WellFormed says whether a name has a demonstration's form: a letter, then letters or digits, at
+// most LongestName. The server keeps any name of that form, whether or not the reader has it.
 func WellFormed(name string) bool {
 	if name == "" || len(name) > LongestName {
 		return false
 	}
-	for _, r := range name {
-		if r > unicode.MaxASCII || !(unicode.IsLetter(r) || unicode.IsDigit(r)) {
+	for i, r := range name {
+		if r > unicode.MaxASCII || !(unicode.IsLetter(r) || (i > 0 && unicode.IsDigit(r))) {
 			return false
 		}
 	}

@@ -192,3 +192,30 @@ func TestAFaultInADemonstrationIsShownWithTheMarkAndReported(t *testing.T) {
 		t.Fatalf("reported %v", reports)
 	}
 }
+
+func TestACheckAnsweredWithTheDemonstrationsReasonAsksTheStateAtOnceAndEntersIt(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	b.checker.answer = Answer{Reason: "keyInDemonstration", Line1: "Demonstration only", Line2: "Nobody is let in"}
+	b.checker.demo = "laserFree"
+	b.scan("member")
+	if shown := b.last(); shown.Demonstration != "laserFree" || shown.State != plugins.Allowed || !shown.Session || b.latch.on {
+		t.Fatalf("shown %+v, latch on %v", shown, b.latch.on)
+	}
+	for _, status := range b.shown {
+		if status.Line1 == "Demonstration only" || status.State == plugins.Fault || status.State == plugins.NotSetUp {
+			t.Fatalf("the answer was shown as %+v", status)
+		}
+	}
+}
+
+func TestACheckAnsweredWithTheDemonstrationsReasonWhereTheStateNamesNoneIsNotChecked(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	calls := b.checker.stateCalls
+	b.checker.answer = Answer{Allowed: true, Reason: "keyInDemonstration", Line1: "Demonstration only", Line2: "Nobody is let in"}
+	b.scan("member")
+	if line1, line2 := b.lines(); line1 != "Not checked" || line2 != "Scan again" || b.latch.on || b.checker.stateCalls != calls+1 {
+		t.Fatalf("shown %q, %q, latch on %v, state asked %d times", line1, line2, b.latch.on, b.checker.stateCalls-calls)
+	}
+}

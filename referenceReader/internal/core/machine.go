@@ -39,9 +39,9 @@ var (
 	// this server does not offer, such as the health report or setting up with a code. It is not
 	// asked again for NotOfferedFor. A 404 to the access check or the state read stays a fault.
 	ErrNotOffered = errors.New("the server does not offer this call")
-	// ErrInDemonstration is an access check the server refused because the reader's key is in a
-	// demonstration (the code demonstration.RefusalCode). It is neither a fault nor a refused key: the
-	// reader asks its state at once, and enters the demonstration it finds.
+	// ErrInDemonstration is an access check refused as an error with the code demonstration.RefusalCode.
+	// The server answers such a check with a 200 whose reason is that code, which the reader takes the
+	// same way: it asks its state at once, and enters the demonstration it finds.
 	ErrInDemonstration = errors.New("the server says the reader is in a demonstration")
 )
 
@@ -386,8 +386,11 @@ func (m *Machine) scan(now time.Time, credential string) {
 	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
 	answer, err := m.checker.Start(ctx, credential)
 	cancel()
-	if errors.Is(err, ErrInDemonstration) {
-		m.o.Log.Info("the server refused the check since the reader is in a demonstration, so it asks its state at once")
+	// The server answers a check made in a demonstration with the reason demonstration.RefusalCode. It
+	// is no refusal to show, whatever else the answer says: the reader asks its state at once and enters
+	// the demonstration it finds. The same code as an error is taken the same way.
+	if (err == nil && answer.Reason == demonstration.RefusalCode) || errors.Is(err, ErrInDemonstration) {
+		m.o.Log.Info("the server says the reader is in a demonstration, so it asks its state at once")
 		m.heartbeat(now)
 		if m.demo != "" {
 			m.demoScan(now, credential)
