@@ -41,7 +41,7 @@ test('the password is changed with the password in use and the second factor, an
     await openPage(page, '/portal/security/password');
     const form = page.getByTestId('passwordForm');
     await form.getByLabel('New password').fill(newPassword);
-    await form.getByLabel('Password in use').fill(PASSWORD);
+    await form.getByLabel('Current password').fill(PASSWORD);
     await fillSecondFactor(form, admin);
     await form.getByRole('button', { name: 'Change password' }).click();
 

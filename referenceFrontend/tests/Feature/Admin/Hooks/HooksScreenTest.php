@@ -37,8 +37,9 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         foreach (['Outgoing webhooks', 'Webhook deliveries', 'Incoming webhooks'] as $entry) {
             self::assertMenuOffers($response, $entry, true);
         }
-        $response->assertSeeInOrder(['https://hooks.example.org/in', '2', 'Ids and changed fields only', self::shown('-90 minutes')]);
+        $response->assertSeeInOrder(['https://hooks.example.org/in', 'Person created and Membership lapsed', 'No: record ids and field names only', self::shown('-90 minutes')]);
         $response->assertSee('href="http://localhost/admin/webhooks/new"', false);
+        $response->assertSeeInOrder(['<nav class="mh-tabs mb-3" aria-label="Outgoing webhooks">', 'aria-current="page" >Webhooks</a>', '>Deliveries</a>'], false);
         $response->assertSee('href="http://localhost/admin/webhooks?cursor=nextSubscriptions"', false);
     }
 
@@ -143,7 +144,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('person.created, membership.lapsed');
+        $response->assertSeeInOrder(['Told about', '<li>Person created</li>', '<li>Membership lapsed</li>'], false);
+        $response->assertDontSee('>person.created<', false);
         $response->assertSee('value="person.created" checked', false);
         $response->assertSee('data-testid="removeSubscriptionForm"', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', false);
@@ -165,14 +167,14 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])
             ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID)
-            ->assertSessionHas('admin.done', 'The subscription was changed.');
+            ->assertSessionHas('admin.done', 'The webhook was saved.');
         $this->assertSame(['hooks' => ['person.created']], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body']);
 
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['address' => 'https://new.example.org/in']), 'signingSecret' => 'theNewSecret']);
 
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://new.example.org/in', 'hooks' => ['person.created', 'membership.lapsed']])
-            ->assertOk()->assertSee('value="theNewSecret"', false)->assertSee('with a new signing secret');
+            ->assertOk()->assertSee('value="theNewSecret"', false)->assertSee('It has a new signing secret');
         $this->assertSame(['address' => 'https://new.example.org/in'], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
     }
 
@@ -218,7 +220,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $state = $this->askedState();
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
-        $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.done', 'The subscription was changed.');
+        $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.done', 'The webhook was saved.');
         $this->assertSame(['hooks' => ['person.created'], 'carriesPersonalData' => true], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [FreshProofs::STATE_FIELD => $state])->assertStatus(409);
         $this->assertCount(2, $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
@@ -231,7 +233,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
             ->assertRedirect('http://localhost/admin/webhooks')
-            ->assertSessionHas('admin.done', 'The subscription was removed. Nothing more is delivered to its address.');
+            ->assertSessionHas('admin.done', 'The webhook was removed. Nothing more is sent to its web address.');
 
         $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
         $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
@@ -267,7 +269,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->confirmThePage()->assertRedirect('/admin/webhookDeliveries?state=failed');
         $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'nextCursor' => null]);
-        $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No delivery fits.')->assertDontSee('data-testid="confirmDialog"', false);
+        $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No deliveries match.')->assertDontSee('data-testid="confirmDialog"', false);
         $this->post('/confirm', [FreshProofs::STATE_FIELD => $state])->assertStatus(409);
     }
 
@@ -283,14 +285,14 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('HookId0000000000000001')->assertSee('personId: <code>PersonId00000000000001</code>', false);
+        $response->assertSee('HookId0000000000000001')->assertSee('Person: <code>PersonId00000000000001</code>', false);
         $response->assertSee('A &lt;b&gt;sample&lt;/b&gt; person', false)->assertDontSee('<b>sample</b>', false);
         $response->assertSee('data-testid="replayForm"', false);
         $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replays', 202, self::delivery(['state' => 'waiting']));
 
         $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays')
             ->assertRedirect('http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID)
-            ->assertSessionHas('admin.done', 'The delivery was put on the queue again, with the same hook and the same id.');
+            ->assertSessionHas('admin.done', 'The message will be sent again shortly, with the same id as before.');
     }
 
     public function test_a_delivery_is_not_offered_a_replay_without_the_permission(): void
@@ -310,7 +312,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder([self::shown('-5 minutes'), 'PluginId00000000000001', 'Refused', '1', 'The signature did not match.']);
+        $response->assertSeeInOrder([self::shown('-5 minutes'), 'A plugin you may not see', 'Rejected', '1', 'The signature did not match.']);
         $response->assertDontSee('data-testid="waitingForSender"', false);
         $this->assertSame(['pluginId' => 'PluginId00000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
     }
@@ -326,7 +328,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $refused = $this->get('/admin/incomingWebhooks?pluginId=mistyped');
 
         $listed->assertOk()->assertSee('<option value="PluginId00000000000001" selected>Sample chat</option>', false);
-        $listed->assertSeeInOrder([self::shown('-5 minutes'), 'Sample chat', 'Refused']);
+        $listed->assertSeeInOrder([self::shown('-5 minutes'), 'Sample chat', 'Rejected']);
         $refused->assertStatus(400)->assertSee('data-testid="incomingFilters"', false)->assertSee('Check the filters.')->assertSee('This is not a plugin id.');
         $refused->assertSee('class="form-select is-invalid" id="filterPlugin" name="pluginId"', false);
         self::assertAnAdminPage($refused);
@@ -340,7 +342,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/incomingWebhooks');
 
         $response->assertOk()->assertSee('data-testid="waitingForSender"', false);
-        $response->assertSeeInOrder(['4 calls wait for a sender that could not be asked, since', self::shown('-3 hours')]);
+        $response->assertSeeInOrder(['4 messages are waiting since', self::shown('-3 hours'), 'because the system that sent it could not be reached to verify it.']);
         self::assertAnAdminPage($response);
     }
 
@@ -357,7 +359,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replays', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
-            ->assertSessionHas('admin.done', 'The call was put on the queue to be processed again.');
+            ->assertSessionHas('admin.done', 'The message will be processed again shortly.');
     }
 
     public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
@@ -368,13 +370,14 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
         self::assertAnAdminPage($response);
-        $response->assertSee('data-bs-target="#refuseModal"', false)->assertSee('action="http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals"', false);
-        $response->assertSee('It is marked refused and is not processed')->assertSee('The later calls about its record, which wait behind it now, go on without it.');
+        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="refuseForm"', '<summary class="btn btn-outline-danger">Give it up</summary>'], false)->assertSee('action="http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals"', false);
+        $response->assertSee('The message is marked rejected and nothing is done with it.')->assertSee('Later messages about the same record are waiting behind this one.');
+        $response->assertDontSee('data-bs-toggle="modal"', false);
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
             ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
-            ->assertSessionHas('admin.done', 'The call was given up. The later calls about its record no longer wait for it.');
+            ->assertSessionHas('admin.done', 'The message was given up. Later messages about the same record no longer wait for it.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals'));
     }
 
@@ -382,7 +385,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
         $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'lastError' => null, 'body' => '{}']));
-        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('refuseModal', false);
+        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false);
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 409, self::refusal('notFailed', 'Only a call that failed can be given up.'));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
@@ -395,7 +398,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemIncomingWebhookView);
         $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}']));
 
-        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('refuseModal', false)->assertDontSee('data-testid="replayForm"', false);
+        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false)->assertDontSee('data-testid="replayForm"', false);
     }
 
     public function test_reading_an_incoming_webhook_asks_for_a_recent_proof_for_that_call(): void

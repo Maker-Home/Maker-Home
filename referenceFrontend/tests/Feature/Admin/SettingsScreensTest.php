@@ -28,11 +28,49 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings')->assertOk();
 
         $response->assertSee('Sample organization')->assertSee('America/New_York')->assertSee('USD');
-        $response->assertSee('A sample place')->assertSee('600')->assertSee('Secret, set')->assertSee('{"primary":"blue"}')->assertSee('<td>Structured</td>', false);
-        $response->assertSee('href="http://localhost/admin/settings/organization.name"', false);
+        $response->assertSee('A sample place')->assertSee('10 minutes (600 seconds)')->assertSee('Hidden value, set')->assertSee('<code>{"primary":"blue"}</code>', false);
+        $response->assertSee('<a href="http://localhost/admin/settings/organization.name">Organization name', false)->assertDontSee('<code>organization.name</code>', false);
+        $response->assertSee('Plugins mail key')->assertDontSee('>plugins.mail.key</a>', false);
         $response->assertSee('href="http://localhost/admin/settings?cursor=theNextCursor"', false);
         $this->assertMatchesRegularExpression('#<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z">[^<]+ E[SD]T</time>#', (string) $response->getContent());
         $response->assertHeader('Cache-Control', 'no-store, private');
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_value_reads_in_words_with_the_unit_its_key_names(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [
+            self::setting('incomingWebhookMaxBytes', 1048576, type: 'integer'),
+            self::setting('outboundHttpMaxBytes', 1000, type: 'integer'),
+            self::setting('keyAddressKeepDays', 1, type: 'integer'),
+            self::setting('frontendKeyPasswordChecksPerMinute', 120, type: 'integer'),
+            self::setting('keyVolumeFactor', 12000, type: 'integer'),
+            self::setting('checkoutPaused', false, type: 'boolean'),
+            self::setting('frontAddressHeader', ''),
+            self::setting('alertPlace', null, isSet: false),
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/settings')->assertOk();
+
+        $response->assertSee('<span>1 MB (1,048,576 bytes)</span>', false)->assertSee('<span>1,000 bytes</span>', false)->assertSee('<span>1 day</span>', false);
+        $response->assertSee('<span>120 a minute</span>', false)->assertSee('<span>12,000</span>', false)->assertSee('<span>Off</span>', false);
+        $response->assertSee('<span class="text-secondary">Empty</span>', false)->assertSee('<span class="text-secondary">Not set</span>', false);
+        $response->assertSee('Frontend key password checks per minute');
+    }
+
+    public function test_a_yes_or_no_setting_is_changed_with_two_plain_choices(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/checkoutPaused', 200, self::setting('checkoutPaused', true, type: 'boolean'));
+
+        $response = $this->get('/admin/settings/checkoutPaused')->assertOk();
+
+        $response->assertSee('<legend class="form-label">New value</legend>', false)->assertDontSee('<select', false);
+        $this->assertMatchesRegularExpression('#name="value" value="true"\s+checked>#', (string) $response->getContent());
+        $this->assertMatchesRegularExpression('#name="value" value="false"\s*>#', (string) $response->getContent());
         self::assertNothingInline($response);
     }
 
@@ -79,7 +117,9 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
 
         $response->assertSee('type="number"', false)->assertSee('value="600"', false)->assertSee('name="type" value="integer"', false);
-        $response->assertSee('A whole number');
+        $response->assertSee('A whole number')->assertSee('<h1 class="page-title">Sign in token seconds</h1>', false)->assertSee('In seconds.');
+        $response->assertSee('Key: <code>signIn.tokenSeconds</code>', false)->assertSee('data-testid="settingDetails"', false);
+        $response->assertDontSee('data-testid="secretConfirm"', false);
         $response->assertSee('name="_token"', false);
         self::assertNothingInline($response);
     }
@@ -93,8 +133,9 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings/backupStaleAfterHours')->assertOk();
 
         $html = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#data-testid="settingDefault">\s*<code>26</code>#', $html);
-        $this->assertMatchesRegularExpression('#data-testid="unsetValues">\s*<dt[^>]*>Now</dt>\s*<dd[^>]*>\s*<code>48</code>\s*</dd>\s*<dt[^>]*>Its default</dt>\s*<dd[^>]*>\s*<code>26</code>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="settingDefault">\s*<span>26 hours</span>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="unsetValues">\s*<dt[^>]*>Now</dt>\s*<dd[^>]*>\s*<span>2 days \(48 hours\)</span>\s*</dd>\s*<dt[^>]*>The default</dt>\s*<dd[^>]*>\s*<span>26 hours</span>#', $html);
+        $response->assertSee('<div class="form-hint" id="valueUnit">In hours.</div>', false);
         $response->assertSee('href="http://localhost/admin/audit?settingKey=backupStaleAfterHours"', false);
         self::assertNothingInline($response);
     }
@@ -109,7 +150,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $text = $this->get('/admin/settings/mailApiKey')->assertOk();
         $number = $this->get('/admin/settings/mailPort')->assertOk();
 
-        $text->assertSee('Not shown: a secret\'s default is never given', false)->assertSee('Left empty, it keeps the value it has.');
+        $text->assertSee('>Not shown</span>', false)->assertSee('Leave the field empty to keep the current value.');
         $text->assertSee('type="checkbox" name="clear" value="1"', false);
         $number->assertDontSee('name="clear"', false);
     }
@@ -125,7 +166,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $page = $this->get('/admin/settings/mailApiKey')->assertOk();
 
         $this->assertSame([], $this->sent('PUT', '/api/v1/settings/mailApiKey'));
-        $page->assertSee('Nothing was changed: the secret keeps its value. Type the new value to replace it.');
+        $page->assertSee('Nothing was changed. The hidden value is the same as before. Type a new value to replace it.');
         $page->assertSee('id="valueError"', false)->assertSee('is-invalid', false);
     }
 
@@ -228,8 +269,8 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertSee('data-testid="settingPatch"', false)->assertSee('name="patch"', false)->assertSee('data-testid="keyedHint"', false);
         $response->assertDontSee('data-testid="settingSet"', false)->assertDontSee('name="value"', false);
-        $response->assertDontSee('Save it as a secret')->assertDontSee('data-testid="secretConfirm"', false);
-        $response->assertDontSee('Put it back to its default')->assertDontSee('data-testid="unsetConfirm"', false);
+        $response->assertDontSee('Save as a hidden value')->assertDontSee('data-testid="secretConfirm"', false);
+        $response->assertDontSee('Reset to default')->assertDontSee('data-testid="unsetConfirm"', false);
         self::assertNothingInline($response);
     }
 
@@ -248,7 +289,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->sendAgainAfterTheProof('/admin/settings/importChatTransport/patch')->assertRedirect('http://localhost/admin/settings/importChatTransport');
 
         $response->assertSee('data-testid="settingPatch"', false)->assertDontSee('data-testid="settingSet"', false);
-        $response->assertDontSee('Put it back to its default')->assertDontSee('Save it as a secret');
+        $response->assertDontSee('Reset to default')->assertDontSee('Save as a hidden value');
         $this->assertSame('patchSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'importChatTransport'], $asked['pathParameters']);
         $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
@@ -267,7 +308,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings/ageBands')->assertOk();
 
         $this->assertSame([], $this->sent('PUT', '/api/v1/settings/ageBands'));
-        $response->assertSee('is-invalid', false)->assertSee('{&quot;young&quot;: ', false)->assertSee('Write a JSON object');
+        $response->assertSee('is-invalid', false)->assertSee('{&quot;young&quot;: ', false)->assertSee('Write it in JSON');
     }
 
     public function test_a_secret_whole_number_is_drawn_as_a_number_never_filled_and_sent_as_a_number(): void
@@ -281,7 +322,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->post('/admin/settings/plugins.mail.port', ['type' => 'integer', 'value' => '2525', 'wasSecret' => '1']);
 
         $response->assertSee('type="number"', false)->assertSee('name="type" value="integer"', false)->assertSee('autocomplete="new-password"', false);
-        $response->assertSee('value=""', false)->assertDontSee('data-bs-target="#secretModal"', false);
+        $response->assertSee('value=""', false)->assertDontSee('data-testid="secretConfirm"', false);
         $this->assertSame(['value' => 2525], self::bodyOf($this->sent('PUT', '/api/v1/settings/plugins.mail.port')[0]));
         $this->assertNull(old('value'));
     }
@@ -295,8 +336,12 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings/organization.name')->assertOk();
 
         $response->assertDontSee('type="checkbox" name="secret"', false);
-        $response->assertSee('data-bs-target="#secretModal"', false)->assertSee('form="settingSet" name="secret" value="1"', false);
-        $response->assertSee('is never shown again')->assertSee('Only putting the setting back to its default makes it plain again.');
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">\s*<summary class="btn btn-outline-secondary">Save as a hidden value</summary>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
+        $response->assertSee('<button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a hidden value</button>', false);
+        $response->assertSee('Save Organization name as a hidden value?')->assertSee('never shown again')->assertSee('Only resetting the setting to its default makes it visible again.');
+        $response->assertSee('data-mh-modal-close>Go back</a>', false);
+        self::assertNothingInline($response);
     }
 
     public function test_a_setting_that_is_set_offers_its_default_behind_a_confirm_and_one_that_is_not_does_not(): void
@@ -309,9 +354,9 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $set = $this->get('/admin/settings/organization.name')->assertOk();
         $notSet = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
 
-        $set->assertSee('data-bs-target="#unsetModal"', false)->assertSee('action="http://localhost/admin/settings/organization.name/unset"', false);
-        $set->assertSee('reads the default its part declares');
-        $notSet->assertDontSee('unsetModal', false)->assertDontSee('/unset"', false);
+        $set->assertSee('data-testid="unsetConfirm"', false)->assertSee('<summary class="btn btn-outline-danger">Reset to default</summary>', false);
+        $set->assertSee('action="http://localhost/admin/settings/organization.name/unset"', false)->assertSee('The current value is removed and the setting uses its default.');
+        $notSet->assertDontSee('unsetConfirm', false)->assertDontSee('/unset"', false);
     }
 
     public function test_putting_a_setting_back_to_its_default_goes_through_the_fresh_proof_and_is_sent_once(): void

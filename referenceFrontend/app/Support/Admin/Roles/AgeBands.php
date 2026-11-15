@@ -55,7 +55,7 @@ final readonly class AgeBands
     public static function meaning(Relationship|string $relationship): string
     {
         return match ($relationship) {
-            Relationship::HouseholdUnder18 => 'Someone in the household not known to be 18 or over',
+            Relationship::HouseholdUnder18 => 'A household member under 18, or with no date of birth on record',
             Relationship::Guardian => 'A guardian, for their child under 18',
             Relationship::Child => 'A child under 18, for their guardian',
             default => $relationship instanceof Relationship ? $relationship->value : $relationship,

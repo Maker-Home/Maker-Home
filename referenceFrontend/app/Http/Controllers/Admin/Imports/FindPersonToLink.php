@@ -57,7 +57,7 @@ final readonly class FindPersonToLink
     {
         $sourceReference = FormInput::query($request, 'sourceReference');
         if ($sourceReference === null) {
-            return $this->pages->shownRefusedPage(new ShownRefusal('malformed', 'Choose the record to link from its run\'s page.'), 'Link a record');
+            return $this->pages->shownRefusedPage(new ShownRefusal('malformed', 'That link is incomplete. Go to the import run and choose the record from its list.'), 'Link a record');
         }
         $run = $this->api->readImportRun($importRunId);
         if (! $run instanceof ImportRun) {

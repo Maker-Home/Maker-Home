@@ -27,7 +27,7 @@ final class AdminClientsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Clients', 'admin.clients.index', self::POSITION, PermissionKey::SystemClientView))->in(AdminMenuGroup::Connections));
+            $menu->add((new AdminMenuEntry('Apps', 'admin.clients.index', self::POSITION, PermissionKey::SystemClientView))->in(AdminMenuGroup::Connections));
         });
     }
 }

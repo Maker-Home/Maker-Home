@@ -1,50 +1,45 @@
-{{-- The roles (App\Http\Controllers\Admin\Roles\ListRoles): each with its level in every area, a page at a time. --}}
+{{--
+    The roles (App\Http\Controllers\Admin\Roles\ListRoles): each with its level in every area, a page at a
+    time. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
+    in its own box with the role's name kept in view, and never pushes the page sideways. New role opens
+    its form in a modal; it and Give a role are offered where $mayChange says the person may.
+--}}
+@use('App\ApiClient\Area')
+@use('App\Support\Admin\Roles\RoleForm')
+@php
+    $headings = ['Role'];
+    foreach (Area::cases() as $area) {
+        $headings[] = ucfirst($area->value);
+    }
+    $headings[] = 'Extra permissions';
+@endphp
 <x-layouts.admin title="Roles">
-    <div class="page-header d-print-none">
-        <div class="row align-items-center g-2">
-            <div class="col">
-                <h1 class="page-title">Roles</h1>
-            </div>
-            <div class="col-auto">
-                <div class="btn-list">
-                    <a class="btn btn-primary" href="{{ route('admin.roles.new') }}">New role</a>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.roles.holdings') }}">Who holds which role</a>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.roles.permissions') }}">Permissions</a>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.roles.ageBands') }}">Age bands</a>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.roles.people') }}">Give a role</a>
-                </div>
-            </div>
-        </div>
-    </div>
+    <x-page-header title="Roles">
+        @if ($mayChange)
+            <x-slot:actions>
+                <a class="btn btn-primary" href="{{ route('admin.roles.new') }}" data-mh-modal data-testid="newRole">New role</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.roles.people') }}">Give a role</a>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+    @include('admin.roles.tabs')
     <x-admin.flash />
-    <section class="card" aria-labelledby="rolesTitle" data-testid="roles">
-        <div class="card-header"><h2 class="card-title" id="rolesTitle">Every role</h2></div>
-        <div class="table-responsive" tabindex="0" role="region" aria-label="The roles, which scroll sideways on a narrow screen">
-            <table class="table card-table table-vcenter">
-                <thead>
+    <x-card title="Every role" id="rolesTitle" testid="roles" flush>
+        @if ($roles->items === [])
+            <x-empty icon="user">No roles yet.</x-empty>
+        @else
+            <x-table label="The roles" :headings="$headings" scroll>
+                @foreach ($roles->items as $role)
                     <tr>
-                        <th scope="col">Role</th>
-                        @foreach (\App\ApiClient\Area::cases() as $area)
-                            <th scope="col">{{ ucfirst($area->value) }}</th>
+                        <th scope="row"><a href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">{{ $role->name }}</a></th>
+                        @foreach (Area::cases() as $area)
+                            <td>{{ ucfirst(RoleForm::levelIn($role->levels, $area)) }}</td>
                         @endforeach
-                        <th scope="col">Apart</th>
+                        <td>{{ count($role->permissionsApart) }}</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @forelse ($roles->items as $role)
-                        <tr>
-                            <td><a href="{{ route('admin.roles.show', ['roleId' => $role->id]) }}">{{ $role->name }}</a></td>
-                            @foreach (\App\ApiClient\Area::cases() as $area)
-                                <td>{{ ucfirst(\App\Support\Admin\Roles\RoleForm::levelIn($role->levels, $area)) }}</td>
-                            @endforeach
-                            <td>{{ count($role->permissionsApart) }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="10">No roles yet.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="card-footer"><x-admin.pager :cursor="$roles->nextCursor" :filters="[]" label="Pages of the roles" /></div>
-    </section>
+                @endforeach
+            </x-table>
+        @endif
+        <x-admin.pager :cursor="$roles->nextCursor" :filters="[]" label="Pages of the roles" :footer="true" />
+    </x-card>
 </x-layouts.admin>

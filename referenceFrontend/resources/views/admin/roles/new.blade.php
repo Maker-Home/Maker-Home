@@ -1,13 +1,15 @@
-{{-- The form that makes a role (App\Http\Controllers\Admin\Roles\ShowNewRole). --}}
-<x-layouts.admin title="New role">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">New role</h1>
-    </div>
-    <x-admin.flash />
-    <section class="card" aria-labelledby="newRoleTitle">
-        <div class="card-header"><h2 class="card-title" id="newRoleTitle">What the role may do</h2></div>
-        <div class="card-body">
-            @include('admin.roles.form', ['role' => null, 'apart' => $apart, 'action' => route('admin.roles.create'), 'method' => 'POST', 'submit' => 'Make the role'])
-        </div>
-    </section>
+{{--
+    The form that makes a role (App\Http\Controllers\Admin\Roles\ShowNewRole): the role's fields
+    (admin.roles.fields) with $apart, the extra permissions the catalogue offers. It is a form's own page
+    (<x-modal-page>): the roles' list opens it in a modal, and it is a page of its own with script off.
+    A refusal comes back here, drawn in the server's words with what was typed.
+--}}
+<x-layouts.admin title="New role" width="reading">
+    <x-modal-page title="New role" id="newRole" testid="newRoleForm" save="Make the role"
+                  :back="route('admin.roles.index')"
+                  :action="route('admin.roles.create')"
+                  :refusal="app(\App\Services\Admin\AdminFeedback::class)->refusal()">
+        <x-slot:line>You may be asked to confirm it is you.</x-slot:line>
+        @include('admin.roles.fields', ['role' => null, 'apart' => $apart])
+    </x-modal-page>
 </x-layouts.admin>

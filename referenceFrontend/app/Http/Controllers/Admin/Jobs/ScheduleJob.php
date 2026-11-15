@@ -54,7 +54,8 @@ final readonly class ScheduleJob implements ProvenAction
      * Send the schedule.
      *
      * @param  Request  $request  The form: `schedule`, `runAt`, `parameters[name]` with `types[name]`,
-     *                            and `runNow` when that button was pressed.
+     *                            and `runNow`, 1 where it runs once now. A refused form is put back as
+     *                            it was chosen, `runNow` and `schedule` both.
      * @param  string  $job  The job's key, from the path.
      */
     public function __invoke(Request $request, string $job): RedirectResponse
@@ -66,7 +67,7 @@ final readonly class ScheduleJob implements ProvenAction
         $typedRunAt = is_string($typedRunAt) ? $typedRunAt : '';
         $runAt = $runNow ? $this->clock->now() : ($schedule === Schedule::Once->value ? $this->time->fromField($typedRunAt, 'runAt') : null);
         $parameters = [];
-        $input = ['schedule' => $schedule, 'runAt' => $typedRunAt];
+        $input = ['runNow' => $runNow ? '1' : '0', 'schedule' => $request->string('schedule')->toString(), 'runAt' => $typedRunAt];
         $given = $request->input('parameters');
         $types = $request->input('types');
         foreach (is_array($given) ? $given : [] as $name => $value) {
@@ -105,7 +106,7 @@ final readonly class ScheduleJob implements ProvenAction
         }
         $schedule = Schedule::tryFrom(is_string($data['schedule'] ?? null) ? $data['schedule'] : '');
         if ($schedule === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled: choose when the job runs.', ['schedule' => 'Choose when the job runs.']);
+            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled. Choose when the task runs.', ['schedule' => 'Choose when the task runs.']);
         }
         $runAt = is_string($data['runAt'] ?? null) ? new \DateTimeImmutable($data['runAt']) : null;
         $parameters = is_array($data['parameters'] ?? null) ? $data['parameters'] : [];

@@ -73,6 +73,6 @@ final readonly class ChangeSignInAddress
             return $this->forms->back($request, $this->forms->shown($asked, self::OPERATION), self::FORM, $backTo, $putBack);
         }
 
-        return $this->forms->done($this->urls->route('portal.security.signIn'), 'A link was sent to the new address. Your sign-in address changes once you open that link.');
+        return $this->forms->done($this->urls->route('portal.security.signIn'), 'We sent a link to the new address. Your sign-in email changes once you open that link.');
     }
 }

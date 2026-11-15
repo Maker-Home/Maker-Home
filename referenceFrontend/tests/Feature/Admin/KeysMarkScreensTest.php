@@ -23,6 +23,13 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     /** What a frontend's key that signs people in is given. */
     private const array MARKED = ['system.callerAddress.state', 'system.signIn.pass'];
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+    }
+
     public function test_the_list_says_which_keys_sign_people_in_and_names_the_client_each_serves(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.client.view']);
@@ -76,7 +83,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $other = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($marked);
-        $marked->assertSeeInOrder(['data-testid="keySignIn"', 'Signs people in', 'Members site', 'data-testid="keySignInHint"', 'sees every password, code and link typed there'], false);
+        $marked->assertSeeInOrder(['data-testid="keySignIn"', 'Signs people in', 'Members site', 'data-testid="keySignInHint"', 'sees every password and code typed there'], false);
         $other->assertOk()->assertDontSee('data-testid="keySignsPeopleIn"', false)->assertDontSee('data-testid="keySignInHint"', false);
         $this->assertMatchesRegularExpression('#data-testid="keySignIn">\s*No\s*</dd>#', (string) $other->getContent());
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/clients'), 'A key that serves no client asks for no clients.');
@@ -92,8 +99,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownKeyRevokeWarning"', false)->assertSee('nobody can sign in to this site without it');
-        $page->assertSee('mh client add-key --client='.A::id('web').' --for=&lt;their person id&gt; --own-sign-in-pages', false);
-        $page->assertDontSee('mh client add --frontend-key');
+        $page->assertSee('makes it a new key on the server')->assertDontSee('mh client');
     }
 
     public function test_the_new_key_form_says_what_the_mark_lets_a_key_do_before_it_offers_it_beside_the_clients(): void
@@ -107,7 +113,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder([
             'value="system.callerAddress.state"', '</fieldset>',
-            'data-testid="keyMark"', 'data-testid="keyMarkWarning"', 'A key with this can sign people in.',
+            'data-testid="keyMark"', 'data-testid="keyMarkWarning"', 'This is for a site that shows its own sign-in page.',
             'value="system.signIn.pass"', 'name="clientId"', 'None: this key signs nobody in', 'value="'.A::id('web').'"', 'Members site', 'Phone app',
         ], false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'value="system.signIn.pass"'), 'The mark is offered once, beside the clients.');
@@ -125,10 +131,10 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $refused = $this->get('/admin/keys/new');
 
         self::assertAdminPage($none);
-        $none->assertSee('A key with this can sign people in.')->assertSee('No client is registered')->assertSee('href="http://localhost/admin/clients/new"', false);
+        $none->assertSee('This is for a site that shows its own sign-in page.')->assertSee('No app is registered yet.')->assertSee('href="http://localhost/admin/clients/new"', false);
         $none->assertDontSee('value="system.signIn.pass"', false)->assertDontSee('name="clientId"', false)->assertSee('value="system.callerAddress.state"', false);
         self::assertAdminPage($refused);
-        $refused->assertSee('You may not see the registered clients')->assertDontSee('value="system.signIn.pass"', false)->assertDontSee('name="clientId"', false);
+        $refused->assertSee('You do not have permission to see the apps')->assertDontSee('value="system.signIn.pass"', false)->assertDontSee('name="clientId"', false);
         $refused->assertDontSee('You may not see the clients.');
     }
 

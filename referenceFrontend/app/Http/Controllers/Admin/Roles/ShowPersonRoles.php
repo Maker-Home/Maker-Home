@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Roles\PermissionMeanings;
 use App\Support\Admin\Roles\UnreadableAnswer;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -16,25 +20,29 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/people/{personId}`: the roles one person holds, with the end of each and the way to
- * change or end it; what the person may do and which role gives each; and the form that gives them a
- * role (docs/design.md PRM-4, PRM-6, PRM-7, PRM-8). Each list pages apart by its own cursor. The
+ * change or end it; what the person may do and which role gives each; and the way to give them a role,
+ * whose form is a page of its own ({@see ShowGiveRole}) shown in a modal (docs/design.md PRM-4, PRM-6,
+ * PRM-7, PRM-8). Each list pages apart by its own cursor. The
  * person's name is read where the caller may read it, and otherwise the page names nobody. An answer
- * the page cannot read is shown as the refusal `unexpected`, never as an error page.
+ * the page cannot read is shown as the refusal `unexpected`, never as an error page. Each permission
+ * is named by its meaning in the catalogue, or by its key where the catalogue cannot be read. Giving, changing
+ * and ending a role are offered to a holder of the global admin permission alone, which each asks (PRM-7).
  */
 final readonly class ShowPersonRoles
 {
-    /** The most roles the give form offers: the largest page a list gives (SEC-48). */
-    private const int ROLES_OFFERED = 200;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $person  What the signed-in person may do, which offers the changes.
+     * @param  PermissionCatalogue  $catalogue  What each permission the person has lets them do.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private Factory $views,
+        private CurrentPerson $person,
+        private PermissionCatalogue $catalogue,
     ) {}
 
     /**
@@ -57,7 +65,6 @@ final readonly class ShowPersonRoles
         if ($permissions instanceof Refusal) {
             return $this->answers->refusedPage($permissions, 'listPersonPermissions', 'A person\'s roles');
         }
-        $roles = $this->api->listRoles(null, self::ROLES_OFFERED);
         $person = $this->api->readPerson($personId);
 
         return new Response($this->views->make('admin.roles.person', [
@@ -65,7 +72,8 @@ final readonly class ShowPersonRoles
             'name' => $person instanceof Refusal ? null : $person->name,
             'held' => $held,
             'permissions' => $permissions,
-            'roles' => $roles instanceof Refusal ? [] : $roles->items,
+            'meanings' => PermissionMeanings::of($this->catalogue->all()),
+            'mayChange' => $this->person->holds(PermissionKey::SystemGlobalAdmin),
         ])->render());
     }
 }

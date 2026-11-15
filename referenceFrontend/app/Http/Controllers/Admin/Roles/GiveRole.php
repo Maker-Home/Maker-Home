@@ -8,7 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\GiveRoleRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -18,19 +19,26 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/roles/people/{personId}`: give a person a role, until a time or until it is ended
- * (`giveRole`, docs/design.md PRM-4, PRM-6, PRM-7), which asks for a fresh proof each time.
+ * (`giveRole`, docs/design.md PRM-4, PRM-6, PRM-7), which asks for a fresh proof each time. A refusal
+ * sends the browser back to the form's own page ({@see ShowGiveRole}), never to the person's page it was
+ * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */
 final readonly class GiveRole
 {
+    /** The form's name on its page. */
+    public const string FORM = 'give';
+
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the person.
+     * @param  FormOutcome  $outcome  On to the person's roles, or back to the form.
+     * @param  AdminFeedback  $feedback  Keeps a fault found before the API is asked.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
-     * @param  UrlGenerator  $urls  The person's roles.
+     * @param  UrlGenerator  $urls  The person's roles and the form's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private FormOutcome $outcome,
+        private AdminFeedback $feedback,
         private OrganizationTime $moments,
         private UrlGenerator $urls,
     ) {}
@@ -43,15 +51,19 @@ final readonly class GiveRole
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.roles.giveForm', ['personId' => $personId]);
         $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
         if ($endsAt instanceof ShownRefusal) {
-            return $this->answers->back($endsAt, $request);
+            $this->feedback->refused($endsAt, self::FORM);
+            $request->flashExcept(['_token']);
+
+            return new RedirectResponse($backTo, 303);
         }
         $given = $this->api->giveRole($personId, new GiveRoleRequest(FormInput::text($request, 'roleId'), $endsAt ?? Omitted::Field));
         if ($given instanceof Refusal) {
-            return $this->answers->actionRefused($given, 'giveRole', ['personId' => $personId], $request);
+            return $this->outcome->refused($request, $given, 'giveRole', self::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.roles.person', ['personId' => $personId]), 'The role was given.');
+        return $this->outcome->done($request, $this->urls->route('admin.roles.person', ['personId' => $personId]), 'The role was given.');
     }
 }

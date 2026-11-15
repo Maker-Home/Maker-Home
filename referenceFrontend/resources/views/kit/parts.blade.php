@@ -334,3 +334,5 @@
 </section>
 
 @include('kit.modalParts')
+
+@include('kit.registerParts')

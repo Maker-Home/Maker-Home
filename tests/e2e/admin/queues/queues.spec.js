@@ -23,7 +23,7 @@ test('an item is taken, given a note and let go', async ({ page, request }) => {
     await openPage(page, '/admin/queues/guardianMissing?taken=yes');
     item = page.getByTestId('queueItem').filter({ hasText: name });
     await expect(item.getByTestId('takenBy')).not.toHaveText('Nobody');
-    await item.getByRole('button', { name: 'Take it again' }).click();
+    await item.getByRole('button', { name: 'Keep it' }).click();
     await expect(page.getByTestId('done')).toContainText('The item is yours.');
     item = page.getByTestId('queueItem').filter({ hasText: name });
     await expect(item.getByTestId('takeLapses')).toBeVisible();
@@ -43,18 +43,20 @@ test('a queue\'s settings are changed from the list of queues and put back', asy
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/queues');
     await page.getByTestId('queueSettings-goneQuiet').getByRole('link', { name: 'Gone quiet' }).click();
-    await openPage(page, new URL(page.url()).pathname);
+    await expect(page.getByRole('dialog', { name: 'Gone quiet: settings' })).toBeVisible();
+    // The form's own page, as it is with script off, passes the checks and is the one changed here.
+    await openPage(page, '/admin/queues/goneQuiet/settings');
     const form = page.getByTestId('queueSettingsForm');
     const before = await form.getByRole('radio', { checked: true }).getAttribute('value');
     try {
-        await form.getByLabel('Posts a daily summary').check();
+        await form.getByLabel('A daily summary').check();
         await form.getByRole('button', { name: 'Save the settings' }).click();
         await expect(page.getByTestId('done')).toHaveText(before === 'dailySummary' ? 'Nothing was changed.' : 'The queue\'s settings were saved.');
         // Each page passed its checks above; it is opened again only to read what was saved.
         await page.goto('/admin/queues/goneQuiet/settings');
-        await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts a daily summary')).toBeChecked();
+        await expect(page.getByTestId('queueSettingsForm').getByLabel('A daily summary')).toBeChecked();
         await page.goto('/admin/queues');
-        await expect(page.getByTestId('queueSettings-goneQuiet')).toContainText('Posts a daily summary');
+        await expect(page.getByTestId('queueSettings-goneQuiet')).toContainText('Sends a daily summary to chat');
     } finally {
         await page.goto('/admin/queues/goneQuiet/settings');
         await page.getByTestId('queueSettingsForm').locator(`input[name="mode"][value="${before}"]`).check();

@@ -1,68 +1,46 @@
 {{--
-    The system's settings (App\Http\Controllers\Admin\Settings\ListSettings), under what the organization
-    calls itself and how it counts time and money. Each key opens the setting's own page.
+    The system's settings (App\Http\Controllers\Admin\Settings\ListSettings), under the organization's
+    name, time zone and currency. Each setting is read by its name in words and its value with its unit,
+    and the name opens the setting's own page, where its key is kept under Technical details. On a phone
+    each row is a block.
 --}}
 <x-layouts.admin title="Settings">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Settings</h1>
-        <p class="text-secondary mb-0">Everything about the organization is a setting. Open one to change it.</p>
-    </div>
+    <x-page-header title="Settings">Open a setting to change it.</x-page-header>
     <x-admin-notices :done="$done" :refusal="$refusal" />
-    <div class="row row-cards">
-        <div class="col-12">
-            <section class="card" aria-labelledby="organizationTitle" data-testid="organization">
-                <div class="card-header"><h2 class="card-title" id="organizationTitle">The organization</h2></div>
-                <div class="card-body">
-                    @if ($organization === null)
-                        <p class="mb-0 text-secondary">The organization could not be read just now.</p>
-                    @else
-                        <dl class="row mb-0">
-                            <dt class="col-sm-3">Name</dt>
-                            <dd class="col-sm-9">{{ $organization->name }}</dd>
-                            <dt class="col-sm-3">Time zone</dt>
-                            <dd class="col-sm-9">{{ $organization->timeZone }}</dd>
-                            <dt class="col-sm-3">Currency</dt>
-                            <dd class="col-sm-9 mb-0">{{ $organization->currency }}</dd>
-                        </dl>
-                    @endif
-                </div>
-            </section>
+    <x-card title="The organization" id="organizationTitle" testid="organization">
+        @if ($organization === null)
+            <p class="mb-0 text-secondary">The organization's details could not be loaded. Try again in a minute.</p>
+        @else
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Name</dt>
+                <dd class="col-sm-9">{{ $organization->name }}</dd>
+                <dt class="col-sm-3">Time zone</dt>
+                <dd class="col-sm-9">{{ $organization->timeZone }}</dd>
+                <dt class="col-sm-3">Currency</dt>
+                <dd class="col-sm-9 mb-0">{{ $organization->currency }}</dd>
+            </dl>
+        @endif
+    </x-card>
+    <x-card title="Every setting" id="settingsTitle" testid="settings" flush class="mt-3">
+        @if ($listRefusal !== null)
+            <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+        @elseif ($settings === [])
+            <x-empty testid="noSettings">No settings on this page.</x-empty>
+        @else
+            <x-table label="The settings" :headings="['Setting', 'Value', 'Last changed']">
+                @foreach ($settings as $setting)
+                    <tr data-testid="setting" data-key="{{ $setting->key }}">
+                        <td>
+                            <a href="{{ route('admin.settings.show', ['settingKey' => $setting->key]) }}">@include('admin.settings.name', ['settingKey' => $setting->key])</a>
+                        </td>
+                        <td>@include('admin.settings.value', ['setting' => $setting])</td>
+                        <td data-minor><x-moment :at="$setting->updatedAt" /></td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        <div class="card-footer">
+            <x-admin.pager :next="$next" :first="$first" />
         </div>
-        <div class="col-12">
-            <section class="card" aria-labelledby="settingsTitle" data-testid="settings">
-                <div class="card-header"><h2 class="card-title" id="settingsTitle">Every setting</h2></div>
-                @if ($listRefusal !== null)
-                    <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-                @elseif ($settings === [])
-                    <div class="card-body"><p class="mb-0 text-secondary">There are no settings on this page.</p></div>
-                @else
-                    <div class="table-responsive" tabindex="0" role="region" aria-label="The settings, which scroll sideways on a narrow screen">
-                        <table class="table card-table table-vcenter">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Setting</th>
-                                    <th scope="col">Value</th>
-                                    <th scope="col">Type</th>
-                                    <th scope="col">Last changed</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($settings as $setting)
-                                    <tr data-testid="setting" data-key="{{ $setting->key }}">
-                                        <td><a href="{{ route('admin.settings.show', ['settingKey' => $setting->key]) }}">{{ $setting->key }}</a></td>
-                                        <td>@include('admin.settings.value', ['setting' => $setting])</td>
-                                        <td>{{ \App\Support\Admin\Words::of($setting->type) }}</td>
-                                        <td><x-moment :at="$setting->updatedAt" /></td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-                <div class="card-footer">
-                    <x-admin.pager :next="$next" :first="$first" />
-                </div>
-            </section>
-        </div>
-    </div>
+    </x-card>
 </x-layouts.admin>

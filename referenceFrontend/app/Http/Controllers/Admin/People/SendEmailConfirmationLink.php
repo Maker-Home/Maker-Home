@@ -46,6 +46,6 @@ final readonly class SendEmailConfirmationLink
             return $this->outcome->refused($request, $sent, 'sendEmailConfirmationLink', 'emailLink', $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Where the address can be sent one, a link that confirms it is on its way. An older link still works.');
+        return $this->outcome->done($request, $backTo, 'A confirmation link is on its way, if the address can get one. An earlier link still works.');
     }
 }

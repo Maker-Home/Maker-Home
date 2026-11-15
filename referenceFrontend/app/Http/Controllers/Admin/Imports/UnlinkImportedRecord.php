@@ -48,7 +48,7 @@ final readonly class UnlinkImportedRecord
             $this->api->unlinkImportedRecord($personId, $pluginId),
             'unlinkImportedRecord',
             $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]),
-            'The link was undone. The person\'s details stay as they are, and the source is no longer in charge of them.',
+            'The link was undone. The person\'s details stay as they are, and later imports no longer update them.',
             new ProofFor(['personId' => $personId, 'pluginId' => $pluginId], $request),
         );
     }

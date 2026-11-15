@@ -76,8 +76,8 @@ final readonly class PatchSetting implements ProvenAction
         if (! $decoded instanceof \stdClass || get_object_vars($decoded) === []) {
             return new ShownRefusal(
                 RefusalCode::Malformed->value,
-                'Nothing was changed: write the parts to change as a JSON object.',
-                ['patch' => 'Write a JSON object with at least one part, such as {"name": "value"}.'],
+                'Nothing was changed. Write the entries to change in JSON, inside { }.',
+                ['patch' => 'Write at least one entry in JSON, such as {"name": "value"}.'],
             );
         }
         $patched = $this->api->patchSetting($settingKey, new PatchSettingRequest($decoded));

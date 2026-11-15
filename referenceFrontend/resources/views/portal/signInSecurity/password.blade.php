@@ -13,42 +13,30 @@
     $passkey = $proof !== null && $proof->passkeyOptions !== null;
     $lengthHint = 'At least '.$security->leastPasswordLength.' characters.'.($security->suggestedPasswordLength !== null ? ' We suggest '.$security->suggestedPasswordLength.' or more.' : '').' Any characters will do.';
 @endphp
-<x-layouts.portal title="Change your password">
+<x-layouts.portal title="Change your password" width="reading">
     @if ($passkey)
         <x-slot:scripts>
             <script src="{{ $shell->addressOf('assets/passkey.js') }}" defer></script>
         </x-slot:scripts>
     @endif
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Change your password</h1>
-    </div>
-    <div class="row row-cards">
-        <div class="col-12 col-lg-8">
-            <section class="card" aria-labelledby="passwordTitle">
-                <div class="card-header"><h2 class="card-title" id="passwordTitle">{{ $security->hasPassword ? 'A new password' : 'Set a password' }}</h2></div>
-                <div class="card-body">
-                    @include('portal.shared.feedback', ['form' => $form])
-                    @if ($proof !== null)
-                        <p data-testid="proof-action">{{ $proof->action }}</p>
-                    @endif
-                    <form method="post" action="{{ route('portal.security.password.change') }}" novalidate data-testid="passwordForm"
-                          @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($proof->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
-                        @csrf
-                        @include('portal.signInSecurity.secretField', ['field' => ChangePassword::PASSWORD_FIELD, 'label' => 'New password', 'autocomplete' => 'new-password', 'hint' => $lengthHint])
-                        @if ($proof !== null)
-                            @include('portal.signInSecurity.proof', ['button' => 'Change password'])
-                        @else
-                            @include('portal.signInSecurity.proofGiven', ['button' => 'Change password'])
-                        @endif
-                    </form>
-                    @if ($proof !== null)
-                        @include('portal.signInSecurity.proofLink', ['action' => route('portal.security.password.link')])
-                    @endif
-                </div>
-                <div class="card-footer">
-                    <a href="{{ route('portal.security.signIn') }}">Back to how you sign in</a>
-                </div>
-            </section>
+    <x-page-header title="Change your password" :back="route('portal.security.signIn')" back-label="How you sign in" />
+    <section class="card" aria-labelledby="passwordTitle">
+        <div class="card-header"><h2 class="card-title" id="passwordTitle">{{ $security->hasPassword ? 'A new password' : 'Set a password' }}</h2></div>
+        <div class="card-body">
+            @include('portal.shared.feedback', ['form' => $form])
+            <form method="post" action="{{ route('portal.security.password.change') }}" novalidate data-testid="passwordForm"
+                  @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($proof->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
+                @csrf
+                @include('portal.signInSecurity.secretField', ['field' => ChangePassword::PASSWORD_FIELD, 'label' => 'New password', 'autocomplete' => 'new-password', 'hint' => $lengthHint])
+                @if ($proof !== null)
+                    @include('portal.signInSecurity.proof', ['button' => 'Change password'])
+                @else
+                    @include('portal.signInSecurity.proofGiven', ['button' => 'Change password'])
+                @endif
+            </form>
+            @if ($proof !== null)
+                @include('portal.signInSecurity.proofLink', ['action' => route('portal.security.password.link')])
+            @endif
         </div>
-    </div>
+    </section>
 </x-layouts.portal>

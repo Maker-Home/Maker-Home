@@ -1,23 +1,61 @@
-// The portal's profile, on a phone (docs/design.md POR-9, D186, W-87): a member keeps their own contact
-// details, a child sees their guardians with how to reach each, and a guardian changes a child's phone
-// number from the guardian's own sign-in.
+// The portal's profile, on a phone (docs/design.md POR-9, D186, W-87): a page to read, whose Edit opens
+// the form in a modal over it; a member keeps their own contact details, a child sees their guardians
+// with how to reach each, and a guardian changes a child's phone number from the guardian's own sign-in.
+// With script off the same form is a page of its own.
 
 import { signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
 import { PASSWORD, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 
-test('a member changes their own phone number and the page shows it again', async ({ page, request }) => {
+test('a member changes their own phone number in the modal and the page shows it', async ({ page, request }) => {
     await signInAsPortalMember(page, request, '/portal/profile');
     const phone = `+1555${String(Date.now()).slice(-7)}`;
 
     await openPortalPage(page, '/portal/profile');
-    await page.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
-    await page.getByRole('button', { name: 'Save the details' }).click();
+    await page.getByRole('link', { name: 'Edit your details' }).click();
+    const modal = page.getByTestId('modalDialog');
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/portal\/profile$/);
+    await modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
+    await modal.getByRole('button', { name: 'Save the details' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('Your details were saved.');
-    await page.reload();
-    await expect(page.getByTestId('detailsForm').getByLabel('Phone', { exact: true })).toHaveValue(phone);
+    await expect(page.getByTestId('modalDialog')).not.toBeVisible();
+    await expect(page.getByTestId('detailsPhone')).toHaveText(phone);
+});
+
+test('a refused change is drawn again in the modal with the server\'s words', async ({ page, request }) => {
+    await signInAsPortalMember(page, request, '/portal/profile');
+
+    await openPortalPage(page, '/portal/profile');
+    await page.getByRole('link', { name: 'Edit your details' }).click();
+    const modal = page.getByTestId('modalDialog');
+    await modal.getByLabel('Email for messages').fill('not an address');
+    await modal.getByRole('button', { name: 'Save the details' }).click();
+
+    await expect(modal.getByTestId('refusal')).toBeVisible();
+    await expect(modal.getByLabel('Email for messages')).toHaveValue('not an address');
+    await expect(page).toHaveURL(/\/portal\/profile$/);
+});
+
+test.describe('with script off', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the form is a page of its own', async ({ page, request }) => {
+        await signInAsPortalMember(page, request, '/portal/profile');
+        const phone = `+1555${String(Date.now()).slice(-7)}`;
+
+        await openPortalPage(page, '/portal/profile');
+        await page.getByRole('link', { name: 'Edit your details' }).click();
+        await expect(page).toHaveURL(/\/portal\/profile\/edit$/);
+        await page.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
+        await page.getByRole('button', { name: 'Save the details' }).click();
+
+        await expect(page).toHaveURL(/\/portal\/profile$/);
+        await expect(page.getByTestId('done')).toHaveText('Your details were saved.');
+        await expect(page.getByTestId('detailsPhone')).toHaveText(phone);
+    });
 });
 
 test('a child sees their guardian with how to reach them', async ({ page, request }) => {
@@ -40,10 +78,11 @@ test('a guardian changes their child\'s phone number', async ({ page, request })
     await page.getByTestId('children').getByRole('link').first().click();
     await expect(page).toHaveURL(new RegExp(`/portal/profile/children/${made.child.publicId}$`));
     await openPortalPage(page, `/portal/profile/children/${made.child.publicId}`);
-    await page.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true }).fill(phone);
-    await page.getByRole('button', { name: 'Save the details' }).click();
+    await page.getByRole('link', { name: 'Edit their details' }).click();
+    const modal = page.getByTestId('modalDialog');
+    await modal.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true }).fill(phone);
+    await modal.getByRole('button', { name: 'Save the details' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('Their details were saved.');
-    await page.reload();
-    await expect(page.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true })).toHaveValue(phone);
+    await expect(page.getByTestId('detailsPhone')).toHaveText(phone);
 });

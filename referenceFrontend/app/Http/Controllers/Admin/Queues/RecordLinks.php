@@ -27,12 +27,12 @@ final readonly class RecordLinks
     private const array SCREENS = [
         'integrationKey' => ['admin.keys.show', PermissionKey::SystemIntegrationKeyView, 'The key'],
         'webhookDelivery' => ['admin.webhookDeliveries.show', PermissionKey::SystemWebhookDeliveryView, 'The delivery'],
-        'logEntry' => ['admin.log', PermissionKey::SystemLogView, 'The log line'],
+        'logEntry' => ['admin.log', PermissionKey::SystemLogView, 'The system log line'],
         'staleBackup' => ['admin.backups', PermissionKey::SystemBackupView, 'The backups'],
-        'jobQueueItem' => ['admin.jobs.queue', PermissionKey::SystemJobView, 'The job queue'],
+        'jobQueueItem' => ['admin.jobs.queue', PermissionKey::SystemJobView, 'Background tasks'],
         'scheduledJobRun' => ['admin.jobs.runs', PermissionKey::SystemJobView, 'The failed runs'],
-        'pluginFault' => ['admin.plugins', PermissionKey::SystemPluginView, 'The plugins and their faults'],
-        'pluginFaultAt' => ['admin.plugins.show', PermissionKey::SystemPluginView, 'The plugin and its faults'],
+        'pluginFault' => ['admin.plugins', PermissionKey::SystemPluginView, 'The plugins and their problems'],
+        'pluginFaultAt' => ['admin.plugins.show', PermissionKey::SystemPluginView, 'The plugin and its problems'],
         'securityEvent' => ['admin.queues.securityEvent', PermissionKey::SystemRateLimitView, 'The security event'],
     ];
 

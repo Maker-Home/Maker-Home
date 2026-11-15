@@ -45,15 +45,15 @@ final readonly class ShowSessions
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? SessionRefusals::unreadable(), 'readCurrentToken', 'Sign-in sessions');
+            return $this->answers->refusedPage($token ?? SessionRefusals::unreadable(), 'readCurrentToken', 'Your sign-ins');
         }
         $sessions = $this->api->listSignInSessions($token->personId, FormInput::query($request, 'cursor'));
         if ($sessions instanceof Refusal) {
-            return $this->answers->refusedPage($sessions, 'listSignInSessions', 'Sign-in sessions');
+            return $this->answers->refusedPage($sessions, 'listSignInSessions', 'Your sign-ins');
         }
         $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'));
         if ($tokens instanceof Refusal) {
-            return $this->answers->refusedPage($tokens, 'listPersonalTokens', 'Sign-in sessions');
+            return $this->answers->refusedPage($tokens, 'listPersonalTokens', 'Your sign-ins');
         }
 
         return new Response($this->views->make('admin.sessions.index', ['sessions' => $sessions, 'tokens' => $tokens])->render());

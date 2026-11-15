@@ -37,13 +37,13 @@
         @include('admin.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? ''])
     @endfor
     @include('admin.shared.field', ['field' => 'postalAddress.city', 'name' => 'postalAddress[city]', 'label' => 'City', 'autocomplete' => 'off', 'value' => $address?->city ?? ''])
-    @include('admin.shared.field', ['field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'Region', 'autocomplete' => 'off', 'value' => $address?->region ?? ''])
+    @include('admin.shared.field', ['field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'State or region', 'autocomplete' => 'off', 'value' => $address?->region ?? ''])
     @include('admin.shared.field', ['field' => 'postalAddress.postalCode', 'name' => 'postalAddress[postalCode]', 'label' => 'Postal code', 'autocomplete' => 'off', 'value' => $address?->postalCode ?? ''])
-    @include('admin.shared.field', ['field' => 'postalAddress.country', 'name' => 'postalAddress[country]', 'label' => 'Country', 'autocomplete' => 'off', 'hint' => 'Its two-letter code.', 'value' => $address?->country ?? ''])
+    @include('admin.shared.field', ['field' => 'postalAddress.country', 'name' => 'postalAddress[country]', 'label' => 'Country', 'autocomplete' => 'off', 'hint' => 'Two letters, such as US.', 'value' => $address?->country ?? ''])
 </fieldset>
 <fieldset class="mb-3">
     <legend class="form-label">Emergency contact</legend>
     @include('admin.shared.field', ['field' => 'emergencyContact.name', 'name' => 'emergencyContact[name]', 'label' => 'Their name', 'autocomplete' => 'off', 'value' => $contact?->name ?? ''])
     @include('admin.shared.field', ['field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Their phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $contact?->phone ?? ''])
-    @include('admin.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'What they are to the person', 'autocomplete' => 'off', 'value' => $relationship])
+    @include('admin.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Relationship to the person', 'autocomplete' => 'off', 'value' => $relationship])
 </fieldset>

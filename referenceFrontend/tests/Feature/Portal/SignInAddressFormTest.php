@@ -31,8 +31,9 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         self::assertPortalPage($page);
         $this->assertSame(['operationId' => 'requestOwnSignInAddressChange', 'pathParameters' => ['personId' => $this->personId]], $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body']);
         $page->assertSee('data-testid="signInAddressForm"', false)->assertSee('You sign in with member@example.org.');
-        $page->assertSee('New email address')->assertSee('Password in use')->assertSee('Recovery code')->assertSee('>Change address</button>', false);
-        $page->assertSee('Change the address you sign in with.')->assertDontSee('data-testid="undoPending"', false);
+        $page->assertSee('<h1 class="page-title">Change your sign-in email</h1>', false)->assertSee('We send a link to the new address. The change happens once you open that link.');
+        $page->assertSee('New email address')->assertSee('Current password')->assertSee('Recovery code')->assertSee('>Change sign-in email</button>', false);
+        $page->assertDontSee('Change the address you sign in with.')->assertDontSee('data-testid="proof-action"', false)->assertDontSee('data-testid="undoPending"', false);
     }
 
     public function test_while_the_last_change_can_be_undone_the_page_says_until_when_and_begins_no_proof(): void
@@ -61,7 +62,7 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->assertSame(['way' => 'recoveryCode', 'answer' => self::RECOVERY_CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers')[0]['body']);
         $this->assertSame(['address' => 'new@example.org'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges')[0]['body']);
         $done = $this->get('/portal/security/signIn');
-        $done->assertSee('A link was sent to the new address. Your sign-in address changes once you open that link.')->assertDontSee('new@example.org');
+        $done->assertSee('We sent a link to the new address. Your sign-in email changes once you open that link.')->assertDontSee('new@example.org');
         $this->assertKeptNowhere([self::PASSWORD_IN_USE, self::RECOVERY_CODE]);
     }
 

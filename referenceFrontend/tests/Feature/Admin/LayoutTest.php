@@ -92,7 +92,7 @@ final class LayoutTest extends AdminScreenTestCase
         self::assertMenuEntryIn($page, 'Roles', 'Set up');
         self::assertMenuEntryIn($page, 'Home', null);
         $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/admin\/roles"\s+aria-current="page"\s*><span class="nav-link-title">Roles<\/span><\/a>/', (string) $page->getContent());
-        $this->assertSame(1, substr_count((string) $page->getContent(), 'aria-current="page"'), 'One entry is the page shown.');
+        $this->assertSame(1, preg_match_all('/<a class="nav-link"[^>]*aria-current="page"/', (string) $page->getContent()), 'One entry of the menu is the page shown.');
     }
 
     public function test_a_page_under_an_entry_opens_the_entrys_group(): void

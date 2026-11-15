@@ -1,5 +1,6 @@
 // The audit trail's screen (docs/design.md AUD-7, AUD-2), driven as an admin does: the trail searched by
-// the person who acted, after a change they made, and a time that is not one marked on its field.
+// the person who acted, after a change they made, with the entry's changes opened from their fold; and a
+// time that is not one marked on its field.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -31,12 +32,18 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
     await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
 
     await openPage(page, '/admin/audit');
-    await page.getByLabel('Done by the person').fill(admin.person.publicId);
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByLabel('Done by', { exact: true }).fill(admin.person.publicId);
+    await page.getByRole('button', { name: 'Show' }).click();
 
     await expect(page).toHaveURL(new RegExp(`actorPersonId=${admin.person.publicId}`));
     await expect(page.getByTestId('auditEntry').first()).toBeVisible();
-    await expect(page.getByTestId('auditEntries')).toContainText('setSetting');
+    const change = page.getByTestId('auditEntry').filter({ hasText: 'Set setting' }).first();
+    await expect(change).toBeVisible();
+
+    // The entry's changes are folded under it, and open on a press.
+    await expect(change.getByTestId('auditChange').first()).toBeHidden();
+    await change.getByTestId('auditChanges').locator('summary').click();
+    await expect(change.getByTestId('auditChange').first()).toBeVisible();
 });
 
 test('a time that cannot be read is marked on its field and nothing is searched', async ({ page, request }) => {

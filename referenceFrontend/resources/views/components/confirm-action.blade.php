@@ -13,9 +13,11 @@
     `keep` is where Keep it leads with script off: the page's own path by default, never its query, so the
     box closes as the page is drawn again. `id` is the box's id, unique on its page; `testid` names it for
     the tests; `level` is the question's heading level, 2 by default; `open` draws the box open, as the
-    component page shows it.
+    component page shows it. `keepLabel` is what Keep it says where "it" points at nothing, as "Stay
+    signed in". `signOut` marks the form as one that signs this browser out (data-mh-sign-out), so
+    public/assets/signOut.js forgets what the browser kept as it is sent.
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false])
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Keep it', 'signOut' => false])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
@@ -26,7 +28,7 @@
         <header class="mh-modal__header">
             <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
         </header>
-        <form class="mh-modal__form" method="post" action="{{ $action }}">
+        <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @endif>
             @csrf
             @if ($verb !== 'POST')
                 @method($verb)
@@ -36,7 +38,7 @@
                 {{ $slot }}
             </div>
             <footer class="mh-modal__actions">
-                <a class="btn btn-link" href="{{ $keepHref }}" data-mh-modal-close>Keep it</a>
+                <a class="btn btn-link" href="{{ $keepHref }}" data-mh-modal-close>{{ $keepLabel }}</a>
                 <button type="submit" class="btn btn-{{ $tone }}">{{ $confirm }}</button>
             </footer>
         </form>

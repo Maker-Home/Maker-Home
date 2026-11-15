@@ -107,21 +107,22 @@ test('with the role\'s powers lapsed, an action that also asks a proof is asked 
 test('a form sent while the role\'s powers are lapsed is sent once the second factor is given again', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/keys' });
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
-    await openAdminPage(page, `/admin/keys/${key.publicId}`);
+    // The key's form as a page of its own, so the form is sent as an ordinary one.
+    await openAdminPage(page, `/admin/keys/${key.publicId}/edit`);
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
 
-    await page.getByLabel('Expected to call at least every (seconds)').fill('900');
-    // The key's page the dialog is drawn over is itself refused while the powers are lapsed, and answers
+    await page.getByLabel('Warn if not used for (seconds)').fill('900');
+    // The form's page the dialog is drawn over is itself refused while the powers are lapsed, and answers
     // with that status.
-    expectErrorStatus(page, `/admin/keys/${key.publicId}`, 403);
+    expectErrorStatus(page, `/admin/keys/${key.publicId}/edit`, 403);
     await page.getByRole('button', { name: 'Save the key' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveSecondFactor(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText('The key was changed.');
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-    await openAdminPage(page, `/admin/keys/${key.publicId}`);
-    await expect(page.getByLabel('Expected to call at least every (seconds)')).toHaveValue('900');
+    await openAdminPage(page, `/admin/keys/${key.publicId}/edit`);
+    await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('900');
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(true);
 });
 

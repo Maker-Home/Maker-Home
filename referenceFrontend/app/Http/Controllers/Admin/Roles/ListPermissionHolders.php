@@ -8,7 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Roles\PermissionMeanings;
 use App\Support\Admin\Roles\UnreadableAnswer;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -16,7 +18,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/permissions/{permissionKey}`: who holds one permission, and through which roles
- * (docs/design.md PRM-8), a page at a time. An answer the page cannot read is shown as the refusal
+ * (docs/design.md PRM-8), a page at a time, with the permission named by its meaning in the catalogue,
+ * or by its key where the catalogue cannot be read. An answer the page cannot read is shown as the refusal
  * `unexpected`, never as an error page.
  */
 final readonly class ListPermissionHolders
@@ -25,11 +28,13 @@ final readonly class ListPermissionHolders
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  PermissionCatalogue  $catalogue  What the permission lets a person do.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private Factory $views,
+        private PermissionCatalogue $catalogue,
     ) {}
 
     /**
@@ -46,9 +51,13 @@ final readonly class ListPermissionHolders
             $holders = UnreadableAnswer::of($failure);
         }
         if ($holders instanceof Refusal) {
-            return $this->answers->refusedPage($holders, 'listPermissionHolders', 'Who holds '.$permissionKey);
+            return $this->answers->refusedPage($holders, 'listPermissionHolders', 'Who has this permission');
         }
 
-        return new Response($this->views->make('admin.roles.holders', ['permissionKey' => $permissionKey, 'holders' => $holders])->render());
+        return new Response($this->views->make('admin.roles.holders', [
+            'permissionKey' => $permissionKey,
+            'meaning' => PermissionMeanings::of($this->catalogue->all())[$permissionKey] ?? null,
+            'holders' => $holders,
+        ])->render());
     }
 }

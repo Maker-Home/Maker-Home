@@ -33,7 +33,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Plugins', true);
-        $response->assertSeeInOrder(['Sample mail', 'Messages', 'In use', '1.2', 'Second sample', 'Closing', '3']);
+        $response->assertSeeInOrder(['Sample mail', 'Messages', 'On', 'Second sample', 'Winding down', '3']);
+        $response->assertDontSee('1.2')->assertDontSee('Built for version')->assertDontSee('inUse</', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/plugins?capability=messageTransportInterface&amp;state=inUse&amp;cursor=nextPageCursor"', false);
         $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
@@ -76,11 +77,12 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         $response->assertSee('A key that can only send mail.');
         $response->assertSee('https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks');
-        $response->assertSee('message.bounced');
+        $response->assertSee('Bounce reports')->assertDontSee('message.bounced')->assertDontSee('bounceReports<', false);
         $response->assertSee('name="settings[senderAddress]" value="sender@example.org"', false);
         $response->assertSee('name="settings[apiKey]" value=""', false);
-        $response->assertSee('A secret, set. It is never shown again');
-        $response->assertSeeInOrder([self::shown('-1 day'), 'Timed out', 'The outside system did not answer in time.', 'request-1']);
+        $response->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
+        $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
+        $response->assertSeeInOrder([self::shown('-1 day'), 'Too slow or no answer', 'Not said', 'The outside system did not answer in time.', 'request-1']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?cursor=faultsCursor"', false);
         $response->assertSee('data-testid="stateForm"', false)->assertSee('data-testid="testForm"', false);
     }
@@ -96,8 +98,9 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
 
-        $page->assertOk()->assertSee('data-testid="pluginUnfit"', false)->assertSee('Does not fit');
-        $page->assertSeeInOrder(['data-testid="unfitReason"', 'It is handed to nothing, whatever its state says.', 'Its folder has changed since it was accepted: accept the update.'], false);
+        $page->assertOk()->assertSee('data-testid="pluginUnfit"', false)->assertSee('Not running')->assertDontSee('data-testid="pluginState"', false);
+        $page->assertSeeInOrder(['data-testid="unfitReason">', 'Its folder has changed since it was accepted: accept the update.</div>'], false);
+        $page->assertDontSee('Does not fit')->assertDontSee('handed to nothing');
         $list->assertOk();
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="pluginUnfit"'), 'Only the plugin that does not fit is marked.');
         $list->assertSee('title="Its folder has changed since it was accepted: accept the update."', false);
@@ -122,7 +125,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
-        $response->assertOk()->assertSee('data-testid="settingsList"', false)->assertSee('a secret, set');
+        $response->assertOk()->assertSee('data-testid="settingsList"', false)->assertSee('saved, hidden')->assertDontSee('a secret, set');
         $response->assertDontSee('data-testid="settingsForm"', false)->assertDontSee('data-testid="stateForm"', false)->assertDontSee('data-testid="testForm"', false);
     }
 
@@ -176,7 +179,11 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $page = (string) $response->getContent();
         $this->assertMatchesRegularExpression('#<input type="number"\s+step="1"\s+class="form-control" id="setting0" name="settings\[accountId\]" value=""#', $page);
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[sandbox\]" value="">\s*<label class="form-label" for="setting1">sandbox</label>\s*<select class="form-select" id="setting1" name="settings\[sandbox\]"[^>]*>\s*<option value=""\s+selected>Not set</option>\s*<option value="1"\s*>Yes</option>\s*<option value="0"\s*>No</option>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[sandbox\]" value="">\s*<fieldset class="mh-choices" aria-describedby="setting1Hint">\s*<legend class="form-label">Sandbox</legend>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-0" name="settings\[sandbox\]" value=""\s+checked>\s*<span>Not set</span>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-1" name="settings\[sandbox\]" value="1"\s*>\s*<span>Yes</span>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="setting1-2" name="settings\[sandbox\]" value="0"\s*>\s*<span>No</span>#', $page);
+        $this->assertStringNotContainsString('<select', $page, 'A yes or no is plain choices, not a dropdown.');
         $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[accountId\]" value="">#', $page);
         $this->assertDoesNotMatchRegularExpression('#name="drawn\[apiKey\]"#', $page, 'A secret is never drawn.');
         $this->assertMatchesRegularExpression('#<input type="number"\s+step="any"\s+class="form-control" id="setting2" name="settings\[rate\]"#', $page);
@@ -345,7 +352,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'closing']));
 
         $this->sendAgainAfterTheProof('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/state')
-            ->assertSessionHas('admin.done', 'The plugin is now closing.');
+            ->assertSessionHas('admin.done', 'The plugin is now winding down.');
         $this->assertSame(['state' => 'closing'], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/state')[1]['body']);
     }
 
@@ -393,6 +400,81 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $after->assertDontSee('value="'.$key.'"', false);
         $keys = array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', self::PLUGIN_PATH.'/tests'));
         $this->assertSame([$key, $key], $keys, 'The press after the unsure answer repeats the first sending.');
+    }
+
+    public function test_the_actions_lead_the_page_with_switch_off_behind_a_box_and_every_status_said_with_its_meaning(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+
+        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Switch off', 'Test it now', 'data-testid="stateForm"', 'Switch on or off', 'Settings and keys', 'Recent problems'], false);
+        $response->assertSee('<input type="hidden" name="state" value="off">', false)->assertDontSee('data-testid="switchOnForm"', false);
+        $response->assertSee('Winding down: Takes nothing new. Goes on with what it already has.')->assertSee('Past records only: Does nothing new. Still answers about the past: a refund, a dispute, a delivery record.');
+        $response->assertSee('data-testid="pluginState">On</span>', false)->assertSee('No problems recorded.');
+        $response->assertDontSee('data-bs-toggle="modal"', false)->assertDontSee('prove it is you');
+        self::assertAnAdminPage($response);
+    }
+
+    public function test_a_plugin_that_is_off_is_offered_switch_on_and_one_that_cannot_run_is_not_offered_the_test(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => null, 'incomingWebhookAddress' => null]));
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+
+        $response->assertSee('data-testid="switchOnForm"', false)->assertSee('<input type="hidden" name="state" value="inUse">', false);
+        $response->assertDontSee('data-testid="testForm"', false)->assertDontSee('data-testid="switchOffForm"', false);
+        $response->assertSee('This plugin cannot run here. The server gave no reason.')->assertSee('Off, but not running');
+        $response->assertSee('None. A plugin has one only if it takes incoming webhooks, and only while it is not off and can run.');
+    }
+
+    public function test_what_a_plugin_can_do_is_said_in_words_and_a_problem_says_what_it_was_doing(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['capability' => 'paymentInterface', 'abilities' => ['chargesSavedMethod', 'refundsInPart', 'asksBack']]));
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
+            'id' => 'FaultId000000000000001', 'at' => self::at('-1 hour'), 'kind' => 'threw', 'summary' => 'paymentInterface.chargeSavedMethod: It stopped with an error.', 'requestId' => null,
+        ]], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+
+        $response->assertSeeInOrder(['What it can do', 'Charges a saved payment method while the payer is away, as for a renewal', 'Refunds part of a payment']);
+        $response->assertDontSee('asksBack')->assertDontSee('chargesSavedMethod');
+        $response->assertSeeInOrder(['Error', 'Charge saved method', '<summary>Show</summary>', 'It stopped with an error.'], false);
+        $response->assertDontSee('paymentInterface.chargeSavedMethod');
+        $response->assertSee('data-label="What it was doing"', false);
+    }
+
+    public function test_the_list_filters_by_status_with_plain_choices_and_says_when_nothing_matches_or_nothing_is_installed(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [], 'nextCursor' => null]);
+
+        $filtered = $this->get('/admin/plugins?state=historyOnly')->assertOk();
+        $none = $this->get('/admin/plugins')->assertOk();
+
+        $filtered->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins?state=historyOnly"  aria-current="true" >Past records only</a>', false);
+        $filtered->assertSee('No plugins match.')->assertSee('>Show all</a>', false)->assertDontSee('<select', false);
+        $none->assertSee('No plugins are installed.')->assertDontSee('No plugins match.');
+        $none->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins"  aria-current="true" >All</a>', false);
+    }
+
+    public function test_switching_off_sends_off_and_says_so_in_words(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'off']));
+
+        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['state' => 'off'])
+            ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
+            ->assertSessionHas('admin.done', 'The plugin is now off.');
+        $this->assertSame(['state' => 'off'], $this->onlyCallTo('PUT', self::PLUGIN_PATH.'/state')['body']);
+        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['state' => 'sideways'])
+            ->assertSessionHas('admin.refusal', ['code' => 'malformed', 'message' => 'Choose what to set the plugin to.', 'fields' => ['state' => 'Choose one.']]);
     }
 
     /**

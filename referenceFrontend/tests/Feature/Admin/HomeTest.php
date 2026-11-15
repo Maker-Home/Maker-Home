@@ -95,7 +95,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding(
             PermissionKey::MembersPersonList, PermissionKey::MembersMembershipList, PermissionKey::MembersPlanView,
-            PermissionKey::SystemRoleView, PermissionKey::SystemClientView, PermissionKey::SystemJobView,
+            PermissionKey::SystemRoleView, PermissionKey::SystemQueueManage, PermissionKey::SystemClientView, PermissionKey::SystemJobView,
             PermissionKey::SystemLogView, PermissionKey::SystemAuditView, PermissionKey::SystemPluginView,
         );
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
@@ -111,7 +111,9 @@ final class HomeTest extends AdminTestCase
         AdminScreenTestCase::assertMenuGroup($response, 'Reports and records', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Home', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Memberships', 'People');
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Plans', 'Set up');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Plans', 'People');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Roles', 'Set up');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Queues', 'Set up');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Audit trail', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plugins', 'Connections');
         AdminScreenTestCase::assertMenuGroup($response, 'Connections', false);

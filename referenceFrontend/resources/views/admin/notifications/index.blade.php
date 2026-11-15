@@ -1,47 +1,41 @@
 {{--
     The catalogue of notifications (App\Http\Controllers\Admin\Notifications\ShowNotifications), a page at
-    a time.
+    a time, as a table that stacks on a phone. A notification and the event that triggers it are named in
+    words, as the notification's own page names them, and never by their keys.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
+    use App\Support\Admin\Words;
+
+    // Dotted parts in words, each but the first in small letters: `security.passwordChanged` reads
+    // "Security: password changed" as a title, and `password.changed` "Password changed" as a trigger.
+    $spoken = static fn (string $key, string $between): string => ucfirst(implode($between, array_map(
+        static fn (string $part): string => mb_strtolower(Words::of($part)),
+        explode('.', $key),
+    )));
+    $title = static fn (string $key): string => $spoken($key, ': ');
+    $trigger = static fn (mixed $hook): string => $hook === null ? '—' : $spoken(is_string($hook) ? $hook : $hook->value, ' ');
 @endphp
 <x-layouts.admin title="Notifications">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Notifications</h1>
-        <p class="text-secondary mb-0">Each notification, defined once: what triggers it, who is told, how and when.</p>
-    </div>
+    <x-page-header title="Notifications">The messages the system sends by itself: who gets each one, how, and when.</x-page-header>
 
     <section class="card" aria-labelledby="notificationsTitle">
-        <div class="card-header"><h2 class="card-title" id="notificationsTitle">The catalogue</h2></div>
+        <div class="card-header"><h2 class="card-title" id="notificationsTitle">All notifications</h2></div>
         @if ($notifications === [])
-            <div class="card-body"><p class="mb-0" data-testid="noNotifications">The catalogue is empty.</p></div>
+            <x-empty testid="noNotifications">There are no notifications.</x-empty>
         @else
-            <div class="table-responsive" tabindex="0" role="region" aria-label="The notifications, which scroll sideways on a narrow screen">
-                <table class="table card-table table-vcenter" data-testid="notifications">
-                    <thead>
-                        <tr>
-                            <th scope="col">Notification</th>
-                            <th scope="col">Triggered by</th>
-                            <th scope="col">Who is told</th>
-                            <th scope="col">Channels</th>
-                            <th scope="col">When</th>
-                            <th scope="col">Can be turned off</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($notifications as $notification)
-                            <tr data-testid="notification">
-                                <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key]) }}">{{ $notification->key }}</a></td>
-                                <td>{{ $notification->hook === null ? 'Not a hook' : (is_string($notification->hook) ? $notification->hook : $notification->hook->value) }}</td>
-                                <td>{{ IntegrationWords::audience($notification->audience) }}</td>
-                                <td>{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</td>
-                                <td>{{ IntegrationWords::timing($notification->timing) }}</td>
-                                <td>{{ $notification->canBeTurnedOff ? 'Yes' : 'No' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <x-table label="Notifications" :headings="['Notification', 'Sent when', 'Who gets it', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
+                @foreach ($notifications as $notification)
+                    <tr data-testid="notification">
+                        <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key]) }}">{{ $title($notification->key) }}</a></td>
+                        <td>{{ $trigger($notification->hook) }}</td>
+                        <td>{{ IntegrationWords::audience($notification->audience) }}</td>
+                        <td>{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</td>
+                        <td>{{ IntegrationWords::timing($notification->timing) }}</td>
+                        <td>{{ $notification->canBeTurnedOff ? 'Yes' : 'No' }}</td>
+                    </tr>
+                @endforeach
+            </x-table>
         @endif
         <div class="card-footer">
             <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the notifications" />

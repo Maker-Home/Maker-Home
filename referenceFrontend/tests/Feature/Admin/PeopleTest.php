@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FreshProofs;
 
 /**
@@ -27,6 +29,137 @@ final class PeopleTest extends AdminTestCase
         $response->assertSee('Ada Sample')->assertSee('Suspended')->assertSee('Sample plan')->assertSee('New person');
         $response->assertSee('cursor=peopleNext', false)->assertSee('search=ada', false);
         self::assertNothingInline($response);
+    }
+
+    public function test_the_list_is_a_table_that_stacks_with_a_column_only_where_the_api_answers_its_field(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList);
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([
+            self::person(self::OTHER, ['name' => 'Ada Sample', 'standing' => 'grace']),
+            self::person(self::THIRD, ['name' => 'Bo Sample', 'standing' => null, 'phone' => null]),
+        ]));
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([['id' => self::OTHER, 'name' => 'Name Only']]));
+
+        $full = (string) $this->get('/admin/people')->assertOk()->getContent();
+        $bare = (string) $this->get('/admin/people')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<table class="table table-vcenter mh-table card-table" data-testid="people"\s+aria-label="People"\s*>#', $full);
+        $this->assertStringContainsString('<th scope="col">Name</th>', $full);
+        $this->assertStringContainsString('<th scope="col">Standing</th>', $full);
+        $this->assertMatchesRegularExpression('#<td data-label="Standing"><span class="badge bg-warning-lt" data-testid="standingBadge">Payment late \(grace period\)</span>\s*</td>#', $full);
+        $this->assertStringContainsString('<td data-label="Email for messages">sample@example.org</td>', $full);
+        $this->assertStringContainsString('<td data-minor="" data-label="Phone">+15555550100</td>', $full, 'The phone is left out of a row as a phone draws it.');
+        $this->assertStringContainsString('data-label="On record since"', $full);
+        $this->assertStringContainsString('Name Only', $bare);
+        foreach (['Standing</th>', 'Email for messages', 'Phone</th>', 'On record since'] as $absent) {
+            $this->assertStringNotContainsString($absent, $bare, 'No column is drawn for a field the API answered for nobody on the page.');
+        }
+        $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');
+    }
+
+    public function test_the_filters_are_plain_choices_and_the_search_and_the_filters_keep_each_other(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+
+        $filtered = (string) $this->get('/admin/people?search=ada&standing=lapsed&hasSignIn=yes&sort=-createdAt')->assertOk()->getContent();
+        $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
+
+        foreach (['standing', 'suspended', 'hasSignIn', 'hasChatAccount', 'sort'] as $name) {
+            $this->assertDoesNotMatchRegularExpression('#<select[^>]*name="'.$name.'"#', $filtered, 'No dropdown asks '.$name.'.');
+            $this->assertMatchesRegularExpression('#<input type="radio" id="'.$name.'-0" name="'.$name.'" value=""#', $filtered);
+        }
+        $this->assertMatchesRegularExpression('#name="standing" value="lapsed"\s+checked#', $filtered);
+        $this->assertMatchesRegularExpression('#name="hasSignIn" value="yes"\s+checked#', $filtered);
+        $this->assertMatchesRegularExpression('#name="sort" value="-createdAt"\s+checked#', $filtered);
+        $this->assertStringContainsString('Newest record first', $filtered);
+        $this->assertSame(1, preg_match('#<form method="get"[^>]*data-testid="peopleSearch">(.*?)</form>#s', $filtered, $found));
+        $search = $found[1] ?? '';
+        $this->assertStringContainsString('<input type="hidden" name="standing" value="lapsed">', $search, 'A search keeps the filters that are on.');
+        $this->assertStringContainsString('<input type="hidden" name="sort" value="-createdAt">', $search);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary">Find</button>', $search);
+        $this->assertSame(1, preg_match('#<form method="get"[^>]*class="mh-filters__form"[^>]*>(.*?)</form>#s', $filtered, $found));
+        $choices = $found[1] ?? '';
+        $this->assertStringContainsString('<input type="hidden" name="search" value="ada">', $choices, 'The filters keep the search.');
+        $this->assertMatchesRegularExpression('#class="mh-filters mh-filters--open" data-testid="peopleFilters" id="peopleFilters"#', $filtered, 'Filters that are on are drawn open on a phone.');
+        $this->assertStringContainsString('2 on', $filtered);
+        $this->assertMatchesRegularExpression('#class="mh-filters" data-testid="peopleFilters" id="peopleFilters"#', $plain);
+        $this->assertStringNotContainsString('type="hidden" name="search"', $plain);
+    }
+
+    public function test_an_empty_list_says_so_and_offers_the_one_thing_to_do(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonCreate);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([]));
+
+        $matching = $this->get('/admin/people?standing=lapsed')->assertOk();
+        $none = $this->get('/admin/people')->assertOk();
+
+        $matching->assertSee('data-testid="noPeople"', false)->assertSee('Nobody matches.')->assertSee('href="http://localhost/admin/people">Show everyone</a>', false);
+        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal>Add the first person</a>', false)->assertDontSee('Show everyone');
+    }
+
+    public function test_new_person_opens_in_a_modal_over_the_list_and_its_page_is_one_form_with_one_save(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonCreate);
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+
+        $list = $this->get('/admin/people')->assertOk();
+        $form = $this->get('/admin/people/new', [AnswerModal::HEADER => '1'])->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+        $list->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-testid="newPerson">New person</a>', false);
+        $html = (string) $form->getContent();
+        $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
+        $this->assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="New person".*?</section>#s', $html, $found));
+        $body = $found[0] ?? '';
+        $this->assertStringContainsString('action="http://localhost/admin/people" data-testid="createPerson">', $body);
+        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/people" data-mh-modal-close>Cancel</a>', $body);
+        $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
+        $this->assertStringContainsString('>Add the person</button>', $body);
+        $this->assertStringContainsString('name="idempotencyKey"', $body);
+        $this->assertStringNotContainsString('type="password"', $html);
+        self::assertEveryFormCarriesTheToken($form);
+        self::assertNothingInline($form);
+    }
+
+    public function test_a_new_person_from_the_modal_refused_is_drawn_again_in_it_and_saved_goes_to_their_page(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonCreate);
+        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the person a name.']));
+        $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => []]);
+        $modal = [AnswerModal::HEADER => '1'];
+
+        $this->from('/admin/people')->post('/admin/people', ['name' => ' ', 'phone' => '+15555550123'], $modal)
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/people/new');
+        $again = (string) $this->get('/admin/people/new', $modal)->assertOk()->getContent();
+        $saved = $this->from('/admin/people')->post('/admin/people', ['name' => 'New Person'], $modal);
+
+        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $again);
+        $this->assertStringContainsString('Give the person a name.', $again);
+        $this->assertStringContainsString('value="+15555550123"', $again, 'What was typed is put back.');
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/people/'.self::OTHER);
+        $this->assertSame('The person was added.', session(AdminFeedback::DONE));
+        $this->assertCount(2, $this->api->callsTo('POST', self::PEOPLE));
+    }
+
+    public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersMembershipView);
+        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Suspend', 'secondFactorSetUp' => true, 'standing' => 'good']));
+        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER.'/memberships', 200, self::page([]));
+        $this->api->answer('PUT', self::PEOPLE.'/'.self::OTHER.'/suspension', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
+
+        $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
+        $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words'])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
+        $refused = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
+
+        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'mh-page-header__actions', 'Suspend', 'Reset the second factor', 'class="mh-split"', 'data-testid="record"', 'data-testid="memberships"'], false);
+        $page->assertSee('Suspend To Suspend?')->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/suspension"', false);
+        $this->assertDoesNotMatchRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open#', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open\s*>#', $refused, 'The box is drawn open, so the field the API named is seen.');
+        $this->assertStringContainsString('>Kept words</textarea>', $refused);
+        $this->assertStringContainsString('Say why.', $refused);
+        $page->assertSee('data-testid="noMemberships"', false)->assertDontSee('data-bs-toggle', false);
     }
 
     public function test_a_later_page_of_people_is_asked_with_its_cursor_as_the_cursor(): void
@@ -145,7 +278,7 @@ final class PeopleTest extends AdminTestCase
 
         $page = $this->get('/admin/people/'.self::OTHER.'?rolesCursor=rolesAt')->assertOk();
 
-        $page->assertSee('Left the door propped open.')->assertSee('Near Twin')->assertSee('The Payer')->assertSee('membership.lapsed')->assertSee('Bounced');
+        $page->assertSee('Left the door propped open.')->assertSee('Near Twin')->assertSee('The Payer')->assertSee('Membership lapsed')->assertSee('Bounced');
         $page->assertSee('Give your second factor again to see roles.')->assertSee('Assign a membership')
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal>Assign a membership</a>', false);
@@ -176,7 +309,7 @@ final class PeopleTest extends AdminTestCase
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''],
         ])->assertSessionHas('admin.done', 'The details were saved.');
 
-        $page->assertSee('data-testid="inChargeElsewhere"', false)->assertSee('read-only here');
+        $page->assertSee('data-testid="inChargeElsewhere"', false)->assertSee('Email and phone are managed in the system you are importing from. Change them there.');
         $page->assertSee('data-testid="importedDetails"', false)->assertSee('kept@example.org');
         $page->assertDontSee('name="email"', false)->assertDontSee('name="phone"', false)->assertDontSee('<fieldset disabled>', false);
         $page->assertSee('name="postalAddress[city]"', false)->assertSee('name="emergencyContact[name]"', false)->assertSee('Save the details');
@@ -284,12 +417,13 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(['search' => 'found', 'limit' => '10'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $this->assertSame(['search' => 'found', 'cursor' => 'moreFound', 'limit' => '10'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
         $page->assertSee('Found Adult')->assertSee('found@example.org')->assertSee('href="http://localhost/admin/people/'.self::ME.'"', false);
-        $page->assertSee('data-bs-target="#addGuardian-'.self::ME.'"', false)->assertSee('Add Found Adult as Young Sample\'s guardian?', false);
+        $page->assertSee('id="addGuardian-'.self::ME.'"', false)->assertSee('Add Found Adult as Young Sample\'s guardian?');
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?find=found&amp;findCursor=moreFound"', false);
-        $next->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?find=found"', false)->assertSee('data-bs-target="#addGuardian-FoundFoundFoundFound02"', false);
-        $this->assertDoesNotMatchRegularExpression('#<li[^>]*data-testid="foundPerson"[^>]*>(?:(?!</li>).)*<form#s', (string) $page->getContent(), 'A guardian is added only from the dialog that names both people.');
+        $next->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?find=found"', false)->assertSee('id="addGuardian-FoundFoundFoundFound02"', false);
+        $this->assertMatchesRegularExpression('#<li[^>]*data-testid="foundPerson"[^>]*>(?:(?!</li>).)*<details class="mh-confirm-action" id="addGuardian-'.self::ME.'"(?:(?!</li>).)*<h3 class="mh-modal__title"[^>]*>Add Found Adult as Young Sample&\#039;s guardian\?</h3>(?:(?!</li>).)*<form#s', (string) $page->getContent(), 'A guardian is added only from the box that names both people.');
+        $this->assertDoesNotMatchRegularExpression('#<li[^>]*data-testid="foundPerson"[^>]*>(?:(?!<details).)*<form#s', (string) $page->getContent(), 'No form stands in the row outside that box.');
         $page->assertSee('grown@example.org')->assertSee('+15555550142')->assertSee('Remove Grown Up as a guardian?');
-        $page->assertSee('data-bs-target="#removeGuardian-'.self::THIRD.'"', false);
+        $page->assertSee('id="removeGuardian-'.self::THIRD.'"', false)->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal"', false);
         $this->assertCount(2, $this->api->callsTo('PUT', $path.'/guardians/'.self::ME));
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/guardians/'.self::THIRD));
     }
@@ -302,7 +436,7 @@ final class PeopleTest extends AdminTestCase
 
         $page = $this->get('/admin/people/'.self::OTHER.'/merges/'.self::THIRD)->assertOk();
 
-        $page->assertSee('Merged One is merged into Kept One.');
+        $page->assertSee('Merged One will be merged into Kept One.');
         $page->assertSee('name="keepSignInOfPersonId" value="'.self::OTHER.'"', false)->assertDontSee('value="'.self::THIRD.'" required', false);
         self::assertEveryFormCarriesTheToken($page);
     }

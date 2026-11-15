@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin\Keys;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\IntegrationKey;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RegisteredClients;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
@@ -28,12 +30,14 @@ final readonly class ListIntegrationKeys
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RegisteredClients  $clients  The names of the clients the keys serve.
+     * @param  CurrentPerson  $access  Whether the person may make a key.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private RegisteredClients $clients,
+        private CurrentPerson $access,
         private Factory $views,
     ) {}
 
@@ -60,6 +64,7 @@ final readonly class ListIntegrationKeys
             'revoked' => $revoked,
             'readsPersonalData' => $readsPersonalData,
             'outlivesMaker' => $outlivesMaker,
+            'mayManage' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
         ])->render());
     }
 }

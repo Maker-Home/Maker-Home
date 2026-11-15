@@ -15,7 +15,7 @@ test('the catalogue opens and a notification previews wording that is not saved'
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
     await openPage(page, new URL(page.url()).pathname);
-    const body = page.getByRole('textbox', { name: 'Body' }).first();
+    const body = page.getByRole('textbox', { name: 'Message' }).first();
     const saved = await body.inputValue();
     const unsaved = `${saved} A line that is only previewed.`;
 
@@ -23,9 +23,9 @@ test('the catalogue opens and a notification previews wording that is not saved'
     await page.getByRole('button', { name: /^Preview the / }).first().click();
 
     await expect(page.getByTestId('preview')).toContainText('A line that is only previewed.');
-    await expect(page.getByRole('textbox', { name: 'Body' }).first()).toHaveValue(unsaved);
+    await expect(page.getByRole('textbox', { name: 'Message' }).first()).toHaveValue(unsaved);
     await page.reload();
-    await expect(page.getByRole('textbox', { name: 'Body' }).first()).toHaveValue(saved);
+    await expect(page.getByRole('textbox', { name: 'Message' }).first()).toHaveValue(saved);
 });
 
 test('wording saved through the fresh proof is read back, and put back as it was', async ({ page, request }) => {
@@ -33,12 +33,12 @@ test('wording saved through the fresh proof is read back, and put back as it was
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
     const notificationPage = new URL(page.url()).pathname;
-    const body = page.getByRole('textbox', { name: 'Body' }).first();
+    const body = page.getByRole('textbox', { name: 'Message' }).first();
     const saved = await body.inputValue();
     const changed = `${saved} A line a spec saved ${Date.now().toString(36)}.`;
 
     await body.fill(changed);
-    await page.getByRole('button', { name: 'Save the wording' }).click();
+    await page.getByRole('button', { name: 'Save the text' }).click();
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');
@@ -46,7 +46,7 @@ test('wording saved through the fresh proof is read back, and put back as it was
     await expect(body).toHaveValue(changed);
 
     await body.fill(saved);
-    await page.getByRole('button', { name: 'Save the wording' }).click();
+    await page.getByRole('button', { name: 'Save the text' }).click();
     await expect(page.getByTestId('confirmDialog').or(page.getByTestId('notice'))).toBeVisible();
     if (await page.getByTestId('confirmDialog').isVisible()) {
         await giveFreshProof(page, admin);
@@ -56,7 +56,7 @@ test('wording saved through the fresh proof is read back, and put back as it was
     await expect(body).toHaveValue(saved);
 });
 
-test('a test asked for where no transport carries it is refused in the API\'s words', async ({ page, request }) => {
+test('a test asked for where no plugin sends it is refused in the API\'s words', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();

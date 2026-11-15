@@ -17,7 +17,9 @@ use Illuminate\Http\Request;
 /**
  * `PATCH /portal/profile`: change one's own contact details and emergency contact (docs/design.md POR-9,
  * `updatePersonDetails`), each part as the form holds it, a part left empty as none. A refusal goes back
- * to the form in the API's words, with what was typed, each field at fault marked.
+ * to the form's own page ({@see ShowProfileForm}) in the API's words, with what was typed, each field at
+ * fault marked, so a form sent from a modal is drawn again in it; a change saved goes to the profile,
+ * which says so.
  */
 final readonly class UpdateProfile
 {
@@ -28,7 +30,7 @@ final readonly class UpdateProfile
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose details they are.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The profile page.
+     * @param  UrlGenerator  $urls  The profile page and the form's own page.
      */
     public function __construct(
         private ApiClient $api,
@@ -44,7 +46,7 @@ final readonly class UpdateProfile
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.profile');
+        $backTo = $this->urls->route('portal.profile.edit');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
@@ -54,6 +56,6 @@ final readonly class UpdateProfile
             return $this->outcome->refused($request, $changed, 'updatePersonDetails', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Your details were saved.');
+        return $this->outcome->done($request, $this->urls->route('portal.profile'), 'Your details were saved.');
     }
 }

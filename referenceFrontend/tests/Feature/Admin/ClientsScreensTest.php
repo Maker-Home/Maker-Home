@@ -26,7 +26,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/clients');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Clients');
+        self::assertMenuOffers($page, 'Apps');
         $page->assertSeeInOrder(['Sample app', 'https://app.example.org/signedIn', 'https://app.example.org/proofGiven']);
     }
 
@@ -38,7 +38,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/clients');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Clients');
+        self::assertMenuLacks($page, 'Apps');
         $page->assertSee('You may not see the clients.');
     }
 
@@ -68,15 +68,36 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($answer, '/admin/clients/new', 'This is not an https address.', 'clientAddresses');
     }
 
-    public function test_a_client_shows_its_form_with_its_addresses(): void
+    public function test_a_client_shows_its_addresses_and_leads_with_changing_and_removing_it(): void
     {
-        $this->signInHolding(['system.client.view']);
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
 
         $page = $this->get('/admin/clients/'.A::id('app'));
+        $form = $this->get('/admin/clients/'.A::id('app').'/edit');
 
         self::assertAdminPage($page);
-        $page->assertSee("https://app.example.org/a\nhttps://app.example.org/b", false)->assertSee('Remove the client');
+        $page->assertSeeInOrder(['Remove the app', 'data-testid="clientAddresses"', 'https://app.example.org/a', 'https://app.example.org/b'], false);
+        $page->assertSee('href="http://localhost/admin/clients/'.A::id('app').'/edit" data-mh-modal data-testid="changeClient">Change</a>', false);
+        $page->assertDontSee('name="returnAddresses"', false);
+        self::assertAdminPage($form);
+        $form->assertSee('data-mh-modal-body', false)->assertSee("https://app.example.org/a\nhttps://app.example.org/b", false)->assertSee('name="_method" value="PATCH"', false);
+    }
+
+    public function test_a_person_who_may_only_view_clients_is_offered_no_change_registering_or_removing(): void
+    {
+        $this->signInHolding(['system.client.view']);
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
+        $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
+
+        $page = $this->get('/admin/clients/'.A::id('app'));
+        $list = $this->get('/admin/clients');
+
+        self::assertAdminPage($page);
+        $page->assertSee('Sample app')->assertDontSee('Remove the app')->assertDontSee('/admin/clients/'.A::id('app').'/edit', false);
+        self::assertAdminPage($list);
+        $list->assertSee('Sample app')->assertDontSee('Register an app')->assertDontSee('href="http://localhost/admin/clients/new"', false);
     }
 
     public function test_a_client_the_api_does_not_find_is_not_found(): void
@@ -94,7 +115,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn'], 'changeClient', ['clientId' => $clientId]);
 
-        $answer->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'The client was changed.');
+        $answer->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'The app was saved.');
         $this->assertSame(['name' => 'Renamed app', 'returnAddresses' => ['https://app.example.org/signedIn']], $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[1]['body']);
     }
 
@@ -105,7 +126,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughFreshProof('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, [], 'removeClient', ['clientId' => $clientId]);
 
-        $answer->assertRedirect('/admin/clients')->assertSessionHas(AdminFeedback::DONE, 'The client was removed.');
+        $answer->assertRedirect('/admin/clients')->assertSessionHas(AdminFeedback::DONE, 'The app was removed.');
     }
 
     public function test_a_proof_the_api_will_not_ask_for_is_shown_in_its_words(): void
@@ -128,9 +149,8 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
-        $page->assertSee('mh client add --frontend-key --own-sign-in-pages')->assertSeeInOrder(['This site&#039;s return addresses', 'http://localhost/signIn/return'], false);
+        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['The return addresses this site uses', 'http://localhost/signIn/return'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
-        $page->assertSee("puts the new id, secret and key into this site's environment.", false);
         $page->assertDontSee('stops everyone signing in here');
         $page->assertDontSee('<li><code>http://localhost/freshProof/return</code></li>', false);
     }

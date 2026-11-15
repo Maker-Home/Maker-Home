@@ -6,12 +6,17 @@
     (App\Http\Controllers\Admin\Memberships\PlanInput::toChange()).
 --}}
 @use('App\ApiClient\PlanTerm')
-@use('App\Support\Admin\Words')
+@use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Admin\Memberships\PlanInput')
 @php
     $term = $plan === null ? '' : ($plan->term instanceof \BackedEnum ? $plan->term->value : $plan->term);
     $chosenTerm = $faults->form === $form ? old('term', $term) : $term;
+    $chosenTerm = is_string($chosenTerm) ? $chosenTerm : '';
+    $terms = [];
+    foreach (PlanTerm::cases() as $case) {
+        $terms[$case->value] = MembershipWords::renews($case);
+    }
     $flag = static fn (string $field): bool => $faults->form === $form ? (bool) old($field, false) : ($plan !== null && $plan->{$field});
     $price = $plan === null ? '' : MoneyAmount::typed($plan->price->amount, $plan->price->currency);
     $graceDays = $plan === null ? '' : (string) intdiv($plan->gracePeriodSeconds, PlanInput::DAY);
@@ -30,33 +35,27 @@
 @include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $plan?->name ?? ''])
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'price.amount', 'name' => 'price[amount]', 'label' => 'Price for one term', 'required' => true, 'autocomplete' => 'off', 'hint' => 'In whole units of the currency, such as 25.00.', 'value' => $price])
+        @include('admin.shared.field', ['field' => 'price.amount', 'name' => 'price[amount]', 'label' => 'Price', 'required' => true, 'autocomplete' => 'off', 'hint' => 'For each month or year, such as 25.00.', 'value' => $price])
     </div>
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'price.currency', 'name' => 'price[currency]', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Its three-letter code.', 'value' => $plan?->price->currency ?? ''])
+        @include('admin.shared.field', ['field' => 'price.currency', 'name' => 'price[currency]', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Three letters, such as USD.', 'value' => $plan?->price->currency ?? ''])
     </div>
 </div>
-<fieldset class="mb-3">
-    <legend class="form-label required">Term</legend>
-    @foreach (PlanTerm::cases() as $case)
-        <label class="form-check form-check-inline">
-            <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'term') !== null]) type="radio" name="term" value="{{ $case->value }}" required @checked($chosenTerm === $case->value)>
-            <span class="form-check-label">{{ Words::of($case) }}</span>
-        </label>
-    @endforeach
+<div class="mb-3">
+    <x-choices name="term" :id="$form.'-term'" label="Renews" :choices="$terms" :value="$chosenTerm" />
     @if ($faults->fieldFor($form, 'term') !== null)
-        <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'term') }}</div>
+        <div class="invalid-feedback d-block" data-testid="termFault">{{ $faults->fieldFor($form, 'term') }}</div>
     @endif
-</fieldset>
+</div>
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'peopleCovered', 'name' => 'peopleCovered', 'label' => 'People covered', 'type' => 'number', 'required' => true, 'value' => $plan === null ? '1' : (string) $plan->peopleCovered])
+        @include('admin.shared.field', ['field' => 'peopleCovered', 'name' => 'peopleCovered', 'label' => 'People it covers', 'type' => 'number', 'required' => true, 'value' => $plan === null ? '1' : (string) $plan->peopleCovered])
     </div>
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays])
+        @include('admin.shared.field', ['field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'hint' => 'How many days a membership still counts after a missed payment.', 'value' => $graceDays])
     </div>
 </div>
-@foreach (['needsApproval' => 'An admin approves a membership on it before it starts', 'allowsPause' => 'A membership on it may be paused', 'publicCanBuy' => 'The public can buy it'] as $field => $label)
+@foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'allowsPause' => 'Members may pause it', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)
     <label class="form-check">
         <input class="form-check-input" type="checkbox" name="{{ $field }}" value="1" @checked($flag($field))>
         <span class="form-check-label">{{ $label }}</span>

@@ -82,6 +82,6 @@ final readonly class SendProofLink
         $pagePath = $this->urls->route($routeName, [], false);
         $this->proofs->pageWaitsForLink($proof, $operationId, ['personId' => $token->personId], $pagePath);
 
-        return $this->forms->done($backTo, 'A link was sent to your email address. Open it in this browser and press Confirm on the page it opens. This page then opens again: send the change from it.');
+        return $this->forms->done($backTo, 'We emailed you a link. Open it in this browser and press Confirm. This page then opens again, and you can make your change.');
     }
 }

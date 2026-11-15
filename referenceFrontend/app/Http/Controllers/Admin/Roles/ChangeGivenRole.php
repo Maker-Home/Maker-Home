@@ -54,6 +54,6 @@ final readonly class ChangeGivenRole
             return $this->answers->actionRefused($changed, 'changeGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.roles.person', ['personId' => $personId]), 'The end of the role was changed.');
+        return $this->answers->done($this->urls->route('admin.roles.person', ['personId' => $personId]), 'The end date was saved.');
     }
 }

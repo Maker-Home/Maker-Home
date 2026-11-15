@@ -1,0 +1,45 @@
+{{--
+    A queue's words for a value the API sends as a key, until the API gives each a name of its own:
+    $of says which list ('event', a kind of security alert; 'record', a kind of record an item is about;
+    'per', what a limit counts by) and $value is the value, a case of the client's enum or the text a
+    newer server sent, which reads as its key in words.
+--}}
+@php
+    $wordValue = $value instanceof \BackedEnum ? (string) $value->value : (string) $value;
+    $wordLists = [
+        'event' => [
+            'overLimit' => 'Too many tries',
+            'badCredential' => 'A sign-in or key that was not accepted',
+            'addressBlocked' => 'Tried from a blocked IP address',
+            'wrongPassword' => 'Wrong passwords from one IP address',
+            'wrongPasswordForAddress' => 'Wrong passwords for one sign-in email',
+            'keyNewAddress' => 'A key used from a new IP address',
+            'permissionRefused' => 'Tried something without permission',
+            'keyUnusualVolume' => 'A key far busier than usual',
+            'keyPasswordChecksOverLimit' => 'A site checked too many passwords',
+            'keyLinkRequestsOverLimit' => 'A site asked for too many sign-in links',
+            'keyBrowsersOverLimit' => 'A site opened too many sign-ins',
+            'markedKeyOutlivesMaker' => 'A sign-in site\'s key whose maker can no longer back it',
+        ],
+        'record' => [
+            'jobQueueItem' => 'A background task that failed',
+            'scheduledJobRun' => 'A scheduled task that failed',
+            'webhookDelivery' => 'A webhook delivery that failed',
+            'logEntry' => 'An error in the system log',
+            'recoveryCase' => 'A failed payment',
+            'methodRequest' => 'A request to save a payment method',
+            'serviceHolding' => 'An extra service',
+            'dispute' => 'A payment dispute',
+            'heldPayment' => 'A payment with no member',
+            'credit' => 'Credit waiting for a decision',
+        ],
+        'per' => [
+            'address' => 'IP address',
+            'target' => 'Recipient or account',
+            'person' => 'Person',
+            'token' => 'Personal token',
+            'key' => 'Key',
+        ],
+    ];
+@endphp
+{{ $wordLists[$of][$wordValue] ?? \App\Support\Admin\Words::of($wordValue) }}

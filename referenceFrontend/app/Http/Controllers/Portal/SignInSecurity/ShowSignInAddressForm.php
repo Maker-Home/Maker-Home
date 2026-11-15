@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
 final readonly class ShowSignInAddressForm
 {
     /** The page's title. */
-    public const string TITLE = 'Change your sign-in address';
+    public const string TITLE = 'Change your sign-in email';
 
     /**
      * @param  ApiClient  $api  The API.

@@ -20,9 +20,10 @@ test('this browser is listed, a token is made and shown once, and revoked', asyn
 
     const token = await page.getByLabel('The token').inputValue();
     expect(token.length).toBeGreaterThan(20);
-    await page.getByRole('link', { name: 'Back to your sessions' }).click();
+    await page.getByRole('link', { name: 'I have copied it' }).click();
     expect(await page.content()).not.toContain(token);
-    await page.getByTestId('personalTokens').getByRole('button', { name: `Revoke ${name}` }).click();
+    await page.getByTestId('personalTokens').getByRole('row').filter({ hasText: name }).locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Revoke it' }).click();
     await expect(page.getByTestId('done')).toHaveText('The token was revoked. It no longer works.');
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
 });
@@ -31,9 +32,9 @@ test('the admin menu offers second factor resets and not the person\'s own sessi
     await signInAsAdmin(page, request);
 
     expect(await menuOffers(page, 'Sign-in sessions')).toBe(0);
-    await (await menuLink(page, 'Second factor resets')).click();
+    await (await menuLink(page, 'Reset a second factor')).click();
     await expect(page).toHaveURL(/\/admin\/sessions\/secondFactorResets$/);
-    await expect(page.getByTestId('adminNavigation').getByRole('link', { name: 'Second factor resets', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('adminNavigation').getByRole('link', { name: 'Reset a second factor', exact: true })).toHaveAttribute('aria-current', 'page');
 
     const account = page.getByTestId('accountMenu');
     await account.locator('summary').click();
@@ -48,8 +49,8 @@ test('an admin resets another person\'s second factor through a fresh proof', as
     const other = await runFixture(request, 'securityScreens', 'systemAdmin', { password: PASSWORD });
 
     await openAdminPage(page, `/admin/sessions/secondFactorResets?search=${encodeURIComponent(other.name)}`);
-    await page.getByTestId('peopleFound').getByRole('button', { name: /Reset the second factor/ }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
+    await page.getByTestId('peopleFound').locator('summary', { hasText: 'Reset the second factor' }).first().click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Reset it' }).click();
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('done')).toContainText('The second factor was reset.');
@@ -65,14 +66,14 @@ test('a person who has no second factor is found and offered no reset', async ({
     await expect(found.getByTestId('personFound')).toHaveCount(1);
     await expect(found.getByTestId('personFound')).toContainText(member.name);
     await expect(found).toContainText('No second factor to reset');
-    await expect(found.getByRole('button', { name: /Reset the second factor/ })).toHaveCount(0);
+    await expect(found.locator('summary', { hasText: 'Reset the second factor' })).toHaveCount(0);
 });
 
 test('signing out everywhere signs this browser out', async ({ page, request }) => {
     await signInAsAdmin(page, request, { path: '/admin/sessions' });
 
-    await page.getByRole('button', { name: 'Sign out everywhere' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
+    await page.getByTestId('endAll').locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Sign out everywhere' }).click();
 
     await expect(page.getByTestId('publicNavigation')).toBeVisible();
     await page.goto('/admin/sessions');

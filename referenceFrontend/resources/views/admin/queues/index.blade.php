@@ -1,37 +1,37 @@
 {{--
     Every queue's settings, listed (App\Http\Controllers\Admin\Queues\ListQueueSettings, QUE-3, QUE-4):
-    $queues holds each catalogue key's queue as readQueue answered it, or its refusal fit to show.
+    $queues holds each catalogue key's queue as readQueue answered it, or its refusal fit to show. Each
+    queue is shown by its name, which leads to its items, with how many items wait for the person, how
+    many roles handle it and what it sends to chat; Settings opens its settings in a modal over this page
+    (a page of its own with script off). On a phone each row is a block.
 --}}
-@use('App\ApiClient\PostingMode')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
-<x-layouts.admin title="Queues">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Queues</h1>
-    </div>
-    <section class="card" aria-labelledby="queuesTitle">
-        <div class="card-header"><h2 class="card-title" id="queuesTitle">Who works each queue, and where it posts</h2></div>
-        <ul class="list-group list-group-flush" data-testid="queueSettingsList">
-            @foreach ($queues as $key => $queue)
-                <li class="list-group-item" data-testid="queueSettings-{{ $key }}">
+<x-layouts.admin title="Queue settings">
+    <x-page-header title="Queue settings" />
+    @include('admin.shared.done')
+    <x-card title="Who handles each queue, and what it sends to chat" id="queuesTitle" flush>
+        <x-table label="The queues" :headings="['Queue', 'Waiting', 'Handled by', 'Sends to chat', 'Actions']" actions data-testid="queueSettingsList">
+            @foreach ($queues as $queueKey => $queue)
+                <tr data-testid="queueSettings-{{ $queueKey }}">
                     @if ($queue instanceof ShownRefusal)
-                        <div class="mb-1">{{ Words::of($key) }}</div>
-                        <x-refusal :refusal="$queue" />
+                        <td>{{ Words::of($queueKey) }}</td>
+                        <td colspan="4"><x-refusal :refusal="$queue" /></td>
                     @else
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                            <a href="{{ route('admin.queues.settings', ['queueKey' => $key]) }}">{{ Words::of($key) }}</a>
-                            <span class="text-secondary">
-                                @if ($queue->roleIds === [])
-                                    <span class="text-warning" data-testid="givenToNoRole">Given to no role, so nobody sees its items</span> ·
-                                @else
-                                    {{ count($queue->roleIds) === 1 ? 'Given to 1 role' : 'Given to '.count($queue->roleIds).' roles' }} ·
-                                @endif
-                                {{ match ($queue->posting->mode) { PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item', PostingMode::AlertPlace => 'Posts each new item to the alert place', PostingMode::None => 'Posts nothing', default => 'Posts as '.$queue->posting->mode } }}
-                            </span>
-                        </div>
+                        <td><a href="{{ route('admin.queues.show', ['queueKey' => $queueKey]) }}">{{ Words::of($queueKey) }}</a></td>
+                        <td data-testid="count">{{ $queue->count }}</td>
+                        <td>
+                            @if ($queue->roleIds === [])
+                                <span class="text-warning" data-testid="givenToNoRole">No role handles it, so nobody sees its items</span>
+                            @else
+                                {{ count($queue->roleIds) === 1 ? 'Handled by 1 role' : 'Handled by '.count($queue->roleIds).' roles' }}
+                            @endif
+                        </td>
+                        <td>@include('admin.queues.posting', ['mode' => $queue->posting->mode])</td>
+                        <td><a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.queues.settings', ['queueKey' => $queueKey]) }}" data-mh-modal>Settings<span class="visually-hidden"> of {{ Words::of($queueKey) }}</span></a></td>
                     @endif
-                </li>
+                </tr>
             @endforeach
-        </ul>
-    </section>
+        </x-table>
+    </x-card>
 </x-layouts.admin>

@@ -26,7 +26,7 @@ final class MembershipsAdminServiceProvider extends ServiceProvider
     /** Where the memberships stand in the menu. */
     public const int MEMBERSHIPS_POSITION = 30;
 
-    /** Where the plans stand in the menu. */
+    /** Where the plans stand in the menu: in the People group, right after the memberships. */
     public const int PLANS_POSITION = 31;
 
     /**
@@ -37,7 +37,7 @@ final class MembershipsAdminServiceProvider extends ServiceProvider
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', self::MEMBERSHIPS_POSITION, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
-            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', self::PLANS_POSITION, PermissionKey::MembersPlanView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', self::PLANS_POSITION, PermissionKey::MembersPlanView))->in(AdminMenuGroup::People));
         });
     }
 

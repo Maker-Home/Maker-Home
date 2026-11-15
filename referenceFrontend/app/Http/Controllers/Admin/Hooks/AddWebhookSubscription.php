@@ -91,7 +91,7 @@ final readonly class AddWebhookSubscription
             return $views->make('admin.hooks.secret', [
                 'subscription' => $answer->webhookSubscription,
                 'signingSecret' => $answer->signingSecret,
-                'heading' => 'The subscription was added',
+                'heading' => 'The webhook was added',
             ]);
         }
 

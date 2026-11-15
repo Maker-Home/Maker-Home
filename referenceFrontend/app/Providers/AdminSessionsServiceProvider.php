@@ -31,7 +31,7 @@ final class AdminSessionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Second factor resets', 'admin.sessions.resets', self::POSITION + 1, PermissionKey::MembersSecondFactorReset))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('Reset a second factor', 'admin.sessions.resets', self::POSITION + 1, PermissionKey::MembersSecondFactorReset))->in(AdminMenuGroup::People));
         });
     }
 }

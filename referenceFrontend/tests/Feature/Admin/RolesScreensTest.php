@@ -98,7 +98,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_a_role_shows_its_form_and_who_holds_it(): void
     {
-        $this->signInHolding(['system.role.view']);
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front desk', ['members' => 'work'], ['members.secondFactor.reset']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
@@ -108,7 +108,9 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('value="Front desk"', false)->assertSee('value="members.secondFactor.reset" checked', false);
+        $page->assertSee('name="levels[members]" value="work" checked', false)->assertDontSee('<select', false);
         $page->assertSee('Sample Holder')->assertSee('10 Jan 2030, 12:00 UTC');
+        $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Retire the role</summary>', false);
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
     }
 
@@ -208,11 +210,13 @@ final class RolesScreensTest extends AdminScreenTestCase
         $catalogue = $this->get('/admin/roles/permissions');
 
         self::assertAdminPage($catalogue);
-        $catalogue->assertSee('Stands apart')->assertSee('A person only')->assertSee('Reads personal data');
+        $catalogue->assertSee('>Extra</span>', false)->assertSee('>People only</span>', false)->assertSee('Can see personal data');
+        $catalogue->assertSeeInOrder(['Reset another person&#039;s second factor.', 'members.secondFactor.reset'], false);
         $catalogue->assertSee('href="http://localhost/admin/roles/permissions/members.secondFactor.reset"', false);
         $holders = $this->get('/admin/roles/permissions/members.secondFactor.reset');
         self::assertAdminPage($holders);
-        $holders->assertSee('Sample Holder')->assertSee('System admin');
+        $holders->assertSee('Sample Holder')->assertSee('System admin')->assertSee('Reset another person&#039;s second factor.', false);
+        $holders->assertSee('<title>Who has this permission · ', false)->assertDontSee('members.secondFactor.reset</', false);
     }
 
     public function test_the_report_lists_every_holding_with_its_end_and_last_use(): void
@@ -226,7 +230,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Sample Holder', 'Front desk', '1 Mar 2030, 00:00 UTC', 'Never', 'Another Holder', 'System admin', 'When ended', 'Never']);
+        $page->assertSeeInOrder(['Sample Holder', 'Front desk', '1 Mar 2030, 00:00 UTC', 'Not used yet', 'Another Holder', 'System admin', 'No end date', 'Not used yet']);
     }
 
     public function test_a_person_is_found_by_the_apis_search(): void
@@ -241,20 +245,22 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame('Sample', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
     }
 
-    public function test_a_person_shows_their_roles_what_they_may_do_and_the_give_form(): void
+    public function test_a_person_shows_their_roles_and_what_they_may_do_and_a_person_who_may_not_change_roles_is_offered_no_change(): void
     {
         $this->signInHolding(['system.role.view']);
         $personId = A::id('sam');
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Front desk', endsAt: '2030-03-01T18:30:00Z')]));
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([A::personPermission('members.person.list')]));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk'), A::role('admin', 'System admin')]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([A::personPermission('members.person.list'), A::personPermission('members.unknown.thing')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $page = $this->get('/admin/roles/people/'.$personId);
 
         self::assertAdminPage($page);
-        $page->assertSee('Sample Holder&#039;s roles', false)->assertSee('value="2030-03-01T18:30"', false);
-        $page->assertSee('members.person.list')->assertSee('<option value="'.A::id('admin').'"', false);
+        $page->assertSee('Sample Holder&#039;s roles', false)->assertSee('Ends 1 Mar 2030, 18:30 UTC');
+        $page->assertSee('List people.')->assertDontSee('members.person.list')->assertSee('members.unknown.thing', false);
+        $page->assertDontSee('data-testid="giveRole"', false)->assertDontSee('Change the end')->assertDontSee('data-mh-confirm-action', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'The form that gives a role is a page of its own.');
     }
 
     public function test_giving_a_role_reads_its_end_in_the_organizations_zone_and_asks_for_a_proof(): void
@@ -273,13 +279,12 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/givenRoles', 422, A::refusal('ownRoles', 'You cannot change your own roles.'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
 
         $answer = $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('front'), 'endsAt' => '']);
 
-        $this->assertBackWithRefusal($answer, '/admin/roles/people/'.$this->personId, 'You cannot change your own roles.');
+        $this->assertBackWithRefusal($answer, '/admin/roles/people/'.$this->personId.'/give', 'You cannot change your own roles.');
         $this->assertSame(['roleId' => A::id('front')], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/givenRoles')[0]['body']);
     }
 
@@ -290,7 +295,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => 'next week']);
 
-        $answer->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::REFUSAL);
+        $answer->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give')->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/givenRoles'));
     }
 
@@ -303,7 +308,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $changed = $this->sendThroughFreshProof('PATCH', $path, 200, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Front desk'), '/admin/roles/people/'.$personId, 'PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => ''], 'changeGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId]);
 
-        $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The end of the role was changed.');
+        $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The end date was saved.');
         $this->assertSame(['endsAt' => null], $this->api->callsTo('PATCH', $path)[1]['body']);
 
         $this->api->answer('DELETE', $path, 409, A::refusal('lastSystemAdmin', 'The last system admin cannot be removed.'));
@@ -359,7 +364,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_a_role_on_its_first_view_shows_its_own_permissions_apart_ticked_and_the_contracts_name_limit(): void
     {
-        $this->signInHolding(['system.role.view']);
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front desk', [], ['members.secondFactor.reset']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
@@ -370,7 +375,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertSee('value="members.secondFactor.reset" checked', false)->assertSee('maxlength="100"', false)->assertDontSee('maxlength="80"', false);
     }
 
-    public function test_a_refused_change_of_one_holdings_end_is_marked_on_that_holding_and_not_on_the_give_form(): void
+    public function test_a_refused_change_of_one_holdings_end_is_marked_on_that_holding_and_on_no_other(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin'], 'America/New_York');
         $personId = A::id('sam');
@@ -386,35 +391,34 @@ final class RolesScreensTest extends AdminScreenTestCase
             A::givenRole('second', 'sam', 'Sample Holder', 'admin', 'System admin', endsAt: '2030-04-01T18:30:00Z'),
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
         $html = (string) $this->get('/admin/roles/people/'.$personId)->getContent();
 
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="ends-'.$first.'" name="endsAt" value="2020-01-01T10:00"/', $html);
         $this->assertStringContainsString('id="ends-'.$first.'-error">The end must be in the future.', $html);
         $this->assertMatchesRegularExpression('/class="form-control" id="ends-'.A::id('second').'" name="endsAt" value="2030-04-01T14:30"/', $html);
-        $this->assertMatchesRegularExpression('/class="form-control" id="giveEndsAt" name="endsAt" value=""/', $html);
-        $this->assertStringNotContainsString('id="giveEndsAtError"', $html);
-        $this->assertStringContainsString('id="ends-'.$first.'-hint">Empty for no end. Times are in America/New_York.', $html);
+        $this->assertStringNotContainsString('id="ends-'.A::id('second').'-error"', $html);
+        $this->assertStringContainsString('id="ends-'.$first.'-hint">Leave empty for no end date. Times are in America/New_York.', $html);
     }
 
-    public function test_a_refused_end_on_the_give_form_is_marked_there_and_on_no_holding(): void
+    public function test_a_refused_end_on_the_give_form_comes_back_to_the_forms_own_page_marked_with_what_was_chosen(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $personId = A::id('sam');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 400, A::refusal('malformed', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
 
-        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00']);
+        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00'])
+            ->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give');
 
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Front desk')]));
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
-        $html = (string) $this->get('/admin/roles/people/'.$personId)->getContent();
+        $html = (string) $this->get('/admin/roles/people/'.$personId.'/give')->getContent();
 
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="giveEndsAt" name="endsAt" value="2020-01-01T10:00"/', $html);
         $this->assertStringContainsString('id="giveEndsAtError">The end must be in the future.', $html);
-        $this->assertMatchesRegularExpression('/class="form-control" id="ends-'.A::id('first').'" name="endsAt" value=""/', $html);
+        $this->assertStringContainsString('<option value="'.A::id('front').'" selected>Front desk</option>', $html);
+        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $html);
     }
 
     public function test_the_role_form_is_sent_to_the_review_step_and_never_straight_to_the_save(): void
@@ -451,11 +455,11 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
-        $this->assertStringContainsString('<th scope="row">Members</th> <td>Work</td> <td>View <span class="badge bg-warning-lt">Changes</span></td>', $html);
+        $this->assertStringContainsString('<th scope="row">Members</th> <td>Work</td> <td>View <span class="badge bg-warning-lt">Changed</span></td>', $html);
         $this->assertStringContainsString('<th scope="row">Money</th> <td>None</td> <td>None </td>', $html);
-        $this->assertStringContainsString('<td>Front desk</td> <td>Front of house <span class="badge bg-warning-lt">Changes</span></td>', $html);
-        $page->assertSeeInOrder(['Added:', 'system.backup.run', 'Make a backup now.', 'Taken away:', 'members.secondFactor.reset', 'Reset another person'], false);
-        $page->assertSeeInOrder(['Who it reaches', 'Sample Holder', 'Another Holder', 'More people hold it than are listed here'], false);
+        $this->assertStringContainsString('<td>Front desk</td> <td>Front of house <span class="badge bg-warning-lt">Changed</span></td>', $html);
+        $page->assertSeeInOrder(['Added:', 'Make a backup now.', 'Taken away:', 'Reset another person'], false);
+        $page->assertSeeInOrder(['Who this affects', 'Sample Holder', 'Another Holder', 'More people have this role than are listed here'], false);
         $this->assertArrayNotHasKey('cursor', $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query'], 'The first page, whatever page the role\'s own page was on.');
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId), 'Nothing is saved at the review.');
@@ -478,7 +482,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->post('/admin/roles/'.$roleId.'/review', ['name' => 'Front desk', 'levels' => $levels]);
 
         self::assertAdminPage($page);
-        $page->assertSee('Nobody holds this role, so the change reaches nobody now.')->assertSee('None is added or taken away.')->assertDontSee('data-testid="changedLevel"', false);
+        $page->assertSee('Nobody has this role, so the change affects nobody now.')->assertSee('data-testid="apartUnchanged">No change.</p>', false)->assertDontSee('data-testid="changedLevel"', false);
     }
 
     public function test_a_review_sent_without_a_level_for_each_area_goes_back_to_the_role_with_the_fault_and_asks_nothing(): void
@@ -550,8 +554,8 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="shellAccessListed[]" value="'.A::id('gone').'"', $html);
         $this->assertStringNotContainsString('name="shellAccessListed[]" value="'.A::id('alex').'"', $html);
         $this->assertMatchesRegularExpression('/name="shellAccess\[\]" value="'.A::id('alex').'"\s*>/', $html);
-        $page->assertSeeInOrder(['Sample Holder', 'Another Holder', 'On the list, and no longer a system admin', A::id('gone')]);
-        $page->assertSee('Save who has a shell')->assertSee('action="http://localhost/admin/roles/shellAccess"', false);
+        $page->assertSeeInOrder(['Sample Holder', 'Another Holder', 'Listed, but no longer a system admin', A::id('gone')]);
+        $page->assertSee('Save the list')->assertSee('action="http://localhost/admin/roles/shellAccess"', false);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders')[0]['query']['limit']);
     }
 
@@ -574,7 +578,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame('pageTwo', $holderCalls[1]['query']['cursor'] ?? null);
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/people/'.A::id('gone').'/permissions'), 'Every page of what the person holds is read.');
         $this->assertStringContainsString('name="shellAccess[]" value="'.A::id('second').'" checked', (string) $page->getContent());
-        $page->assertSeeInOrder(['First Holder', 'Second Holder', 'On the list, and no longer a system admin', A::id('gone'), 'On the list, and not among the system admins shown to you', 'check the role before you take anyone off', A::id('hidden')]);
+        $page->assertSeeInOrder(['First Holder', 'Second Holder', 'Listed, but no longer a system admin', A::id('gone'), 'Listed, but you may not see them', 'Ask someone who can before you untick anyone.', A::id('hidden')]);
         $page->assertDontSee('href="http://localhost/admin/people/'.A::id('hidden').'"', false);
     }
 
@@ -589,7 +593,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings');
 
         self::assertAdminPage($page);
-        $page->assertDontSee('On the list, and no longer a system admin')->assertSee('On the list, and not among the system admins shown to you');
+        $page->assertDontSee('Listed, but no longer a system admin')->assertSee('Listed, but you may not see them');
     }
 
     public function test_the_report_lists_the_keys_that_read_personal_data_or_outlived_their_maker_and_the_webhooks_that_carry_it(): void
@@ -605,7 +609,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings?outlivingKeysCursor=second');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Keys that read personal data', 'Member reader', 'Keys that have outlived their maker', 'Orphaned script', 'Outgoing webhooks that carry personal data', 'https://hooks.example.org/in']);
+        $page->assertSeeInOrder(['Keys that can see personal data', 'Member reader', 'Keys whose maker can no longer back them', 'Orphaned script', 'Outgoing webhooks that send personal data', 'https://hooks.example.org/in']);
         $page->assertSee('href="http://localhost/admin/keys/'.A::id('orphan').'"', false)->assertSee('href="http://localhost/admin/webhooks/'.A::id('hook').'"', false);
         $page->assertSee('readingKeysCursor=moreReading', false);
         [$reading, $outliving] = $this->api->callsTo('GET', '/api/v1/integrationKeys');
@@ -623,8 +627,8 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings');
 
         self::assertAdminPage($page);
-        $page->assertDontSee('Keys that read personal data')->assertDontSee('Keys that have outlived their maker');
-        $page->assertSeeInOrder(['Sample Holder', 'Outgoing webhooks that carry personal data', 'You may not see the outgoing webhooks.']);
+        $page->assertDontSee('Keys that can see personal data')->assertDontSee('Keys whose maker can no longer back them');
+        $page->assertSeeInOrder(['Sample Holder', 'Outgoing webhooks that send personal data', 'You may not see the outgoing webhooks.']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/integrationKeys'));
     }
 
@@ -649,7 +653,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles/holdings');
 
-        $page->assertSee('data-testid="shellAccess"', false)->assertSee('Sample Holder')->assertDontSee('Save who has a shell')->assertSee('disabled', false);
+        $page->assertSee('data-testid="shellAccess"', false)->assertSee('Sample Holder')->assertDontSee('Save the list')->assertSee('disabled', false);
     }
 
     public function test_a_refused_read_of_the_shell_list_is_shown_in_its_card_and_the_report_stands(): void
@@ -661,7 +665,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Sample Holder', 'Who has a shell on the server', 'There is no such setting.']);
+        $page->assertSeeInOrder(['Sample Holder', 'Who has command-line access to the server', 'There is no such setting.']);
     }
 
     public function test_saving_who_has_a_shell_sends_the_changed_ticks_as_a_patch_through_a_fresh_proof(): void
@@ -671,7 +675,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'patchSetting', ['settingKey' => 'shellAccessPersonIds']);
 
-        $answer->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'The list of who has a shell was saved.');
+        $answer->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'The list of who has access to the server was saved.');
         $this->assertEquals(['patch' => (object) [A::id('alex') => true, A::id('gone') => null]], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds')[1]['body']);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/shellAccessPersonIds'));
     }
@@ -728,7 +732,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Under 13', '13 to 15', '16', '17', '18 and over']);
-        $page->assertSeeInOrder(['members.person.view', 'A guardian, for their child under 18', 'messages.record.view', 'A child under 18, for their guardian', 'Someone in the household not known to be 18 or over']);
+        $page->assertSeeInOrder(['members.person.view', 'A guardian, for their child under 18', 'messages.record.view', 'A child under 18, for their guardian', 'A household member under 18, or with no date of birth on record']);
         $page->assertDontSee('<code>members.person.list</code>', false);
         $page->assertSee('href="http://localhost/admin/settings/ageBands"', false)->assertDontSee('type="checkbox"', false)->assertDontSee('type="number"', false);
     }

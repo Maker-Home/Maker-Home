@@ -1,0 +1,280 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FreshProofs;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The roles' screens in round two of the frontend's rework (docs/design.md PRM-3, PRM-4, PRM-7): New role
+ * and Give a role are each a form's own page that the page they are opened from shows in a modal
+ * (public/assets/modal.js), with the three answers the script tells apart by their status, refused,
+ * saved and a fresh proof asked; the roles' table scrolls in its own box; the four pages about roles
+ * share a strip of tabs; and every change is offered only to a person the API says may make it.
+ */
+final class RolesModalTest extends AdminScreenTestCase
+{
+    /** The header the script sends. */
+    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+
+    /** What a person who may change roles holds. */
+    private const array MAY_CHANGE = ['system.role.view', 'system.globalAdmin'];
+
+    /**
+     * The element of a page the script takes into the modal.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    private static function bodyOf(TestResponse $page): string
+    {
+        self::assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body.*?</section>#s', (string) $page->getContent(), $found), 'The page holds the modal\'s body.');
+
+        return $found[0] ?? '';
+    }
+
+    /**
+     * Every level of every area, as the form sends them.
+     *
+     * @return array<string, string>
+     */
+    private static function levels(string $level = 'none'): array
+    {
+        return array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], $level);
+    }
+
+    /**
+     * The roles the give form offers and the person it names.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    private function giveFormReads(string $personId): void
+    {
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk'), A::role('admin', 'System admin')]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+    }
+
+    public function test_new_role_opens_from_the_list_in_a_modal_whose_page_holds_one_body_with_plain_choices_one_save_and_cancel(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $this->get('/admin/roles')->assertOk()->assertSee('href="http://localhost/admin/roles/new" data-mh-modal data-testid="newRole">New role</a>', false);
+        $page = $this->get('/admin/roles/new', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+        $body = self::bodyOf($page);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-mh-modal-body'));
+        $this->assertStringContainsString('data-mh-modal-title="New role"', $body);
+        $this->assertStringContainsString('action="http://localhost/admin/roles" data-testid="newRoleForm">', $body);
+        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/roles" data-mh-modal-close>Cancel</a>', $body);
+        $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
+        $this->assertStringContainsString('>Make the role</button>', $body);
+        $this->assertStringContainsString('name="levels[members]" value="none" checked', $body, 'A new role starts at none in each area.');
+        $this->assertSame(8 * 4, substr_count($body, 'type="radio"'), 'Each area\'s level is four plain choices.');
+        $this->assertStringNotContainsString('<select', $body);
+        $this->assertStringNotContainsString('data-mh-modal-refusal', $body);
+        $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=|<style\b|<script(?![^>]*\ssrc=)[^>]*>/i', (string) $page->getContent());
+    }
+
+    public function test_a_new_role_the_api_refuses_from_the_modal_goes_back_to_the_forms_own_page_drawn_with_the_refusal_and_what_was_typed(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $this->api->answer('POST', '/api/v1/roles', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Front desk', 'levels' => self::levels('view'), 'permissionsApart' => ['members.secondFactor.reset']], self::FROM_MODAL)
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/new');
+        $body = self::bodyOf($this->get('/admin/roles/new', self::FROM_MODAL)->assertOk());
+
+        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $body);
+        $this->assertStringContainsString('Some of what was entered needs another look.', $body);
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="roleName" name="name" value="Front desk"/', $body);
+        $this->assertStringContainsString('Choose a shorter name.', $body);
+        $this->assertStringContainsString('name="levels[money]" value="view" checked', $body);
+        $this->assertStringContainsString('value="members.secondFactor.reset" checked', $body);
+    }
+
+    public function test_a_level_not_among_the_choices_is_refused_on_the_forms_own_page_before_the_api_is_asked(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+
+        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => ['members' => 'everything']], self::FROM_MODAL)
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/new');
+
+        $this->assertSame('Choose one of the levels.', session(AdminFeedback::REFUSAL.'.fields')['levels.members'] ?? null);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/roles'));
+    }
+
+    public function test_a_new_role_saved_from_the_modal_closes_it_and_goes_to_the_role(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+
+        $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => self::levels()], self::FROM_MODAL);
+
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/'.A::id('helpers'))->assertHeaderMissing('Location');
+        $this->assertSame('The role was made.', session(AdminFeedback::DONE));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'));
+    }
+
+    public function test_a_new_role_that_asks_a_proof_closes_the_modal_and_the_one_dialog_is_drawn_over_the_roles(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
+        $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204);
+        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+
+        $asked = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => self::levels()], self::FROM_MODAL);
+
+        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles');
+        $this->assertNull(session(AdminFeedback::REFUSAL), 'A proof asked keeps no refusal, so the modal closes.');
+        $dialog = app(FreshProofs::class)->dialogFor('/admin/roles');
+        $this->assertNotNull($dialog, 'The one dialog is kept for the page under the modal.');
+        $this->from('/admin/roles')->post('/admin/roles', [FreshProofs::STATE_FIELD => $dialog->state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+            ->assertRedirect('/admin/roles/'.A::id('helpers'));
+        $sent = $this->api->callsTo('POST', '/api/v1/roles');
+        $this->assertCount(2, $sent);
+        $this->assertSame($sent[0]['body'], $sent[1]['body'], 'The answer of the dialog sends the form the modal held.');
+    }
+
+    public function test_give_a_role_leads_the_persons_page_and_opens_its_own_page_in_a_modal(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $personId = A::id('sam');
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->giveFormReads($personId);
+
+        $person = $this->get('/admin/roles/people/'.$personId)->assertOk();
+        $person->assertSee('href="http://localhost/admin/roles/people/'.$personId.'/give" data-mh-modal data-testid="giveRole">Give a role</a>', false);
+        $person->assertDontSee('data-testid="giveRoleForm"', false)->assertDontSee('data-bs-toggle', false);
+        $person->assertSee('<summary class="btn btn-outline-danger">End it</summary>', false)->assertSee('name="_method" value="DELETE"', false)->assertSee('>Keep it</a>', false);
+        $page = $this->get('/admin/roles/people/'.$personId.'/give', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+        $body = self::bodyOf($page);
+        $this->assertStringContainsString('data-mh-modal-title="Give a role"', $body);
+        $this->assertStringContainsString('<p class="mh-modal__line">For Sample Holder</p>', $body);
+        $this->assertStringContainsString('action="http://localhost/admin/roles/people/'.$personId.'" data-testid="giveRoleForm">', $body);
+        $this->assertStringContainsString('<option value="'.A::id('admin').'" >System admin</option>', $body);
+        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/roles/people/'.$personId.'" data-mh-modal-close>Cancel</a>', $body);
+        $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
+        $this->assertStringContainsString('>Give the role</button>', $body);
+        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/roles')[0]['query']['limit']);
+    }
+
+    public function test_a_role_the_api_refuses_to_give_from_the_modal_is_drawn_again_on_the_forms_own_page(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $personId = A::id('sam');
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 422, A::refusal('unknownReference', 'There is no such role.', ['roleId' => 'Choose a role that is on file.']));
+        $this->giveFormReads($personId);
+
+        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('admin'), 'endsAt' => '2030-06-01T18:00'], self::FROM_MODAL)
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/people/'.$personId.'/give');
+        $body = self::bodyOf($this->get('/admin/roles/people/'.$personId.'/give', self::FROM_MODAL)->assertOk());
+
+        $this->assertStringContainsString('data-mh-modal-refusal', $body);
+        $this->assertStringContainsString('There is no such role.', $body);
+        $this->assertStringContainsString('<select class="form-select is-invalid" id="giveRoleId"', $body);
+        $this->assertStringContainsString('<option value="'.A::id('admin').'" selected>System admin</option>', $body);
+        $this->assertStringContainsString('value="2030-06-01T18:00"', $body);
+    }
+
+    public function test_a_role_given_from_the_modal_closes_it_and_a_proof_asked_draws_the_one_dialog_over_the_person(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $personId = A::id('sam');
+        $path = '/api/v1/people/'.$personId.'/givenRoles';
+        $this->api->answer('POST', $path, 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Front desk'));
+        $this->api->answer('POST', $path, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
+
+        $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], self::FROM_MODAL);
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
+        $this->assertSame('The role was given.', session(AdminFeedback::DONE));
+
+        $asked = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], self::FROM_MODAL);
+        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles/people/'.$personId);
+        $this->assertSame(['operationId' => 'giveRole', 'pathParameters' => ['personId' => $personId]], $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body']);
+        $this->assertNotNull(app(FreshProofs::class)->dialogFor('/admin/roles/people/'.$personId), 'The dialog is kept for the person\'s page under the modal.');
+    }
+
+    public function test_the_give_form_for_an_id_nobody_has_is_not_found_and_one_whose_name_cannot_be_read_names_nobody(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $nobody = A::id('nobody');
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/people/'.$nobody, 404, A::refusal('notFound', 'There is no such person.'));
+
+        $missing = $this->get('/admin/roles/people/'.$nobody.'/give', self::FROM_MODAL);
+        self::assertAdminPage($missing, 404);
+        $missing->assertSee('There is no such person.')->assertDontSee('data-mh-modal-body', false);
+
+        $hidden = A::id('hidden');
+        $this->api->answer('GET', '/api/v1/people/'.$hidden, 403, A::refusal('permissionMissing', 'You may not read people.'));
+        $body = self::bodyOf($this->get('/admin/roles/people/'.$hidden.'/give')->assertOk());
+        $this->assertStringNotContainsString('mh-modal__line', $body, 'No line names a person the caller may not read.');
+        $this->assertStringNotContainsString('You may not read people.', $body);
+    }
+
+    public function test_the_give_form_whose_roles_the_api_refuses_is_the_refusal_and_no_form(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $personId = A::id('sam');
+        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
+
+        $page = $this->get('/admin/roles/people/'.$personId.'/give');
+
+        self::assertAdminPage($page, 403);
+        $page->assertSee('You may not see the roles.')->assertDontSee('data-mh-modal-body', false);
+    }
+
+    public function test_the_roles_table_scrolls_in_its_own_box_with_the_role_kept_in_view_and_the_four_pages_share_tabs(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk', ['members' => 'work'], ['members.secondFactor.reset'])]));
+
+        $html = (string) $this->get('/admin/roles')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="The roles, which scrolls sideways on a narrow screen">\s*<table class="table table-vcenter mh-table card-table mh-table--scroll"#', $html);
+        $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'">Front desk</a></th>', $html);
+        $this->assertStringContainsString('<td data-label="Members">Work</td>', $html);
+        $this->assertStringContainsString('<td data-label="Extra permissions">1</td>', $html);
+        $this->assertStringNotContainsString('table-responsive', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions">\s*<a href="http://localhost/admin/roles"\s+aria-current="page"\s*>Roles</a>#', $html);
+        foreach (['/admin/roles/holdings' => 'Who has which role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ageBands' => 'Age groups'] as $address => $tab) {
+            $this->assertMatchesRegularExpression('#<a href="http://localhost'.preg_quote($address, '#').'"\s*>'.$tab.'</a>#', $html);
+        }
+
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $holdings = (string) $this->get('/admin/roles/holdings')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/roles/holdings"\s+aria-current="page"\s*>Who has which role</a>#', $holdings);
+        $this->assertStringContainsString('Nobody has a role.', $holdings);
+    }
+
+    public function test_a_person_who_may_view_roles_and_not_change_them_is_offered_no_change_anywhere(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $roleId = A::id('front');
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front desk', ['money' => 'view'], ['members.secondFactor.reset']));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+
+        $list = $this->get('/admin/roles')->assertOk();
+        $list->assertDontSee('data-testid="newRole"', false)->assertDontSee('href="http://localhost/admin/roles/people"', false);
+        $role = $this->get('/admin/roles/'.$roleId)->assertOk();
+
+        $role->assertDontSee('data-testid="roleForm"', false)->assertDontSee('data-testid="retireRole"', false)->assertDontSee('name="levels[', false);
+        $role->assertSeeInOrder(['data-testid="roleLevelsRead"', 'Money', 'View', 'Extra permissions', 'Reset another person&#039;s second factor.'], false);
+        $role->assertSee('Nobody has this role.');
+    }
+}

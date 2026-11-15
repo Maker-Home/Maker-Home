@@ -53,7 +53,7 @@ final readonly class LinkImportedRecord
             $answer,
             'linkImportedRecord',
             $page,
-            'The record was linked to the person. The next run brings them up to date from it.',
+            'The record is linked to the person. The next import updates their details from it.',
             new ProofFor(['personId' => $personId], $request),
         );
     }

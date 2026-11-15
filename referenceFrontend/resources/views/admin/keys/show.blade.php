@@ -1,218 +1,151 @@
 {{--
-    One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): how it stands, what it was
-    given and what it holds now, whether it has outlived its maker or reads personal data, who made it
-    ($maker, the key's madeBy, null where the API does not let the caller see their name), its recent
-    unusual uses, the form that changes it and replacing it, offered only while it works, and revoking it
-    while it is not revoked, behind dialogs that say what happens. Where the key is this site's own
-    ($ownKey), the page and both dialogs say what stops. A key that signs people in says so, with the
-    client it serves ($clientName, null where the caller may not list it), and where it is this site's own
-    the revoke dialog names the command that makes its replacement for that client.
+    One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey). Its actions lead, in the
+    page's header, for a person the API lets manage keys ($mayManage): Change, which opens the key's form
+    in a modal, and Replace, while the key works; Revoke, while it is not revoked. Replace and Revoke are
+    "are you sure" boxes (<x-confirm-action>) that say what happens; each sends an ordinary form, and the
+    dialog that confirms it is you follows, so a replaced key's new value is shown on the whole page that
+    answers, never in a box.
+
+    Beside the main column stands what the key is: how it stands, whether it signs people in and for which
+    client ($clientName, null where the caller may not list it), who made it ($maker, the key's madeBy,
+    null where the API does not let the caller see their name), when it last called and when it ends. The
+    main column holds what it was given and what it can use now, each by its meaning ($meanings, by key;
+    the key itself where the catalogue gives no meaning), and its recent unusual activity. Where the key
+    is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
+    act on the server.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+@use('App\Support\Admin\Words')
 @php
-    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
-    $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
+    $named = static fn (string $permission): string => $meanings[$permission] ?? $permission;
     $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
+    $live = $key->revokedAt === null;
 @endphp
 <x-layouts.admin :title="$key->name">
-    <div class="page-header d-print-none">
-        <div class="row align-items-center g-2">
-            <div class="col">
-                <h1 class="page-title">{{ $key->name }}</h1>
-                <p class="text-secondary mb-0"><code>{{ $key->publicId }}</code></p>
-            </div>
-            @if ($key->revokedAt === null)
-                <div class="col-auto">
-                    <div class="btn-list">
-                        @if ($working)
-                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#replaceKey">Replace the key</button>
+    <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="Integration keys">
+        <x-slot:actions>
+            @if ($mayManage && $live)
+                @if ($working)
+                    <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-testid="changeKey">Change</a>
+                    <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary"
+                                      :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
+                        <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working at once. You may be asked to confirm it is you.</p>
+                        @if ($ownKey)
+                            <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working at once, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
                         @endif
-                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#revokeKey">Revoke the key</button>
-                    </div>
-                </div>
+                    </x-confirm-action>
+                @endif
+                <x-confirm-action id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete"
+                                  :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])">
+                    <p @class(['mb-0' => ! $ownKey])>The key stops working at once, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
+                    @if ($ownKey && $key->firstParty && $key->clientId !== null)
+                        <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site at once, for you and everyone else. The site stays down until a system admin makes it a new key on the server. The install guide says how.</p>
+                    @elseif ($ownKey)
+                        <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses. Revoking it stops every page of this site at once, for you and everyone else. The site stays down until a system admin makes it a new key on the server. The install guide says how.</p>
+                    @endif
+                </x-confirm-action>
             @endif
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-page-header>
     <x-admin.flash />
     @if ($ownKey)
-        <div class="alert alert-warning" role="note" data-testid="ownKey">This is this site's own key, which it sends on every call to the member system. Replacing or revoking it stops every page of this site at once.</div>
+        <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site at once.</div>
     @endif
-    <div class="row row-cards">
-        <div class="col-12 col-lg-6">
-            <section class="card" aria-labelledby="keyFactsTitle" data-testid="keyFacts">
-                <div class="card-header"><h2 class="card-title" id="keyFactsTitle">What it is</h2></div>
-                <div class="card-body">
-                    <dl class="row mb-0">
-                        <dt class="col-5">Made</dt><dd class="col-7">{{ $moments->show($key->createdAt) }}</dd>
-                        <dt class="col-5">Last called</dt><dd class="col-7">{{ $moments->show($key->lastCalledAt) }}</dd>
-                        <dt class="col-5">Ends</dt>
-                        <dd class="col-7">
-                            {{ $moments->show($key->endsAt, 'No end') }}
-                            <div class="text-secondary" data-testid="keyEndFixed">A key's end is set when it is made. A key that needs another end is a new key: make one and revoke this one.</div>
-                        </dd>
-                        <dt class="col-5">Made by</dt>
-                        <dd class="col-7" data-testid="keyMaker">
-                            @if ($maker !== null)
-                                <a href="{{ route('admin.people.show', ['personId' => $maker->id]) }}">{{ $maker->name }}</a>
-                            @else
-                                Someone whose name you may not see
-                            @endif
-                            <div class="text-secondary">A key given chosen permissions holds only what its maker still holds.</div>
-                        </dd>
-                        <dt class="col-5">State</dt>
-                        <dd class="col-7">
-                            <x-admin.key-state :key="$key" :since="true" />
-                            @if ($key->state === \App\ApiClient\IntegrationKeyState::Ended)
-                                <div class="text-secondary" data-testid="keyEndedHint">A key past its end is not replaced: make a new key in its place.</div>
-                            @endif
-                            @if ($key->outlivesMaker)
-                                <span class="badge bg-danger-lt" data-testid="keyOutlivesMaker">Outlived its maker</span>
-                            @endif
-                            @if ($key->readsPersonalData)
-                                <span class="badge bg-warning-lt" data-testid="keyReadsPersonalData">Reads personal data</span>
-                            @endif
-                        </dd>
-                        <dt class="col-5">Signs people in</dt>
-                        <dd class="col-7" data-testid="keySignIn">
-                            <x-admin.key-client :key="$key" :name="$clientName" none="No" />
-                            @if ($key->firstParty)
-                                <div class="text-secondary" data-testid="keySignInHint">The frontend that holds this key shows its own sign-in pages and sees every password, code and link typed there. A key's client is set when it is made: a key for another client is a new key.</div>
-                            @endif
-                        </dd>
-                        <dt class="col-5">Permissions</dt>
-                        <dd class="col-7">
-                            <ul class="list-unstyled mb-0">
-                                @foreach ($key->permissions as $permission)
-                                    <li><code>{{ $permission }}</code></li>
-                                @endforeach
-                            </ul>
-                        </dd>
-                        <dt class="col-5">Holds now</dt>
-                        <dd class="col-7" data-testid="keyPermissionsHeld">
-                            @if ($key->permissionsHeld === [])
-                                Nothing
-                            @else
-                                <ul class="list-unstyled mb-0">
-                                    @foreach ($key->permissionsHeld as $permission)
-                                        <li><code>{{ $permission }}</code></li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                        </dd>
-                    </dl>
-                </div>
-            </section>
-        </div>
-        <div class="col-12 col-lg-6">
-            <section class="card" aria-labelledby="unusualUsesTitle" data-testid="keyUnusualUses">
-                <div class="card-header"><h2 class="card-title" id="unusualUsesTitle">Unusual uses</h2></div>
-                <div class="table-responsive" tabindex="0" role="region" aria-label="The key's unusual uses, which scroll sideways on a narrow screen">
-                    <table class="table card-table table-vcenter">
-                        <thead>
-                            <tr><th scope="col">What</th><th scope="col">Where or which day</th><th scope="col">When</th></tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($key->unusualUses as $use)
-                                @php
-                                    $what = match ($use->kind) {
-                                        \App\ApiClient\UnusualKeyUse::NewAddress => 'Called from a new address',
-                                        \App\ApiClient\UnusualKeyUse::UnusualVolume => 'Far more calls than on its usual days',
-                                        default => $use->kind,
-                                    };
-                                @endphp
-                                <tr>
-                                    <td>{{ $what }}</td>
-                                    <td>{{ $use->address ?? ($use->day === null ? '' : $use->day.', a UTC day') }}</td>
-                                    <td>{{ $moments->show($use->at) }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3">No unusual use of this key was counted lately.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="card-footer"><p class="form-hint mb-0">Judge each before revoking the key: a new address or a busy day may be the key's own work.</p></div>
-            </section>
-        </div>
-        @if ($working)
-            <div class="col-12 col-lg-6">
-                <section class="card" aria-labelledby="changeKeyTitle">
-                    <div class="card-header"><h2 class="card-title" id="changeKeyTitle">Change it</h2></div>
-                    <div class="card-body">
-                        <form method="post" action="{{ route('admin.keys.change', ['integrationKeyId' => $key->id]) }}" novalidate data-testid="changeKeyForm">
-                            @csrf
-                            @method('PATCH')
-                            <div class="mb-3">
-                                <label class="form-label required" for="keyName">Name</label>
-                                <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', $key->name) }}" required maxlength="100" aria-describedby="keyNameHint keyNameError">
-                                <div class="form-hint" id="keyNameHint">At most 100 characters.</div>
-                                <x-admin.field-error field="name" id="keyNameError" />
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label" for="keyEvery">Expected to call at least every (seconds)</label>
-                                <input type="number" min="60" max="31536000" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns('expectedEverySeconds')]) id="keyEvery" name="expectedEverySeconds" value="{{ old('expectedEverySeconds', $key->expectedEverySeconds ?? '') }}" aria-describedby="keyEveryHint keyEveryError">
-                                <div class="form-hint" id="keyEveryHint">At least 60 and at most 31536000, a year. Leave it empty for a key that is not expected to call regularly. Its permissions are not changed: a key with others is a new key.</div>
-                                <x-admin.field-error field="expectedEverySeconds" id="keyEveryError" />
-                            </div>
-                            <button type="submit" class="btn btn-primary">Save the key</button>
-                        </form>
-                    </div>
-                </section>
-            </div>
-        @endif
-    </div>
-
-    @if ($key->revokedAt === null)
-        <div class="modal modal-blur fade" id="revokeKey" tabindex="-1" aria-labelledby="revokeKeyTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <form method="post" action="{{ route('admin.keys.revoke', ['integrationKeyId' => $key->id]) }}">
-                        @csrf
-                        @method('DELETE')
-                        <div class="modal-header">
-                            <h2 class="modal-title h3" id="revokeKeyTitle">Revoke {{ $key->name }}?</h2>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p @class(['mb-0' => ! $ownKey])>The key stops working at once, for good. It stays listed as revoked. You may be asked to prove it is you again.</p>
-                            @if ($ownKey && $key->firstParty && $key->clientId !== null)
-                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key, and nobody can sign in to this site without it. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add-key --client={{ $key->clientId }} --for=&lt;their person id&gt; --own-sign-in-pages</code> on the server and puts the new key into this site's environment.</p>
-                            @elseif ($ownKey)
-                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add-key</code> on the server for this site's client, which makes a key that signs people in here, and puts the new key into this site's environment.</p>
-                            @endif
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
-                            <button type="submit" class="btn btn-danger">Revoke</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    @endif
-    @if ($working)
-        <div class="modal modal-blur fade" id="replaceKey" tabindex="-1" aria-labelledby="replaceKeyTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <form method="post" action="{{ route('admin.keys.replace', ['integrationKeyId' => $key->id]) }}">
-                        @csrf
-                        <div class="modal-header">
-                            <h2 class="modal-title h3" id="replaceKeyTitle">Replace {{ $key->name }}?</h2>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working at once. You will be asked to prove it is you again.</p>
-                            @if ($ownKey)
-                                <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is this site's own key. Its old value stops working at once, so every page of this site fails until the new value is put into this site's environment, as <code>MH_FRONTEND_KEY</code>, and the site is started again. Copy the new value from the next page before you leave it.</p>
-                            @endif
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
-                            <button type="submit" class="btn btn-primary">Replace</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    @endif
+    <x-split>
+        <x-slot:side>
+            <x-card title="What it is" id="keyFactsTitle" testid="keyFacts">
+                <dl class="row mb-0">
+                    <dt class="col-5">State</dt>
+                    <dd class="col-7">
+                        <x-admin.key-state :key="$key" :since="true" />
+                        @if ($key->outlivesMaker)
+                            <span class="badge bg-danger-lt" data-testid="keyOutlivesMaker">Maker can no longer back it</span>
+                        @endif
+                        @if ($key->readsPersonalData)
+                            <span class="badge bg-warning-lt" data-testid="keyReadsPersonalData">Can see personal data</span>
+                        @endif
+                        @if ($key->state === \App\ApiClient\IntegrationKeyState::Ended)
+                            <div class="form-hint" data-testid="keyEndedHint">This key has ended and cannot be replaced. Make a new key instead.</div>
+                        @endif
+                    </dd>
+                    <dt class="col-5">Signs people in</dt>
+                    <dd class="col-7" data-testid="keySignIn">
+                        <x-admin.key-client :key="$key" :name="$clientName" none="No" />
+                        @if ($key->firstParty)
+                            <div class="text-secondary" data-testid="keySignInHint">The site that uses this key shows its own sign-in page and sees every password and code typed there. The app cannot be changed: for another app, make a new key.</div>
+                        @endif
+                    </dd>
+                    <dt class="col-5">Made</dt>
+                    <dd class="col-7">{{ $moments->show($key->createdAt) }}</dd>
+                    <dt class="col-5">Made by</dt>
+                    <dd class="col-7" data-testid="keyMaker">
+                        @if ($maker !== null)
+                            <a href="{{ route('admin.people.show', ['personId' => $maker->id]) }}">{{ $maker->name }}</a>
+                        @else
+                            Someone whose name you may not see
+                        @endif
+                    </dd>
+                    <dt class="col-5">Last used</dt>
+                    <dd class="col-7">{{ $moments->show($key->lastCalledAt) }}</dd>
+                    <dt class="col-5">Warn if not used for</dt>
+                    <dd class="col-7" data-testid="keyEvery">{{ $key->expectedEverySeconds === null ? 'No warning' : $key->expectedEverySeconds.' seconds' }}</dd>
+                    <dt class="col-5">End date</dt>
+                    <dd class="col-7">
+                        {{ $moments->show($key->endsAt, 'No end date') }}
+                        <div class="form-hint" data-testid="keyEndFixed">The end date cannot be changed. To change it, make a new key and revoke this one.</div>
+                    </dd>
+                    <dt class="col-5">Key ID</dt>
+                    <dd class="col-7"><code>{{ $key->publicId }}</code></dd>
+                </dl>
+            </x-card>
+        </x-slot:side>
+        <x-card title="Permissions" id="keyPermissionsTitle" testid="keyPermissions">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Permissions given</dt>
+                <dd class="col-sm-8">
+                    <ul class="list-unstyled mb-0">
+                        @foreach ($key->permissions as $permission)
+                            <li>{{ $named($permission) }}</li>
+                        @endforeach
+                    </ul>
+                </dd>
+                <dt class="col-sm-4">Can use now</dt>
+                <dd class="col-sm-8" data-testid="keyPermissionsHeld">
+                    @if ($key->permissionsHeld === [])
+                        Nothing
+                    @else
+                        <ul class="list-unstyled mb-0">
+                            @foreach ($key->permissionsHeld as $permission)
+                                <li>{{ $named($permission) }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </dd>
+            </dl>
+            <p class="form-hint mb-0 mt-2">A key can only do what its maker is still allowed to do.</p>
+        </x-card>
+        <x-card title="Unusual activity" id="unusualUsesTitle" flush testid="keyUnusualUses">
+            @if ($key->unusualUses === [])
+                <x-empty testid="noUnusualUses">No unusual activity recently.</x-empty>
+            @else
+                <x-table label="The key's unusual activity" :headings="['What', 'IP address or day', 'When']">
+                    @foreach ($key->unusualUses as $use)
+                        @php
+                            $what = match ($use->kind) {
+                                \App\ApiClient\UnusualKeyUse::NewAddress => 'Used from a new IP address',
+                                \App\ApiClient\UnusualKeyUse::UnusualVolume => 'Used far more than usual',
+                                default => Words::of($use->kind),
+                            };
+                        @endphp
+                        <tr>
+                            <td>{{ $what }}</td>
+                            <td>{{ $use->address ?? ($use->day === null ? '' : (\DateTimeImmutable::createFromFormat('!Y-m-d', $use->day) ?: null)?->format('D j M Y') ?? $use->day) }}</td>
+                            <td>{{ $moments->show($use->at) }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+                <div class="card-footer"><p class="form-hint mb-0">Check each one before you revoke the key. A new IP address or a busy day can be normal.</p></div>
+            @endif
+        </x-card>
+    </x-split>
 </x-layouts.admin>

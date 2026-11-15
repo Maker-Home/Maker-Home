@@ -19,6 +19,6 @@ test('the log is read after a fresh proof, at the level asked for', async ({ pag
 
     await expect(page).toHaveURL(/\/admin\/log\?level=info$/);
     await expect(page.getByTestId('logEntries')).toBeVisible();
-    await expect(page.getByLabel('At this level or above')).toHaveValue('info');
+    await expect(page.getByRole('radio', { name: 'Info', exact: true })).toBeChecked();
     await openPage(page, '/admin/log?level=info');
 });

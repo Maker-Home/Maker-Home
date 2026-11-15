@@ -9,7 +9,7 @@
 @if ($linkOffered)
     <section class="mt-4" aria-labelledby="proofLinkTitle">
         <h3 class="h4" id="proofLinkTitle">With a link sent to your email</h3>
-        <p>We email you a link. Open it in this browser and press Confirm on the page it opens. This page then opens again, and you send the change from it.</p>
+        <p>We will email you a link. Open it in this browser and press Confirm. This page then opens again, and you can make your change.</p>
         <form method="post" action="{{ $action }}">
             @csrf
             <input type="hidden" name="{{ \App\Support\Portal\ProofAnswer::PROOF_FIELD }}" value="{{ $proof->id }}">

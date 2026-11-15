@@ -1,5 +1,5 @@
-// A queue's settings (docs/design.md QUE-3, QUE-4), on a desktop: reached from the menu's list of every
-// queue, the roles that work it ticked and its posting chosen, saved, and read back from the page as it
+// A queue's settings (docs/design.md QUE-3, QUE-4), on a desktop: opened in a modal over the menu's list
+// of every queue, the roles that work it ticked and its posting chosen, saved, and read back from the page as it
 // re-rendered; then put back as they were, so the spec leaves nothing changed.
 
 import { openPage } from '../../helpers/pages.js';
@@ -13,10 +13,12 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/queues');
     await page.getByTestId('queueSettingsList').getByRole('link', { name: 'Unreachable' }).click();
-    await expect(page).toHaveURL(/\/admin\/queues\/unreachable\/settings$/);
-    await openPage(page, '/admin/queues/unreachable/settings');
+    // The settings open in a modal over the list, and the address stays the list's.
+    const modal = page.getByRole('dialog', { name: 'Unreachable: settings' });
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/queues$/);
 
-    const form = page.getByTestId('queueSettingsForm');
+    const form = modal.getByTestId('queueSettingsForm');
     // A role not yet ticked is ticked, so the save never takes the queue from every role, which asks a
     // confirm of its own (queueNoRole.spec.js).
     const role = await form.getByRole('checkbox', { checked: false }).first().getAttribute('value');
@@ -25,14 +27,14 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
 
     try {
         await box(form).check();
-        await form.getByLabel('Posts each new item', { exact: true }).check();
+        await form.getByLabel('Each new item', { exact: true }).check();
         await form.getByRole('button', { name: 'Save the settings' }).click();
 
         await expect(page.getByTestId('done')).toHaveText('The queue\'s settings were saved.');
         // The page passed its checks above; it is opened again only to read what was saved.
         await page.goto('/admin/queues/unreachable/settings');
         await expect(box(page.getByTestId('queueSettingsForm'))).toBeChecked();
-        await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts each new item', { exact: true })).toBeChecked();
+        await expect(page.getByTestId('queueSettingsForm').getByLabel('Each new item', { exact: true })).toBeChecked();
     } finally {
         await page.goto('/admin/queues/unreachable/settings');
         const again = page.getByTestId('queueSettingsForm');
@@ -42,7 +44,7 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
         // A queue that had no role before is put back to none through its confirm.
         await expect(page.getByTestId('done').or(page.getByTestId('confirmNoRole'))).toBeVisible();
         if (await page.getByTestId('confirmNoRole').isVisible()) {
-            await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Give it to no role' }).click();
+            await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Save with no role' }).click();
         }
         await expect(page.getByTestId('done')).toBeVisible();
     }

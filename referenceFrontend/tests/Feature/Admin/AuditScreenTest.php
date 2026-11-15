@@ -23,17 +23,22 @@ final class AuditScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/audit')->assertOk();
 
-        $response->assertSee('change')->assertSee('person')->assertSee('<code>'.self::PERSON_ID.'</code>', false);
-        $response->assertSee('through changePersonName')->assertSee('scope everything');
-        $response->assertSee('<code>name</code>', false)->assertSee('Old Name → New Name');
+        $response->assertSee('>Change</span>', false)->assertSee('<code>'.self::PERSON_ID.'</code>', false);
+        $response->assertSee('<div class="small text-secondary" data-testid="auditCredential">Signed in</div>', false)->assertDontSee('everything');
+        $response->assertSee('href="http://localhost/admin/audit?operationId=changePersonName">Change person name</a>', false)->assertDontSee('>changePersonName<', false);
+        $response->assertSeeInOrder(['Change person name', 'Person', '<code>'.self::RECORD_ID.'</code>'], false);
+        $response->assertSee('<strong>Name</strong>', false)->assertSee('Old Name → New Name');
         $items = self::changeItems((string) $response->getContent());
         $this->assertSame([
-            'name Old Name → New Name',
-            'secondFactor changed (a secret: its value is never kept)',
-            'dateOfBirth 1990-01-02 → 1990-02-01 (sensitive)',
-            'phone changed (its values were removed, or are not shown to you)',
+            'Name Old Name → New Name',
+            'Second factor changed (a hidden value, never recorded)',
+            'Date of birth 1990-01-02 → 1990-02-01 (sensitive)',
+            'Phone changed (the values were removed, or you do not have permission to see them)',
         ], $items, 'Each change is drawn as its audit class allows, and a sensitive one with its values gone does not read as empty to empty.');
-        $response->assertSee('Stated: 198.51.100.7')->assertSee('Vouched by: frontendKey');
+        $this->assertSame(['4 changes'], self::summaries((string) $response->getContent(), 'auditChanges'), 'The changes are folded under the entry, and the fold says how many it holds.');
+        $response->assertSee('<td data-label="IP address">198.51.100.7</td>', false);
+        $response->assertDontSee('192.0.2.10')->assertDontSee('frontendKey');
+        $response->assertSeeInOrder(['<details data-testid="auditChanges">', '<a href="http://localhost/admin/audit?requestId=Request0000000000000000001">Everything done in the same step</a>', '</details>'], false);
         $response->assertSee('href="http://localhost/admin/audit?recordKind=person&amp;recordId='.self::RECORD_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/audit?cursor=nextEntries"', false);
         self::assertNothingInline($response);
@@ -54,7 +59,7 @@ final class AuditScreenTest extends SystemScreenTestCase
             'kind' => 'sensitiveRead',
             'operationId' => 'readPerson',
             'requestId' => '',
-        ]))->assertOk()->assertSee('No entry on this page.');
+        ]))->assertOk()->assertSee('No entries found.')->assertSee('id="audit-recordId" name="recordId" value="'.self::RECORD_ID.'"', false)->assertSee('id="audit-kind-2" name="kind" value="sensitiveRead" checked', false);
 
         $this->assertSame([
             'from' => $from->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
@@ -181,6 +186,64 @@ final class AuditScreenTest extends SystemScreenTestCase
             'from' => ['statedAddress' => '198.51.100.7', 'connectionAddress' => '192.0.2.10', 'vouchedBy' => 'frontendKey', 'vouchingIntegrationKeyId' => 'Key0000000000000000000001'],
             'requestId' => 'Request0000000000000000001',
         ];
+    }
+
+    public function test_an_empty_trail_says_so_and_a_search_that_finds_nothing_leads_back_to_every_entry(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
+
+        $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show every entry');
+        $this->get('/admin/audit?kind=security')->assertOk()->assertSee('No entries found.')
+            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit">Show every entry</a>', false);
+    }
+
+    public function test_the_ids_an_entry_sets_by_its_links_have_no_field_until_they_are_set(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
+
+        $this->get('/admin/audit')->assertOk()->assertDontSee('name="recordId"', false)->assertDontSee('name="requestId"', false)->assertSee('name="recordKind"', false);
+        $this->get('/admin/audit?requestId=Request0000000000000000001')->assertOk()->assertSee('id="audit-requestId" name="requestId" value="Request0000000000000000001"', false);
+    }
+
+    public function test_who_acted_why_and_through_what_are_said_in_words(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $entry = self::entry();
+        $entry['kind'] = 'sensitiveRead';
+        $entry['actor'] = ['kind' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => self::PERSON_ID, 'cause' => 'queuedJob:deliverWebhook'];
+        $entry['credential'] = ['kind' => 'link', 'scope' => 'payLink'];
+        $entry['record'] = ['kind' => 'roleGrant', 'id' => self::RECORD_ID];
+        $entry['operationId'] = null;
+        $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [$entry], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
+
+        $response = $this->get('/admin/audit')->assertOk();
+
+        $response->assertSee('>Sensitive details viewed</span>', false)->assertSee('The system')->assertSee('For <code>'.self::PERSON_ID.'</code>', false);
+        $response->assertSee('By a background task')->assertDontSee('queuedJob');
+        $response->assertSee('With an emailed link, limited to a link to pay what is overdue')->assertDontSee('payLink');
+        $response->assertSee('Role given to a person')->assertDontSee('>roleGrant<', false);
+        $this->assertSame(['Active Yes → No'], self::changeItems((string) $response->getContent()));
+        $response->assertSee('<span>Sensitive details viewed</span>', false);
+    }
+
+    /**
+     * The words of each fold's summary that a page draws, for the folds of one kind.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $testId  The folds' test id.
+     * @return list<string>
+     */
+    private static function summaries(string $html, string $testId): array
+    {
+        preg_match_all('#<details data-testid="'.$testId.'">\s*<summary[^>]*>(.*?)</summary>#s', $html, $found);
+
+        return array_map(static fn (string $item): string => trim(html_entity_decode(strip_tags($item))), $found[1]);
     }
 
     /**

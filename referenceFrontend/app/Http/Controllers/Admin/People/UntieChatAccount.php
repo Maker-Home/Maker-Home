@@ -43,6 +43,6 @@ final readonly class UntieChatAccount
             return $this->outcome->refused($request, $untied, 'untieChatAccount', 'chatAccount', $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The chat account was untied from the person.');
+        return $this->outcome->done($request, $backTo, 'The chat account was unlinked from the person.');
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -22,9 +23,10 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits?rateLimitClass=signIn');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Rate limits');
-        $page->assertSeeInOrder(['signIn', 'address', '203.0.113.0/64', '15 Jan 2030, 09:30 UTC', '42 seconds']);
-        $page->assertSee('<option value="signIn" selected', false);
+        self::assertMenuOffers($page, 'Limits and blocks');
+        $page->assertSeeInOrder(['203.0.113.0/64', 'Signing in', 'IP address', '15 Jan 2030, 09:30 UTC', '42 seconds']);
+        $page->assertSee('<a class="mh-chip" href="http://localhost/admin/limits?rateLimitClass=signIn"  aria-current="true" >Signing in</a>', false);
+        $page->assertDontSee('<select', false)->assertDontSee('>signIn<', false)->assertSee('data-label="Per"', false);
         $this->assertSame('signIn', $this->api->callsTo('GET', '/api/v1/rateLimitHits')[0]['query']['rateLimitClass']);
     }
 
@@ -36,7 +38,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Rate limits');
+        self::assertMenuLacks($page, 'Limits and blocks');
         $page->assertSee('You may not see the rate limits.');
     }
 
@@ -48,7 +50,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/blocked');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['198.51.100.0/24', 'Guessing passwords', 'when lifted']);
+        $page->assertSeeInOrder(['198.51.100.0/24', 'Guessing passwords', 'Stays until an admin lifts it']);
         $page->assertSee('cursor=nextBlocks', false);
     }
 
@@ -69,9 +71,9 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '192.0.2.0/24', 'Testing'));
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
 
-        $refused = $this->from('/admin/limits/blocked')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => '']);
+        $refused = $this->from('/admin/limits/blocked/new')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => '']);
 
-        $this->assertBackWithRefusal($refused, '/admin/limits/blocked', 'This range holds your own address.', 'blockRange');
+        $this->assertBackWithRefusal($refused, '/admin/limits/blocked/new', 'This range holds your own address.', 'blockRange');
         $this->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => '', 'confirmOwnAddress' => '1'])->assertRedirect('/admin/limits/blocked');
         $this->assertSame(['range' => '192.0.2.0/24', 'reason' => 'Testing', 'confirmOwnAddress' => true], $this->api->callsTo('POST', '/api/v1/blockedAddresses')[1]['body']);
     }
@@ -90,11 +92,61 @@ final class LimitsScreensTest extends AdminScreenTestCase
     public function test_the_block_form_takes_a_range_as_long_as_the_contract_allows_and_no_longer(): void
     {
         $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
-        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
+
+        $page = $this->get('/admin/limits/blocked/new');
+
+        self::assertAdminPage($page);
+        $page->assertSee('name="range" value="" required minlength="2" maxlength="49"', false)->assertSee('One IP address, or a range written like 203.0.113.0/24.');
+    }
+
+    public function test_the_blocked_addresses_page_opens_the_block_form_in_a_modal_only_for_a_person_who_may_block_and_lifts_behind_a_box(): void
+    {
+        $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([A::blockedAddress('block', '198.51.100.0/24', 'Guessing passwords')]));
 
         $page = $this->get('/admin/limits/blocked');
 
         self::assertAdminPage($page);
-        $page->assertSee('name="range" value="" required minlength="2" maxlength="49"', false)->assertSee('at least 2 and at most 49 characters');
+        $page->assertSeeInOrder(['class="mh-page-header__actions"', 'href="http://localhost/admin/limits/blocked/new" data-mh-modal data-testid="openBlockForm"'], false);
+        $page->assertSee('data-testid="lift-'.A::id('block').'"', false)->assertSee('Lift the block of 198.51.100.0/24?')->assertDontSee('data-bs-toggle="modal"', false);
+        $page->assertDontSee('data-testid="blockForm"', false);
+    }
+
+    public function test_a_person_who_may_only_look_is_not_offered_blocking(): void
+    {
+        $this->signInHolding(['system.rateLimit.view']);
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
+
+        $this->get('/admin/limits/blocked')->assertOk()->assertDontSee('data-testid="openBlockForm"', false)->assertSee('Nothing is blocked.');
+    }
+
+    public function test_the_block_form_in_the_modal_is_one_body_a_refusal_comes_back_to_it_and_a_block_made_closes_it(): void
+    {
+        $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
+        $this->api->answer('POST', '/api/v1/blockedAddresses', 422, A::refusal('ownAddress', 'This range holds your own address.', ['range' => 'It holds your own address.']));
+        $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '192.0.2.0/24', 'Testing'));
+        $modal = [AnswerModal::HEADER => '1'];
+
+        $form = $this->get('/admin/limits/blocked/new', $modal)->assertOk();
+        $refused = $this->from('/admin/limits/blocked')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => ''], $modal);
+        $again = $this->get('/admin/limits/blocked/new', $modal)->assertOk();
+        $saved = $this->from('/admin/limits/blocked')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => '', 'confirmOwnAddress' => '1'], $modal);
+
+        $html = (string) $form->getContent();
+        $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
+        $form->assertSee('data-mh-modal-title="Block an IP address"', false)->assertSee('>Block it</button>', false)->assertSee('href="http://localhost/admin/limits/blocked" data-mh-modal-close>Cancel</a>', false);
+        $refused->assertStatus(303)->assertRedirect('http://localhost/admin/limits/blocked/new');
+        $again->assertSee('data-mh-modal-refusal', false)->assertSee('This range holds your own address.')->assertSee('value="192.0.2.0/24"', false)->assertSee('value="Testing"', false);
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/limits/blocked');
+        $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/blockedAddresses'));
+    }
+
+    public function test_an_end_that_does_not_read_as_a_time_goes_back_to_the_form_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
+
+        $this->from('/admin/limits/blocked')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => 'soon'])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/limits/blocked/new')->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/blockedAddresses'));
     }
 }

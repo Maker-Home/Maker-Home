@@ -32,11 +32,13 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuLacks($page, 'Sign-in sessions');
-        self::assertMenuLacks($page, 'Second factor resets');
+        self::assertMenuLacks($page, 'Reset a second factor');
         $page->assertSee('data-testid="signInAndSecurity"', false);
-        $page->assertSeeInOrder(['A browser on a laptop', 'This browser', 'Sign out here', 'A browser on a phone', 'End it']);
+        $page->assertSeeInOrder(['A browser on a laptop', 'This browser', 'Sign out here', 'A browser on a phone', 'Sign out']);
         $page->assertSee('Calendar script')->assertSee('15 Apr 2030, 09:30 UTC');
         $page->assertSee('cursor=moreSessions', false);
+        $page->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="endAll"', '<summary class="btn btn-outline-danger">Sign out everywhere</summary>', 'Where you are signed in'], false);
+        $page->assertSee('Revoke Calendar script?')->assertSee('data-label="Last used"', false)->assertDontSee('data-bs-toggle="modal"', false);
         $this->assertSame('secondPage', $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/personalTokens')[0]['query']['cursor']);
     }
 
@@ -90,7 +92,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $answer = $this->sendThroughFreshProof('POST', $path, 201, ['personalToken' => A::personalToken('script', 'Calendar script'), 'token' => self::TOKEN], '/admin/sessions', 'POST', '/admin/sessions/personalTokens', ['name' => 'Calendar script'], 'makePersonalToken', ['personId' => $this->personId]);
 
         self::assertAdminPage($answer, 201);
-        $answer->assertSee('value="'.self::TOKEN.'"', false)->assertSee('shown this once');
+        $answer->assertSee('value="'.self::TOKEN.'"', false)->assertSee('It is shown only this once.');
         $this->assertSame(['name' => 'Calendar script'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertStringNotContainsString(self::TOKEN, serialize($this->app['session.store']->all()));
     }
@@ -124,7 +126,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $found = $this->get('/admin/sessions/secondFactorResets?search=Sample');
 
         self::assertAdminPage($found);
-        self::assertMenuOffers($found, 'Second factor resets');
+        self::assertMenuOffers($found, 'Reset a second factor');
         $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.$personId.'"', false);
         $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, '/admin/sessions/secondFactorResets', 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
         $answer->assertRedirect('/admin/sessions/secondFactorResets')->assertSessionHas(AdminFeedback::DONE);

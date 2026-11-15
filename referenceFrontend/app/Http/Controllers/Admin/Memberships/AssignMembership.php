@@ -58,7 +58,7 @@ final readonly class AssignMembership
         $backTo = $this->urls->route('admin.people.memberships.create', ['personId' => $personId]);
         $kind = AssignmentKind::tryFrom($input['kind']);
         if ($kind === null) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a kind that is not in the list.', ['kind' => 'Choose what kind of membership it is.'], null, null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a kind that is not in the list.', ['kind' => 'Choose what kind of membership it is.'], null, null));
 
             return $this->outcome->refused($request, $refusal, 'assignMembership', self::FORM, $backTo);
         }

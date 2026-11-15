@@ -1,0 +1,58 @@
+{{--
+    A person's contact details and emergency contact as they are on record, to read: two cards of the
+    page's grid. $person is the record `readPerson` answered; $own is false for a child's details, kept by
+    their guardian; $edit is the address of the form that changes them, which the page's header leads to,
+    or null while the old member system still keeps them (MIG-25).
+--}}
+@php
+    $address = $person->postalAddress;
+    $contact = $person->emergencyContact;
+    $relationship = $contact !== null && is_string($contact->relationship) && $contact->relationship !== '' ? $contact->relationship : null;
+    $region = $address !== null ? trim($address->city.', '.trim($address->region.' '.$address->postalCode), ', ') : '';
+@endphp
+<x-card :title="$own ? 'Your contact details' : 'Their contact details'" id="detailsTitle" testid="details">
+    @if ($person->inChargeElsewhere === true)
+        <p class="text-secondary" data-testid="detailsElsewhere">These details are still kept in the old member system, so they cannot be changed here yet.</p>
+    @endif
+    <dl class="row mb-0">
+        <dt class="col-12 col-sm-5">Email for messages</dt>
+        <dd class="col-12 col-sm-7" data-testid="detailsEmail">{{ $person->email ?? 'None' }}</dd>
+        <dt class="col-12 col-sm-5">Phone</dt>
+        <dd class="col-12 col-sm-7" data-testid="detailsPhone">{{ $person->phone ?? 'None' }}</dd>
+        <dt class="col-12 col-sm-5">Postal address</dt>
+        <dd class="col-12 col-sm-7 mb-0" data-testid="detailsAddress">
+            @if ($address === null)
+                None
+            @else
+                @foreach ($address->lines as $addressLine)
+                    <span class="d-block">{{ $addressLine }}</span>
+                @endforeach
+                @if ($region !== '')
+                    <span class="d-block">{{ $region }}</span>
+                @endif
+                <span class="d-block">{{ $address->country }}</span>
+            @endif
+        </dd>
+    </dl>
+</x-card>
+<x-card title="Emergency contact" id="contactTitle" testid="emergencyContact">
+    @if ($contact === null)
+        <x-empty icon="user" testid="noEmergencyContact">
+            {{ $own ? 'You have no emergency contact on record.' : 'They have no emergency contact on record.' }}
+            @if ($edit !== null)
+                <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ $edit }}" data-mh-modal>Add one</a></x-slot:action>
+            @endif
+        </x-empty>
+    @else
+        <dl class="row mb-0">
+            <dt class="col-12 col-sm-5">Name</dt>
+            <dd class="col-12 col-sm-7">{{ $contact->name }}</dd>
+            <dt class="col-12 col-sm-5">Phone</dt>
+            <dd @class(['col-12', 'col-sm-7', 'mb-0' => $relationship === null])><a href="tel:{{ $contact->phone }}">{{ $contact->phone }}</a></dd>
+            @if ($relationship !== null)
+                <dt class="col-12 col-sm-5">{{ $own ? 'Their relationship to you' : 'Their relationship to your child' }}</dt>
+                <dd class="col-12 col-sm-7 mb-0">{{ $relationship }}</dd>
+            @endif
+        </dl>
+    @endif
+</x-card>

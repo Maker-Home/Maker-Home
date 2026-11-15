@@ -1,6 +1,7 @@
 {{--
     Assigning a membership (App\Http\Controllers\Admin\Memberships\ShowAssignMembership, MEM-11): $person
-    is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused;
+    is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused (a
+    dropdown, since a plan is one of as many as the organization keeps);
     $idempotencyKey is the key the form sends, so a second press assigns no second membership. It is a
     form's own page (<x-modal-page>): the person's page opens it in a modal, and it is a page of its own
     with script off.
@@ -30,7 +31,7 @@
             @if ($faults->fieldFor('assign', 'planId') !== null)
                 <div class="invalid-feedback">{{ $faults->fieldFor('assign', 'planId') }}</div>
             @endif
-            <div class="form-hint">It starts without an invoice. The plan's other start conditions still apply.</div>
+            <div class="form-hint">No invoice is made for an assigned membership. The plan's other conditions for starting still apply.</div>
         </div>
         <fieldset class="mb-3">
             <legend class="form-label required">What kind</legend>
@@ -45,6 +46,6 @@
             @endif
         </fieldset>
         @include('admin.shared.field', ['form' => 'assign', 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'hint' => 'Only admins read it.'])
-        @include('admin.shared.field', ['form' => 'assign', 'field' => 'endsOn', 'name' => 'endsOn', 'label' => 'Ends on', 'type' => 'date', 'hint' => 'Left empty, it has no end.'])
+        @include('admin.shared.field', ['form' => 'assign', 'field' => 'endsOn', 'name' => 'endsOn', 'label' => 'Ends on', 'type' => 'date', 'hint' => 'Leave empty for no end date.'])
     </x-modal-page>
 </x-layouts.admin>

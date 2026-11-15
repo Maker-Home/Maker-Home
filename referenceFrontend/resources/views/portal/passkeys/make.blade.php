@@ -5,21 +5,19 @@
     into the hidden answer field and sends the form, with the name, to be registered. Making one needs
     script: with script off the page says so, and the form sent empty is refused by the server.
 --}}
-<x-layouts.portal title="Make the passkey">
+<x-layouts.portal title="Make the passkey" width="reading">
     <x-slot:scripts>
         <script src="/assets/passkey.js?v={{ (int) filemtime(public_path('assets/passkey.js')) }}" defer></script>
     </x-slot:scripts>
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Make the passkey</h1>
-    </div>
+    <x-page-header title="Make the passkey" />
     <section class="card" aria-labelledby="makePasskeyTitle" data-testid="makePasskey">
         <div class="card-header"><h2 class="card-title" id="makePasskeyTitle">{{ $name === '' ? 'A new passkey or security key' : $name }}</h2></div>
         <div class="card-body">
             <p>Press the button, then follow what your browser asks: use your phone's or computer's lock, or touch your security key. Do it within a few minutes.</p>
             @if ($numberAddress)
-                <p class="text-secondary" data-testid="passkeysNumberAddress">Browsers refuse passkeys at an address that is a number, as this one is. Open these pages by their name to add one.</p>
+                <p class="text-secondary" data-testid="passkeysNumberAddress">Passkeys do not work when a site is opened by its IP address, as now. Open the site by its name to add one.</p>
             @endif
-            <noscript><p class="text-danger">Making a passkey needs script in this browser. Switch it on and add the passkey again.</p></noscript>
+            <noscript><p class="text-danger">Adding a passkey needs JavaScript. Turn it on in this browser and try again.</p></noscript>
             <form method="post" action="{{ route('portal.security.passkeys.register') }}" data-mh-passkey="create" data-mh-passkey-options="{{ $options }}">
                 @csrf
                 <input type="hidden" name="setUpId" value="{{ $setUpId }}">

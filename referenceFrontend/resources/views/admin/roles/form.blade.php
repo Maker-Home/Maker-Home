@@ -1,57 +1,12 @@
 {{--
-    The role form, for a new role and for changing one: its name, a level in each area, and the
-    permissions that stand apart, offered from the catalogue (docs/design.md PRM-3). A field the API
-    refused is marked on its field, and what was typed comes back: a sent form with no permission ticked
-    comes back with none, and the role's own list is shown only on a first view. Included with $role (null for a new
-    one), $apart, $action, $method and $submit, and $hint, what pressing it leads to.
+    The form that changes a role, on the role's own page (docs/design.md PRM-3, PRM-7): the role's fields
+    (admin.roles.fields), sent to the step that shows the change beside the role as stored and who it
+    reaches, and saved from there. It stays on the page and is never a modal, since that step is a page
+    of its own, which the dialog that confirms it is you is drawn over. Included with $role and $apart.
 --}}
-@php
-    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
-    $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
-    $carried = old('name') !== null ? old('permissionsApart', []) : ($role?->permissionsApart ?? []);
-    $carried = is_array($carried) ? $carried : [];
-@endphp
-@php($hint ??= 'Saving asks you to prove it is you again.')
-<form method="post" action="{{ $action }}" novalidate data-testid="roleForm" id="roleForm">
+<form method="post" action="{{ route('admin.roles.review', ['roleId' => $role->id]) }}" novalidate data-testid="roleForm" id="roleForm">
     @csrf
-    @if ($method !== 'POST')
-        @method($method)
-    @endif
-    <div class="mb-3">
-        <label class="form-label required" for="roleName">Name</label>
-        <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="roleName" name="name" value="{{ old('name', $role?->name ?? '') }}" required maxlength="100" aria-describedby="roleNameHint roleNameError">
-        <div class="form-hint" id="roleNameHint">At most 100 characters.</div>
-        <x-admin.field-error field="name" id="roleNameError" />
-    </div>
-    <fieldset class="mb-3">
-        <legend class="form-label">Level in each area</legend>
-        <div class="row g-2">
-            @foreach (\App\ApiClient\Area::cases() as $area)
-                @php($current = old('levels.'.$area->value, $role === null ? 'none' : \App\Support\Admin\Roles\RoleForm::levelIn($role->levels, $area)))
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label" for="level-{{ $area->value }}">{{ ucfirst($area->value) }}</label>
-                    <select @class(['form-select', 'is-invalid' => $refused?->concerns('levels.'.$area->value)]) id="level-{{ $area->value }}" name="levels[{{ $area->value }}]" aria-describedby="level-{{ $area->value }}-error">
-                        @foreach (\App\ApiClient\Level::cases() as $level)
-                            <option value="{{ $level->value }}" @selected($current === $level->value)>{{ ucfirst($level->value) }}</option>
-                        @endforeach
-                    </select>
-                    <x-admin.field-error :field="'levels.'.$area->value" :id="'level-'.$area->value.'-error'" />
-                </div>
-            @endforeach
-        </div>
-    </fieldset>
-    <fieldset class="mb-3" aria-describedby="permissionsApartError">
-        <legend class="form-label">Permissions that stand apart</legend>
-        @forelse ($apart as $permission)
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="permissionsApart[]" value="{{ $permission->key }}" @checked(in_array($permission->key, $carried, true))>
-                <span class="form-check-label"><code>{{ $permission->key }}</code>: {{ $permission->meaning }}</span>
-            </label>
-        @empty
-            <p class="text-secondary">The catalogue has none.</p>
-        @endforelse
-        <x-admin.field-error field="permissionsApart" id="permissionsApartError" />
-    </fieldset>
-    <p class="form-hint">{{ $hint }}</p>
-    <button type="submit" class="btn btn-primary">{{ $submit }}</button>
+    @include('admin.roles.fields', ['role' => $role, 'apart' => $apart])
+    <p class="form-hint">The next page shows what will change and who it affects. Nothing is saved until you save it there. You may be asked to confirm it is you.</p>
+    <button type="submit" class="btn btn-primary">Review the change</button>
 </form>

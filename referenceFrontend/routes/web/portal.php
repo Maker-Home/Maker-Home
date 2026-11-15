@@ -12,7 +12,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Portal\Home\ShowHome;
 use App\Http\Controllers\Portal\Profile\ShowChild;
+use App\Http\Controllers\Portal\Profile\ShowChildForm;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
+use App\Http\Controllers\Portal\Profile\ShowProfileForm;
 use App\Http\Controllers\Portal\Profile\UpdateChild;
 use App\Http\Controllers\Portal\Profile\UpdateProfile;
 use App\Http\Controllers\Portal\Security\EndAllSignInSessions;
@@ -29,8 +31,10 @@ Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->grou
     Route::get('/', ShowHome::class)->name('home');
 
     Route::get('/profile', ShowProfile::class)->name('profile');
+    Route::get('/profile/edit', ShowProfileForm::class)->name('profile.edit');
     Route::patch('/profile', UpdateProfile::class)->name('profile.update');
     Route::get('/profile/children/{personId}', ShowChild::class)->where('personId', $id)->name('profile.child');
+    Route::get('/profile/children/{personId}/edit', ShowChildForm::class)->where('personId', $id)->name('profile.child.edit');
     Route::patch('/profile/children/{personId}', UpdateChild::class)->where('personId', $id)->name('profile.updateChild');
 
     Route::get('/security', ShowSecurity::class)->name('security');

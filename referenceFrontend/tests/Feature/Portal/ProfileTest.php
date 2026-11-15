@@ -4,35 +4,102 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's profile (App\Http\Controllers\Portal\Profile): one's own contact details and emergency
- * contact, a child's guardians, and a guardian keeping each child's details (docs/design.md POR-9, D186,
- * W-87).
+ * contact as a page to read, with the form that changes them as a form's own page the profile opens in a
+ * modal; a child's guardians; and a guardian keeping each child's details the same way (docs/design.md
+ * POR-9, D186, W-87).
  */
 final class ProfileTest extends PortalTestCase
 {
-    public function test_the_profile_shows_the_persons_details_in_a_form(): void
+    /** The header the modal's script sends a form with. */
+    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+
+    /**
+     * Sign in a member whose own record the API answers on every read.
+     *
+     * @param  array<string, mixed>  $fields  Fields of their record in place of the defaults.
+     */
+    private function signInReadEveryTime(array $fields = []): void
+    {
+        $this->signInAsMember($fields);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, $fields));
+    }
+
+    /**
+     * Sign in a guardian of one child, whose record the API answers on every read.
+     *
+     * @param  array<string, mixed>  $fields  Fields of the child's record in place of the defaults.
+     * @return string The child's id.
+     */
+    private function signInAsGuardian(array $fields = []): string
+    {
+        $child = A::id('child');
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['name' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
+
+        return $child;
+    }
+
+    /**
+     * The element of a page the modal's script takes.
+     *
+     * @param  string  $html  The page.
+     */
+    private static function bodyOf(string $html): string
+    {
+        self::assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body.*?</section>#s', $html, $found), 'The page holds the modal\'s body.');
+
+        return $found[0] ?? '';
+    }
+
+    public function test_the_profile_is_a_page_to_read_whose_action_opens_the_form_in_a_modal(): void
     {
         $this->signInAsMember();
 
         $response = $this->get('/portal/profile');
 
         self::assertPortalPage($response);
-        $response->assertSee('data-testid="detailsForm"', false);
-        $response->assertSee('value="member@example.org"', false)->assertSee('value="+15555550100"', false);
-        $response->assertSee('value="1 Sample Street"', false)->assertSee('value="Sample Contact"', false)->assertSee('value="Friend"', false);
-        $response->assertSee('name="_method" value="PATCH"', false);
+        $response->assertSeeInOrder(['data-testid="details"', 'member@example.org', '+15555550100', '1 Sample Street', 'Sample City, Sample Region 00000', 'US'], false);
+        $response->assertSeeInOrder(['data-testid="emergencyContact"', 'Sample Contact', 'href="tel:+15555550199"', 'Their relationship to you', 'Friend'], false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-testid="editDetails">Edit your details</a>', false);
+        $response->assertDontSee('<form method="post" action="http://localhost/portal/profile"', false)->assertDontSee('data-testid="detailsForm"', false);
         $response->assertDontSee('data-testid="guardians"', false)->assertDontSee('data-testid="children"', false);
     }
 
-    public function test_saving_sends_every_part_as_typed_and_says_so(): void
+    public function test_the_form_is_a_page_of_its_own_that_the_modal_takes_whole(): void
+    {
+        $this->signInReadEveryTime();
+
+        $page = $this->get('/portal/profile/edit');
+        $modal = $this->get('/portal/profile/edit', self::FROM_MODAL);
+
+        self::assertPortalPage($page);
+        $html = (string) $page->getContent();
+        $this->assertSame(1, substr_count($html, 'data-mh-modal-body'), 'One body for the modal.');
+        $page->assertSee('<title>Edit your details · ', false)->assertSee('mh-page--reading', false);
+        $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Edit your details"', false);
+        $page->assertSee('action="http://localhost/portal/profile" data-testid="detailsForm">', false)->assertSee('name="_method" value="PATCH"', false);
+        $page->assertSee('value="member@example.org"', false)->assertSee('value="+15555550100"', false);
+        $page->assertSee('value="1 Sample Street"', false)->assertSee('value="Sample Contact"', false)->assertSee('value="Friend"', false);
+        $page->assertSee('We send messages here. Your sign-in email is set under Sign-in and security.')->assertSee('The two-letter code, such as US.');
+        $page->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile" data-mh-modal-close>Cancel</a>', false);
+        $this->assertSame(1, substr_count(self::bodyOf($html), 'type="submit"'), 'One Save.');
+        $page->assertSee('>Save the details</button>', false)->assertDontSee('type="password"', false);
+        self::assertPortalPage($modal);
+        $this->assertSame(self::bodyOf($html), self::bodyOf((string) $modal->getContent()));
+    }
+
+    public function test_saving_sends_every_part_as_typed_and_the_profile_says_so(): void
     {
         $this->signInAsMember();
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
 
-        $response = $this->from('/portal/profile')->patch('/portal/profile', [
+        $response = $this->from('/portal/profile/edit')->patch('/portal/profile', [
             'email' => 'new@example.org',
             'phone' => '',
             'postalAddress' => ['lines' => ['2 New Street', '', ''], 'city' => 'New City', 'region' => 'New Region', 'postalCode' => '11111', 'country' => 'US'],
@@ -49,30 +116,59 @@ final class ProfileTest extends PortalTestCase
         $this->get('/portal/profile')->assertSee('data-testid="done"', false)->assertSee('Your details were saved.');
     }
 
-    public function test_a_refusal_comes_back_to_the_form_in_the_apis_words_with_the_field_marked(): void
+    public function test_saving_from_the_modal_closes_it_onto_the_profile(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
 
-        $response = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'not an address', 'phone' => '+15555550100']);
+        $saved = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'member@example.org', 'phone' => '+15555550111'], self::FROM_MODAL);
 
-        $response->assertRedirect('http://localhost/portal/profile');
-        $page = $this->get('/portal/profile');
-        self::assertPortalPage($page);
-        $page->assertSee('Some of what was entered needs another look.')->assertSee('This is not an email address.');
-        $page->assertDontSee('A developer\'s message the page never shows.');
-        $page->assertSee('value="not an address"', false);
-        $this->assertMatchesRegularExpression('/<input type="email" class="form-control is-invalid" id="details-email"/', (string) $page->getContent());
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile')->assertHeaderMissing('Location');
+        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId));
     }
 
-    public function test_details_the_import_source_keeps_are_shown_and_not_offered_to_change(): void
+    public function test_a_refusal_comes_back_to_the_forms_own_page_in_the_apis_words_with_the_field_marked(): void
     {
-        $this->signInAsMember(['inChargeElsewhere' => true]);
+        $this->signInReadEveryTime();
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
+
+        $response = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'not an address', 'phone' => '+15555550100'], self::FROM_MODAL);
+
+        $response->assertStatus(303)->assertRedirect('http://localhost/portal/profile/edit');
+        $page = $this->get('/portal/profile/edit', self::FROM_MODAL);
+        self::assertPortalPage($page);
+        $body = self::bodyOf((string) $page->getContent());
+        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $body);
+        $this->assertStringContainsString('Some of what was entered needs another look.', $body);
+        $this->assertStringContainsString('This is not an email address.', $body);
+        $this->assertStringNotContainsString('A developer\'s message the page never shows.', $body);
+        $this->assertStringContainsString('value="not an address"', $body);
+        $this->assertMatchesRegularExpression('/<input type="email" class="form-control is-invalid" id="details-email"/', $body);
+    }
+
+    public function test_details_the_old_member_system_keeps_are_shown_whole_and_not_offered_to_change(): void
+    {
+        $this->signInReadEveryTime(['inChargeElsewhere' => true]);
+
+        $response = $this->get('/portal/profile');
+        $form = $this->get('/portal/profile/edit');
+
+        self::assertPortalPage($response);
+        $response->assertSee('data-testid="detailsElsewhere"', false)->assertSee('These details are still kept in the old member system, so they cannot be changed here yet.');
+        $response->assertSee('member@example.org')->assertSee('1 Sample Street')->assertSee('Sample Contact');
+        $response->assertDontSee('data-testid="editDetails"', false)->assertDontSee('href="http://localhost/portal/profile/edit"', false);
+        $form->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+    }
+
+    public function test_no_emergency_contact_says_so_and_offers_to_add_one(): void
+    {
+        $this->signInAsMember(['emergencyContact' => null, 'postalAddress' => null, 'phone' => null]);
 
         $response = $this->get('/portal/profile');
 
-        $response->assertOk()->assertSee('data-testid="detailsElsewhere"', false)->assertSee('member@example.org');
-        $response->assertDontSee('data-testid="detailsForm"', false);
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal>Add one</a>'], false);
+        $response->assertSeeInOrder(['data-testid="detailsPhone">None', 'data-testid="detailsAddress">', 'None'], false);
     }
 
     public function test_a_child_sees_their_guardians_with_how_to_reach_each(): void
@@ -94,35 +190,64 @@ final class ProfileTest extends PortalTestCase
             ->assertSee('href="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('Sample Child');
     }
 
-    public function test_a_guardian_keeps_their_childs_details(): void
+    public function test_a_guardian_reads_their_childs_details_and_changes_them_through_the_form(): void
     {
-        $child = A::id('child');
-        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->answer('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['name' => 'Sample Child', 'phone' => '+15555550142']));
+        $child = $this->signInAsGuardian();
         $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['name' => 'Sample Child']));
 
         $page = $this->get('/portal/profile/children/'.$child);
         self::assertPortalPage($page);
-        $page->assertSee('Sample Child')->assertSee('value="+15555550142"', false)->assertSee('data-testid="childDetailsForm"', false);
-        $page->assertSee('What they are to your child');
+        $page->assertSee('Sample Child')->assertSee('+15555550142')->assertSee('Their relationship to your child');
+        $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-testid="editDetails">Edit their details</a>', false);
+        $page->assertSee('href="http://localhost/portal/profile"', false)->assertDontSee('data-testid="childDetailsForm"', false);
 
-        $saved = $this->from('/portal/profile/children/'.$child)->patch('/portal/profile/children/'.$child, ['phone' => '+15555550143']);
+        $form = $this->get('/portal/profile/children/'.$child.'/edit');
+        self::assertPortalPage($form);
+        $form->assertSee('value="+15555550142"', false)->assertSee('data-testid="childDetailsForm"', false)->assertSee('For Sample Child');
+        $form->assertSee('action="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('Messages to them go here.');
+        $form->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile/children/'.$child.'" data-mh-modal-close>Cancel</a>', false);
+
+        $saved = $this->from('/portal/profile/children/'.$child.'/edit')->patch('/portal/profile/children/'.$child, ['phone' => '+15555550143']);
 
         $saved->assertRedirect('http://localhost/portal/profile/children/'.$child);
         $this->assertSame(['email' => null, 'phone' => '+15555550143', 'postalAddress' => null, 'emergencyContact' => null], $this->api->callsTo('PATCH', '/api/v1/people/'.$child)[0]['body']);
         $this->get('/portal/profile/children/'.$child)->assertSee('Their details were saved.');
     }
 
+    public function test_a_refused_change_of_a_childs_details_comes_back_to_its_form(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('PATCH', '/api/v1/people/'.$child, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+
+        $refused = $this->from('/portal/profile/children/'.$child)->patch('/portal/profile/children/'.$child, ['phone' => 'nine'], self::FROM_MODAL);
+
+        $refused->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/edit');
+        $this->get('/portal/profile/children/'.$child.'/edit')->assertSee('This is not a phone number.')->assertSee('value="nine"', false)
+            ->assertSee('data-mh-modal-refusal', false);
+    }
+
+    public function test_a_childs_details_the_old_member_system_keeps_are_not_offered_to_change(): void
+    {
+        $child = $this->signInAsGuardian(['inChargeElsewhere' => true]);
+
+        $this->get('/portal/profile/children/'.$child)->assertOk()->assertSee('data-testid="detailsElsewhere"', false)->assertDontSee('data-testid="editDetails"', false);
+        $this->get('/portal/profile/children/'.$child.'/edit')->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child);
+    }
+
     public function test_a_person_who_is_not_ones_child_is_not_found_and_the_api_is_not_asked(): void
     {
         $other = A::id('other');
         $this->signInAsMember(['guardianOf' => [['id' => A::id('child'), 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => A::id('child'), 'name' => 'Sample Child']]]));
 
         $page = $this->get('/portal/profile/children/'.$other);
+        $form = $this->get('/portal/profile/children/'.$other.'/edit');
         $change = $this->patch('/portal/profile/children/'.$other, ['phone' => '+15555550143']);
 
         self::assertPortalPage($page, 404);
         $page->assertSee('There is no such person among your children.');
+        self::assertPortalPage($form, 404);
+        $form->assertSee('There is no such person among your children.');
         $change->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/people/'.$other));
@@ -132,22 +257,29 @@ final class ProfileTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
-        $this->api->answer('GET', '/api/v1/people/'.$child, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 404, A::refusal('notFound', 'There is no such person.'));
 
         $page = $this->get('/portal/profile/children/'.$child);
+        $form = $this->get('/portal/profile/children/'.$child.'/edit');
 
         self::assertPortalPage($page, 404);
         $page->assertSee('There is no such person.');
+        self::assertPortalPage($form, 404);
+        $form->assertSee('There is no such person.');
     }
 
     public function test_a_refused_own_record_is_the_apis_refusal_page(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 403, A::refusal('scopeExcludes', 'This sign-in cannot read your profile.'));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 403, A::refusal('scopeExcludes', 'This sign-in cannot read your profile.'));
 
         $page = $this->get('/portal/profile');
+        $form = $this->get('/portal/profile/edit');
 
         self::assertPortalPage($page, 403);
         $page->assertSee('This sign-in cannot read your profile.');
+        self::assertPortalPage($form, 403);
+        $form->assertSee('This sign-in cannot read your profile.');
     }
 }

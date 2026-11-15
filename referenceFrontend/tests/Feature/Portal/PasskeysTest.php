@@ -44,11 +44,11 @@ final class PasskeysTest extends PortalTestCase
         $page->assertSee('data-testid="passkeys"', false)->assertSee('Phone')->assertSee('Old laptop');
         $html = (string) $page->getContent();
         $this->assertSame(1, substr_count($html, 'data-testid="passkeysNotHere"'), 'Only the passkey of another address is said not to work here.');
-        $page->assertSee('This one works only on the sign-in pages at https://server.mh.test, where it was made.');
+        $page->assertSee('This one only works at https://server.mh.test, where you made it. It does not work on this site.');
         $page->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('phonePasskey').'"', false);
         $page->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('serverPasskey').'"', false);
         $page->assertSee('<label class="form-label" for="passkeyName">Name</label>', false)->assertSee('Add a passkey or security key');
-        $page->assertSee('href="/portal/security/secondFactors"', false);
+        $page->assertSee('href="http://localhost/portal/security/secondFactors"', false);
         $page->assertDontSee('data-testid="passkeysNumberAddress"', false);
         $call = $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/secondFactors')[0];
         $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);
@@ -121,8 +121,8 @@ final class PasskeysTest extends PortalTestCase
 
         self::assertPortalPage($made, 201);
         $made->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::CODE)->assertSee('recoveryCodeShownOnce2');
-        $made->assertSee('It works on these pages, at http://localhost, and nowhere else.')->assertSee('shown this once');
-        $made->assertSee('href="/portal/security/secondFactors"', false)->assertDontSee(self::ANSWER, false);
+        $made->assertSee('It works on this site, http://localhost, and nowhere else.')->assertSee('shown this once');
+        $made->assertSee('href="http://localhost/portal/security/secondFactors"', false)->assertDontSee(self::ANSWER, false);
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/passkeys')[0];
         $this->assertSame(['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER], $call['body']);
         $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);

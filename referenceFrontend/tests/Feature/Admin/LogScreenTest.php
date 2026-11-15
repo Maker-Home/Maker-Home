@@ -28,8 +28,9 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/log')->assertOk();
 
-        $response->assertSee('bg-warning-lt', false)->assertSee('A delivery was retried &lt;b&gt;later&lt;/b&gt;', false);
-        $response->assertSee('&quot;attempt&quot;: 2', false);
+        $response->assertSee('<span class="badge bg-warning-lt">Warning</span>', false)->assertSee('A delivery was retried &lt;b&gt;later&lt;/b&gt;', false);
+        $response->assertSee('<summary class="link-primary">2 details</summary>', false);
+        $response->assertSeeInOrder(['<details data-testid="logContext">', '"subscriptionId": "Sub00000000000000000000001"', '"attempt": 2', '</details>'], false);
         $response->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000000001"', false);
         $response->assertSee('href="http://localhost/admin/audit?requestId=Request0000000000000000001"', false);
         $response->assertSee('href="http://localhost/admin/log?id=Line000000000000000000001"', false);
@@ -58,7 +59,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $response = $this->get('/admin/log?level=error&personId='.self::PERSON_ID.'&requestId=Request0000000000000000001')->assertOk();
 
         $this->assertSame(['requestId' => 'Request0000000000000000001', 'personId' => self::PERSON_ID, 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
-        $response->assertSee('cursor=more', false)->assertSee('<option value="error" selected>', false);
+        $response->assertSee('cursor=more', false)->assertSee('id="log-level-4" name="level" value="error" checked', false);
     }
 
     public function test_one_line_is_asked_for_by_its_own_id(): void
@@ -70,6 +71,17 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->get('/admin/log?id=LineLineLineLineLine01')->assertOk();
 
         $this->assertSame(['id' => 'LineLineLineLineLine01'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+    }
+
+    public function test_an_empty_log_says_so_and_a_search_that_finds_nothing_leads_back_to_every_line(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
+
+        $this->get('/admin/log')->assertOk()->assertSee('No lines found.')->assertDontSee('Show every line')->assertDontSee('name="id"', false);
+        $this->get('/admin/log?level=error')->assertOk()->assertSee('No lines found.')
+            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/log">Show every line</a>', false);
     }
 
     public function test_reading_without_a_recent_proof_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void

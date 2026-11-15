@@ -15,7 +15,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/plans`: the plans (docs/design.md MEM-3, listPlans), paged by the API's cursor, with a way
- * to make one for a person who may manage plans.
+ * to make one for a person who may manage plans, and the way back to the memberships for a person who
+ * may list them.
  */
 final readonly class ListPlans
 {
@@ -50,6 +51,7 @@ final readonly class ListPlans
             'plans' => $plans,
             'cursor' => $cursor,
             'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
+            'mayListMemberships' => $this->access->holds(PermissionKey::MembersMembershipList),
         ])->render());
     }
 }

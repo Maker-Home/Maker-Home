@@ -1,23 +1,22 @@
 {{--
     The form for a new outgoing webhook subscription (App\Http\Controllers\Admin\Hooks\ShowNewWebhookSubscription).
+    It is a page of its own at reading width and not a modal: what it answers is the page that shows the
+    signing secret once, which belongs in a page of its own.
 --}}
-<x-layouts.admin title="Add a subscription">
-    <div class="page-header d-print-none">
-        <div class="page-pretitle"><a href="{{ route('admin.webhooks') }}">Outgoing webhooks</a></div>
-        <h1 class="page-title">Add a subscription</h1>
-    </div>
+<x-layouts.admin title="Add an outgoing webhook" width="reading">
+    <x-page-header title="Add an outgoing webhook" :back="route('admin.webhooks')" back-label="Outgoing webhooks" />
 
     <x-admin.feedback :refusal="$refusal" />
 
-    <section class="card" aria-labelledby="newSubscriptionTitle">
-        <div class="card-header"><h2 class="card-title" id="newSubscriptionTitle">The new subscription</h2></div>
-        <div class="card-body">
-            <form method="post" action="{{ route('admin.webhooks.add') }}" data-testid="newSubscriptionForm" novalidate>
-                @csrf
-                @include('admin.hooks.hookChoices', ['address' => old('address', ''), 'chosen' => array_values(array_filter((array) old('hooks', []), is_string(...))), 'carries' => old('carriesPersonalData') === '1'])
-                <p class="text-secondary">The signing secret is shown once, on the next page. Adding it asks you to prove it is you again.</p>
-                <button type="submit" class="btn btn-primary">Add the subscription</button>
-            </form>
-        </div>
-    </section>
+    <x-card title="The new webhook" id="newSubscriptionTitle">
+        <form method="post" action="{{ route('admin.webhooks.add') }}" data-testid="newSubscriptionForm" novalidate>
+            @csrf
+            @include('admin.hooks.hookChoices', ['address' => old('address', ''), 'chosen' => array_values(array_filter((array) old('hooks', []), is_string(...))), 'carries' => old('carriesPersonalData') === '1'])
+            <p class="text-secondary">The signing secret is shown once, on the next page. You may be asked to confirm it is you.</p>
+            <div class="btn-list">
+                <a class="btn btn-link" href="{{ route('admin.webhooks') }}">Cancel</a>
+                <button type="submit" class="btn btn-primary">Add the webhook</button>
+            </div>
+        </form>
+    </x-card>
 </x-layouts.admin>

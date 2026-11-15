@@ -13,7 +13,8 @@ test('the status and backups page shows the health and whether the backup is sta
 
     await openPage(page, '/admin/backups');
 
-    await expect(page.getByTestId('healthStatus')).toHaveText('healthy');
+    await expect(page.getByTestId('healthStatus')).toHaveText('working');
+    await expect(page.getByTestId('filesBackup')).toBeVisible();
     await expect(page.getByTestId('stale').or(page.getByTestId('fresh'))).toBeVisible();
     await expect(page.getByRole('link', { name: 'Backups', exact: true })).toBeVisible();
 });

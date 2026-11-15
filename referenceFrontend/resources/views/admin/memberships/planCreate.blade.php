@@ -1,20 +1,18 @@
-{{-- A new plan (App\Http\Controllers\Admin\Memberships\ShowCreatePlan, MEM-3). $idempotencyKey is the key the form sends, so a second press makes no second plan. --}}
+{{--
+    A new plan (App\Http\Controllers\Admin\Memberships\ShowCreatePlan, MEM-3). It is a form's own page
+    (<x-modal-page>): the memberships and the plans open it in a modal with New plan, and it is a page of
+    its own with script off. A refusal comes back to this page, so it is drawn again in the modal with
+    the API's words. $idempotencyKey is the key the form sends, so a second press makes no second plan.
+--}}
+@use('App\Http\Controllers\Admin\Memberships\CreatePlan')
+@use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="New plan">
-    <div class="page-header d-print-none">
-        <div class="page-pretitle"><a href="{{ route('admin.plans.index') }}">Plans</a></div>
-        <h1 class="page-title">New plan</h1>
-    </div>
-    <section class="card" aria-labelledby="planTitle">
-        <div class="card-header"><h2 class="card-title" id="planTitle">The plan</h2></div>
-        <div class="card-body">
-            @include('admin.shared.done')
-            @include('admin.shared.formRefusal', ['form' => 'plan'])
-            <form method="post" action="{{ route('admin.plans.store') }}" data-testid="planForm">
-                @csrf
-                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                @include('admin.memberships.planFields', ['form' => 'plan', 'plan' => null])
-                <button type="submit" class="btn btn-primary mt-3">Make the plan</button>
-            </form>
-        </div>
-    </section>
+    @include('admin.shared.done')
+    <x-modal-page title="New plan" id="plan" testid="planForm" save="Make the plan"
+                  :back="route('admin.plans.index')"
+                  :action="route('admin.plans.store')"
+                  :refusal="$faults->refusalFor(CreatePlan::FORM)">
+        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @include('admin.memberships.planFields', ['form' => CreatePlan::FORM, 'plan' => null])
+    </x-modal-page>
 </x-layouts.admin>

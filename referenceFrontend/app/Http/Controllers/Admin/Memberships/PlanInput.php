@@ -43,7 +43,7 @@ final readonly class PlanInput
     public const array FLAGS = ['needsApproval', 'allowsPause', 'publicCanBuy'];
 
     /** What a person is told of a field that cannot be sent. */
-    private const string NOT_SENT = 'Some of what was entered needs another look.';
+    private const string NOT_SENT = 'Some of what you entered is not right.';
 
     /**
      * @param  Request  $request  The form's request.
@@ -127,7 +127,7 @@ final readonly class PlanInput
         $peopleCovered = $this->whole('peopleCovered', $faults);
         $graceDays = $this->whole('gracePeriodDays', $faults, 'gracePeriodSeconds');
         if (abs($graceDays) > self::MOST_DAYS) {
-            $faults['gracePeriodSeconds'] = 'Enter at most '.self::MOST_DAYS.' days.';
+            $faults['gracePeriodSeconds'] = 'That is too many days.';
         }
         $term = PlanTerm::tryFrom($this->text('term'));
         if ($term === null) {

@@ -1,6 +1,8 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
-// the roll, changing their details, making a new person, tying a guardian, and merging two lookalikes.
-// Suspending asks a fresh proof on the sign-in pages each time; suspension.spec.js gives it.
+// the list, changing their details, making a new person in a modal over the list, tying a guardian
+// behind an "are you sure" box, and merging two lookalikes; and on a phone, the list's rows stacked and
+// its filters folded. Suspending asks a fresh proof on the sign-in pages each time; suspension.spec.js
+// gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -19,7 +21,7 @@ test('a person is found on the roll and their details are changed', async ({ pag
     await page.getByLabel('Name or email').fill(name);
     await page.getByRole('button', { name: 'Find' }).click();
     await page.getByTestId('people').getByRole('link', { name }).click();
-    await expect(page.getByTestId('personName')).toHaveText(name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await openPage(page, new URL(page.url()).pathname);
 
     const details = page.getByTestId('detailsForm');
@@ -30,23 +32,66 @@ test('a person is found on the roll and their details are changed', async ({ pag
     await expect(page.getByTestId('record')).toContainText('+15555550142');
 });
 
-test('a new person is made, and a refused address is marked on its field', async ({ page, request }) => {
+test('a new person is made in a modal over the list, and a refused address is marked on its field there', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Newcomer');
 
-    await openPage(page, '/admin/people/new');
-    const form = page.getByTestId('createPerson');
+    await openPage(page, '/admin/people');
+    await page.getByTestId('newPerson').click();
+    const modal = page.getByTestId('modalDialog');
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/people$/);
+    const form = modal.getByTestId('createPerson');
     await form.getByLabel('Name', { exact: true }).fill(name);
     // The browser itself holds back what is not an address at all; this one it sends, and the API refuses.
     await form.getByLabel('Email for messages').fill('two..dots@example.org');
     await form.getByRole('button', { name: 'Add the person' }).click();
-    await expect(page.getByTestId('refusal')).toBeVisible();
-    await expect(form.getByLabel('Email for messages')).toHaveAttribute('aria-invalid', 'true');
+    await expect(modal.getByTestId('refusal')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/people$/);
+    const again = modal.getByTestId('createPerson');
+    await expect(again.getByLabel('Name', { exact: true })).toHaveValue(name);
+    await expect(again.getByLabel('Email for messages')).toHaveAttribute('aria-invalid', 'true');
 
-    await form.getByLabel('Email for messages').fill(`${name.toLowerCase()}@example.org`);
-    await form.getByRole('button', { name: 'Add the person' }).click();
+    await again.getByLabel('Email for messages').fill(`${name.toLowerCase()}@example.org`);
+    await again.getByRole('button', { name: 'Add the person' }).click();
+    await expect(modal).toBeHidden();
     await expect(page.getByTestId('done')).toHaveText('The person was added.');
-    await expect(page.getByTestId('personName')).toHaveText(name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+});
+
+test.describe('with script off', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('New person is a page of its own, and Cancel leads back to the list', async ({ page, request }) => {
+        await signInAsAdmin(page, request, AS_ADMIN);
+
+        await openPage(page, '/admin/people');
+        await page.getByTestId('newPerson').click();
+        await expect(page).toHaveURL(/\/admin\/people\/new$/);
+        await expect(page.getByTestId('createPerson')).toBeVisible();
+        await page.getByRole('link', { name: 'Cancel' }).click();
+        await expect(page).toHaveURL(/\/admin\/people$/);
+    });
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 360, height: 740 } });
+
+    test('the list\'s rows stack, the search stays in view and the filters fold under one link', async ({ page, request }) => {
+        await signInAsAdmin(page, request, AS_ADMIN);
+        const name = ownWord('Stacked');
+        await runFixture(request, 'adminScreens', 'personNamed', { name });
+
+        await openPage(page, `/admin/people?search=${name}`);
+        await expect(page.getByLabel('Name or email')).toBeVisible();
+        await expect(page.getByRole('group', { name: 'Standing' })).toBeHidden();
+        await page.getByRole('link', { name: 'Filters' }).click();
+        await expect(page.getByRole('group', { name: 'Standing' })).toBeVisible();
+        await expect(page.getByTestId('people').locator('thead')).toBeHidden();
+        await expect(page.getByTestId('people').getByRole('link', { name })).toBeVisible();
+        const width = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(width).toBeLessThanOrEqual(360);
+    });
 });
 
 test('an adult found on the roll is added as a young person\'s guardian, and the queue lets them go', async ({ page, request }) => {
@@ -57,8 +102,9 @@ test('an adult found on the roll is added as a young person\'s guardian, and the
     await runFixture(request, 'adminScreens', 'personNamed', { name: adult });
 
     await openPage(page, `/admin/people/${minor.publicId}?find=${adult}`);
-    await page.getByTestId('found').getByRole('button', { name: 'Add as guardian' }).click();
-    const confirm = page.getByRole('dialog', { name: `Add ${adult} as ${young}'s guardian?` });
+    await page.getByTestId('found').locator('summary', { hasText: 'Add as guardian' }).click();
+    const confirm = page.getByTestId('modalDialog');
+    await expect(confirm.getByRole('heading', { name: `Add ${adult} as ${young}'s guardian?` })).toBeVisible();
     await confirm.getByRole('button', { name: 'Add as guardian' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The guardian was added.');

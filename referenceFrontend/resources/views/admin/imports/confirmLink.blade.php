@@ -1,44 +1,39 @@
 {{--
     The confirm before a record a run could not place is linked to a person by hand
     (App\Http\Controllers\Admin\Imports\ConfirmImportLink): who the person is, by name and by the
-    addresses the API gives the caller, the source and the record's reference, and what the link does.
-    Its one form sends the link; the API then asks for a fresh proof.
+    addresses the API gives the caller, the import plugin and the record's reference, and what the link
+    does. Its one form sends the link; the API then asks for a fresh proof. It is the last step of
+    several, so it is a page of its own and never a modal.
 --}}
-<x-layouts.admin title="Link a record">
-    <div class="page-header d-print-none">
-        <div class="page-pretitle"><a href="{{ route('admin.imports.show', ['importRunId' => $run->id]) }}">The import run</a></div>
-        <h1 class="page-title">Link the record to {{ $person->name }}?</h1>
-    </div>
-    <section class="card" aria-labelledby="confirmTitle" data-testid="confirmLink">
-        <div class="card-header"><h2 class="card-title" id="confirmTitle">The link</h2></div>
-        <div class="card-body">
-            <dl class="row">
-                <dt class="col-sm-4">Person</dt>
-                <dd class="col-sm-8" data-testid="linkPerson"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a></dd>
-                @if ($person->email !== null)
-                    <dt class="col-sm-4">Email address</dt>
-                    <dd class="col-sm-8" data-testid="linkPersonEmail">{{ $person->email }}</dd>
-                @endif
-                @if ($person->signInAddress !== null)
-                    <dt class="col-sm-4">Signs in as</dt>
-                    <dd class="col-sm-8" data-testid="linkPersonSignIn">{{ $person->signInAddress }}</dd>
-                @endif
-                <dt class="col-sm-4">Import source</dt>
-                <dd class="col-sm-8">@if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->pluginId }}</code>@endif</dd>
-                <dt class="col-sm-4">Source's reference</dt>
-                <dd class="col-sm-8"><code>{{ $sourceReference }}</code></dd>
-            </dl>
-            <p>Once linked, the source is in charge of {{ $person->name }}'s details: every later run brings them up to date from this record. A link made by mistake can be undone from the run's page.</p>
-            <p class="text-secondary">Linking asks you to prove it is you again.</p>
-            <form method="post" action="{{ route('admin.imports.link', ['importRunId' => $run->id, 'personId' => $person->id]) }}" data-testid="linkRecordForm">
-                @csrf
-                <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
-                <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
-                <div class="btn-list">
-                    <a class="btn btn-secondary" href="{{ route('admin.imports.findPerson', ['importRunId' => $run->id, 'sourceReference' => $sourceReference]) }}">Choose someone else</a>
-                    <button type="submit" class="btn btn-primary">Link to {{ $person->name }}</button>
-                </div>
-            </form>
-        </div>
-    </section>
+<x-layouts.admin title="Link a record" width="reading">
+    <x-page-header :title="'Link the record to '.$person->name.'?'" :back="route('admin.imports.show', ['importRunId' => $run->id])" back-label="The import run" />
+    <x-card title="The link" id="confirmTitle" data-testid="confirmLink">
+        <dl>
+            <dt>Person</dt>
+            <dd data-testid="linkPerson"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a></dd>
+            @if ($person->email !== null)
+                <dt>Email address</dt>
+                <dd data-testid="linkPersonEmail">{{ $person->email }}</dd>
+            @endif
+            @if ($person->signInAddress !== null)
+                <dt>Sign-in email</dt>
+                <dd data-testid="linkPersonSignIn">{{ $person->signInAddress }}</dd>
+            @endif
+            <dt>Imported from</dt>
+            <dd>{{ $sourceName ?? 'the system you are importing from' }}</dd>
+            <dt>Reference</dt>
+            <dd><code>{{ $sourceReference }}</code></dd>
+        </dl>
+        <p>Once linked, later imports update {{ $person->name }}'s details from this record. You can undo a link made by mistake from the run's page.</p>
+        <p class="text-secondary">You may be asked to confirm it is you.</p>
+        <form method="post" action="{{ route('admin.imports.link', ['importRunId' => $run->id, 'personId' => $person->id]) }}" data-testid="linkRecordForm">
+            @csrf
+            <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
+            <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
+            <div class="btn-list">
+                <a class="btn btn-secondary" href="{{ route('admin.imports.findPerson', ['importRunId' => $run->id, 'sourceReference' => $sourceReference]) }}">Choose someone else</a>
+                <button type="submit" class="btn btn-primary">Link to {{ $person->name }}</button>
+            </div>
+        </form>
+    </x-card>
 </x-layouts.admin>

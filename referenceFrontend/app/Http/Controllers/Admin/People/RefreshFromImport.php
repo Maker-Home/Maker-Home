@@ -45,6 +45,6 @@ final readonly class RefreshFromImport
             return $this->outcome->refused($request, $run, 'refreshPersonFromImport', 'refresh', $backTo);
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId, [ShowPerson::REFRESH_RUN => $run->id]), 'The person is being brought up to date from the import source. Open their page again in a moment to see it.');
+        return $this->outcome->done($request, $this->pages->person($personId, [ShowPerson::REFRESH_RUN => $run->id]), 'This person is being imported again. Reload the page in a moment to see the result.');
     }
 }

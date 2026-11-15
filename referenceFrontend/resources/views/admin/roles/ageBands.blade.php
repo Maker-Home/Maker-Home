@@ -3,60 +3,55 @@
     $settingRefusal (the refused read of the setting, or null) and $maySeeSetting, which links to where
     the bands are changed.
 --}}
-<x-layouts.admin title="Age bands">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Age bands</h1>
-        <p class="text-secondary mb-0">Age is worked out from the date of birth. It changes nothing about an account: it is used for the lines on devices, areas and courses, and in the relationships below.</p>
-    </div>
+@use('App\Support\Admin\Roles\AgeBands')
+<x-layouts.admin title="Age groups">
+    <x-page-header title="Age groups">
+        A person's age group comes from their date of birth. Each device, area and course says what each age group may do there. Age also decides the permissions listed below.
+        @if ($maySeeSetting)
+            <x-slot:actions>
+                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}">Change the age groups in Settings</a>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+    @include('admin.roles.tabs')
     <div class="row row-cards">
-        <div class="col-12 col-lg-5">
-            <section class="card" aria-labelledby="bandsTitle" data-testid="ageBands">
-                <div class="card-header"><h2 class="card-title" id="bandsTitle">The bands</h2></div>
+        <div class="col-12 col-xl-5">
+            <x-card title="The age groups" id="bandsTitle" testid="ageBands" flush>
                 @if ($settingRefusal !== null)
                     <div class="card-body"><x-refusal :refusal="$settingRefusal" /></div>
+                @elseif ($ageBands->bands === [])
+                    <x-empty>The age groups could not be read. Check them in Settings.</x-empty>
                 @else
                     <div class="list-group list-group-flush">
-                        @forelse ($ageBands->bands as $band)
+                        @foreach ($ageBands->bands as $band)
                             <div class="list-group-item">{{ $band }}</div>
-                        @empty
-                            <div class="list-group-item">The setting holds no bands this page can read.</div>
-                        @endforelse
+                        @endforeach
                     </div>
                 @endif
-                <div class="card-footer">
-                    <p class="form-hint mb-2">A band's default line for a new device, area or course comes with the devices, areas and courses.</p>
-                    @if ($maySeeSetting)
-                        <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => \App\Support\Admin\Roles\AgeBands::SETTING]) }}">Change the bands in Settings</a>
-                    @endif
-                </div>
-            </section>
+            </x-card>
         </div>
-        <div class="col-12 col-lg-7">
-            <section class="card" aria-labelledby="byAgeTitle" data-testid="permissionsByAge">
-                <div class="card-header"><h2 class="card-title" id="byAgeTitle">Permissions a relationship under 18 gives</h2></div>
-                <div class="table-responsive" tabindex="0" role="region" aria-label="The permissions, which scroll sideways on a narrow screen">
-                    <table class="table card-table table-vcenter">
-                        <thead>
-                            <tr><th scope="col">Permission</th><th scope="col">Given to</th><th scope="col">Means</th></tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($ageBands->byAge as $row)
-                                <tr>
-                                    <td><code>{{ $row['permission']->key }}</code></td>
-                                    <td>
-                                        @foreach ($row['relationships'] as $relationship)
-                                            <div>{{ \App\Support\Admin\Roles\AgeBands::meaning($relationship) }}</div>
-                                        @endforeach
-                                    </td>
-                                    <td>{{ $row['permission']->meaning }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3">No permission of the catalogue is given by such a relationship.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+        <div class="col-12 col-xl-7">
+            <x-card title="Permissions that apply when someone is under 18" id="byAgeTitle" testid="permissionsByAge" flush>
+                @if ($ageBands->byAge === [])
+                    <x-empty>No permission applies this way.</x-empty>
+                @else
+                    <x-table label="The permissions by relationship" :headings="['Permission', 'Given to']">
+                        @foreach ($ageBands->byAge as $row)
+                            <tr>
+                                <td>
+                                    {{ $row['permission']->meaning }}
+                                    <code class="d-block text-secondary small">{{ $row['permission']->key }}</code>
+                                </td>
+                                <td>
+                                    @foreach ($row['relationships'] as $relationship)
+                                        <div>{{ AgeBands::meaning($relationship) }}</div>
+                                    @endforeach
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+            </x-card>
         </div>
     </div>
 </x-layouts.admin>

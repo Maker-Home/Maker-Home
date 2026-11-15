@@ -4,10 +4,8 @@
     confirm answered again with no codes shows none, and the lead says why. Done goes on to the page a
     sign-in kept while a set-up was due.
 --}}
-<x-layouts.portal :title="$title">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">{{ $title }}</h1>
-    </div>
+<x-layouts.portal :title="$title" width="reading">
+    <x-page-header :title="$title" />
     <section class="card" aria-labelledby="codesTitle">
         <div class="card-header"><h2 class="card-title" id="codesTitle">Your recovery codes</h2></div>
         <div class="card-body">

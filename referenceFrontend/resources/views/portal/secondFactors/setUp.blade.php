@@ -11,21 +11,19 @@
     $nameFault = $faults->fieldFor($form, 'name');
     $codeFault = $faults->fieldFor($form, 'code');
 @endphp
-<x-layouts.portal title="Add an authenticator app">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Add an authenticator app</h1>
-    </div>
+<x-layouts.portal title="Add an authenticator app" width="reading">
+    <x-page-header title="Add an authenticator app" />
     <section class="card" aria-labelledby="setUpTitle">
-        <div class="card-header"><h2 class="card-title" id="setUpTitle">Put this key into your app</h2></div>
+        <div class="card-header"><h2 class="card-title" id="setUpTitle">Add this setup key to your app</h2></div>
         <div class="card-body">
             @if ($secret !== null)
-                <p>Scan this code with your authenticator app, or type the key under it into the app.</p>
-                <p><img class="img-fluid" src="{{ $qrCode }}" alt="QR code of the key" data-testid="authenticatorQr"></p>
-                <label class="form-label" for="authenticatorSecret">The key</label>
+                <p>Scan this code with your authenticator app, or type the setup key under it into the app.</p>
+                <p><img class="img-fluid" src="{{ $qrCode }}" alt="QR code to scan with your authenticator app" data-testid="authenticatorQr"></p>
+                <label class="form-label" for="authenticatorSecret">Setup key</label>
                 <input type="text" class="form-control font-monospace mb-2" id="authenticatorSecret" value="{{ $secret }}" readonly autocomplete="off" spellcheck="false" data-testid="authenticatorSecret">
-                <div class="alert alert-warning" role="status">Keep this key to yourself. It is shown this once. Confirm the app by {{ $moments->show($expiresAt) }}.</div>
+                <div class="alert alert-warning" role="status">Keep this setup key to yourself. It is shown only once. Enter a code from the app by {{ $moments->show($expiresAt) }} to finish.</div>
             @else
-                <p data-testid="secretShownOnce">The key was shown once, when you began. Type the code your app shows now. If you did not put the key into your app, <a href="{{ route('portal.secondFactors') }}">begin again</a>.</p>
+                <p data-testid="secretShownOnce">The setup key was shown only once. Type the code your app shows now. If you did not add the key to your app, <a href="{{ route('portal.secondFactors') }}">start again</a>.</p>
             @endif
             @if ($faults->refusalFor($form) !== null)
                 <x-refusal :refusal="$faults->refusalFor($form)" />

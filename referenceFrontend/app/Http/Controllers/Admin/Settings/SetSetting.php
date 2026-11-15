@@ -99,8 +99,8 @@ final readonly class SetSetting implements ProvenAction
         if (($data['wasSecret'] ?? false) === true && $text === '' && ! $clear) {
             return new ShownRefusal(
                 RefusalCode::Malformed->value,
-                'Nothing was changed: the secret keeps its value. Type the new value to replace it.',
-                ['value' => 'Type the new value. Left empty, the secret keeps the value it has.'],
+                'Nothing was changed. The hidden value is the same as before. Type a new value to replace it.',
+                ['value' => 'Type the new value. If you leave this empty, the current value stays.'],
             );
         }
         $value = $clear ? '' : self::valueOf($type, $text);
@@ -134,8 +134,8 @@ final readonly class SetSetting implements ProvenAction
             if (! $tree instanceof \stdClass && ! (is_array($tree) && array_is_list($tree))) {
                 return new ShownRefusal(
                     RefusalCode::Malformed->value,
-                    'Nothing was saved: write the whole value as JSON.',
-                    ['value' => 'Write a JSON object, such as {"name": "value"}, or a JSON list, such as ["one", "two"].'],
+                    'Nothing was saved. The value must be written in JSON.',
+                    ['value' => 'Write it in JSON, such as {"name": "value"} or ["one", "two"].'],
                 );
             }
 

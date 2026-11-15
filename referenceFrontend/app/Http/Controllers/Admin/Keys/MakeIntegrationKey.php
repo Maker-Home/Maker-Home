@@ -8,10 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\MakeIntegrationKeyRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,21 +25,34 @@ use Illuminate\Http\Response;
  * no other: it is never put in the session, a log line or a later page, and the page is not stored
  * along the way.
  *
+ * The form's page is also shown in a modal over the list (public/assets/modal.js). A refusal goes back
+ * to the form's own page, never to the page under the modal, so the modal draws the form again with the
+ * refusal. The fresh proof the API asks first closes the modal, and the one dialog that confirms it is
+ * you then sends the form as an ordinary form: the page that shows the key is a whole page, never a
+ * modal's, and nothing of it can be opened again.
+ *
  * A client is sent where one was chosen, for a key given the mark of a first-party frontend
  * (`system.signIn.pass`, API-13, API-17); an empty choice sends none. Whether the mark and the client go
  * together is the API's to say, and its refusal names the field.
  */
 final readonly class MakeIntegrationKey
 {
+    /** The form's name on its page. */
+    public const string FORM = 'key';
+
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the form.
+     * @param  FormOutcome  $outcome  Back to the form, or on to the dialog that confirms it is you.
+     * @param  AdminFeedback  $feedback  Where a refusal found before the API is asked is kept for the form.
+     * @param  UrlGenerator  $urls  The form's own page.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private UrlGenerator $urls,
         private OrganizationTime $moments,
         private Factory $views,
     ) {}
@@ -49,13 +64,14 @@ final readonly class MakeIntegrationKey
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
+        $backTo = $this->urls->route('admin.keys.new');
         $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
         if ($endsAt instanceof ShownRefusal) {
-            return $this->answers->back($endsAt, $request);
+            return $this->backToForm($endsAt, $request, $backTo);
         }
-        $every = FormInput::wholeNumber($request, 'expectedEverySeconds', 'How often it calls is a number of seconds.');
+        $every = FormInput::wholeNumber($request, 'expectedEverySeconds', 'Enter a whole number of seconds.');
         if ($every instanceof ShownRefusal) {
-            return $this->answers->back($every, $request);
+            return $this->backToForm($every, $request, $backTo);
         }
         $made = $this->api->makeIntegrationKey(new MakeIntegrationKeyRequest(
             FormInput::text($request, 'name'),
@@ -65,9 +81,24 @@ final readonly class MakeIntegrationKey
             FormInput::filled($request, 'clientId') ?? Omitted::Field,
         ));
         if ($made instanceof Refusal) {
-            return $this->answers->actionRefused($made, 'makeIntegrationKey', [], $request);
+            return $this->outcome->refused($request, $made, 'makeIntegrationKey', self::FORM, $backTo, []);
         }
 
         return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was made'])->render(), 201);
+    }
+
+    /**
+     * Back to the form's own page with a refusal found before the API was asked, and what was typed.
+     *
+     * @param  ShownRefusal  $refusal  What is wrong.
+     * @param  Request  $request  The form.
+     * @param  string  $backTo  The form's own page.
+     */
+    private function backToForm(ShownRefusal $refusal, Request $request, string $backTo): RedirectResponse
+    {
+        $this->feedback->refused($refusal, self::FORM);
+        $request->flashExcept(['_token']);
+
+        return new RedirectResponse($backTo, 303);
     }
 }

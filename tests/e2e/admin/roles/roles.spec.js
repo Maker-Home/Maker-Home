@@ -1,8 +1,10 @@
 // The admin screens for roles, driven as an admin does (docs/design.md PRM-3, PRM-7, PRM-8, PRM-9, R132):
-// making a role through a fresh proof, finding it in the list, changing a held role from the step that
-// shows the change and its holders, giving it to a person, ending the holding and retiring the role; the
-// age bands page; the report's cards of keys and webhooks; saving who has a shell, read back through the
-// setting; and the roles not offered to a member who holds none.
+// making a role in a modal over the roles through a fresh proof, which closes the modal so the one dialog
+// takes over, and finding it in the list, whose table scrolls in its own box; changing a held role from
+// the step that shows the change and its holders; giving it to a person in a modal over their roles;
+// ending the holding and retiring the role from an "are you sure" box; the age bands page; the report's
+// cards of keys and webhooks; saving who has a shell, read back through the setting; and the roles not
+// offered to a member who holds none.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -10,15 +12,31 @@ import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 import { giveFreshProof, menuOffers, openAdminPage, signInAsAdmin, signInAsMember } from '../adminSession.js';
 
-test('an admin makes a role through a fresh proof and sees it listed with its levels', async ({ page, request }) => {
+/**
+ * Choose one area's level among the role form's plain choices.
+ *
+ * @param {import('@playwright/test').Locator | import('@playwright/test').Page} within Where the form is.
+ * @param {string} area The area's heading, as the form shows it.
+ * @param {string} level The level's word, as the form shows it.
+ */
+async function chooseLevel(within, area, level) {
+    await within.getByRole('group', { name: area, exact: true }).getByLabel(level, { exact: true }).check();
+}
+
+test('an admin makes a role in a modal through a fresh proof and sees it listed with its levels', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
     const name = `Helpers ${Date.now()}`;
+    const modal = page.getByTestId('modalDialog');
 
-    await openAdminPage(page, '/admin/roles/new');
-    await page.getByLabel('Name', { exact: true }).fill(name);
-    await page.getByLabel('Members', { exact: true }).selectOption('view');
-    await page.getByLabel('Events', { exact: true }).selectOption('work');
-    await page.getByRole('button', { name: 'Make the role' }).click();
+    await page.getByTestId('newRole').click();
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/roles$/);
+    await checkAccessibility(page);
+    await modal.getByLabel('Name', { exact: true }).fill(name);
+    await chooseLevel(modal, 'Members', 'View');
+    await chooseLevel(modal, 'Events', 'Work');
+    await modal.getByRole('button', { name: 'Make the role' }).click();
+    await expect(modal).toBeHidden();
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText('The role was made.');
@@ -27,13 +45,28 @@ test('an admin makes a role through a fresh proof and sees it listed with its le
     await expect(page.getByTestId('roles').getByRole('row', { name: new RegExp(name) })).toContainText('View');
 });
 
+test('the form that makes a role is also a page of its own, which Cancel leaves for the roles', async ({ page, request }) => {
+    await signInAsAdmin(page, request, { path: '/admin/roles' });
+
+    await openAdminPage(page, '/admin/roles/new');
+    await expect(page.getByRole('heading', { level: 1, name: 'New role' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Make the role' })).toBeVisible();
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/\/admin\/roles$/);
+});
+
 test('an admin gives a role and sees it in the report', async ({ page, request }) => {
     const role = await runFixture(request, 'securityScreens', 'role');
     const person = await runFixture(request, 'person', 'person');
     // Signing in lands on the person's roles; the page is checked once, as it stands with the role held.
     const admin = await signInAsAdmin(page, request, { path: `/admin/roles/people/${person.publicId}` });
-    await page.getByTestId('giveRoleForm').getByLabel('Role').selectOption(role.publicId);
-    await page.getByRole('button', { name: 'Give the role' }).click();
+    const modal = page.getByTestId('modalDialog');
+    await page.getByTestId('giveRole').click();
+    await expect(modal).toBeVisible();
+    await checkAccessibility(page);
+    await modal.getByTestId('giveRoleForm').getByLabel('Role').selectOption(role.publicId);
+    await modal.getByRole('button', { name: 'Give the role' }).click();
+    await expect(modal).toBeHidden();
     await giveFreshProof(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was given.');
     await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
@@ -47,8 +80,8 @@ test('an admin ends a role someone holds', async ({ page, request }) => {
     const held = await runFixture(request, 'securityScreens', 'heldRole');
     const admin = await signInAsAdmin(page, request, { path: `/admin/roles/people/${held.person.publicId}` });
 
-    await page.getByRole('button', { name: 'End it' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'End the role' }).click();
+    await page.getByTestId('rolesHeld').locator('summary', { hasText: 'End it' }).click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'End the role' }).click();
     await giveFreshProof(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was ended.');
     await expect(page.getByTestId('rolesHeld')).toContainText('No roles.');
@@ -59,8 +92,8 @@ test('a role someone holds is not retired, and the API says why', async ({ page,
     const held = await runFixture(request, 'securityScreens', 'heldRole');
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
-    await page.getByRole('button', { name: 'Retire the role' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Retire' }).click();
+    await page.getByTestId('retireRole').locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Retire', exact: true }).click();
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'roleStillHeld');
@@ -73,7 +106,7 @@ test('changing a role first shows the change beside the role as stored and who h
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     const holder = (await page.getByTestId('roleHolders').getByRole('link').first().textContent()).trim();
-    await page.getByLabel('Members', { exact: true }).selectOption('work');
+    await chooseLevel(page.getByTestId('roleForm'), 'Members', 'Work');
     await page.getByTestId('roleForm').getByRole('button', { name: 'Review the change' }).click();
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Save');
@@ -90,7 +123,7 @@ test('changing a role first shows the change beside the role as stored and who h
 
     await expect(page.getByTestId('done')).toHaveText('The role was changed.');
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
-    await expect(page.getByLabel('Members', { exact: true })).toHaveValue('work');
+    await expect(page.getByRole('group', { name: 'Members', exact: true }).getByLabel('Work', { exact: true })).toBeChecked();
 });
 
 test('going back from the review of a change saves nothing', async ({ page, request }) => {
@@ -98,12 +131,12 @@ test('going back from the review of a change saves nothing', async ({ page, requ
     const held = await runFixture(request, 'securityScreens', 'heldRole');
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
-    await page.getByLabel('Events', { exact: true }).selectOption('manage');
+    await chooseLevel(page.getByTestId('roleForm'), 'Events', 'Manage');
     await page.getByTestId('roleForm').getByRole('button', { name: 'Review the change' }).click();
-    await page.getByRole('link', { name: 'Go back to the role, saving nothing' }).click();
+    await page.getByRole('link', { name: 'Go back without saving' }).click();
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
-    await expect(page.getByLabel('Events', { exact: true })).toHaveValue('none');
+    await expect(page.getByRole('group', { name: 'Events', exact: true }).getByLabel('None', { exact: true })).toBeChecked();
 });
 
 test('the age bands page lists the bands and the permissions a relationship under 18 gives', async ({ page, request }) => {
@@ -112,9 +145,9 @@ test('the age bands page lists the bands and the permissions a relationship unde
     await openAdminPage(page, '/admin/roles/ageBands');
 
     await expect(page.getByTestId('ageBands').locator('.list-group-item').first()).toBeVisible();
-    await expect(page.getByTestId('ageBands')).not.toContainText('The setting holds no bands');
+    await expect(page.getByTestId('ageBands')).not.toContainText('The age groups could not be read.');
     await expect(page.getByTestId('permissionsByAge').getByRole('row').nth(1)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Change the bands in Settings' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Change the age groups in Settings' })).toBeVisible();
 });
 
 test('the report shows the cards of keys and webhooks, and a key whose maker lost the role is listed as outlived', async ({ page, request }) => {
@@ -129,8 +162,8 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     const makerId = makerHref.split('/').pop();
 
     await openAdminPage(page, `/admin/roles/people/${makerId}`);
-    await page.getByTestId('rolesHeld').getByRole('button', { name: 'End it' }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: 'End the role' }).click();
+    await page.getByTestId('rolesHeld').locator('summary', { hasText: 'End it' }).first().click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'End the role' }).click();
     await giveFreshProof(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was ended.');
 
@@ -151,19 +184,19 @@ test('an admin ticks who has a shell, saves through a fresh proof, and the setti
     await openAdminPage(page, '/admin/roles/holdings');
     const card = page.getByTestId('shellAccess');
     await card.getByRole('checkbox', { name: admin.name, exact: true }).check();
-    await card.getByRole('button', { name: 'Save who has a shell' }).click();
+    await card.getByRole('button', { name: 'Save the list' }).click();
     await giveFreshProof(page, admin);
 
-    await expect(page.getByTestId('done')).toHaveText('The list of who has a shell was saved.');
+    await expect(page.getByTestId('done')).toHaveText('The list of who has access to the server was saved.');
     await expect(page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true })).toBeChecked();
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).toContainText(admin.person.publicId);
 
     await openAdminPage(page, '/admin/roles/holdings');
     await page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true }).uncheck();
-    await page.getByTestId('shellAccess').getByRole('button', { name: 'Save who has a shell' }).click();
+    await page.getByTestId('shellAccess').getByRole('button', { name: 'Save the list' }).click();
     await giveFreshProof(page, admin);
-    await expect(page.getByTestId('done')).toHaveText('The list of who has a shell was saved.');
+    await expect(page.getByTestId('done')).toHaveText('The list of who has access to the server was saved.');
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).not.toContainText(admin.person.publicId);
 });

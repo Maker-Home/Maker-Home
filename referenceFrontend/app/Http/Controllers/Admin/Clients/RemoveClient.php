@@ -42,6 +42,6 @@ final readonly class RemoveClient
             return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.clients.index'), 'The client was removed.');
+        return $this->answers->done($this->urls->route('admin.clients.index'), 'The app was removed.');
     }
 }

@@ -3,10 +3,12 @@
     it is fixed ($links, by item, null where it leads nowhere the person may go), since when, who took it
     and its notes, with taking, taking again, letting go and adding a note. An item leaves the queue when
     its fact changes. An item of the security events says what was refused, against what and how often,
-    as far as the API gives it to the person. $personId is the signed-in person's, to offer what they took; $mayManage whether
-    they may change the queue's settings. Every form carries the filter and the page it was sent from,
-    a note's form its idempotency key (App\Support\Admin\IdempotencyKeys),
-    and an answer about an item no longer on this page is shown above the list.
+    as far as the API gives it to the person. Which items are shown is chosen with plain choices that are
+    links, and the items stand as cards in columns that add themselves on a wide screen. $personId is the
+    signed-in person's, to offer what they took; $mayManage whether they may change the queue's settings,
+    which open in a modal. Every form carries the filter and the page it was sent from, a note's form its
+    idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
+    page is shown above the list.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Http\Controllers\Admin\Queues\QueueItemForm')
@@ -15,62 +17,49 @@
     $filterQuery = $takenFilter === null ? [] : ['taken' => $takenFilter];
     $onPage = array_map(static fn ($item): string => $item->id, $items->items);
     $answeredItem = QueueItemForm::itemOf($faults->form);
+    $chips = [];
+    foreach (['' => 'All', 'no' => 'Not taken', 'yes' => 'Taken'] as $chipValue => $chipLabel) {
+        $chips[] = ['label' => $chipLabel, 'href' => route('admin.queues.show', ['queueKey' => $queue->value, ...($chipValue === '' ? [] : ['taken' => $chipValue])]), 'current' => ($takenFilter ?? '') === $chipValue];
+    }
+    $word = static fn (string $of, \BackedEnum|string $value): string => trim(view('admin.queues.words', ['of' => $of, 'value' => $value])->render());
     $gone = $answeredItem !== null && ! in_array($answeredItem, $onPage, true) ? $faults->refusalFor((string) $faults->form) : null;
 @endphp
 <x-layouts.admin :title="Words::of($queue)">
-    <div class="page-header d-print-none">
-        <div class="row align-items-center g-2">
-            <div class="col">
-                <div class="page-pretitle"><a href="{{ route('admin.home') }}">Your queues</a></div>
-                <h1 class="page-title">{{ Words::of($queue) }}</h1>
-            </div>
-            @if ($mayManage)
-                <div class="col-auto">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}">The queue's settings</a>
-                </div>
-            @endif
-            <div class="col-auto">
-                <nav aria-label="Which items">
-                    <ul class="nav nav-pills">
-                        @foreach (['' => 'All', 'no' => 'Not taken', 'yes' => 'Taken'] as $value => $label)
-                            @php $current = ($takenFilter ?? '') === $value; @endphp
-                            <li class="nav-item">
-                                <a @class(['nav-link', 'active' => $current]) href="{{ route('admin.queues.show', ['queueKey' => $queue->value, ...($value === '' ? [] : ['taken' => $value])]) }}" @if ($current) aria-current="page" @endif>{{ $label }}</a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </nav>
-            </div>
-        </div>
-    </div>
+    <x-page-header :title="Words::of($queue)" :back="route('admin.home')" back-label="Your queues">
+        @if ($mayManage)
+            <x-slot:actions>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal>Queue settings</a>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+    <x-chips label="Which items" :chips="$chips" class="mb-3" />
 
     @include('admin.shared.done')
     @if ($gone !== null)
         <div data-testid="itemGone">
-            <p class="mb-1">The item that answer is about is not on this page now.</p>
+            <p class="mb-1">That item is no longer on this page.</p>
             <x-refusal :refusal="$gone" />
         </div>
     @endif
 
     @if ($items->items === [])
-        <div class="card"><div class="card-body"><p class="mb-0" data-testid="emptyQueue">Nothing is in this queue now.</p></div></div>
+        <div class="card"><x-empty testid="emptyQueue">Nothing is in this queue now.</x-empty></div>
     @else
-        <div class="row row-cards" data-testid="queueItems">
+        <x-grid data-testid="queueItems">
             @foreach ($items->items as $item)
                 @php
                     $kind = $item->record->kind instanceof \BackedEnum ? (string) $item->record->kind->value : $item->record->kind;
                     $takenByMe = $item->takenBy !== null && $item->takenBy->id === $personId;
                 @endphp
-                <div class="col-12">
                     <section class="card" aria-labelledby="item-{{ $item->id }}" data-testid="queueItem">
                         <div class="card-header">
                             <h2 class="card-title" id="item-{{ $item->id }}">
                                 @if ($item->person !== null)
                                     <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
                                 @elseif ($item->securityEvent !== null)
-                                    {{ Words::of($item->securityEvent->kind) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
+                                    {{ $word('event', $item->securityEvent->kind) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
                                 @else
-                                    {{ Words::of($kind) }} {{ $item->record->id }}
+                                    {{ $word('record', $kind) }}
                                 @endif
                             </h2>
                             @if ($links[$item->id] !== null)
@@ -82,34 +71,32 @@
                             @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('release', $item->id)])
                             @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('note', $item->id)])
                             <dl class="row mb-3">
-                                <dt class="col-5 col-md-3">About</dt>
-                                <dd class="col-7 col-md-9">{{ Words::of($kind) }}</dd>
                                 @if ($item->securityEvent !== null)
-                                    <dt class="col-5 col-md-3">What</dt>
-                                    <dd class="col-7 col-md-9" data-testid="eventKind">{{ Words::of($item->securityEvent->kind) }}</dd>
+                                    <dt class="col-5">What happened</dt>
+                                    <dd class="col-7" data-testid="eventKind">{{ $word('event', $item->securityEvent->kind) }}</dd>
                                     @if ($item->securityEvent->rateLimitClass !== null)
-                                        <dt class="col-5 col-md-3">Limit</dt>
-                                        <dd class="col-7 col-md-9">{{ Words::of($item->securityEvent->rateLimitClass) }}{{ $item->securityEvent->countedBy !== null ? ', counted by '.strtolower(Words::of($item->securityEvent->countedBy)) : '' }}</dd>
+                                        <dt class="col-5">Limit</dt>
+                                        <dd class="col-7">{{ Words::of($item->securityEvent->rateLimitClass) }}{{ $item->securityEvent->countedBy !== null ? ', per '.(str_starts_with($word('per', $item->securityEvent->countedBy), 'IP') ? $word('per', $item->securityEvent->countedBy) : lcfirst($word('per', $item->securityEvent->countedBy))) : '' }}</dd>
                                     @endif
-                                    <dt class="col-5 col-md-3">Against</dt>
-                                    <dd class="col-7 col-md-9" data-testid="eventSubject">
+                                    <dt class="col-5">Who or what</dt>
+                                    <dd class="col-7" data-testid="eventSubject">
                                         @if ($item->securityEvent->subject !== null)
                                             <code>{{ $item->securityEvent->subject }}</code>
                                         @else
                                             <span class="text-secondary">Not shown to you</span>
                                         @endif
                                     </dd>
-                                    <dt class="col-5 col-md-3">Times</dt>
-                                    <dd class="col-7 col-md-9" data-testid="eventCount">{{ $item->securityEvent->count }}</dd>
+                                    <dt class="col-5">How many times</dt>
+                                    <dd class="col-7" data-testid="eventCount">{{ $item->securityEvent->count }}</dd>
                                 @endif
-                                <dt class="col-5 col-md-3">Since</dt>
-                                <dd class="col-7 col-md-9"><x-moment :at="$item->since" /></dd>
-                                <dt class="col-5 col-md-3">Taken by</dt>
-                                <dd class="col-7 col-md-9" data-testid="takenBy">
+                                <dt class="col-5">Waiting since</dt>
+                                <dd class="col-7"><x-moment :at="$item->since" /></dd>
+                                <dt class="col-5">Taken by</dt>
+                                <dd class="col-7" data-testid="takenBy">
                                     @if ($item->takenAt === null)
                                         Nobody
                                     @elseif ($item->takenBy === null)
-                                        Taken, <x-moment :at="$item->takenAt" />
+                                        Taken by someone you may not see, <x-moment :at="$item->takenAt" />
                                     @else
                                         {{ $item->takenBy->name }}, <x-moment :at="$item->takenAt" />
                                     @endif
@@ -122,12 +109,12 @@
                                     <button type="submit" class="btn btn-primary">Take it</button>
                                 </form>
                             @elseif ($takenByMe)
-                                <p class="text-secondary" data-testid="takeLapses">Your take lapses after a while unless you take it again.</p>
+                                <p class="text-secondary" data-testid="takeLapses">The item stops being yours after a while. Press Keep it to hold on to it.</p>
                                 <div class="btn-list mb-3">
                                     <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
                                         @csrf
                                         @include('admin.queues.backTo')
-                                        <button type="submit" class="btn btn-primary">Take it again</button>
+                                        <button type="submit" class="btn btn-primary">Keep it</button>
                                     </form>
                                     <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
                                         @csrf
@@ -158,9 +145,8 @@
                             </form>
                         </div>
                     </section>
-                </div>
             @endforeach
-        </div>
+        </x-grid>
     @endif
     @if ($items->items !== [] || $cursor !== null)
         <div class="card mt-3">

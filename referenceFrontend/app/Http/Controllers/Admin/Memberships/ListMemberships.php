@@ -21,7 +21,8 @@ use Illuminate\Http\Response;
  * `GET /admin/memberships`: every membership (docs/design.md ADM-1, MEM-6, listMemberships), filtered
  * by plan, standing or household and sorted as the operation allows, paged by the API's cursor. Its
  * standing is derived by the API when the list is asked for. The plans to filter by are the API's,
- * asked only of a person who may see plans. A refusal is shown above the list in the API's words, on a
+ * asked only of a person who may see plans, who is also led to the plans from here; a person who may
+ * manage plans is offered a new one, so a plan is one press from the memberships. A refusal is shown above the list in the API's words, on a
  * page answered with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}).
  */
 final readonly class ListMemberships
@@ -73,7 +74,8 @@ final readonly class ListMemberships
             sort: $sort,
             cursor: $filters['cursor'] ?? null,
         );
-        $plans = $this->access->holds(PermissionKey::MembersPlanView) ? $this->api->listPlans(limit: self::PLANS) : null;
+        $mayViewPlans = $this->access->holds(PermissionKey::MembersPlanView);
+        $plans = $mayViewPlans ? $this->api->listPlans(limit: self::PLANS) : null;
         $refusal = $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'listMemberships') : null;
 
         return new Response($this->views->make('admin.memberships.index', [
@@ -81,6 +83,8 @@ final readonly class ListMemberships
             'refusal' => $refusal,
             'plans' => $plans instanceof PlanList ? $plans->items : [],
             'filters' => $filters,
+            'mayViewPlans' => $mayViewPlans,
+            'mayManagePlans' => $this->access->holds(PermissionKey::MoneyPlanManage),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

@@ -156,10 +156,10 @@ final readonly class ChangeWebhookSubscription
             return $views->make('admin.hooks.secret', [
                 'subscription' => $answer->webhookSubscription,
                 'signingSecret' => $answer->signingSecret,
-                'heading' => 'The address was changed, with a new signing secret',
+                'heading' => 'The web address was changed. It has a new signing secret',
             ]);
         }
-        $feedback->done('The subscription was changed.');
+        $feedback->done('The webhook was saved.');
 
         return new RedirectResponse($page, 303);
     }

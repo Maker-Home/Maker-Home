@@ -1,7 +1,7 @@
 // The plugins screens, driven as an admin does (docs/design.md ADM-4, INT-2, INT-6, INT-11): the list
 // of installed plugins, one plugin's id, manifest and settings with no secret drawn back or offered
 // to the browser's password store, its settings saved through the fresh proof with a secret cleared by
-// its tick, and its self-test run from its page. Every page passes the shared checks (axe, 360 pixels
+// its tick, and its self-test run from the actions that lead its page. Every page passes the shared checks (axe, 360 pixels
 // wide, the policy) under the console watch.
 
 import { openPage } from '../../helpers/pages.js';
@@ -11,8 +11,8 @@ import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
 /** The admin these screens are for: a system admin. */
 const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
 
-/** The capability of the plugin whose settings a spec changes and puts back: the installation's import source. */
-const IMPORT_SOURCE = 'Import source';
+/** What the plugin whose settings a spec changes and puts back is used for: the installation's import. */
+const IMPORT_SOURCE = 'Import';
 
 test('the plugins are listed and one opens with its manifest and its settings', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
@@ -36,7 +36,7 @@ test('a plugin\'s self-test says what it found', async ({ page, request }) => {
     await openPage(page, '/admin/plugins');
     await page.getByTestId('plugin').first().getByRole('link').click();
 
-    await page.getByRole('button', { name: 'Run its self-test' }).click();
+    await page.getByRole('button', { name: 'Test it now' }).click();
 
     // The test is run whatever it finds, so the answer is the API's result, passed or not, and never a
     // refusal of the call, which reads otherwise.
@@ -45,16 +45,16 @@ test('a plugin\'s self-test says what it found', async ({ page, request }) => {
     await expect(answer).toHaveText(/^\s*The test (passed|did not pass)\./);
 });
 
-test('the list filters by capability as the operation takes it', async ({ page, request }) => {
+test('the list filters by status with plain choices that are links', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/plugins');
 
-    await page.getByLabel('Capability').selectOption('backupDestinationInterface');
-    await page.getByRole('button', { name: 'Show' }).click();
+    await page.getByRole('navigation', { name: 'Show plugins by status' }).getByRole('link', { name: 'Off', exact: true }).click();
 
-    await expect(page).toHaveURL(/capability=backupDestinationInterface/);
+    await expect(page).toHaveURL(/state=off/);
+    await expect(page.getByRole('link', { name: 'Off', exact: true })).toHaveAttribute('aria-current', 'true');
     for (const row of await page.getByTestId('plugin').all()) {
-        await expect(row).toContainText('Backup destination');
+        await expect(row).toContainText(/Off|Not running/);
     }
 });
 
@@ -63,28 +63,28 @@ test('a plugin\'s settings are saved through the fresh proof, and a secret is cl
     await openPage(page, '/admin/plugins');
     await page.getByTestId('plugin').filter({ hasText: IMPORT_SOURCE }).first().getByRole('link').click();
     const pluginPage = new URL(page.url()).pathname;
-    const accountId = page.getByLabel('accountId', { exact: true });
+    const accountId = page.getByLabel('Account id', { exact: true });
     const before = await accountId.inputValue();
     const account = String(Date.now() % 1_000_000_000);
 
     await accountId.fill(account);
-    await page.getByLabel('apiKey', { exact: true }).fill(`a spec secret ${account}`);
+    await page.getByLabel('Api key', { exact: true }).fill(`a spec secret ${account}`);
     await page.getByRole('button', { name: 'Save the settings' }).click();
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
     await openPage(page, pluginPage);
     await expect(accountId).toHaveValue(account);
-    await expect(page.getByLabel('apiKey', { exact: true })).toHaveValue('');
-    await expect(page.locator('[data-testid="pluginSetting"][data-key="apiKey"]')).toContainText('A secret, set.');
+    await expect(page.getByLabel('Api key', { exact: true })).toHaveValue('');
+    await expect(page.locator('[data-testid="pluginSetting"][data-key="apiKey"]')).toContainText('Saved. It is never shown again.');
 
-    await page.getByLabel('Clear this secret: its value is removed').check();
+    await page.getByLabel('Remove the saved value').check();
     await accountId.fill(before);
     await page.getByRole('button', { name: 'Save the settings' }).click();
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
     await page.goto(pluginPage);
-    await expect(page.locator('[data-testid="pluginSetting"][data-key="apiKey"]')).toContainText('A secret, not set yet.');
+    await expect(page.locator('[data-testid="pluginSetting"][data-key="apiKey"]')).toContainText('Not set yet. Once saved, it is never shown again.');
     await expect(accountId).toHaveValue(before);
 });

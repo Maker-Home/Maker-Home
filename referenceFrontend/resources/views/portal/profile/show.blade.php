@@ -1,52 +1,50 @@
 {{--
-    The person's profile (App\Http\Controllers\Portal\Profile\ShowProfile): their guardians when the record
-    names any, their contact details and emergency contact, and their children when they are a guardian.
+    The person's profile (App\Http\Controllers\Portal\Profile\ShowProfile), a page to read: their contact
+    details and emergency contact, their guardians when the record names any, and their children when they
+    are a guardian, as cards that stand side by side on a wide screen. The page's action, Edit your
+    details, opens the form's own page (portal.profile.edit) in a modal over this one, and is that page
+    with script off; it is not offered while the old member system still keeps the details (MIG-25). The
+    sentence that says a change was saved is shown here.
 --}}
+@php
+    $edit = $person->inChargeElsewhere === true ? null : route('portal.profile.edit');
+@endphp
 <x-layouts.portal title="Profile">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Profile</h1>
-    </div>
-    <div class="row row-cards">
+    <x-page-header title="Profile">
+        <x-slot:actions>
+            @if ($edit !== null)
+                <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-testid="editDetails">Edit your details</a>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
+    @include('admin.shared.done')
+    <x-grid>
+        @include('portal.profile.details', ['own' => true])
         @if (($person->guardians ?? []) !== [])
-            <div class="col-12">
-                <section class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
-                    <div class="card-header"><h2 class="card-title" id="guardiansTitle">Your guardians</h2></div>
-                    <div class="list-group list-group-flush">
-                        @foreach ($person->guardians as $guardian)
-                            <div class="list-group-item">
-                                <div class="fw-bold">{{ $guardian->name }}</div>
-                                @if ($guardian->email !== null)
-                                    <div><a href="mailto:{{ $guardian->email }}">{{ $guardian->email }}</a></div>
-                                @endif
-                                @if ($guardian->phone !== null)
-                                    <div><a href="tel:{{ $guardian->phone }}">{{ $guardian->phone }}</a></div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                </section>
-            </div>
-        @endif
-        <div class="col-12 col-lg-7">
-            <section class="card" aria-labelledby="detailsTitle">
-                <div class="card-header"><h2 class="card-title" id="detailsTitle">Your contact details</h2></div>
-                <div class="card-body">
-                    @include('portal.shared.feedback', ['form' => \App\Http\Controllers\Portal\Profile\UpdateProfile::FORM])
-                    @include('portal.profile.detailsForm', ['form' => \App\Http\Controllers\Portal\Profile\UpdateProfile::FORM, 'action' => route('portal.profile.update')])
+            <x-card title="Your guardians" id="guardiansTitle" testid="guardians" flush>
+                <div class="list-group list-group-flush">
+                    @foreach ($person->guardians as $guardian)
+                        <div class="list-group-item">
+                            <div class="fw-bold">{{ $guardian->name }}</div>
+                            @if ($guardian->email !== null)
+                                <div><a href="mailto:{{ $guardian->email }}">{{ $guardian->email }}</a></div>
+                            @endif
+                            @if ($guardian->phone !== null)
+                                <div><a href="tel:{{ $guardian->phone }}">{{ $guardian->phone }}</a></div>
+                            @endif
+                        </div>
+                    @endforeach
                 </div>
-            </section>
-        </div>
-        @if (($person->guardianOf ?? []) !== [])
-            <div class="col-12 col-lg-5">
-                <section class="card" aria-labelledby="childrenTitle" data-testid="children">
-                    <div class="card-header"><h2 class="card-title" id="childrenTitle">Your children</h2></div>
-                    <div class="list-group list-group-flush">
-                        @foreach ($person->guardianOf as $child)
-                            <a class="list-group-item list-group-item-action" href="{{ route('portal.profile.child', ['personId' => $child->id]) }}">{{ $child->name }}<span class="visually-hidden">: their contact details</span></a>
-                        @endforeach
-                    </div>
-                </section>
-            </div>
+            </x-card>
         @endif
-    </div>
+        @if (($person->guardianOf ?? []) !== [])
+            <x-card title="Your children" id="childrenTitle" testid="children" flush>
+                <div class="list-group list-group-flush">
+                    @foreach ($person->guardianOf as $child)
+                        <a class="list-group-item list-group-item-action" href="{{ route('portal.profile.child', ['personId' => $child->id]) }}">{{ $child->name }}<span class="visually-hidden">: their contact details</span></a>
+                    @endforeach
+                </div>
+            </x-card>
+        @endif
+    </x-grid>
 </x-layouts.portal>

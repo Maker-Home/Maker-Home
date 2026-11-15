@@ -39,6 +39,6 @@ final readonly class RemoveWebhookSubscription
             ? $this->urls->route('admin.webhooks')
             : $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
 
-        return $this->answers->settle($answer, 'removeWebhookSubscription', $page, 'The subscription was removed. Nothing more is delivered to its address.');
+        return $this->answers->settle($answer, 'removeWebhookSubscription', $page, 'The webhook was removed. Nothing more is sent to its web address.');
     }
 }

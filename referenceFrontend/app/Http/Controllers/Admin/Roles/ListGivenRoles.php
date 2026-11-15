@@ -90,7 +90,7 @@ final readonly class ListGivenRoles
             $holdings = UnreadableAnswer::of($failure);
         }
         if ($holdings instanceof Refusal) {
-            return $this->answers->refusedPage($holdings, 'listGivenRoles', 'Who holds which role');
+            return $this->answers->refusedPage($holdings, 'listGivenRoles', 'Who has which role');
         }
 
         $shell = $this->person->holds(PermissionKey::SystemSettingView) ? $this->shellAccess() : null;

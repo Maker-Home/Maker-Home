@@ -33,9 +33,11 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Imports', true);
         $response->assertSeeInOrder([self::shown('-1 hour'), 'Dry run', 'Finished', self::shown('-55 minutes'), '2']);
-        $response->assertSee('<option value="'.self::SOURCE_ID.'" >Sample source (in use)</option>', false);
-        $response->assertSeeInOrder(['Would make 3, change 1, leave 120 as they are, and be refused 0', 'Failed', 'The source did not answer.', 'Made 0, changed 0, left 0 as they were, refused 0']);
-        $response->assertSee('Start a dry run')->assertDontSee('name="mode"', false)->assertDontSee('type="radio"', false);
+        $this->assertMatchesRegularExpression('#<input type="radio" id="startSource-0" name="pluginId" value="'.self::SOURCE_ID.'"\s+checked>\s*<span>Sample source \(on\)</span>#', (string) $response->getContent());
+        $response->assertDontSee('<select', false)->assertDontSee('(in use)');
+        $response->assertSee('<a class="mh-chip" href="http://localhost/admin/imports?pluginId='.self::SOURCE_ID.'&amp;state=finished"  aria-current="true" >Finished</a>', false);
+        $response->assertSeeInOrder(['Would add 3, change 1, leave 120 unchanged and skip 0', 'Failed', 'The source did not answer.', 'Added 0, changed 0, left 0 unchanged, skipped 0']);
+        $response->assertSee('Start a dry run')->assertDontSee('name="mode"', false)->assertSee('A dry run changes nothing.');
         $response->assertDontSee('data-testid="refreshForm"', false)->assertDontSee('name="personId"', false);
         $response->assertSee('href="http://localhost/admin/imports?pluginId='.self::SOURCE_ID.'&amp;state=finished&amp;cursor=nextRuns"', false);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
@@ -49,7 +51,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/imports');
 
-        $response->assertOk()->assertSee('No run fits.');
+        $response->assertOk()->assertSee('No import has run yet.')->assertDontSee('>Show all</a>', false);
         $response->assertDontSee('data-testid="startForm"', false)->assertDontSee('data-testid="refreshForm"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plugins'));
     }
@@ -72,7 +74,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/imports', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'A dry run was started. It writes nothing.');
+            ->assertSessionHas('admin.done', 'A dry run was started. It changes nothing.');
         $this->post('/admin/imports', ['pluginId' => self::SOURCE_ID, 'mode' => 'real', 'dryRun' => 'false']);
 
         $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importRuns'));
@@ -91,10 +93,10 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/imports/'.self::RUN_ID)->assertOk();
 
-        $response->assertSee('data-bs-target="#realRunModal"', false)->assertSee('action="http://localhost/admin/imports/real"', false);
+        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="realRunForm"', '<summary class="btn btn-outline-primary">Start the real run</summary>', 'action="http://localhost/admin/imports/real"', 'The run'], false);
         $response->assertSee('name="pluginId" value="'.self::SOURCE_ID.'"', false);
-        $response->assertSee('Bring in Sample source for real?')->assertSee('reads Sample source again and writes what it finds here');
-        $response->assertSeeInOrder(['Import source', 'Sample source']);
+        $response->assertSee('Start the real import from Sample source?')->assertSee('A real run reads Sample source again and saves what it finds here.');
+        $response->assertSeeInOrder(['Imported from', 'Sample source']);
         self::assertAnAdminPage($response);
     }
 
@@ -103,11 +105,11 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['dryRun' => false]));
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
-        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('realRunModal', false);
+        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
 
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['state' => 'running', 'finishedAt' => null]));
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
-        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('realRunModal', false);
+        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
     }
 
     public function test_a_dry_run_is_not_offered_as_real_to_a_person_who_may_only_look(): void
@@ -116,7 +118,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('realRunModal', false)->assertSee('<code>'.self::SOURCE_ID.'</code>', false);
+        $this->get('/admin/imports/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false)->assertSee('A plugin you may not see')->assertDontSee('>'.self::SOURCE_ID.'<', false);
     }
 
     public function test_the_confirmed_real_run_is_sent_as_one_that_writes_and_a_refusal_goes_back_to_the_run(): void
@@ -126,7 +128,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/imports/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/ImportRunId00000000002')
-            ->assertSessionHas('admin.done', 'An import run was started. It writes what it finds.');
+            ->assertSessionHas('admin.done', 'A real run was started. It saves what it finds.');
         $this->api->answer('POST', '/api/v1/importRuns', 409, self::refusal('runInProgress', 'A run from this source is still going.'));
         $this->from('/admin/imports/'.self::RUN_ID)->post('/admin/imports/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
@@ -137,16 +139,18 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_run_the_api_refuses_is_shown_with_its_field_marked(): void
     {
-        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun, PermissionKey::SystemPluginView);
         $this->api->answer('POST', '/api/v1/importRuns', 422, self::refusal('unknownReference', 'There is no import source with that id.', ['pluginId' => 'Choose an import source.']));
 
         $this->post('/admin/imports', ['pluginId' => self::SOURCE_ID])->assertRedirect('http://localhost/admin/imports');
         $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::source(), self::source(['id' => 'ImportSourceId00000002', 'name' => 'Second source'])], 'nextCursor' => null]);
 
         $page = $this->get('/admin/imports');
 
         $page->assertSee('There is no import source with that id.')->assertSee('Choose an import source.');
-        $page->assertSee('class="form-control is-invalid" id="startSource" name="pluginId" value="'.self::SOURCE_ID.'"', false);
+        $page->assertSee('<div class="invalid-feedback d-block mb-2" id="startSourceError">Choose an import source.</div>', false);
+        $this->assertMatchesRegularExpression('#name="pluginId" value="'.self::SOURCE_ID.'"\s+checked>#', (string) $page->getContent(), 'What was chosen is put back.');
     }
 
     public function test_a_run_shows_its_comparison_and_the_records_it_could_not_place(): void
@@ -161,12 +165,13 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('data-testid="dryRun"', false)->assertSee('Writes nothing');
+        $response->assertSee('data-testid="dryRun"', false)->assertSee('A dry run changes nothing');
         $response->assertSeeInOrder(['Members on the first plan, current', '120', '118', '-2', 'Members on the second plan, lapsed', '7', '7', 'None']);
-        $response->assertSeeInOrder(['people', 'source-4711', 'Two people here hold its address.']);
+        $response->assertSeeInOrder(['source-4711', 'Person', 'Two people here hold its address.']);
+        $response->assertSee('data-label="There"', false)->assertSee('data-label="Difference"', false);
         $response->assertSee('href="http://localhost/admin/imports/'.self::RUN_ID.'?cursor=nextUnplaced"', false);
-        $response->assertSeeInOrder(['People who look like someone on record', '1']);
-        $response->assertSeeInOrder(['Records it would make', '3', 'Records it would change', '1', 'Records already as the source has them', '120', 'Records it would be refused writing', '0']);
+        $response->assertSeeInOrder(['People who may be duplicates', '1']);
+        $response->assertSeeInOrder(['Records it would add', '3', 'Records it would change', '1', 'Records already up to date', '120', 'Records it would skip', '0']);
         $response->assertDontSee('data-testid="runFailure"', false);
     }
 
@@ -192,12 +197,12 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertDontSee('name="personId"', false)->assertDontSee('value="'.self::LINKED_ID.'"', false);
         $this->assertSame(1, substr_count($html, 'data-testid="unlinkForm"'), 'Only the record linked by hand offers the undo.');
         $response->assertSee('action="http://localhost/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID.'"', false)->assertSee('name="_method" value="DELETE"', false);
-        $response->assertSee('The person\'s details stay as they are now, and the source is no longer in charge of them.', false);
+        $response->assertSee('Their details stay as they are now, and later imports no longer update them.', false);
         $this->assertSame(1, substr_count($html, 'data-testid="settleForm"'), 'Only the record gone and not settled offers the settling.');
         $response->assertSee('action="http://localhost/admin/imports/'.self::RUN_ID.'/settlements"', false);
         $response->assertSee('name="kind" value="memberships"', false)->assertSee('name="sourceReference" value="source-4714"', false)->assertSee('name="endsOn"', false);
-        $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'Not settled']);
-        $response->assertSeeInOrder(['source-4713', 'Linked by hand', 'source-4714', 'Settle it', 'source-4715', 'Settled']);
+        $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'Not dealt with']);
+        $response->assertSeeInOrder(['source-4713', 'Linked by an admin', 'source-4714', 'Mark as dealt with', 'source-4715', 'Dealt with']);
     }
 
     public function test_a_record_no_longer_given_whose_link_ended_another_way_says_how_and_is_not_offered_the_settling(): void
@@ -214,7 +219,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder(['source-4722', 'Settled', 'source-4723', 'its link was undone by hand', 'source-4724', 'its link ended when its person left the household']);
+        $response->assertSeeInOrder(['source-4722', 'Dealt with', 'source-4723', 'An admin undid its link', 'source-4724', 'Its link ended when the person left the household']);
         $response->assertDontSee('data-testid="settleForm"', false);
     }
 
@@ -230,7 +235,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->get('/admin/imports/'.self::RUN_ID)->assertOk()
             ->assertDontSee('data-testid="findPersonToLink"', false)->assertDontSee('data-testid="unlinkForm"', false)->assertDontSee('data-testid="settleForm"', false)
-            ->assertSee('Not settled');
+            ->assertSee('Not dealt with');
     }
 
     public function test_the_person_to_link_is_found_by_search_and_leads_to_the_confirm(): void
@@ -280,8 +285,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         self::assertAnAdminPage($response);
         $response->assertSee('Link the record to Sample Person?');
-        $response->assertSeeInOrder(['Person', 'Sample Person', 'Email address', 'sample.person@example.org', 'Signs in as', 'signs.in@example.org', 'Import source', 'Sample source', 'Source\'s reference', 'source-4711']);
-        $response->assertSee('the source is in charge of Sample Person\'s details', false);
+        $response->assertSeeInOrder(['Person', 'Sample Person', 'Email address', 'sample.person@example.org', 'Sign-in email', 'signs.in@example.org', 'Imported from', 'Sample source', 'Reference', 'source-4711']);
+        $response->assertSee('later imports update Sample Person\'s details from this record', false);
         $response->assertSee('action="http://localhost/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID.'"', false);
         $response->assertSee('name="pluginId" value="'.self::SOURCE_ID.'"', false)->assertSee('name="sourceReference" value="source-4711"', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks'));
@@ -296,7 +301,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->get('/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711')->assertOk()
             ->assertSee('Sample Person')->assertDontSee('data-testid="linkPersonEmail"', false)->assertDontSee('data-testid="linkPersonSignIn"', false)
-            ->assertSee('<code>'.self::SOURCE_ID.'</code>', false);
+            ->assertSee('the system you are importing from')->assertDontSee('>'.self::SOURCE_ID.'<', false);
 
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/people/OtherPersonId000000001', 404, self::refusal('notFound', 'There is no such person.'));
@@ -321,7 +326,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheProof('POST', $action)
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The record was linked to the person. The next run brings them up to date from it.');
+            ->assertSessionHas('admin.done', 'The record is linked to the person. The next import updates their details from it.');
         $sent = $this->api->callsTo('POST', $path);
         $this->assertCount(2, $sent);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'], $sent[1]['body']);
@@ -353,7 +358,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheProof('DELETE', $action)
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The link was undone. The person\'s details stay as they are, and the source is no longer in charge of them.');
+            ->assertSessionHas('admin.done', 'The link was undone. The person\'s details stay as they are, and later imports no longer update them.');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
     }
 
@@ -384,7 +389,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheProof('POST', $action)
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The record is settled. It is listed and counted no more.');
+            ->assertSessionHas('admin.done', 'The record is marked as dealt with. It is off the list and out of the counts.');
         $sent = $this->api->callsTo('POST', '/api/v1/importSettlements');
         $this->assertCount(2, $sent);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
@@ -423,6 +428,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $page->assertSee('Another system bills this membership.')->assertSee('Give no day for this membership.');
         $page->assertSee('is-invalid', false)->assertSee('value="'.$day.'"', false);
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="settle-[0-9a-f]{16}"[^>]*data-testid="settleForm"[^>]*\sopen[\s=>]#', (string) $page->getContent(), 'The refused row\'s box is drawn open, so its words are seen with script off.');
         $this->post('/admin/imports/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'contact', 'sourceReference' => 'source-4714'])
             ->assertRedirect('http://localhost/admin/imports/'.self::RUN_ID);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/importSettlements'), 'A line of no kind the API names is not sent.');
@@ -437,8 +443,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/imports/'.self::RUN_ID)->assertOk();
 
         $response->assertSee('data-testid="runFailure"', false)->assertSeeInOrder(['The run failed', 'The source answered with a page it could not read.']);
-        $response->assertSeeInOrder(['Records made', '4', 'Records changed', '2', 'Records already as the source has them', '9', 'Records it was refused writing', '1']);
-        $response->assertDontSee('Records it would make');
+        $response->assertSeeInOrder(['Records added', '4', 'Records changed', '2', 'Records already up to date', '9', 'Records skipped', '1']);
+        $response->assertDontSee('Records it would add');
     }
 
     public function test_a_run_the_api_does_not_find_is_its_refusal(): void
@@ -505,11 +511,12 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     /**
      * An import source as `listPlugins` answers it.
      *
+     * @param  array<string, mixed>  $overrides  Fields to change.
      * @return array<string, mixed>
      */
-    private static function source(): array
+    private static function source(array $overrides = []): array
     {
-        return [
+        return [...[
             'id' => self::SOURCE_ID,
             'name' => 'Sample source',
             'capability' => 'importSourceInterface',
@@ -523,6 +530,6 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'incomingWebhookAddress' => null,
             'listensTo' => [],
             'recentFaultCount' => 0,
-        ];
+        ], ...$overrides];
     }
 }

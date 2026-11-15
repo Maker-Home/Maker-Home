@@ -1,13 +1,18 @@
-{{-- The form that registers a client (App\Http\Controllers\Admin\Clients\ShowNewClient). --}}
-<x-layouts.admin title="Register a client">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Register a client</h1>
-    </div>
-    <x-admin.flash />
-    <section class="card" aria-labelledby="newClientTitle">
-        <div class="card-header"><h2 class="card-title" id="newClientTitle">The client</h2></div>
-        <div class="card-body">
-            @include('admin.clients.form', ['client' => null, 'action' => route('admin.clients.register'), 'method' => 'POST', 'submit' => 'Register the client'])
-        </div>
-    </section>
+{{--
+    The form that registers a client (App\Http\Controllers\Admin\Clients\ShowNewClient). It is a form's own
+    page (<x-modal-page>): the list opens it in a modal, and it is a page of its own with script off. The
+    client's secret is never shown here, nor in the modal: registering asks a fresh proof each time, which
+    closes the modal, and the secret is shown on the whole page that answers the dialog.
+--}}
+@php
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
+@endphp
+<x-layouts.admin title="Register an app" width="reading">
+    <x-modal-page title="Register an app" id="newClient" testid="clientForm" save="Register the app"
+                  :back="route('admin.clients.index')"
+                  :action="route('admin.clients.register')"
+                  :refusal="$refused">
+        <x-slot:line>You may be asked to confirm it is you. Its secret is shown once, on the next page.</x-slot:line>
+        @include('admin.clients.form', ['client' => null, 'refused' => $refused])
+    </x-modal-page>
 </x-layouts.admin>

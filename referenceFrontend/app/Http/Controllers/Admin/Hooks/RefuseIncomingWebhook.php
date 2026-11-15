@@ -40,7 +40,7 @@ final readonly class RefuseIncomingWebhook
             $this->api->refuseIncomingWebhook($incomingWebhookId),
             'refuseIncomingWebhook',
             $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId]),
-            'The call was given up. The later calls about its record no longer wait for it.',
+            'The message was given up. Later messages about the same record no longer wait for it.',
         );
     }
 }

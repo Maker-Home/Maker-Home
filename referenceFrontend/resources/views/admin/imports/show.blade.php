@@ -1,28 +1,32 @@
 {{--
-    One import run (App\Http\Controllers\Admin\Imports\ShowImportRun): why it failed, its facts with what it
-    made, changed, left and was refused (what it would do, for a dry run), its comparison with the source,
-    and the records it could not place, a page at a time, each settled by hand from its row as the API
-    says it can be (admin/imports/unplacedActions.blade.php, offered where $mayLink). A finished dry run offers the real
-    run of its source, behind a confirm that names the source and says it writes.
+    One import run (App\Http\Controllers\Admin\Imports\ShowImportRun). A finished trial run leads with the
+    real run of its plugin, in the page's header, behind an "are you sure" that names the plugin and says
+    it writes. Then why it failed; beside the main column the run's facts with what it made, changed, left
+    and was refused (what it would do, for a trial run); in the main column its comparison with the outside
+    system, which stacks into one block a line on a phone, and the records it could not place, a page at a
+    time, each settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php,
+    offered where $mayLink).
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
+    $source = $sourceName ?? 'that system';
 @endphp
 <x-layouts.admin title="Import run">
-    <div class="page-header d-print-none">
-        <div class="row align-items-center g-2">
-            <div class="col">
-                <div class="page-pretitle"><a href="{{ route('admin.imports') }}">Imports</a></div>
-                <h1 class="page-title">{{ $run->dryRun ? 'A dry run' : 'A real run' }}{{ $run->personId !== null ? ' for one person' : '' }}</h1>
-            </div>
-            <div class="col-auto">
-                @if ($run->dryRun)
-                    <span class="badge bg-info-lt me-1" data-testid="dryRun">Writes nothing</span>
-                @endif
-                <span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</span>
-            </div>
-        </div>
-    </div>
+    <x-page-header :title="($run->dryRun ? 'A dry run' : 'A real run').($run->personId !== null ? ' for one person' : '')" :back="route('admin.imports')" back-label="Imports">
+        @if ($run->dryRun)
+            <span class="badge bg-info-lt me-1" data-testid="dryRun">A dry run changes nothing</span>
+        @endif
+        <span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</span>
+        @if ($offerRealRun)
+            <x-slot:actions>
+                <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.imports.startReal')">
+                    <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
+                    <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
+                    <p class="mb-0">It starts at once and runs in the background.</p>
+                </x-confirm-action>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
@@ -33,141 +37,79 @@
         </div>
     @endif
 
-    <div class="row row-cards">
-        <div class="col-12 col-lg-5">
-            <section class="card" aria-labelledby="factsTitle">
-                <div class="card-header"><h2 class="card-title" id="factsTitle">The run</h2></div>
-                <div class="card-body">
-                    <dl class="row mb-0" data-testid="runFacts">
-                        <dt class="col-sm-6">Import source</dt>
-                        <dd class="col-sm-6"><a href="{{ route('admin.plugins.show', ['pluginId' => $run->pluginId]) }}">@if ($sourceName !== null){{ $sourceName }}@else<code>{{ $run->pluginId }}</code>@endif</a></dd>
-                        @if ($run->personId !== null)
-                            <dt class="col-sm-6">Person</dt>
-                            <dd class="col-sm-6"><code>{{ $run->personId }}</code></dd>
-                        @endif
-                        <dt class="col-sm-6">Started by</dt>
-                        <dd class="col-sm-6">@if ($run->startedByPersonId === null) The schedule @else <code>{{ $run->startedByPersonId }}</code> @endif</dd>
-                        <dt class="col-sm-6">Started</dt>
-                        <dd class="col-sm-6"><x-moment :at="$run->startedAt" /></dd>
-                        <dt class="col-sm-6">Finished</dt>
-                        <dd class="col-sm-6"><x-moment :at="$run->finishedAt" /></dd>
-                        <dt class="col-sm-6">{{ $run->dryRun ? 'Records it would make' : 'Records made' }}</dt>
-                        <dd class="col-sm-6" data-testid="madeCount">{{ $run->madeCount }}</dd>
-                        <dt class="col-sm-6">{{ $run->dryRun ? 'Records it would change' : 'Records changed' }}</dt>
-                        <dd class="col-sm-6" data-testid="changedCount">{{ $run->changedCount }}</dd>
-                        <dt class="col-sm-6">Records already as the source has them</dt>
-                        <dd class="col-sm-6" data-testid="unchangedCount">{{ $run->unchangedCount }}</dd>
-                        <dt class="col-sm-6">{{ $run->dryRun ? 'Records it would be refused writing' : 'Records it was refused writing' }}</dt>
-                        <dd class="col-sm-6" data-testid="refusedCount">{{ $run->refusedCount }}</dd>
-                        <dt class="col-sm-6">Records not placed</dt>
-                        <dd class="col-sm-6">{{ $run->unplacedCount }}</dd>
-                        <dt class="col-sm-6">People who look like someone on record</dt>
-                        <dd class="col-sm-6">{{ $run->possibleDuplicateCount }}</dd>
-                    </dl>
-                </div>
-                @if ($offerRealRun)
-                    <div class="card-footer">
-                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#realRunModal">Start the real run</button>
-                    </div>
-                @endif
-            </section>
-        </div>
-        <div class="col-12 col-lg-7">
-            <section class="card" aria-labelledby="comparisonTitle">
-                <div class="card-header"><h2 class="card-title" id="comparisonTitle">Compared with the source</h2></div>
-                @if ($run->comparison === [])
-                    <div class="card-body"><p class="mb-0" data-testid="noComparison">The comparison comes when the run finishes.</p></div>
-                @else
-                    <div class="table-responsive" tabindex="0" role="region" aria-label="The comparison, which scrolls sideways on a narrow screen">
-                        <table class="table card-table table-vcenter" data-testid="comparison">
-                            <thead>
-                                <tr>
-                                    <th scope="col">What is counted</th>
-                                    <th scope="col">At the source</th>
-                                    <th scope="col">Here</th>
-                                    <th scope="col">Difference</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($run->comparison as $row)
-                                    <tr>
-                                        <td>{{ $row->measure }}</td>
-                                        <td>{{ $row->source }}</td>
-                                        <td>{{ $row->here }}</td>
-                                        <td>
-                                            @if ($row->here === $row->source)
-                                                <span class="badge bg-success-lt">None</span>
-                                            @else
-                                                <span class="badge bg-warning-lt">{{ $row->here - $row->source }}</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="card-footer text-secondary">Money is counted in minor units.</div>
-                @endif
-            </section>
-        </div>
-        <div class="col-12">
-            <section class="card" aria-labelledby="unplacedTitle">
-                <div class="card-header"><h2 class="card-title" id="unplacedTitle">Records it could not place</h2></div>
-                @if ($unplacedRefusal !== null)
-                    <div class="card-body"><x-refusal :refusal="$unplacedRefusal" /></div>
-                @elseif ($unplaced === [])
-                    <div class="card-body"><p class="mb-0" data-testid="noUnplaced">Every record was placed.</p></div>
-                @else
-                    <div class="table-responsive" tabindex="0" role="region" aria-label="The records not placed, which scroll sideways on a narrow screen">
-                        <table class="table card-table table-vcenter" data-testid="unplaced">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Kind</th>
-                                    <th scope="col">Source's reference</th>
-                                    <th scope="col">Why</th>
-                                    <th scope="col">Settle it</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($unplaced as $record)
-                                    <tr>
-                                        <td>{{ $record->kind }}</td>
-                                        <td><code>{{ $record->sourceReference }}</code></td>
-                                        <td>{{ $record->reason }}</td>
-                                        <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'refusal' => $refusal])</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="card-footer">
-                        <x-admin.pager :first="$firstUnplaced" :next="$nextUnplaced" label="Pages of the records not placed" />
-                    </div>
-                @endif
-            </section>
-        </div>
-    </div>
+    <x-split>
+        <x-slot:side>
+            <x-card title="The run" id="factsTitle">
+                <dl class="mb-0" data-testid="runFacts">
+                    <dt>Imported from</dt>
+                    <dd><a href="{{ route('admin.plugins.show', ['pluginId' => $run->pluginId]) }}">{{ $sourceName ?? 'A plugin you may not see' }}</a></dd>
+                    @if ($run->personId !== null)
+                        <dt>Person</dt>
+                        <dd><a href="{{ route('admin.people.show', ['personId' => $run->personId]) }}">Their page</a></dd>
+                    @endif
+                    <dt>Started by</dt>
+                    <dd>@if ($run->startedByPersonId === null) The schedule, or someone you may not see @else <a href="{{ route('admin.people.show', ['personId' => $run->startedByPersonId]) }}">An admin</a> @endif</dd>
+                    <dt>Started</dt>
+                    <dd><x-moment :at="$run->startedAt" /></dd>
+                    <dt>Finished</dt>
+                    <dd><x-moment :at="$run->finishedAt" /></dd>
+                    <dt>{{ $run->dryRun ? 'Records it would add' : 'Records added' }}</dt>
+                    <dd data-testid="madeCount">{{ $run->madeCount }}</dd>
+                    <dt>{{ $run->dryRun ? 'Records it would change' : 'Records changed' }}</dt>
+                    <dd data-testid="changedCount">{{ $run->changedCount }}</dd>
+                    <dt>Records already up to date</dt>
+                    <dd data-testid="unchangedCount">{{ $run->unchangedCount }}</dd>
+                    <dt>{{ $run->dryRun ? 'Records it would skip' : 'Records skipped' }}</dt>
+                    <dd data-testid="refusedCount">{{ $run->refusedCount }}</dd>
+                    <dt>Records not matched</dt>
+                    <dd>{{ $run->unplacedCount }}</dd>
+                    <dt>People who may be duplicates</dt>
+                    <dd class="mb-0">{{ $run->possibleDuplicateCount }}</dd>
+                </dl>
+            </x-card>
+        </x-slot:side>
 
-    @if ($offerRealRun)
-        <div class="modal modal-blur fade" id="realRunModal" tabindex="-1" aria-labelledby="realRunModalTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <form class="modal-content" method="post" action="{{ route('admin.imports.startReal') }}" data-testid="realRunForm">
-                    @csrf
-                    <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
-                    <div class="modal-header">
-                        <h2 class="modal-title h3" id="realRunModalTitle">Bring in {{ $sourceName ?? $run->pluginId }} for real?</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p>A real run reads {{ $sourceName ?? $run->pluginId }} again and writes what it finds here. This dry run found that it would make {{ $run->madeCount }} records, change {{ $run->changedCount }} and be refused {{ $run->refusedCount }}; the source may have changed since.</p>
-                        <p class="mb-0">It starts at once and is worked in the background.</p>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Write nothing</button>
-                        <button type="submit" class="btn btn-danger">Start the real run</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    @endif
+        <x-card :title="'Compared with '.($sourceName ?? 'the system you are importing from')" id="comparisonTitle" flush>
+            @if ($run->comparison === [])
+                <div class="card-body"><x-empty testid="noComparison">The comparison comes when the run finishes.</x-empty></div>
+            @else
+                <x-table label="The comparison" :headings="['What', $sourceName ?? 'There', 'Here', 'Difference']" data-testid="comparison">
+                    @foreach ($run->comparison as $row)
+                        <tr>
+                            <td>{{ $row->measure }}</td>
+                            <td>{{ $row->source }}</td>
+                            <td>{{ $row->here }}</td>
+                            <td>
+                                @if ($row->here === $row->source)
+                                    <span class="badge bg-success-lt">None</span>
+                                @else
+                                    <span class="badge bg-warning-lt">{{ $row->here - $row->source }}</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+        </x-card>
+
+        <x-card title="Records that need a look" id="unplacedTitle" class="mt-3" flush>
+            @if ($unplacedRefusal !== null)
+                <div class="card-body"><x-refusal :refusal="$unplacedRefusal" /></div>
+            @elseif ($unplaced === [])
+                <div class="card-body"><x-empty testid="noUnplaced">Nothing needs a look. Every record was matched.</x-empty></div>
+            @else
+                <x-table label="The records that need a look" :headings="['Reference', 'Kind', 'Why', 'What to do']" actions data-testid="unplaced">
+                    @foreach ($unplaced as $record)
+                        <tr>
+                            <td><code>{{ $record->sourceReference }}</code></td>
+                            <td>{{ IntegrationWords::importKind($record->kind) }}</td>
+                            <td>{{ $record->reason }}</td>
+                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'refusal' => $refusal])</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+                <x-admin.pager :first="$firstUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
+            @endif
+        </x-card>
+    </x-split>
 </x-layouts.admin>

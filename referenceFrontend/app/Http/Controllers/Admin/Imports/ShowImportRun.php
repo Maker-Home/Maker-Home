@@ -96,7 +96,7 @@ final readonly class ShowImportRun
     public static function whatItDid(ImportRun $run): string
     {
         return $run->dryRun
-            ? "Would make {$run->madeCount}, change {$run->changedCount}, leave {$run->unchangedCount} as they are, and be refused {$run->refusedCount}"
-            : "Made {$run->madeCount}, changed {$run->changedCount}, left {$run->unchangedCount} as they were, refused {$run->refusedCount}";
+            ? "Would add {$run->madeCount}, change {$run->changedCount}, leave {$run->unchangedCount} unchanged and skip {$run->refusedCount}"
+            : "Added {$run->madeCount}, changed {$run->changedCount}, left {$run->unchangedCount} unchanged, skipped {$run->refusedCount}";
     }
 }

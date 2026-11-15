@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use App\Http\Middleware\AnswerModal;
 
 /**
  * A queue's settings (docs/design.md QUE-3, QUE-4, D155): the roles that work it and where it posts,
@@ -60,7 +61,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $page = $this->get('/admin/queues')->assertOk();
 
-        $page->assertSee('Posts as weeklyDigest');
+        $page->assertSee('Sends to chat in a way this page does not know')->assertDontSee('weeklyDigest');
     }
 
     public function test_a_queues_settings_with_a_posting_the_frontend_does_not_know_show_it_and_carry_it_as_drawn(): void
@@ -71,7 +72,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/securityEvents/settings')->assertOk();
 
-        $page->assertSee('It posts as <code>weeklyDigest</code>, which this screen does not know.', false);
+        $page->assertSee('This queue sends to chat in a way this page does not know.')->assertDontSee('<code>weeklyDigest</code>', false);
         $content = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="drawn\[mode\]" value="weeklyDigest"#', $content);
         $this->assertDoesNotMatchRegularExpression('#name="mode" value="\w+"\s+required\s+checked#', $content);
@@ -141,7 +142,8 @@ final class QueueSettingsTest extends AdminTestCase
         $confirm = $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
 
         $this->assertCount(0, $this->api->callsTo('PATCH', self::QUEUE), 'Nothing is sent before the confirm.');
-        $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Give Security events to no role?')->assertSee('nobody is shown the items of Security events');
+        $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Leave Security events with no role?')->assertSee('nobody will see the items in Security events');
+        $confirm->assertSee('data-mh-modal-body', false)->assertSee('>Save with no role</button>', false);
         $content = (string) $confirm->getContent();
         $this->assertStringContainsString('<input type="hidden" name="drawn[roleIds][0]" value="'.self::BOARD.'">', $content);
         $this->assertStringContainsString('<input type="hidden" name="noRoleConfirmed" value="1">', $content);
@@ -152,6 +154,27 @@ final class QueueSettingsTest extends AdminTestCase
             ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
+    }
+
+    public function test_a_queues_settings_open_in_the_modal_and_giving_it_to_no_role_is_asked_in_the_same_modal(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        $this->api->always('GET', self::QUEUE, 200, self::queue([self::BOARD], 'none', []));
+        $this->api->answer('PATCH', self::QUEUE, 200, self::queue([], 'none', []));
+        $fromModal = [AnswerModal::HEADER => '1'];
+        $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
+
+        $form = (string) $this->get('/admin/queues/securityEvents/settings', $fromModal)->assertOk()->getContent();
+        $confirm = $this->from('/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn], $fromModal);
+        $saved = $this->from('/admin/queues')->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
+
+        $this->assertSame(1, substr_count($form, 'data-mh-modal-body'));
+        $this->assertStringContainsString('data-mh-modal-title="Security events: settings"', $form);
+        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/queues" data-mh-modal-close>Cancel</a>', $form);
+        $confirm->assertOk()->assertSee('data-mh-modal-title="Leave Security events with no role?"', false);
+        $this->assertSame(1, substr_count((string) $confirm->getContent(), 'data-mh-modal-body'), 'The question is drawn in the modal that asked it.');
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents/settings');
+        $this->assertCount(1, $this->api->callsTo('PATCH', self::QUEUE), 'Only the confirmed form is sent.');
     }
 
     public function test_a_queue_given_to_no_role_says_nobody_sees_its_items_on_its_settings_and_in_the_list(): void
@@ -166,8 +189,8 @@ final class QueueSettingsTest extends AdminTestCase
         $settings = $this->get('/admin/queues/securityEvents/settings')->assertOk();
 
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="givenToNoRole"'));
-        $list->assertSee('Given to no role, so nobody sees its items');
-        $settings->assertSee('data-testid="givenToNoRole"', false)->assertSee('Security events is given to no role, so nobody is shown its items.');
+        $list->assertSee('No role handles it, so nobody sees its items');
+        $settings->assertSee('data-testid="givenToNoRole"', false)->assertSee('No role handles Security events, so nobody sees its items.');
     }
 
     public function test_only_a_transport_that_carries_chat_to_a_shared_place_is_offered(): void

@@ -1,60 +1,46 @@
 {{--
     The outgoing webhook subscriptions (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptions), a
-    page at a time, with a new one offered to a person who may manage them.
+    page at a time, with a new one offered in the page's header to a person who may manage them. On a
+    phone the table stacks.
 --}}
 <x-layouts.admin title="Outgoing webhooks">
-    <div class="page-header d-print-none">
-        <div class="row align-items-center g-2">
-            <div class="col">
-                <h1 class="page-title">Outgoing webhooks</h1>
-                <p class="text-secondary mb-0">Outside addresses that are sent the hooks they chose.</p>
-            </div>
-            @if ($mayManage)
-                <div class="col-auto">
-                    <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}">Add a subscription</a>
-                </div>
-            @endif
-        </div>
-    </div>
+    <x-page-header title="Outgoing webhooks">Web addresses of other systems that are sent a message when something happens here.
+        @if ($mayManage)
+            <x-slot:actions>
+                <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}">Add a webhook</a>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+
+    @inject('access', 'App\Services\Admin\CurrentPerson')
+    @if ($access->holds(\App\ApiClient\PermissionKey::SystemWebhookSubscriptionView) && $access->holds(\App\ApiClient\PermissionKey::SystemWebhookDeliveryView))
+        <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3" />
+    @endif
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <section class="card" aria-labelledby="subscriptionsTitle">
-        <div class="card-header"><h2 class="card-title" id="subscriptionsTitle">Subscriptions</h2></div>
+        <div class="card-header"><h2 class="card-title" id="subscriptionsTitle">Webhooks</h2></div>
         @if ($subscriptions === [])
-            <div class="card-body"><p class="mb-0" data-testid="noSubscriptions">No address is subscribed.</p></div>
+            <div class="card-body"><x-empty testid="noSubscriptions">No outgoing webhooks yet.</x-empty></div>
         @else
-            <div class="table-responsive" tabindex="0" role="region" aria-label="The subscriptions, which scroll sideways on a narrow screen">
-                <table class="table card-table table-vcenter" data-testid="subscriptions">
-                    <thead>
-                        <tr>
-                            <th scope="col">Address</th>
-                            <th scope="col">Hooks</th>
-                            <th scope="col">Personal data</th>
-                            <th scope="col">Last delivered</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($subscriptions as $subscription)
-                            <tr data-testid="subscription">
-                                <td><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>
-                                <td>{{ count($subscription->hooks) }}</td>
-                                <td>
-                                    @if ($subscription->carriesPersonalData)
-                                        <span class="badge bg-warning-lt">Carries personal data</span>
-                                    @else
-                                        Ids and changed fields only
-                                    @endif
-                                </td>
-                                <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <x-table label="The outgoing webhooks" :headings="['Web address', 'Told about', 'Personal data', 'Last delivered']" data-testid="subscriptions">
+                @foreach ($subscriptions as $subscription)
+                    <tr data-testid="subscription">
+                        <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>
+                        <td>{{ \App\Support\Admin\IntegrationWords::hookSummary($subscription->hooks) }}</td>
+                        <td>
+                            @if ($subscription->carriesPersonalData)
+                                <span class="badge bg-warning-lt">Includes personal data</span>
+                            @else
+                                No: record ids and field names only
+                            @endif
+                        </td>
+                        <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
+                    </tr>
+                @endforeach
+            </x-table>
         @endif
-        <div class="card-footer">
-            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the subscriptions" />
-        </div>
+        <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the outgoing webhooks" footer />
     </section>
 </x-layouts.admin>

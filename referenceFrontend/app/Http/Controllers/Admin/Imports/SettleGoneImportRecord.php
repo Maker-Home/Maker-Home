@@ -55,7 +55,7 @@ final readonly class SettleGoneImportRecord
         $typed = ['sourceReference' => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];
         $kind = ImportLineKind::tryFrom(FormInput::sent($request, 'kind') ?? '');
         if ($kind === null) {
-            return $this->answers->back(new ShownRefusal('malformed', 'Nothing was settled: settle the record from its row on the run\'s page.'), $page, $typed);
+            return $this->answers->back(new ShownRefusal('malformed', 'Nothing was changed. Use the button in the record\'s row on the import run\'s page.'), $page, $typed);
         }
         $body = new SettleGoneImportRecordRequest(
             FormInput::sent($request, 'pluginId') ?? '',
@@ -68,7 +68,7 @@ final readonly class SettleGoneImportRecord
             $this->api->settleGoneImportRecord($body),
             'settleGoneImportRecord',
             $page,
-            'The record is settled. It is listed and counted no more.',
+            'The record is marked as dealt with. It is off the list and out of the counts.',
             new ProofFor([], $request),
             $typed,
         );

@@ -12,7 +12,6 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\PortalRefusals;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -21,17 +20,19 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/security`: where the person is signed in, with the device and when each was first seen and
  * last used, and the personal tokens they made, each list a page at a time by its own cursor
- * (docs/design.md POR-16, SEC-21, API-18). From here they end one session or all of them, make a token or
- * revoke one, and go to the portal's own sign-in security pages, where everything about how they sign in is done:
- * the password, the sign-in address and the second factor (API-13).
+ * (docs/design.md POR-16, SEC-21, API-18). From here they end one session or all of them, and make a
+ * token or revoke one. How they sign in, the password, the sign-in address and the second factors, is
+ * the tab beside this one (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity).
  */
 final readonly class ShowSecurity
 {
+    /** The page's title, which is its tab's. */
+    public const string TITLE = 'Where you are signed in';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sessions these are.
      * @param  PortalAnswers  $answers  The page when the API refuses.
-     * @param  UrlGenerator  $urls  The way to the portal's sign-in security pages.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      */
@@ -39,7 +40,6 @@ final readonly class ShowSecurity
         private ApiClient $api,
         private PortalPerson $person,
         private PortalAnswers $answers,
-        private UrlGenerator $urls,
         private Session $session,
         private Factory $views,
     ) {}
@@ -53,22 +53,21 @@ final readonly class ShowSecurity
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', 'Security');
+            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $sessions = $this->api->listSignInSessions($token->personId, FormInput::query($request, 'cursor'));
         if ($sessions instanceof Refusal) {
-            return $this->answers->refusedPage($sessions, 'listSignInSessions', 'Security');
+            return $this->answers->refusedPage($sessions, 'listSignInSessions', self::TITLE);
         }
         $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'));
         if ($tokens instanceof Refusal) {
-            return $this->answers->refusedPage($tokens, 'listPersonalTokens', 'Security');
+            return $this->answers->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
         }
 
         return new Response($this->views->make('portal.security.show', [
             'sessions' => $sessions,
             'tokens' => $tokens,
             'faults' => FormFaults::fromSession($this->session),
-            'signInSecurity' => $this->urls->route('signIn.security', ['returnTo' => $this->urls->route('portal.security', [], false)]),
         ])->render());
     }
 }

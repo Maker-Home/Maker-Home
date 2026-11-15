@@ -46,14 +46,14 @@ final readonly class ChangePluginState
         $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]);
         $state = PluginState::tryFrom(FormInput::sent($request, 'state') ?? '');
         if ($state === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the state to put the plugin in.', ['state' => 'Choose one of the states.']), $page);
+            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose what to set the plugin to.', ['state' => 'Choose one.']), $page);
         }
 
         return $this->answers->settle(
             $this->api->changePluginState($pluginId, new ChangePluginStateRequest($state)),
             'changePluginState',
             $page,
-            'The plugin is now '.mb_strtolower(IntegrationWords::pluginState($state)).'.',
+            IntegrationWords::pluginStateDone($state),
             new ProofFor(['pluginId' => $pluginId], $request),
         );
     }

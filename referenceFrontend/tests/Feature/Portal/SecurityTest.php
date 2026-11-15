@@ -19,7 +19,10 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class SecurityTest extends PortalTestCase
 {
-    public function test_the_page_lists_the_sessions_and_tokens_and_leads_to_the_servers_page(): void
+    /** A browser's own identification string, as the API answers a sign-in's device. */
+    private const string FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0';
+
+    public function test_the_page_lists_where_one_is_signed_in_by_a_short_name_and_the_tokens_under_them(): void
     {
         $this->signInAsMember();
         $this->scriptLists();
@@ -27,12 +30,35 @@ final class SecurityTest extends PortalTestCase
         $response = $this->get('/portal/security');
 
         self::assertPortalPage($response);
-        $response->assertSee('Phone, Sample browser')->assertSee('This browser')->assertSee('Desktop, Sample browser');
-        $response->assertSee('Calendar script');
-        $response->assertSee('href="http://localhost/signInAndSecurity?returnTo=%2Fportal%2Fsecurity"', false);
-        $response->assertSee('Change your password, the address you sign in with and your second factors.')->assertDontSee('own sign-in pages');
-        $response->assertSee('data-mh-sign-out', false);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'"\s+data-mh-sign-out\s*>#', (string) $response->getContent());
+        $html = (string) $response->getContent();
+        $response->assertSee('<title>Where you are signed in · ', false)->assertSee('<h1 class="page-title">Where you are signed in</h1>', false);
+        $response->assertSeeInOrder(['data-testid="signInSessions"', 'This browser', 'Phone, Sample browser', 'Sign out here', 'Firefox on Linux', '>Sign out<'], false);
+        $response->assertDontSee(self::FIREFOX)->assertSee('<span class="visually-hidden"> on Firefox on Linux</span>', false);
+        $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="personalTokens"', 'Personal tokens, for your own scripts', 'Calendar script', 'data-testid="makeTokenForm"'], false);
+        $response->assertSee('A personal token lets your own scripts act as you.')->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
+        $response->assertSee('data-label="Last used"', false)->assertSee('data-actions', false);
+        $response->assertDontSee('returnTo=%2Fportal%2Fsecurity', false)->assertDontSee('Change how you sign in');
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'"\s+data-mh-sign-out(="")?\s*>#', $html);
+        $this->assertDoesNotMatchRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.A::id('otherDevice').'"\s+data-mh-sign-out#', $html, 'Ending another browser\'s sign-in does not sign this one out.');
+    }
+
+    public function test_signing_out_everywhere_is_an_are_you_sure_box_that_signs_this_browser_out(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+
+        $html = (string) $this->get('/portal/security')->getContent();
+
+        $this->assertSame(1, preg_match('#<details class="mh-confirm-action" id="endAll".*?</details>#s', $html, $found), 'The box is on the page.');
+        $box = $found[0] ?? '';
+        $this->assertStringContainsString('<summary class="btn btn-outline-danger">Sign out everywhere</summary>', $box);
+        $this->assertStringContainsString('<h2 class="mh-modal__title" id="endAllTitle">Sign out everywhere?</h2>', $box);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/portal/security/sessions"\s*data-mh-sign-out\s*>#', $box);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $box);
+        $this->assertStringContainsString('You are signed out on every browser and device, this one included.', $box);
+        $this->assertStringContainsString('data-mh-modal-close>Stay signed in</a>', $box);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-danger">Sign out everywhere</button>', $box);
+        $this->assertStringNotContainsString('data-bs-toggle', $html, 'Nothing needs the kit\'s own script to open.');
     }
 
     public function test_the_page_and_how_you_sign_in_share_a_strip_of_tabs_that_leads_each_to_the_other(): void
@@ -79,7 +105,7 @@ final class SecurityTest extends PortalTestCase
         $this->delete('/portal/security/sessions/'.$other)->assertRedirect('http://localhost/portal/security');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other));
-        $this->get('/portal/security')->assertSee('The session was ended. That device is signed out.');
+        $this->get('/portal/security')->assertSee('That device is signed out.')->assertDontSee('The session was ended.');
         $this->assertNotNull(session(SessionSignInStore::GRANT));
     }
 
@@ -204,7 +230,7 @@ final class SecurityTest extends PortalTestCase
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([
             ['id' => $this->sessionId, 'device' => 'Phone, Sample browser', 'firstSeenAt' => A::MOMENT, 'lastUsedAt' => A::MOMENT, 'current' => true],
-            A::signInSession('otherDevice', 'Desktop, Sample browser'),
+            A::signInSession('otherDevice', self::FIREFOX),
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([A::personalToken('calendarToken', 'Calendar script')]));
     }

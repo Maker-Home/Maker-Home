@@ -63,7 +63,7 @@ final class QueuesTest extends AdminTestCase
 
         $response = $this->get('/admin/queues/guardianMissing')->assertOk();
 
-        $response->assertSee('Taken, <time', false);
+        $response->assertSee('Taken by someone you may not see, <time', false);
         $response->assertSee(self::shown('-2 hours'));
         $response->assertDontSee('Nobody');
         $response->assertDontSee('Take it');
@@ -86,7 +86,7 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
 
         $this->get('/admin/queues/guardianMissing')->assertSee('Take it')->assertDontSee('Let it go');
-        $this->get('/admin/queues/guardianMissing')->assertSee('Let it go')->assertSee('Take it again')->assertSee('data-testid="takeLapses"', false)->assertDontSee('Take it</button>', false);
+        $this->get('/admin/queues/guardianMissing')->assertSee('Let it go')->assertSee('Keep it</button>', false)->assertSee('data-testid="takeLapses"', false)->assertDontSee('Take it</button>', false);
     }
 
     public function test_the_taker_renews_a_take_by_taking_the_item_again(): void
@@ -98,7 +98,7 @@ final class QueuesTest extends AdminTestCase
         $page = $this->get('/admin/queues/guardianMissing')->assertOk();
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take')->assertSessionHas('admin.done');
 
-        $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take">\s*<input type="hidden" name="_token"[^>]*>\s*<button type="submit" class="btn btn-primary">Take it again</button>#', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take">\s*<input type="hidden" name="_token"[^>]*>\s*<button type="submit" class="btn btn-primary">Keep it</button>#', (string) $page->getContent());
         $this->assertCount(1, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker'));
     }
 
@@ -214,7 +214,7 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/plugins/PluginTestTestTestTes01"', false)->assertSee('The plugin and its faults');
+        $page->assertSee('href="http://localhost/admin/plugins/PluginTestTestTestTes01"', false)->assertSee('The plugin and its problems');
         $page->assertSee('href="http://localhost/admin/backups"', false);
         $page->assertDontSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
         $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine02"', false);
@@ -232,8 +232,8 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/securityEvents')->assertOk();
 
-        $page->assertSee('Over limit, 14 times')->assertSee('Sign in, counted by address')->assertSee('<code>192.0.2.10</code>', false);
-        $page->assertSee('Wrong password, once')->assertSee('Not shown to you');
+        $page->assertSee('Too many tries, 14 times')->assertSee('Sign in, per IP address')->assertSee('<code>192.0.2.10</code>', false);
+        $page->assertSee('Wrong passwords from one IP address, once')->assertSee('Not shown to you');
         $page->assertSee('href="http://localhost/admin/queues/securityEvents/events/EventEventEventEvent01"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'));
         $this->assertStringNotContainsString('href="http://localhost/admin/limits" data-testid="itemLeadsTo"', (string) $page->getContent());
@@ -318,7 +318,7 @@ final class QueuesTest extends AdminTestCase
         $page->assertDontSee('/admin/queues/disputes/settings', false)->assertDontSee('There is no such queue.');
 
         $page->assertSee('<span class="nav-link-title">Queues</span>', false);
-        $page->assertSee('href="http://localhost/admin/queues/goneQuiet/settings"', false)->assertSee('Given to 1 role')->assertSee('Posts nothing');
+        $page->assertSee('href="http://localhost/admin/queues/goneQuiet">Gone quiet</a>', false)->assertSee('goneQuiet/settings" data-mh-modal="">Settings', false)->assertSee('Handled by 1 role')->assertSee('Sends nothing to chat');
         $page->assertSee('Give your second factor again.')
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         self::assertNothingInline($page);
@@ -362,8 +362,9 @@ final class QueuesTest extends AdminTestCase
         $this->assertSame(['roleIds' => ['NoRoleNoRoleNoRoleNo01', 'RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => []]], $this->api->callsTo('PATCH', $path)[0]['body']);
         $page->assertSee('One of the roles is not on record.')->assertSee('data-code="unknownReference"', false);
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
-        $page->assertSee('Only a person who may see the roles can choose them by name.');
-        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose whether and how the queue posts.']);
+        $page->assertSee('You do not have permission to see the roles, so you cannot choose them here.');
+        $page->assertSee('data-mh-modal-refusal', false);
+        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose what the queue sends to chat.']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 

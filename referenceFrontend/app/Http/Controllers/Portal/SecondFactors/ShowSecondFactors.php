@@ -20,8 +20,8 @@ use Illuminate\Http\Response;
  * them (docs/design.md SEC-2, D199): their authenticator apps, each with a button that removes it, how
  * many passkeys and security keys they have with the way to their own page, how many recovery codes are
  * left unused, and whether a set-up is due because they hold a role and have none. From here they add an
- * app, make a new set of recovery codes, and press Done, which goes on to the page a sign-in kept while
- * the set-up was due ({@see FinishSecondFactors}). No secret and no code is ever on this page: a new
+ * app or make a new set of recovery codes; while a sign-in keeps a page to go on to once the set-up is
+ * done, Continue is offered, which goes on to it ({@see FinishSecondFactors}). No secret and no code is ever on this page: a new
  * app's secret is on the page that answers the press that begins it, and recovery codes on the page that
  * answers the press that makes them.
  */
@@ -58,6 +58,7 @@ final readonly class ShowSecondFactors
 
         return new Response($this->views->make('portal.secondFactors.show', [
             'factors' => $factors,
+            'continues' => $this->session->has(FinishSecondFactors::AFTER_SET_UP),
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

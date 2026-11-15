@@ -3,7 +3,8 @@
 // for; a wrong password and an address nobody signs in with are told the same, in one sentence drawn
 // once, and the password typed is never drawn back; after the free wrong guesses the next one waits, and the right password goes through
 // once the wait is over; the browser holds the frontend's two cookies and none of the server's; signing
-// out signs the browser out, and the next page asks again. A person signing in here never visits the
+// out signs the browser out, and the next page asks again. The registration panel's sign-in comes back to
+// the page it was on, a refusal with the form empty. A person signing in here never visits the
 // server's host: the frontend passes what was typed to the API.
 //
 // A refused form may be drawn again in place with its refusal's status, which the browser logs as an
@@ -111,4 +112,31 @@ test('signing out signs the browser out on the frontend, and the next page asks 
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
     await expect(page.getByRole('region', { name: 'With your password' })).toBeVisible();
     expect(visits, 'the browser never went to the server').toEqual([]);
+});
+
+test('the registration panel\'s sign-in comes back to the page it was on: a refusal with the form empty, then signed in with the member\'s side alone', async ({ page, request }) => {
+    const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
+    const panel = page.getByTestId('registerSample');
+    const member = panel.getByTestId('registerSampleMember');
+
+    await openPage(page, '/components');
+    await member.getByLabel('Email address').fill(made.address);
+    await member.getByLabel('Password').fill(WRONG);
+    await member.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page).toHaveURL(frontendAddress('/components#registerSample'));
+    await expect(member.getByTestId('signInError')).toBeVisible();
+    await expect(member.getByLabel('Email address')).toHaveValue('');
+    await expect(member.getByLabel('Password')).toHaveValue('');
+    expect(await page.content(), 'nothing typed is drawn back').not.toContain(WRONG);
+    expect(await page.content()).not.toContain(made.address);
+
+    await member.getByLabel('Email address').fill(made.address);
+    await member.getByLabel('Password').fill(PASSWORD);
+    await member.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page).toHaveURL(frontendAddress('/components#registerSample'));
+    await expect(panel.getByTestId('registerSampleGuest')).toHaveCount(0);
+    await expect(member.getByRole('button', { name: 'Register and pay $160' })).toBeVisible();
+    await expect(member.getByLabel('Password')).toHaveCount(0);
 });

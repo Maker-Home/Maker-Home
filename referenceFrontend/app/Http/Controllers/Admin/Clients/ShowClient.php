@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Clients;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -15,11 +16,12 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/clients/{clientId}`: one client, in the form that changes its name and return addresses,
- * and removing it (docs/design.md API-14). Its secret is never here.
+ * `GET /admin/clients/{clientId}`: one client, its name, its id and its return addresses, with changing
+ * it (a form's own page, opened in a modal) and removing it (docs/design.md API-14), offered to a person
+ * the API says may manage clients. Its secret is never here.
  *
  * Where the client is the one this site signs people in through, the client the token in use was issued
- * to (`readCurrentToken`), the page, the form and the remove dialog say so: removing it revokes this
+ * to (`readCurrentToken`), the page, the form and the remove box say so: removing it revokes this
  * site's key, and taking away one of this site's own return addresses stops signing in at that name, and
  * only the command line puts it back (D185). This site's return addresses are one for each of its own
  * addresses, MH_FRONTEND_ADDRESSES, joined to the return's path, and never one built from the request's
@@ -30,7 +32,8 @@ final readonly class ShowClient
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  CurrentPerson  $person  The token in use, which names this site's own client.
+     * @param  CurrentPerson  $person  The token in use, which names this site's own client, and whether
+     *                                 the person may change and remove clients.
      * @param  UrlGenerator  $urls  The path of this site's return address.
      * @param  FrontendWiring  $wiring  This site's own addresses.
      * @param  Factory  $views  Blade.
@@ -62,6 +65,7 @@ final readonly class ShowClient
         return new Response($this->views->make('admin.clients.show', [
             'client' => $client,
             'ownClient' => $token instanceof CurrentToken && $token->clientId === $client->id,
+            'mayManage' => $this->person->holds(PermissionKey::SystemClientManage),
             'ownAddresses' => array_map(static fn (string $address): string => $address.$returnPath, $this->wiring->frontendAddresses()),
         ])->render());
     }

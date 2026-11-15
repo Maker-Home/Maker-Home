@@ -23,8 +23,8 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         self::assertPortalPage($page);
         $page->assertSee('data-testid="signInSecurity"', false)->assertSee('member@example.org')->assertSee('You have a password.');
         $page->assertSee('href="http://localhost/portal/security/password"', false)->assertSee('Change your password');
-        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('Change your sign-in address');
-        $page->assertSee('href="/portal/security/secondFactors"', false);
+        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('Change your sign-in email');
+        $page->assertSee('Sign-in email')->assertSee('href="http://localhost/portal/security/secondFactors"', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendProofs'), 'Reading asks no proof.');
     }
 
@@ -35,7 +35,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
 
         $page = $this->get('/portal/security/signIn');
 
-        $page->assertSee('You have no password that signs you in.')->assertSee('Set a password')->assertSee('None');
+        $page->assertSee('You have no password. You can set one.')->assertSee('Set a password')->assertSee('None');
     }
 
     public function test_a_read_the_server_refuses_is_the_refusal_page_in_its_words(): void

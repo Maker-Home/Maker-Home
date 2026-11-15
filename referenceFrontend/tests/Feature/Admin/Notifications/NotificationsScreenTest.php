@@ -30,8 +30,36 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Notifications', true);
-        $response->assertSeeInOrder([self::KEY, 'membership.lapsed', 'The person concerned', 'Email, Chat direct message', 'At a decent hour', 'No']);
+        $response->assertSeeInOrder(['/admin/notifications/'.self::KEY.'">Membership lapsed</a>', '<td data-label="Sent when">Membership lapsed</td>', 'The person concerned', 'Email, Chat direct message', 'At a decent hour', 'No'], false);
+        $response->assertDontSee('membership.lapsed');
         $response->assertSee('href="http://localhost/admin/notifications?cursor=nextNotifications"', false);
+    }
+
+    public function test_a_notification_and_its_trigger_are_named_in_words_and_never_by_their_keys(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView);
+        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [
+            self::notification(['key' => 'security.passwordChanged', 'hook' => 'password.changed']),
+            self::notification(['key' => 'signIn.link', 'hook' => null]),
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/notifications')->assertOk();
+
+        $response->assertSeeInOrder(['>Security: password changed</a>', '>Password changed</td>', '>Sign in: link</a>', '<td data-label="Sent when">—</td>'], false);
+        $response->assertDontSee('>security.passwordChanged<', false)->assertDontSee('>password.changed<', false)->assertDontSee('Not a hook');
+    }
+
+    public function test_one_notification_is_titled_in_words_and_shows_its_key_once_under_what_it_is(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView);
+        $this->api->answer('GET', self::PATH, 200, self::notification(['hook' => null]));
+
+        $response = $this->get('/admin/notifications/'.self::KEY)->assertOk();
+
+        $response->assertSee('<title>Membership lapsed', false)->assertSee('<h1 class="page-title">Membership lapsed</h1>', false);
+        $response->assertSee('href="http://localhost/admin/notifications"', false);
+        $response->assertSeeInOrder(['data-testid="definition"', 'Sent when', '<dd class="col-sm-7">—</dd>', 'Key', '<code>'.self::KEY.'</code>'], false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), '>'.self::KEY.'<'), 'The key is shown once, as the name it is found by.');
     }
 
     public function test_a_person_without_the_permission_is_not_offered_the_screen(): void

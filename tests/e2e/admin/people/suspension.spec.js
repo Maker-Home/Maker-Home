@@ -17,13 +17,16 @@ test('a person is suspended through a fresh proof', async ({ page, request }) =>
     // Signing in lands on the person's page; it is checked as every page is once it shows the suspension.
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: personPage });
 
-    const suspension = page.getByTestId('suspensionForm');
-    await suspension.getByLabel('Why').fill('Left the door propped open.');
-    await suspension.getByRole('button', { name: 'Suspend' }).click();
+    // The page leads with the action: an "are you sure" box that asks why, shown as a modal.
+    await page.getByTestId('suspend').locator('summary').click();
+    const box = page.getByTestId('modalDialog');
+    await expect(box.getByRole('heading', { name: /^Suspend / })).toBeVisible();
+    await box.getByLabel('Why').fill('Left the door propped open.');
+    await box.getByRole('button', { name: 'Suspend' }).click();
     await giveFreshProof(page, admin);
 
     await expect(page).toHaveURL(new RegExp(`${personPage}$`));
-    await expect(page.getByTestId('done')).toContainText('The person is suspended.');
+    await expect(page.getByTestId('done')).toContainText('The person is suspended');
     await expect(page.getByTestId('suspendedBadge')).toBeVisible();
     await expect(page.getByTestId('suspended')).toHaveText('Yes');
     await openPage(page, personPage);
@@ -35,7 +38,8 @@ test('a suspension is lifted through a fresh proof', async ({ page, request }) =
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: personPage });
     await expect(page.getByTestId('suspended')).toHaveText('Yes');
 
-    await page.getByTestId('suspensionForm').getByRole('button', { name: 'Lift the suspension' }).click();
+    await page.getByTestId('reinstate').locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Lift the suspension' }).click();
     await giveFreshProof(page, admin);
 
     await expect(page).toHaveURL(new RegExp(`${personPage}$`));

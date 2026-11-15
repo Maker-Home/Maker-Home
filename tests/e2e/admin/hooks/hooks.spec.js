@@ -1,6 +1,6 @@
 // The hooks and webhooks screens, driven as an admin does (docs/design.md ADM-5, INT-8, OPS-13): a
 // subscription added with the fresh proof given and its signing secret shown once, one changed with
-// what was not touched kept, one opened and removed behind its confirm, and the two logs opened. Every page passes the shared checks under the
+// what was not touched kept, one opened and removed behind its "are you sure", and the two logs opened. Every page passes the shared checks under the
 // console watch.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -27,9 +27,9 @@ test('adding a subscription asks for a fresh proof and shows its signing secret 
     const address = `https://${host}:9/in`;
     await openPage(page, '/admin/webhooks/new');
 
-    await page.getByLabel('Address', { exact: true }).fill(address);
-    await page.getByLabel('person.created').check();
-    await page.getByRole('button', { name: 'Add the subscription' }).click();
+    await page.getByLabel('Web address', { exact: true }).fill(address);
+    await page.getByLabel('Person created', { exact: true }).check();
+    await page.getByRole('button', { name: 'Add the webhook' }).click();
     await giveFreshProof(page, admin);
 
     const secret = page.getByTestId('signingSecret');
@@ -46,12 +46,13 @@ test('a subscription is removed behind its confirm and leaves the list', async (
     await openPage(page, '/admin/webhooks');
     await page.getByRole('link', { name: made.address }).click();
 
-    await page.getByRole('button', { name: 'Remove it' }).click();
-    const confirm = page.getByRole('dialog', { name: 'Remove this subscription?' });
+    await page.getByTestId('removeSubscriptionForm').locator('summary').click();
+    const confirm = page.getByTestId('modalDialog');
+    await expect(confirm.getByRole('heading', { name: 'Remove this webhook?' })).toBeVisible();
     await expect(confirm).toContainText(made.address);
-    await confirm.getByRole('button', { name: 'Remove' }).click();
+    await confirm.getByRole('button', { name: 'Remove it' }).click();
 
-    await expect(page.getByTestId('notice')).toContainText('The subscription was removed.');
+    await expect(page.getByTestId('notice')).toContainText('The webhook was removed.');
     await expect(page.getByRole('link', { name: made.address })).toHaveCount(0);
 });
 
@@ -62,14 +63,14 @@ test('a subscription changed through the fresh proof keeps what was not touched'
     await page.getByRole('link', { name: made.address }).click();
     const subscriptionPage = new URL(page.url()).pathname;
 
-    await page.getByLabel('membership.lapsed').check();
-    await page.getByRole('button', { name: 'Save the subscription' }).click();
+    await page.getByLabel('Membership lapsed', { exact: true }).check();
+    await page.getByRole('button', { name: 'Save the webhook' }).click();
     await giveFreshProof(page, admin);
 
-    await expect(page.getByTestId('notice')).toHaveText('The subscription was changed.');
+    await expect(page.getByTestId('notice')).toHaveText('The webhook was saved.');
     await openPage(page, subscriptionPage);
-    await expect(page.getByLabel('membership.lapsed')).toBeChecked();
-    await expect(page.getByLabel('person.created')).toBeChecked();
+    await expect(page.getByLabel('Membership lapsed', { exact: true })).toBeChecked();
+    await expect(page.getByLabel('Person created', { exact: true })).toBeChecked();
     await expect(page.getByRole('heading', { name: made.address })).toBeVisible();
     await expect(page.getByTestId('signingSecret')).toHaveCount(0);
 });

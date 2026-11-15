@@ -1,85 +1,58 @@
 {{--
-    The plugins (App\Http\Controllers\Admin\Plugins\ShowPlugins): each with its capability, its
-    state, whether it does not fit (the API's reason on hover; the plugin's page says it whole) and its
-    recent faults, filtered as listPlugins takes it, a page at a time.
+    The plugins (App\Http\Controllers\Admin\Plugins\ShowPlugins): each with what it is used for, its one
+    status word (On, Winding down, Past records only, Off, or Not running where it cannot run, the API's
+    reason on hover; the plugin's page says it whole) and its problems in the last day, filtered by status
+    with plain choices that are links, a page at a time. On a phone the table stacks.
 --}}
 @php
-    use App\ApiClient\Capability;
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
+    $chips = [['label' => 'All', 'href' => route('admin.plugins'), 'current' => $state === null]];
+    foreach (PluginState::cases() as $case) {
+        $chips[] = ['label' => IntegrationWords::pluginState($case), 'href' => route('admin.plugins', ['state' => $case->value]), 'current' => $state === $case];
+    }
+    $filtered = $state !== null || $capability !== null;
 @endphp
 <x-layouts.admin title="Plugins">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Plugins</h1>
-        <p class="text-secondary mb-0">Each plugin whose directory is in place, as its manifest describes it.</p>
-    </div>
+    <x-page-header title="Plugins">Each plugin connects one outside system, such as a payment company, email or chat.</x-page-header>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="get" action="{{ route('admin.plugins') }}" class="row g-2 align-items-end" data-testid="pluginFilters">
-                <div class="col-12 col-md-4">
-                    <label class="form-label" for="filterCapability">Capability</label>
-                    <select class="form-select" id="filterCapability" name="capability">
-                        <option value="">Every capability</option>
-                        @foreach (Capability::cases() as $case)
-                            <option value="{{ $case->value }}" @selected($capability === $case)>{{ IntegrationWords::capability($case) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-12 col-md-4">
-                    <label class="form-label" for="filterState">State</label>
-                    <select class="form-select" id="filterState" name="state">
-                        <option value="">Every state</option>
-                        @foreach (PluginState::cases() as $case)
-                            <option value="{{ $case->value }}" @selected($state === $case)>{{ IntegrationWords::pluginState($case) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-12 col-md-auto">
-                    <button type="submit" class="btn btn-primary w-100">Show</button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <x-chips label="Show plugins by status" :chips="$chips" class="mb-3" data-testid="pluginFilters" />
 
     <section class="card" aria-labelledby="pluginsTitle">
         <div class="card-header"><h2 class="card-title" id="pluginsTitle">Installed plugins</h2></div>
         @if ($plugins === [])
-            <div class="card-body"><p class="mb-0" data-testid="noPlugins">No plugin is installed that fits.</p></div>
-        @else
-            <div class="table-responsive" tabindex="0" role="region" aria-label="The plugins, which scroll sideways on a narrow screen">
-                <table class="table card-table table-vcenter" data-testid="plugins">
-                    <thead>
-                        <tr>
-                            <th scope="col">Name</th>
-                            <th scope="col">Capability</th>
-                            <th scope="col">State</th>
-                            <th scope="col">Built for version</th>
-                            <th scope="col">Recent faults</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($plugins as $plugin)
-                            <tr data-testid="plugin">
-                                <td><a href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">{{ $plugin->name }}</a></td>
-                                <td>{{ IntegrationWords::capability($plugin->capability) }}</td>
-                                <td><span class="badge {{ IntegrationWords::pluginStateBadge($plugin->state) }}">{{ IntegrationWords::pluginState($plugin->state) }}</span>@if (! $plugin->fits) <span class="badge bg-danger-lt" data-testid="pluginUnfit" title="{{ $plugin->unfitReason }}">Does not fit</span>@endif</td>
-                                <td>{{ $plugin->interfaceVersion }}</td>
-                                <td>
-                                    @if ($plugin->recentFaultCount > 0)
-                                        <span class="badge bg-danger-lt">{{ $plugin->recentFaultCount }}</span>
-                                    @else
-                                        0
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="card-body">
+                <x-empty testid="noPlugins">
+                    {{ $filtered ? 'No plugins match.' : 'No plugins are installed.' }}
+                    @if ($filtered)
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins') }}">Show all</a></x-slot:action>
+                    @endif
+                </x-empty>
             </div>
+        @else
+            <x-table label="The plugins" :headings="['Plugin', 'Used for', 'Status', 'Problems in the last day']" data-testid="plugins">
+                @foreach ($plugins as $plugin)
+                    <tr data-testid="plugin">
+                        <td><a href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">{{ $plugin->name }}</a></td>
+                        <td>{{ IntegrationWords::capability($plugin->capability) }}</td>
+                        <td>
+                            @if ($plugin->fits)
+                                <span class="badge {{ IntegrationWords::pluginStateBadge($plugin->state) }}">{{ IntegrationWords::pluginState($plugin->state) }}</span>
+                            @else
+                                <span class="badge bg-danger-lt" data-testid="pluginUnfit" title="{{ $plugin->unfitReason }}">Not running</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if ($plugin->recentFaultCount > 0)
+                                <span class="badge bg-danger-lt">{{ $plugin->recentFaultCount }}</span>
+                            @else
+                                None
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
         @endif
-        <div class="card-footer">
-            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the plugins" />
-        </div>
+        <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the plugins" footer />
     </section>
 </x-layouts.admin>

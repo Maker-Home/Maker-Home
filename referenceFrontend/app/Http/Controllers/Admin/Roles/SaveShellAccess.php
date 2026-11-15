@@ -46,6 +46,6 @@ final readonly class SaveShellAccess
             return $this->answers->actionRefused($saved, 'patchSetting', ['settingKey' => ShellAccess::SETTING], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.roles.holdings'), 'The list of who has a shell was saved.');
+        return $this->answers->done($this->urls->route('admin.roles.holdings'), 'The list of who has access to the server was saved.');
     }
 }

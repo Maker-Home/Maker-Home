@@ -72,7 +72,7 @@ final readonly class StartImportRun
         if (! $answer instanceof ImportRun) {
             return $this->answers->settle($answer, 'startImportRun', $back, '', null, ['pluginId' => $pluginId]);
         }
-        $this->feedback->done($answer->dryRun ? 'A dry run was started. It writes nothing.' : 'An import run was started. It writes what it finds.');
+        $this->feedback->done($answer->dryRun ? 'A dry run was started. It changes nothing.' : 'A real run was started. It saves what it finds.');
 
         return new RedirectResponse($this->urls->route('admin.imports.show', ['importRunId' => $answer->id]), 303);
     }

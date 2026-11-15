@@ -36,9 +36,10 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $begun = $this->api->callsTo('POST', '/api/v1/frontendProofs');
         $this->assertCount(1, $begun);
         $this->assertSame(['operationId' => 'changeOwnPassword', 'pathParameters' => ['personId' => $this->personId]], $begun[0]['body']);
-        $page->assertSee('data-testid="passwordForm"', false)->assertSee('data-testid="proof-action"', false)->assertSee('Change your password.');
+        $page->assertSee('data-testid="passwordForm"', false)->assertSee('<h1 class="page-title">Change your password</h1>', false);
+        $page->assertDontSee('data-testid="proof-action"', false)->assertSee('href="http://localhost/portal/security/signIn"', false);
         $page->assertSee('New password')->assertSee('At least 12 characters. We suggest 16 or more.');
-        $page->assertSee('Password in use')->assertSee('With a code from your authenticator app')->assertSee('With a recovery code');
+        $page->assertSee('Current password')->assertSee('With a code from your authenticator app')->assertSee('With a recovery code');
         $page->assertSee('name="freshProofId" value="'.$this->proofId.'"', false);
         $page->assertSee('name="ways[]" value="authenticatorCode"', false)->assertSee('name="ways[]" value="recoveryCode"', false);
         $page->assertSee('>Change password</button>', false);
@@ -68,7 +69,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $page = $this->get('/portal/security/password');
 
         self::assertPortalPage($page);
-        $page->assertSee('With your password')->assertSee('Password in use');
+        $page->assertSee('With your password')->assertSee('Current password');
         $page->assertDontSee('With a link sent to your email')->assertDontSee('Email me a link')->assertDontSee('/portal/security/password/link');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'name="passwordInUse"'), 'The password in use is asked once.');
     }
@@ -97,7 +98,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
 
         $page = $this->get('/portal/security/password');
 
-        $page->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('works only there');
+        $page->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('Your passkey was made on another site and only works there.');
     }
 
     public function test_the_proof_is_given_and_then_the_password_changed(): void
@@ -260,7 +261,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->post('/portal/security/password/link', ['freshProofId' => $this->proofId])->assertRedirect('http://localhost/portal/security/password');
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/links'));
-        $this->get('/portal/security/password')->assertSee('A link was sent to your email address. Open it in this browser and press Confirm');
+        $this->get('/portal/security/password')->assertSee('We emailed you a link. Open it in this browser and press Confirm.');
     }
 
     public function test_a_proof_the_server_will_not_begin_is_the_refusal_page(): void

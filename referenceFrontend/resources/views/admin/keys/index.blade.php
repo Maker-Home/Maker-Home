@@ -1,58 +1,84 @@
 {{--
-    The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), filtered and a page at a
-    time, each with how it stands and, for a key that signs people in, the client it serves ($clientNames,
-    each client's name by its id).
+    The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), a page at a time, each with
+    how it stands and, for a key that signs people in, the client it serves ($clientNames, each client's
+    name by its id). The filters are links above the list (<x-chips>), each adding or dropping one word of
+    the address, as the API filters: $quiet, $revoked, $readsPersonalData and $outlivesMaker, each null
+    where it is not chosen. A filter the address holds that no chip offers is still shown, so it can be
+    dropped. The Key ID is on the key's own page only. On a phone the table's rows stack. New key, offered where $mayManage says the API lets the
+    person make one, opens the form in a modal.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+@php
+    $chosen = [];
+    foreach (['quiet' => $quiet, 'revoked' => $revoked, 'readsPersonalData' => $readsPersonalData, 'outlivesMaker' => $outlivesMaker] as $filter => $value) {
+        if ($value !== null) {
+            $chosen[$filter] = $value ? 'yes' : 'no';
+        }
+    }
+    $chip = static function (string $label, string $filter, string $value) use ($chosen): array {
+        $current = ($chosen[$filter] ?? null) === $value;
+        $next = $chosen;
+        if ($current) {
+            unset($next[$filter]);
+        } else {
+            $next[$filter] = $value;
+        }
+
+        return ['label' => $label, 'href' => route('admin.keys.index', $next), 'current' => $current];
+    };
+    $chips = [
+        ['label' => 'Every key', 'href' => route('admin.keys.index'), 'current' => $chosen === []],
+        $chip('Not revoked', 'revoked', 'no'),
+        $chip('Stopped checking in', 'quiet', 'yes'),
+        $chip('Can see personal data', 'readsPersonalData', 'yes'),
+        $chip('Maker can no longer back it', 'outlivesMaker', 'yes'),
+        $chip('Revoked', 'revoked', 'yes'),
+    ];
+    foreach (['quiet' => 'Checking in', 'readsPersonalData' => 'Cannot see personal data', 'outlivesMaker' => 'Maker still backs it'] as $filter => $label) {
+        if (($chosen[$filter] ?? null) === 'no') {
+            $chips[] = $chip($label, $filter, 'no');
+        }
+    }
+@endphp
 <x-layouts.admin title="Integration keys">
-    <div class="page-header d-print-none">
-        <div class="row align-items-center g-2">
-            <div class="col"><h1 class="page-title">Integration keys</h1></div>
-            <div class="col-auto"><a class="btn btn-primary" href="{{ route('admin.keys.new') }}">New key</a></div>
-        </div>
-    </div>
+    <x-page-header title="Integration keys">
+        An integration key lets a script, a door reader or another system use MakerHome without a person signing in.
+        <x-slot:actions>
+            @if ($mayManage)
+                <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-testid="newKey">New key</a>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
     <x-admin.flash />
-    <section class="card mb-3" aria-labelledby="keyFiltersTitle">
-        <div class="card-header"><h2 class="card-title" id="keyFiltersTitle">Show</h2></div>
-        <div class="card-body">
-            <form method="get" action="{{ route('admin.keys.index') }}" class="row g-2 align-items-end">
-                @foreach (['quiet' => ['Gone quiet', $quiet], 'revoked' => ['Revoked', $revoked], 'readsPersonalData' => ['Reads personal data', $readsPersonalData], 'outlivesMaker' => ['Outlived its maker', $outlivesMaker]] as $filter => [$label, $value])
-                    <div class="col-12 col-sm-6 col-lg">
-                        <label class="form-label" for="filter-{{ $filter }}">{{ $label }}</label>
-                        <select class="form-select" id="filter-{{ $filter }}" name="{{ $filter }}">
-                            <option value="" @selected($value === null)>Either</option>
-                            <option value="yes" @selected($value === true)>Yes</option>
-                            <option value="no" @selected($value === false)>No</option>
-                        </select>
-                    </div>
+    <x-chips label="Show the keys" :chips="$chips" class="mb-3" data-testid="keyFilters" />
+    <x-card title="Keys" id="keysTitle" flush testid="integrationKeys">
+        @if ($keys->items === [])
+            @if ($chosen !== [])
+                <x-empty testid="noKeys">
+                    No key matches.
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}">Show every key</a></x-slot:action>
+                </x-empty>
+            @else
+                <x-empty testid="noKeys">
+                    No key has been made yet.
+                    @if ($mayManage)
+                        <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal>New key</a></x-slot:action>
+                    @endif
+                </x-empty>
+            @endif
+        @else
+            <x-table label="Integration keys" :headings="['Name', 'State', 'Signs people in', 'Last used', 'End date']">
+                @foreach ($keys->items as $key)
+                    <tr>
+                        <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
+                        <td><x-admin.key-state :key="$key" /></td>
+                        <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
+                        <td>{{ $moments->show($key->lastCalledAt) }}</td>
+                        <td>{{ $moments->show($key->endsAt, 'No end date') }}</td>
+                    </tr>
                 @endforeach
-                <div class="col-12 col-lg-auto"><button type="submit" class="btn btn-outline-primary w-100">Show these</button></div>
-            </form>
-        </div>
-    </section>
-    <section class="card" aria-labelledby="keysTitle" data-testid="integrationKeys">
-        <div class="card-header"><h2 class="card-title" id="keysTitle">Keys</h2></div>
-        <div class="table-responsive" tabindex="0" role="region" aria-label="The keys, which scroll sideways on a narrow screen">
-            <table class="table card-table table-vcenter">
-                <thead>
-                    <tr><th scope="col">Name</th><th scope="col">Public id</th><th scope="col">Last called</th><th scope="col">Ends</th><th scope="col">State</th><th scope="col">Signs people in</th></tr>
-                </thead>
-                <tbody>
-                    @forelse ($keys->items as $key)
-                        <tr>
-                            <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
-                            <td><code>{{ $key->publicId }}</code></td>
-                            <td>{{ $moments->show($key->lastCalledAt) }}</td>
-                            <td>{{ $moments->show($key->endsAt, 'No end') }}</td>
-                            <td><x-admin.key-state :key="$key" /></td>
-                            <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="6">No keys.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="card-footer"><x-admin.pager :cursor="$keys->nextCursor" label="Pages of the keys" /></div>
-    </section>
+            </x-table>
+        @endif
+        <x-admin.pager :cursor="$keys->nextCursor" label="Pages of the keys" footer />
+    </x-card>
 </x-layouts.admin>

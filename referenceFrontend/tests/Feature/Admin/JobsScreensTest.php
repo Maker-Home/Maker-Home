@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,12 +30,16 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/jobs')->assertOk();
 
-        $response->assertSee('scheduling.purgeRuns')->assertSee('Built in')->assertSee('Scheduled by '.self::PERSON_ID);
+        $response->assertSee('<div>Purge runs</div>', false)->assertDontSee('<code>scheduling.purgeRuns</code>', false)->assertSee('Built in')->assertSee('Every day at midnight');
+        $response->assertSee('Scheduled by <a href="http://localhost/admin/people/'.self::PERSON_ID.'">an admin</a>', false)->assertSee('Days: 7')->assertDontSee('UTC');
+        $this->assertMatchesRegularExpression('#Every day at [0-9]{1,2}:00 [ap]m#', (string) $response->getContent(), 'A fixed time is the organization\'s own.');
+        $response->assertSee('It runs every day at', false)->assertSee('Its past runs stay listed for a week.');
         $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns"', false);
         $response->assertSee('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'"', false);
         $response->assertSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false);
-        $response->assertSee('Take integrationKeys.announceQuietKeys off the schedule?');
-        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-bs-toggle="modal"'), 'Only a job a person scheduled can be removed.');
+        $response->assertSee('Take Announce quiet keys off the schedule?');
+        $this->assertSame(1, substr_count((string) $response->getContent(), '<details class="mh-confirm-action"'), 'Only a job a person scheduled can be removed.');
+        $this->assertStringNotContainsString('data-bs-toggle', (string) $response->getContent());
         self::assertNothingInline($response);
     }
 
@@ -68,8 +73,8 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/jobs/schedulable')->assertOk();
 
-        $response->assertSee('Announces each quiet key once.')->assertSee('<code>days</code>, number, required', false);
-        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys"', false);
+        $response->assertSee('Announces each quiet key once.')->assertSee('<td data-label="Task">Announce quiet keys</td>', false)->assertDontSee('Dry run');
+        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys" data-mh-modal="">Schedule or run', false);
     }
 
     public function test_the_form_finds_its_job_on_a_later_page_and_has_a_field_for_each_parameter(): void
@@ -82,8 +87,11 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk();
 
         $response->assertSee('name="parameters[days]"', false)->assertSee('name="types[days]" value="number"', false);
-        $response->assertSee('name="parameters[dryRun]"', false)->assertSee('<option value="true"', false);
-        $response->assertSee('in America/New_York')->assertSee('name="_token"', false)->assertSee('name="runNow" value="1"', false);
+        $response->assertSee('name="parameters[dryRun]" value="true"', false)->assertSee('<legend class="form-label">Dry run</legend>', false);
+        $response->assertSee('Date and time to run once')->assertDontSee('America/New_York')->assertSee('name="_token"', false)->assertSee('name="runNow" value="1"', false);
+        $response->assertSee('data-mh-modal-title="Schedule Announce quiet keys"', false)->assertSee('>Schedule it</button>', false);
+        preg_match('#<section class="mh-modal-page" data-mh-modal-body.*?</section>#s', (string) $response->getContent(), $body);
+        $this->assertSame(1, substr_count($body[0] ?? '', 'type="submit"'), 'One Save.');
         $this->assertSame('secondPage', self::queryOf($this->sent('GET', '/api/v1/schedulableJobs')[1])['cursor']);
         self::assertNothingInline($response);
     }
@@ -94,7 +102,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no job of that name that can be scheduled.');
+        $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no task of that name to schedule.');
     }
 
     public function test_scheduling_once_goes_through_the_fresh_proof_and_sends_the_time_in_utc_and_each_parameter_as_its_kind(): void
@@ -143,6 +151,26 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame('The job scheduling.purgeRuns will run now, in the background.', session('admin.done'));
     }
 
+    public function test_scheduling_from_the_modal_closes_it_on_a_save_and_redraws_it_refused_with_what_was_chosen(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'weekly'));
+        $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        $fromModal = [AnswerModal::HEADER => '1'];
+
+        $saved = $this->from('/admin/jobs/schedulable')->post('/admin/jobs/schedulable/scheduling.purgeRuns', ['runNow' => '0', 'schedule' => 'weekly'], $fromModal);
+        $refused = $this->from('/admin/jobs/schedulable')->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', ['runNow' => '1', 'schedule' => 'hourly', 'parameters' => ['days' => 'x'], 'types' => ['days' => 'number']], $fromModal);
+
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/jobs');
+        $refused->assertStatus(302)->assertRedirect('http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys');
+        $again = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', $fromModal)->assertOk();
+        $again->assertSee('data-mh-modal-refusal', false)->assertSee('This is a whole number of days.');
+        $this->assertMatchesRegularExpression('#name="runNow" value="1"\s+checked>#', (string) $again->getContent(), 'Running now is put back as it was chosen.');
+        $again->assertSee('name="schedule" value="hourly" checked', false)->assertSee('value="x"', false);
+    }
+
     public function test_a_repeating_schedule_sends_no_time(): void
     {
         $this->signInHolding(PermissionKey::SystemJobSchedule);
@@ -170,7 +198,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame(['days' => 7.5], self::bodyOf($this->sent('POST', '/api/v1/scheduledJobs')[0])['parameters']);
         $response = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk();
         $response->assertSee('That job cannot be scheduled with those parameters.')->assertSee('This is a whole number of days.');
-        $response->assertSee('value="7.5"', false)->assertSee('is-invalid', false)->assertSee('<option value="daily" selected>', false);
+        $response->assertSee('value="7.5"', false)->assertSee('is-invalid', false)->assertSee('name="schedule" value="daily" checked', false);
     }
 
     public function test_a_whole_number_too_long_to_hold_is_sent_as_typed_for_the_api_to_refuse(): void
@@ -196,7 +224,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove')->assertRedirect('http://localhost/admin/jobs');
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
-        $this->assertSame('The job is taken off the schedule.', session('admin.done'));
+        $this->assertSame('The task was taken off the schedule.', session('admin.done'));
     }
 
     public function test_a_refused_remove_is_shown_in_the_apis_words(): void
@@ -229,7 +257,8 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/jobs/runs?job=scheduling.purgeRuns&status=failed&scheduledJobId=')->assertOk();
 
         $this->assertSame(['job' => 'scheduling.purgeRuns', 'status' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
-        $response->assertSee('worker-one')->assertSee('4242')->assertSee('bg-danger-lt', false);
+        $response->assertDontSee('worker-one')->assertDontSee('4242')->assertSee('bg-danger-lt', false)->assertSee('>Failed</span>', false);
+        $this->assertMatchesRegularExpression('#data-label="Task">\s*Purge runs\s*</td>#', (string) $response->getContent());
         $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns&amp;status=failed&amp;cursor=nextRuns"', false);
         self::assertNothingInline($response);
     }
@@ -249,7 +278,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
         $this->assertCount(1, $this->sent('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries'));
-        $this->assertSame('The hook.deliver item is waiting to be tried again.', session('admin.done'));
+        $this->assertSame('The task is waiting to run again.', session('admin.done'));
     }
 
     public function test_an_item_that_has_not_failed_is_refused_in_the_apis_words(): void

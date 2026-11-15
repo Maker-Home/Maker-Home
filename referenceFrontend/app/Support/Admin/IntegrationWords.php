@@ -7,6 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\Audience;
 use App\ApiClient\Capability;
 use App\ApiClient\Channel;
+use App\ApiClient\HookName;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
 use App\ApiClient\PluginFaultKind;
@@ -16,11 +17,56 @@ use App\ApiClient\WebhookDeliveryState;
 
 /**
  * The words the plugins, hooks, notifications and imports screens show for the catalogues' values,
- * in the project's words (docs/design.md section 4). A value this frontend's client does not know, which
- * a newer server may send, is shown as the API wrote it.
+ * in plain words for an admin who has never seen the code (docs/design.md section 4, D204). A value this
+ * frontend's client does not know, which a newer server may send, is shown in words made from its text,
+ * never as the code value.
  */
 final readonly class IntegrationWords
 {
+    /** What a payment plugin can do, by the value the API sends. */
+    private const array PAYMENT_ABILITIES = [
+        'chargesSavedMethod' => 'Charges a saved payment method while the payer is away, as for a renewal',
+        'adoptsSavedMethods' => 'Brings in the saved payment methods already in its account',
+        'authorizesWithoutCapture' => 'Sets an amount aside on a card and takes it later',
+        'refundsInPart' => 'Refunds part of a payment',
+        'bankDebit' => 'Takes payments from a bank account',
+        'receivesHandedOverMethods' => 'Takes over saved payment methods from another payment company',
+        'reportsSettlements' => 'Reports its payouts and fees',
+        'reportsDisputes' => 'Reports disputed payments',
+        'updatesExpiredCards' => 'Keeps a saved card working when the card is renewed',
+        'reportsSubscriptions' => 'Reports the subscriptions it runs itself',
+        'endsSubscriptions' => 'Ends a subscription it runs itself',
+        'reportsOutsidePayments' => 'Reports sales taken outside MakerHome, such as at its register',
+    ];
+
+    /** What a messages plugin can do, by the value the API sends. */
+    private const array MESSAGE_ABILITIES = [
+        'carriesEmail' => 'Sends email',
+        'carriesText' => 'Sends text messages',
+        'carriesChat' => 'Sends chat messages',
+        'toSharedPlace' => 'Posts to a shared channel or a mailing list',
+        'reportsDeliveries' => 'Reports bounces and complaints',
+        'findsAccountByEmail' => 'Finds a person\'s account by their email address',
+    ];
+
+    /** What an import plugin can do, by the value the API sends. */
+    private const array IMPORT_ABILITIES = [
+        'readsPeople' => 'Reads people',
+        'readsMemberships' => 'Reads memberships',
+        'readsInvoices' => 'Reads invoices',
+        'readsPayments' => 'Reads payments',
+        'readsEvents' => 'Reads events',
+        'readsLists' => 'Reads mailing lists',
+        'readsChangesSince' => 'Can read only what changed since the last run',
+    ];
+
+    /** What a backup plugin can do, by the value the API sends. */
+    private const array BACKUP_ABILITIES = [
+        'givesBack' => 'Gives a backup back, to test a restore',
+        'lists' => 'Lists the backups it keeps',
+        'removes' => 'Deletes old backups',
+    ];
+
     /**
      * A capability.
      *
@@ -31,16 +77,16 @@ final readonly class IntegrationWords
         return match ($capability) {
             Capability::PaymentInterface => 'Payments',
             Capability::MessageTransportInterface => 'Messages',
-            Capability::EventPublisherInterface => 'Event publishing',
-            Capability::ImportSourceInterface => 'Import source',
-            Capability::StorageInterface => 'File storage',
-            Capability::ChallengeInterface => 'Challenges',
-            Capability::BackupDestinationInterface => 'Backup destination',
-            Capability::LearningInterface => 'Learning',
-            Capability::AccessControllerInterface => 'Access control',
-            Capability::AccountingExporterInterface => 'Accounting export',
+            Capability::EventPublisherInterface => 'Event listings',
+            Capability::ImportSourceInterface => 'Import',
+            Capability::StorageInterface => 'Stored files',
+            Capability::ChallengeInterface => 'Robot checks',
+            Capability::BackupDestinationInterface => 'Backups',
+            Capability::LearningInterface => 'Courses',
+            Capability::AccessControllerInterface => 'Door system',
+            Capability::AccountingExporterInterface => 'Accounting',
             Capability::AgreementSignerInterface => 'Agreement signing',
-            default => $capability,
+            default => Words::of((string) preg_replace('/Interface$/', '', $capability)),
         };
     }
 
@@ -52,11 +98,11 @@ final readonly class IntegrationWords
     public static function pluginState(PluginState|string $state): string
     {
         return match ($state) {
-            PluginState::InUse => 'In use',
-            PluginState::Closing => 'Closing',
-            PluginState::HistoryOnly => 'History only',
+            PluginState::InUse => 'On',
+            PluginState::Closing => 'Winding down',
+            PluginState::HistoryOnly => 'Past records only',
             PluginState::Off => 'Off',
-            default => $state,
+            default => Words::of($state),
         };
     }
 
@@ -68,11 +114,70 @@ final readonly class IntegrationWords
     public static function pluginStateMeaning(PluginState $state): string
     {
         return match ($state) {
-            PluginState::InUse => 'Takes on new work.',
-            PluginState::Closing => 'Takes on nothing new and goes on serving what it already has.',
-            PluginState::HistoryOnly => 'Does nothing new and can still be asked about the past.',
-            PluginState::Off => 'Does nothing. Only once nothing still depends on it.',
+            PluginState::InUse => 'Does its work and takes new work.',
+            PluginState::Closing => 'Takes nothing new. Goes on with what it already has.',
+            PluginState::HistoryOnly => 'Does nothing new. Still answers about the past: a refund, a dispute, a delivery record.',
+            PluginState::Off => 'Does nothing. Possible only once nothing else still needs it.',
         };
+    }
+
+    /**
+     * The sentence a page says once a plugin's state was changed (INT-15).
+     *
+     * @param  PluginState  $state  The state it is now in.
+     */
+    public static function pluginStateDone(PluginState $state): string
+    {
+        return match ($state) {
+            PluginState::InUse => 'The plugin is now on.',
+            PluginState::Closing => 'The plugin is now winding down.',
+            PluginState::HistoryOnly => 'The plugin now keeps past records only.',
+            PluginState::Off => 'The plugin is now off.',
+        };
+    }
+
+    /**
+     * One thing a plugin can do beyond the basics of its kind (INT-4), in a few plain words, or null for
+     * one only a developer needs. The same value can mean different things for two kinds, so the kind is
+     * given too; a value with no words here reads as its text does.
+     *
+     * @param  Capability|string  $capability  The plugin's kind.
+     * @param  string  $ability  The value the API sent.
+     */
+    public static function ability(Capability|string $capability, string $ability): ?string
+    {
+        if (in_array($ability, ['asksBack', 'answersWithText'], true)) {
+            return null;
+        }
+        $words = match ($capability) {
+            Capability::PaymentInterface => self::PAYMENT_ABILITIES[$ability] ?? null,
+            Capability::MessageTransportInterface => self::MESSAGE_ABILITIES[$ability] ?? null,
+            Capability::ImportSourceInterface => self::IMPORT_ABILITIES[$ability] ?? null,
+            Capability::ChallengeInterface => $ability === 'passesWithoutAsking' ? 'Lets most people through without asking them anything' : null,
+            Capability::BackupDestinationInterface => self::BACKUP_ABILITIES[$ability] ?? null,
+            Capability::StorageInterface => $ability === 'lists' ? 'Lists the files it keeps' : null,
+            default => null,
+        };
+
+        return $words ?? Words::of($ability);
+    }
+
+    /**
+     * What a plugin's problem says, split in two: what it was doing, in words, from the name of the call
+     * that failed with which the server begins the summary (`paymentInterface.chargeSavedMethod: ...`),
+     * and the rest, the plugin's own account for whoever supports it. A summary that names no call has
+     * no first part.
+     *
+     * @param  string  $summary  The summary the API sent.
+     * @return array{doing: string|null, detail: string}
+     */
+    public static function faultParts(string $summary): array
+    {
+        if (preg_match('/^[a-z][A-Za-z0-9]*\.([a-z][A-Za-z0-9]*):\s*(.*)$/s', $summary, $found) !== 1) {
+            return ['doing' => null, 'detail' => $summary];
+        }
+
+        return ['doing' => Words::of($found[1]), 'detail' => $found[2]];
     }
 
     /**
@@ -97,11 +202,76 @@ final readonly class IntegrationWords
     public static function faultKind(PluginFaultKind|string $kind): string
     {
         return match ($kind) {
-            PluginFaultKind::Threw => 'Failed',
-            PluginFaultKind::TimedOut => 'Timed out',
-            PluginFaultKind::Nonsense => 'Answered nonsense',
-            default => $kind,
+            PluginFaultKind::Threw => 'Error',
+            PluginFaultKind::TimedOut => 'Too slow or no answer',
+            PluginFaultKind::Nonsense => 'Unusable answer',
+            default => Words::of($kind),
         };
+    }
+
+    /**
+     * A hook of the catalogue (INT-7) in words: `membership.planChanged` reads "Membership plan changed".
+     * The name itself stays beside it on the pages, since the system that receives it reads that.
+     *
+     * @param  HookName|string  $hook  The hook, or a name the client does not know.
+     */
+    public static function hook(HookName|string $hook): string
+    {
+        $name = $hook instanceof HookName ? $hook->value : $hook;
+
+        return Words::of(str_replace('.', ' ', $name));
+    }
+
+    /**
+     * The hooks an outgoing webhook is told about, in words: the first two, then how many more.
+     *
+     * @param  list<HookName|string>  $hooks  The hooks.
+     */
+    public static function hookSummary(array $hooks): string
+    {
+        $named = array_map(self::hook(...), array_slice($hooks, 0, 2));
+        $more = count($hooks) - count($named);
+
+        return match (true) {
+            $named === [] => 'Nothing',
+            $more > 0 => implode(', ', $named).' and '.$more.' more',
+            default => implode(' and ', $named),
+        };
+    }
+
+    /**
+     * The reply an outgoing webhook's address last gave, in words with its number: "OK (200)", or "No
+     * reply" where there was none.
+     *
+     * @param  int|null  $status  The HTTP status it answered with.
+     */
+    public static function reply(?int $status): string
+    {
+        if ($status === null) {
+            return 'No reply';
+        }
+        $words = match (true) {
+            $status === 404 => 'Not found',
+            $status === 401, $status === 403 => 'Refused',
+            $status === 408, $status === 504 => 'Too slow',
+            $status === 429 => 'Too many requests',
+            $status >= 200 && $status < 300 => 'OK',
+            $status >= 300 && $status < 400 => 'Sent elsewhere',
+            $status >= 400 && $status < 500 => 'Not accepted',
+            default => 'Server error',
+        };
+
+        return $words.' ('.$status.')';
+    }
+
+    /**
+     * A hook's name as the API wrote it.
+     *
+     * @param  HookName|string  $hook  The hook, or a name the client does not know.
+     */
+    public static function hookName(HookName|string $hook): string
+    {
+        return $hook instanceof HookName ? $hook->value : $hook;
     }
 
     /**
@@ -115,7 +285,7 @@ final readonly class IntegrationWords
             WebhookDeliveryState::Waiting => 'Waiting',
             WebhookDeliveryState::Delivered => 'Delivered',
             WebhookDeliveryState::Failed => 'Failed',
-            default => $state,
+            default => Words::of($state),
         };
     }
 
@@ -130,8 +300,25 @@ final readonly class IntegrationWords
             IncomingWebhookState::Waiting => 'Waiting',
             IncomingWebhookState::Processed => 'Processed',
             IncomingWebhookState::Failed => 'Failed',
-            IncomingWebhookState::Refused => 'Refused',
-            default => $state,
+            IncomingWebhookState::Refused => 'Rejected',
+            default => Words::of($state),
+        };
+    }
+
+    /**
+     * The kind of record an import could not match, in words: `people` reads "Person".
+     *
+     * @param  string  $kind  The kind as the API wrote it.
+     */
+    public static function importKind(string $kind): string
+    {
+        return match ($kind) {
+            'people' => 'Person',
+            'households' => 'Household',
+            'memberships' => 'Membership',
+            'invoices' => 'Invoice',
+            'payments' => 'Payment',
+            default => Words::of($kind),
         };
     }
 
@@ -147,7 +334,7 @@ final readonly class IntegrationWords
             ImportRunState::Running => 'Running',
             ImportRunState::Finished => 'Finished',
             ImportRunState::Failed => 'Failed',
-            default => $state,
+            default => Words::of($state),
         };
     }
 

@@ -1,86 +1,75 @@
 {{--
     The delivery log of the outgoing webhooks (App\Http\Controllers\Admin\Hooks\ShowWebhookDeliveries),
-    filtered as listWebhookDeliveries takes it, a page at a time.
+    filtered as listWebhookDeliveries takes it: by where each stands, with plain choices that are links,
+    and by event, from the catalogue's long list; a page at a time. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\HookName;
     use App\ApiClient\WebhookDeliveryState;
     use App\Support\Admin\IntegrationWords;
+    $kept = array_filter(['webhookSubscriptionId' => $subscriptionId, 'hookName' => $hookName?->value]);
+    $chips = [['label' => 'All', 'href' => route('admin.webhookDeliveries', $kept), 'current' => $state === null]];
+    foreach (WebhookDeliveryState::cases() as $case) {
+        $chips[] = ['label' => IntegrationWords::deliveryState($case), 'href' => route('admin.webhookDeliveries', [...$kept, 'state' => $case->value]), 'current' => $state === $case];
+    }
+    $filtered = $state !== null || $hookName !== null;
 @endphp
 <x-layouts.admin title="Webhook deliveries">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Webhook deliveries</h1>
-        <p class="text-secondary mb-0">Each delivery to an outgoing webhook, with its tries and where it stands.</p>
-    </div>
+    <x-page-header title="Webhook deliveries">Every message sent to an outgoing webhook, and whether it arrived.</x-page-header>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="get" action="{{ route('admin.webhookDeliveries') }}" class="row g-2 align-items-end" data-testid="deliveryFilters">
-                @if ($subscriptionId !== null)
-                    <input type="hidden" name="webhookSubscriptionId" value="{{ $subscriptionId }}">
-                @endif
-                <div class="col-12 col-md-4">
-                    <label class="form-label" for="filterState">State</label>
-                    <select class="form-select" id="filterState" name="state">
-                        <option value="">Every state</option>
-                        @foreach (WebhookDeliveryState::cases() as $case)
-                            <option value="{{ $case->value }}" @selected($state === $case)>{{ IntegrationWords::deliveryState($case) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-12 col-md-4">
-                    <label class="form-label" for="filterHook">Hook</label>
-                    <select class="form-select" id="filterHook" name="hookName">
-                        <option value="">Every hook</option>
-                        @foreach (HookName::cases() as $case)
-                            <option value="{{ $case->value }}" @selected($hookName === $case)>{{ $case->value }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-12 col-md-auto">
-                    <button type="submit" class="btn btn-primary w-100">Show</button>
-                </div>
-            </form>
-            @if ($subscriptionId !== null)
-                <p class="mt-2 mb-0">Only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscriptionId]) }}">one subscription</a>. <a href="{{ route('admin.webhookDeliveries') }}">Show every subscription's</a>.</p>
-            @endif
+    @inject('access', 'App\Services\Admin\CurrentPerson')
+    @if ($access->holds(\App\ApiClient\PermissionKey::SystemWebhookSubscriptionView) && $access->holds(\App\ApiClient\PermissionKey::SystemWebhookDeliveryView))
+        <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3" />
+    @endif
+
+    @if ($subscriptionId !== null)
+        <p data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscriptionId]) }}">one outgoing webhook</a>. <a href="{{ route('admin.webhookDeliveries') }}">Show all deliveries</a>.</p>
+    @endif
+
+    <x-chips label="Show deliveries by where they stand" :chips="$chips" class="mb-2" />
+    <x-filters :action="route('admin.webhookDeliveries')" id="deliveryFilters" :active="$hookName !== null ? 1 : 0" label="Filter the deliveries by what happened" class="mb-3" data-testid="deliveryFilters">
+        @if ($subscriptionId !== null)
+            <input type="hidden" name="webhookSubscriptionId" value="{{ $subscriptionId }}">
+        @endif
+        @if ($state !== null)
+            <input type="hidden" name="state" value="{{ $state->value }}">
+        @endif
+        <div>
+            <label class="form-label" for="filterHook">What happened</label>
+            <select class="form-select" id="filterHook" name="hookName">
+                <option value="">Anything</option>
+                @foreach (HookName::cases() as $case)
+                    <option value="{{ $case->value }}" @selected($hookName === $case)>{{ IntegrationWords::hook($case) }}</option>
+                @endforeach
+            </select>
         </div>
-    </div>
+    </x-filters>
 
     <section class="card" aria-labelledby="deliveriesTitle">
         <div class="card-header"><h2 class="card-title" id="deliveriesTitle">Deliveries</h2></div>
         @if ($deliveries === [])
-            <div class="card-body"><p class="mb-0" data-testid="noDeliveries">No delivery fits.</p></div>
-        @else
-            <div class="table-responsive" tabindex="0" role="region" aria-label="The deliveries, which scroll sideways on a narrow screen">
-                <table class="table card-table table-vcenter" data-testid="deliveries">
-                    <thead>
-                        <tr>
-                            <th scope="col">Hook</th>
-                            <th scope="col">State</th>
-                            <th scope="col">Tries</th>
-                            <th scope="col">Last try</th>
-                            <th scope="col">Last answer</th>
-                            <th scope="col">Next try</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($deliveries as $delivery)
-                            <tr data-testid="delivery">
-                                <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ is_string($delivery->hookName) ? $delivery->hookName : $delivery->hookName->value }}</a></td>
-                                <td><span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}">{{ IntegrationWords::deliveryState($delivery->state) }}</span></td>
-                                <td>{{ $delivery->attempts }}</td>
-                                <td><x-moment :at="$delivery->lastAttemptAt" /></td>
-                                <td>{{ $delivery->lastStatus ?? 'None' }}</td>
-                                <td><x-moment :at="$delivery->nextAttemptAt" /></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="card-body">
+                <x-empty testid="noDeliveries">
+                    {{ $filtered ? 'No deliveries match.' : 'Nothing has been sent yet.' }}
+                    @if ($filtered)
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.webhookDeliveries', array_filter(['webhookSubscriptionId' => $subscriptionId])) }}">Show all</a></x-slot:action>
+                    @endif
+                </x-empty>
             </div>
+        @else
+            <x-table label="The deliveries" :headings="['What happened', 'Where it stands', 'Attempts', 'Last attempt', 'Last reply', 'Next attempt']" data-testid="deliveries">
+                @foreach ($deliveries as $delivery)
+                    <tr data-testid="delivery">
+                        <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>
+                        <td><span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}">{{ IntegrationWords::deliveryState($delivery->state) }}</span></td>
+                        <td>{{ $delivery->attempts }}</td>
+                        <td><x-moment :at="$delivery->lastAttemptAt" /></td>
+                        <td>{{ IntegrationWords::reply($delivery->lastStatus) }}</td>
+                        <td><x-moment :at="$delivery->nextAttemptAt" /></td>
+                    </tr>
+                @endforeach
+            </x-table>
         @endif
-        <div class="card-footer">
-            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the deliveries" />
-        </div>
+        <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the deliveries" footer />
     </section>
 </x-layouts.admin>

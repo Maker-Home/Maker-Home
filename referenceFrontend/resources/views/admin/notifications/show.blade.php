@@ -1,7 +1,10 @@
 {{--
     One notification (App\Http\Controllers\Admin\Notifications\ShowNotification): what it is, its long and
     its short version, each with the channels that carry it and a preview, its shared places, and a test
-    of each version sent to the person alone.
+    of each version sent to the person alone. It is a detail page: what the notification is, and the
+    test, stand in the side column, which comes first on a phone; the wording is the main column. The
+    notification and its trigger are named in words, as the catalogue names them; its key is shown once,
+    under what it is, as the name it is found by.
 --}}
 @php
     use App\ApiClient\WordingVersion;
@@ -16,31 +19,37 @@
         $versions[] = ['version' => WordingVersion::Short, 'subject' => null, 'body' => $notification->shortVersion->body, 'channels' => $notification->shortVersion->channels];
     }
     $places = $notification->sharedPlaces;
+    // Dotted parts in words, each but the first in small letters, as the catalogue writes them.
+    $spoken = static fn (string $key, string $between): string => ucfirst(implode($between, array_map(
+        static fn (string $part): string => mb_strtolower(\App\Support\Admin\Words::of($part)),
+        explode('.', $key),
+    )));
+    $title = $spoken($notification->key, ': ');
+    $trigger = $notification->hook === null ? '—' : $spoken(is_string($notification->hook) ? $notification->hook : $notification->hook->value, ' ');
 @endphp
-<x-layouts.admin :title="$notification->key">
-    <div class="page-header d-print-none">
-        <div class="page-pretitle"><a href="{{ route('admin.notifications') }}">Notifications</a></div>
-        <h1 class="page-title">{{ $notification->key }}</h1>
-    </div>
+<x-layouts.admin :title="$title">
+    <x-page-header :title="$title" :back="route('admin.notifications')" back-label="Notifications" />
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
-    <div class="row row-cards">
-        <div class="col-12 col-lg-5">
+    <x-split>
+        <x-slot:side>
             <section class="card" aria-labelledby="definitionTitle">
                 <div class="card-header"><h2 class="card-title" id="definitionTitle">What it is</h2></div>
                 <div class="card-body">
                     <dl class="row mb-0" data-testid="definition">
-                        <dt class="col-sm-5">Triggered by</dt>
-                        <dd class="col-sm-7">{{ $notification->hook === null ? 'Not a hook' : (is_string($notification->hook) ? $notification->hook : $notification->hook->value) }}</dd>
-                        <dt class="col-sm-5">Who is told</dt>
+                        <dt class="col-sm-5">Sent when</dt>
+                        <dd class="col-sm-7">{{ $trigger }}</dd>
+                        <dt class="col-sm-5">Who gets it</dt>
                         <dd class="col-sm-7">{{ IntegrationWords::audience($notification->audience) }}</dd>
-                        <dt class="col-sm-5">Channels</dt>
+                        <dt class="col-sm-5">Sent by</dt>
                         <dd class="col-sm-7">{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</dd>
-                        <dt class="col-sm-5">When it goes</dt>
+                        <dt class="col-sm-5">When it is sent</dt>
                         <dd class="col-sm-7">{{ IntegrationWords::timing($notification->timing) }}</dd>
-                        <dt class="col-sm-5">Can be turned off</dt>
+                        <dt class="col-sm-5">People can turn it off</dt>
                         <dd class="col-sm-7">{{ $notification->canBeTurnedOff ? 'Yes' : 'No' }}</dd>
+                        <dt class="col-sm-5">Key</dt>
+                        <dd class="col-sm-7"><code>{{ $notification->key }}</code></dd>
                     </dl>
                 </div>
             </section>
@@ -49,7 +58,7 @@
                 <section class="card mt-3" aria-labelledby="testTitle">
                     <div class="card-header"><h2 class="card-title" id="testTitle">Send yourself a test</h2></div>
                     <div class="card-body">
-                        <p class="text-secondary">It goes to you alone, with the saved wording, by a channel that carries the version, and is marked as a test.</p>
+                        <p class="text-secondary">Only you get it. It uses the saved text and is marked as a test.</p>
                         <div class="btn-list">
                             @foreach ($versions as $shown)
                                 <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-testid="testForm">
@@ -63,11 +72,10 @@
                     </div>
                 </section>
             @endif
-        </div>
+        </x-slot:side>
 
-        <div class="col-12 col-lg-7">
             <section class="card" aria-labelledby="wordingTitle">
-                <div class="card-header"><h2 class="card-title" id="wordingTitle">Wording</h2></div>
+                <div class="card-header"><h2 class="card-title" id="wordingTitle">Text</h2></div>
                 <div class="card-body">
                     @if ($mayManage)
                         <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-testid="wordingForm" novalidate>
@@ -99,7 +107,7 @@
                                         </div>
                                     @endif
                                     <div class="mb-2">
-                                        <label class="form-label" for="body{{ $loop->index }}">Body</label>
+                                        <label class="form-label" for="body{{ $loop->index }}">Message</label>
                                         <textarea @class(['form-control', 'is-invalid' => $bodyAtFault]) id="body{{ $loop->index }}" name="{{ $field }}[body]" rows="6" aria-describedby="carriedBy{{ $loop->index }}{{ $bodyAtFault ? ' body'.$loop->index.'Error' : '' }}" @if ($bodyAtFault) aria-invalid="true" @endif>{{ old($bodyField, $shown['body']) }}</textarea>
                                         @if ($bodyAtFault)
                                             <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $bodyMessage }}</div>
@@ -111,8 +119,8 @@
 
                             @if ($showPlaces)
                                 <fieldset class="mb-4" data-testid="sharedPlaces">
-                                    <legend class="h4">Shared places it is posted to</legend>
-                                    <p class="form-hint">Nothing personal can be addressed to a shared place. Leave a row empty to remove it.</p>
+                                    <legend class="h4">Chat channels it is sent to</legend>
+                                    <p class="form-hint">A message with personal details cannot go to a channel. Leave a row empty to remove it.</p>
                                     <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
                                     @foreach ($places as $drawnRow => $drawnPlace)
                                         <input type="hidden" name="drawn[places][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
@@ -137,7 +145,7 @@
                                         @endphp
                                         <div class="row g-2 mb-2" data-testid="sharedPlace">
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placePlugin{{ $row }}">Message transport</label>
+                                                <label class="form-label" for="placePlugin{{ $row }}">Chat service</label>
                                                 @if ($transports !== null)
                                                     <select @class(['form-select', 'is-invalid' => $pluginAtFault]) id="placePlugin{{ $row }}" name="places[{{ $row }}][pluginId]" @if ($pluginAtFault) aria-invalid="true" aria-describedby="placePlugin{{ $row }}Error" @endif>
                                                         <option value="">None</option>
@@ -145,19 +153,19 @@
                                                             <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
                                                         @endforeach
                                                         @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
-                                                            <option value="{{ $chosen }}" selected>{{ $chosen }}</option>
+                                                            <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
                                                         @endif
                                                     </select>
                                                 @else
                                                     <input type="text" @class(['form-control', 'is-invalid' => $pluginAtFault]) id="placePlugin{{ $row }}" name="places[{{ $row }}][pluginId]" value="{{ $chosen }}" autocomplete="off" aria-describedby="placePlugin{{ $row }}Hint{{ $pluginAtFault ? ' placePlugin'.$row.'Error' : '' }}" @if ($pluginAtFault) aria-invalid="true" @endif>
-                                                    <div class="form-hint" id="placePlugin{{ $row }}Hint">The transport's id, shown on its page.</div>
+                                                    <div class="form-hint" id="placePlugin{{ $row }}Hint">The chat plugin's id, from its page under Plugins.</div>
                                                 @endif
                                                 @if ($pluginAtFault)
                                                     <div class="invalid-feedback" id="placePlugin{{ $row }}Error">{{ $refusal->fields[$pluginField] }}</div>
                                                 @endif
                                             </div>
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placeName{{ $row }}">Place</label>
+                                                <label class="form-label" for="placeName{{ $row }}">Channel</label>
                                                 <input type="text" @class(['form-control', 'is-invalid' => $placeAtFault]) id="placeName{{ $row }}" name="places[{{ $row }}][place]" value="{{ old($placeField, $place?->place ?? '') }}" autocomplete="off" @if ($placeAtFault) aria-invalid="true" aria-describedby="placeName{{ $row }}Error" @endif>
                                                 @if ($placeAtFault)
                                                     <div class="invalid-feedback" id="placeName{{ $row }}Error">{{ $refusal->fields[$placeField] }}</div>
@@ -168,8 +176,8 @@
                                 </fieldset>
                             @endif
 
-                            <p class="text-secondary">Saving may ask you to prove it is you again.</p>
-                            <button type="submit" class="btn btn-primary">Save the wording</button>
+                            <p class="text-secondary">You may be asked to confirm it is you.</p>
+                            <button type="submit" class="btn btn-primary">Save the text</button>
                         </form>
                     @else
                         @foreach ($versions as $shown)
@@ -196,6 +204,5 @@
                     </div>
                 </section>
             @endif
-        </div>
-    </div>
+    </x-split>
 </x-layouts.admin>
