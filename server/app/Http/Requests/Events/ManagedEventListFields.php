@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Events;
+
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventState;
+use App\Support\Events\ManagedFilter;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * The fields that say which events the admins' list of every event keeps (docs/design.md ADM-1, API-5):
+ * the filters, each optional, as the list and an event's place in it both read them.
+ */
+trait ManagedEventListFields
+{
+    /**
+     * The rules of the filters.
+     *
+     * @return array<string, list<mixed>>
+     */
+    protected function listRules(): array
+    {
+        return [
+            'state' => ['sometimes', Rule::enum(EventState::class)],
+            'audience' => ['sometimes', Rule::enum(EventAudience::class)],
+            'from' => ['sometimes', 'string', EventFields::DAY_FORMAT],
+            'until' => ['sometimes', 'string', EventFields::DAY_FORMAT],
+            'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'roomId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+        ];
+    }
+
+    /**
+     * The checks the rules cannot state: the span does not end before it starts.
+     *
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     */
+    public function after(): array
+    {
+        return [
+            'until' => function (Validator $validator): void {
+                $from = $this->input('from');
+                $until = $this->input('until');
+                if ($validator->errors()->isEmpty() && is_string($from) && is_string($until) && $until < $from) {
+                    $validator->errors()->add('until', 'The span ends on or after the day it starts.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * The events asked for.
+     */
+    public function filter(): ManagedFilter
+    {
+        $text = fn (string $field): ?string => is_string($this->validated($field)) ? (string) $this->validated($field) : null;
+        $state = $text('state');
+        $audience = $text('audience');
+
+        return new ManagedFilter(
+            state: $state === null ? null : EventState::from($state),
+            audience: $audience === null ? null : EventAudience::from($audience),
+            from: $text('from'),
+            until: $text('until'),
+            categoryId: $text('categoryId'),
+            courseId: $text('courseId'),
+            roomId: $text('roomId'),
+        );
+    }
+}

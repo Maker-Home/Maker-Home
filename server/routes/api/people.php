@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\People\MergePeople;
 use App\Http\Controllers\Api\People\MergePeopleWithSignIn;
 use App\Http\Controllers\Api\People\ReadHousehold;
 use App\Http\Controllers\Api\People\ReadPerson;
+use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\RemoveGuardian;
 use App\Http\Controllers\Api\People\SuspendPerson;
@@ -74,6 +75,14 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersPersonList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A person's place in a list of people, read as the list is; a person whose name the caller may not see is
+// answered not found, as an id that names nobody (R129).
+Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonList),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),

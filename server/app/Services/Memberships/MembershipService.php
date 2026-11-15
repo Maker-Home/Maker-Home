@@ -24,6 +24,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\People\StandingPeople;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -35,6 +36,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Cursor;
 
 /**
@@ -520,6 +522,60 @@ final readonly class MembershipService implements Memberships
      */
     public function page(MembershipFilter $filter, PageRequest $page, ?array $shownHolders = null): Page|Refusal
     {
+        return $this->pageOf($this->listQuery($filter, $shownHolders), $page, $filter->standing);
+    }
+
+    /**
+     * Where a membership stands in the list a filter keeps (docs/design.md ADM-1, R526): the memberships
+     * on either side, its place and the total, kept to the holders a caller may be told of, as a page is.
+     * It is placed by its own days of the order whether or not the filter keeps it now. A list kept to one
+     * standing is walked each way under {@see SCAN_LIMIT}, as its page is read, and answers no place and
+     * no total. Each neighbor is answered with its holder, as a row of the list names it.
+     *
+     * @param  MembershipFilter  $filter  The filters and the order.
+     * @param  Membership  $membership  The membership.
+     * @param  ?list<Person>  $shownHolders  The people the caller may name, as {@see Page()} takes them; null for every one.
+     * @return Neighbors<MembershipView>
+     */
+    public function neighbors(MembershipFilter $filter, Membership $membership, ?array $shownHolders = null): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($filter, $shownHolders);
+        $row = Membership::query()->fromSub($this->ordered()->where('memberships.id', $membership->id), 'memberships')->firstOrFail();
+        $standing = $filter->standing;
+        $placed = $standing === null
+            ? $this->pager->neighbors($query, $row)
+            : $this->pager->neighborsKeptTo($query, $row, function (array $rows) use ($standing): array {
+                /** @var list<Membership> $rows */
+                $kept = [];
+                foreach ($this->views($rows) as $index => $view) {
+                    if ($view->standing === $standing) {
+                        $kept[] = $rows[$index];
+                    }
+                }
+
+                return $kept;
+            }, self::SCAN_LIMIT);
+        /** @var list<Membership> $beside */
+        $beside = array_values(array_filter([$placed->previous, $placed->next], static fn (mixed $row): bool => $row instanceof Membership));
+        $views = [];
+        foreach ($this->views($beside) as $view) {
+            $views[$view->membership->id] = $view;
+        }
+
+        return $placed->map(static fn (mixed $row): MembershipView => $views[$row instanceof Membership ? $row->id : 0]);
+    }
+
+    /**
+     * The query of every membership a filter keeps, but for its standing, kept to the holders a caller may
+     * be told of and ordered by the filter's order and then by row key, so the order is total.
+     *
+     * @param  MembershipFilter  $filter  The filters and the order.
+     * @param  ?list<Person>  $shownHolders  The people the caller may name; null for every one.
+     * @return Builder<Membership>
+     */
+    private function listQuery(MembershipFilter $filter, ?array $shownHolders): Builder
+    {
         $inner = $this->ordered();
         if ($shownHolders !== null) {
             // The person a row is answered as: its holder, or for a household's membership the household's
@@ -542,9 +598,8 @@ final readonly class MembershipService implements Memberships
         if ($sort !== null) {
             $query->orderBy($sort->column(), $direction);
         }
-        $query->orderBy('id', $direction);
 
-        return $this->pageOf($query, $page, $filter->standing);
+        return $query->orderBy('id', $direction);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\Memberships\EndMembership;
+use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -232,7 +233,10 @@ final class OperationDeclarationsTest extends TestCase
 
         $this->assertSame([Permission::SystemRoleView, true, false], [$declared->permission, $declared->namesPathPerson, $declared->ownRecordsOnly]);
         $this->assertFalse((new OperationDeclarations)->read($this->route([CheckPermission::using(Permission::SystemRoleView), ...$rest]))->namesPathPerson);
-        $this->assertContains('declares that it names the person its path names, and its path names no personId', $this->problems([CheckPermission::namingPerson(Permission::SystemRoleView), ...$rest]));
+        $this->assertContains('declares that it names the person its path names, and its path names no personId and no record of one person', $this->problems([CheckPermission::namingPerson(Permission::SystemRoleView), ...$rest]));
+        $record = new Route(['GET'], 'api/v1/memberships/{membershipId}/neighbors', ['uses' => ReadMembershipNeighbors::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::MembersMembershipList), ...$rest]]);
+        $this->assertNotContains('declares that it names the person its path names, and its path names no personId and no record of one person', (new OperationDeclarations)->problems($record), 'A path that names a record of one person names that person too.');
+        $this->assertTrue((new OperationDeclarations)->read($record)->namesPathPerson);
     }
 
     public function test_an_operation_whose_answer_is_one_persons_record_is_about_the_person_its_path_names_by_its_type(): void

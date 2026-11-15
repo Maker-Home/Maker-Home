@@ -14,6 +14,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -82,6 +83,35 @@ final readonly class PersonListing
         }
 
         return $this->pageByStanding($query, $filter, $page);
+    }
+
+    /**
+     * Where a person stands in the list a filter keeps (docs/design.md ADM-1, R526): the people on either
+     * side, their place and the total, placed by their own name or moment made whether or not the filter
+     * keeps them now. A list kept to one standing is walked each way under {@see SCAN_LIMIT}, as its page
+     * is read, and answers no place and no total.
+     *
+     * @param  PersonFilter  $filter  Which people, in what order.
+     * @param  Person  $person  The person.
+     * @return Neighbors<Person>
+     */
+    public function neighbors(PersonFilter $filter, Person $person): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->query($filter);
+        if ($filter->standing === null) {
+            /** @var Neighbors<Person> */
+            return $this->pager->neighbors($query, $person);
+        }
+        $standing = $filter->standing;
+
+        /** @var Neighbors<Person> */
+        return $this->pager->neighborsKeptTo($query, $person, function (array $rows) use ($standing): array {
+            /** @var list<Person> $rows */
+            $standings = $this->standings->peopleNow($rows);
+
+            return array_values(array_filter($rows, static fn (Person $row): bool => ($standings[$row->id] ?? null) === $standing));
+        }, self::SCAN_LIMIT);
     }
 
     /**

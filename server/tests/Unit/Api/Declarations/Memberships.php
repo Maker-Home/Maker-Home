@@ -103,6 +103,17 @@ final class Memberships
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readMembershipNeighbors' => [
+            'permission' => 'members.membership.list',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'readPlan' => [
             'permission' => 'members.plan.view',
             'rateLimitClass' => 'admin',

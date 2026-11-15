@@ -1260,6 +1260,54 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a person stands in a list of people.
+     *
+     * `GET /api/v1/people/{personId}/neighbors`, permission members.person.list.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $search  Words to find in a name or an email address.
+     * @param  Standing|null  $standing  Only people with a membership of this standing.
+     * @param  string|null  $planId  Only people with a membership on this plan.
+     * @param  bool|null  $suspended  Only people who are, or are not, suspended.
+     * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
+     * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
+     * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?PersonSort $sort = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($standing !== null) {
+            $query['standing'] = $standing->value;
+        }
+        if ($planId !== null) {
+            $query['planId'] = $planId;
+        }
+        if ($suspended !== null) {
+            $query['suspended'] = $suspended ? 'true' : 'false';
+        }
+        if ($hasSignIn !== null) {
+            $query['hasSignIn'] = $hasSignIn ? 'true' : 'false';
+        }
+        if ($hasChatAccount !== null) {
+            $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/neighbors', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the people a person looks like.
      *
      * `GET /api/v1/people/{personId}/possibleDuplicates`, permission members.person.list.
@@ -1450,6 +1498,42 @@ final readonly class ApiClient
         }
 
         return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a membership stands in a list of memberships.
+     *
+     * `GET /api/v1/memberships/{membershipId}/neighbors`, permission members.membership.list.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  string|null  $planId  Only memberships on this plan.
+     * @param  Standing|null  $standing  Only memberships of this standing.
+     * @param  string|null  $householdId  Only memberships of this household.
+     * @param  MembershipSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readMembershipNeighbors(string $membershipId, ?string $planId = null, ?Standing $standing = null, ?string $householdId = null, ?MembershipSort $sort = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($planId !== null) {
+            $query['planId'] = $planId;
+        }
+        if ($standing !== null) {
+            $query['standing'] = $standing->value;
+        }
+        if ($householdId !== null) {
+            $query['householdId'] = $householdId;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/memberships/{membershipId}/neighbors', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -3985,6 +4069,50 @@ final readonly class ApiClient
         }
 
         return LedgerInvoice::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an invoice stands in a list of invoices.
+     *
+     * `GET /api/v1/invoices/{invoiceId}/neighbors`, permission money.invoice.list.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     * @param  string|null  $personId  Only invoices this person pays.
+     * @param  LedgerInvoiceKind|null  $kind  Only invoices of this kind.
+     * @param  LedgerInvoiceState|null  $state  Only invoices that stand so now.
+     * @param  \DateTimeImmutable|null  $raisedFrom  Only invoices raised at or after this time.
+     * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
+     * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readInvoiceNeighbors(string $invoiceId, ?string $personId = null, ?LedgerInvoiceKind $kind = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?bool $overdue = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($kind !== null) {
+            $query['kind'] = $kind->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($raisedFrom !== null) {
+            $query['raisedFrom'] = Decode::moment($raisedFrom);
+        }
+        if ($raisedBefore !== null) {
+            $query['raisedBefore'] = Decode::moment($raisedBefore);
+        }
+        if ($overdue !== null) {
+            $query['overdue'] = $overdue ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/invoices/{invoiceId}/neighbors', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7734,6 +7862,54 @@ final readonly class ApiClient
         }
 
         return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an event stands in the admins' list of every event.
+     *
+     * `GET /api/v1/managedEvents/{eventId}/neighbors`, permission events.event.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  EventState|null  $state  Only events in this state.
+     * @param  EventAudience|null  $audience  Only events for this audience.
+     * @param  string|null  $from  Only events with a meeting that starts on this day or later, where the organization is.
+     * @param  string|null  $until  Only events with a meeting that starts on this day or earlier, where the organization is; not before from.
+     * @param  string|null  $categoryId  Only events that name this category.
+     * @param  string|null  $courseId  Only classes of this course.
+     * @param  string|null  $roomId  Only events in this room.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readManagedEventNeighbors(string $eventId, ?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $roomId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($audience !== null) {
+            $query['audience'] = $audience->value;
+        }
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($roomId !== null) {
+            $query['roomId'] = $roomId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

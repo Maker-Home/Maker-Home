@@ -143,6 +143,17 @@ final class Ledger
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readInvoiceNeighbors' => [
+            'permission' => 'money.invoice.list',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'readPayment' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',

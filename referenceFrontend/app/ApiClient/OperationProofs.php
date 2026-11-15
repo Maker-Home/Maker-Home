@@ -71,6 +71,7 @@ final class OperationProofs
         'removeGuardian' => FreshProof::None,
         'mergePeople' => FreshProof::None,
         'changePersonName' => FreshProof::None,
+        'readPersonNeighbors' => FreshProof::None,
         'listPossibleDuplicates' => FreshProof::None,
         'mergePeopleWithSignIn' => FreshProof::Each,
         'suspendPerson' => FreshProof::Each,
@@ -79,6 +80,7 @@ final class OperationProofs
         'assignMembership' => FreshProof::Recent,
         'readMembership' => FreshProof::None,
         'endMembership' => FreshProof::Recent,
+        'readMembershipNeighbors' => FreshProof::None,
         'listPersonMemberships' => FreshProof::None,
         'listPlans' => FreshProof::None,
         'createPlan' => FreshProof::None,
@@ -185,6 +187,7 @@ final class OperationProofs
         'raiseInvoice' => FreshProof::Recent,
         'readInvoice' => FreshProof::None,
         'adjustInvoice' => FreshProof::Recent,
+        'readInvoiceNeighbors' => FreshProof::None,
         'recordOutsidePayment' => FreshProof::Recent,
         'listPayments' => FreshProof::None,
         'readPayment' => FreshProof::None,
@@ -353,6 +356,7 @@ final class OperationProofs
         'repeatEvent' => FreshProof::None,
         'listManagedEvents' => FreshProof::None,
         'readManagedEvent' => FreshProof::None,
+        'readManagedEventNeighbors' => FreshProof::None,
     ];
 
     /**

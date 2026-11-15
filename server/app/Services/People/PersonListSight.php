@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Services\RateLimits\AfterTransactions;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Whether a caller may read a list of people as asked (docs/design.md ADM-1, API-5, SEC-10): the one
+ * answer for the list itself and for a person's place in it. A list names no one record, so it is read
+ * only by a caller who may see the names of everyone, and it is filtered and sorted only on fields whose
+ * visibility class the caller may see for everyone, as the permission function says. A refusal names the
+ * permission that would show its field, and is counted as a security event, as a refusal for a missing
+ * permission always is (SEC-28), once the operation's transaction has ended, so the count stands although
+ * the operation answers a refusal.
+ */
+final readonly class PersonListSight
+{
+    /**
+     * @param  PermissionAnswer  $permissions  Which fields the caller may see for everyone.
+     * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
+     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     */
+    public function __construct(
+        private PermissionAnswer $permissions,
+        private RefusedPermissions $refusals,
+        private AfterTransactions $after,
+    ) {}
+
+    /**
+     * Whether the caller may read the list, filtered and ordered on fields of these classes.
+     *
+     * @param  Caller  $caller  The caller.
+     * @param  list<VisibilityClass>  $asked  The class of each field the call filters or sorts on.
+     * @return true|Refusal A refusal with code `permissionMissing` naming the permission that would show
+     *                      a field, or `secondFactorNeeded` where only the caller's roles would show it
+     *                      and those powers are not live.
+     */
+    public function mayRead(Caller $caller, array $asked): true|Refusal
+    {
+        foreach ([VisibilityClass::Name, ...$asked] as $class) {
+            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+            if ($everyone !== true) {
+                $this->after->run(function () use ($caller): void {
+                    $this->refusals->refusedPermission($caller->logName());
+                });
+
+                return $everyone;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether words searched for may be found in the address messages go to, which the caller may search
+     * only where they may see it for everyone.
+     *
+     * @param  Caller  $caller  The caller.
+     */
+    public function searchesEmail(Caller $caller): bool
+    {
+        return $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Profile->seenWith()) === true;
+    }
+}

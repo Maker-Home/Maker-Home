@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Ledger\OrderCreditPayout;
 use App\Http\Controllers\Api\Ledger\RaiseInvoice;
 use App\Http\Controllers\Api\Ledger\ReadCreditPayoutOrder;
 use App\Http\Controllers\Api\Ledger\ReadInvoice;
+use App\Http\Controllers\Api\Ledger\ReadInvoiceNeighbors;
 use App\Http\Controllers\Api\Ledger\ReadPayment;
 use App\Http\Controllers\Api\Ledger\ReadPersonBalance;
 use App\Http\Controllers\Api\Ledger\RecordOutsidePayment;
@@ -63,6 +64,14 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
     CheckFreshProof::using(FreshProof::None),
     // A case's link reads an invoice of its own case and no other of the payer's (SEC-32, R338).
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+]);
+// An invoice's place in the list of invoices, read as the list is; one whose payer the caller may not name
+// is answered not found, as an id that names nothing (R129).
+Route::get('/invoices/{invoiceId}/neighbors', [ReadInvoiceNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInvoiceList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyInvoiceAdjust),

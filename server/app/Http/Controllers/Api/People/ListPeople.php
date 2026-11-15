@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\RateLimits\RefusedPermissions;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Resources\People\Person;
 use App\Services\People\PersonListing;
+use App\Services\People\PersonListSight;
 use App\Services\People\PersonViews;
-use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -31,16 +28,12 @@ final readonly class ListPeople
     /**
      * @param  PersonListing  $listing  The roll.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  PermissionAnswer  $permissions  Which fields the caller may see for everyone.
-     * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
      */
     public function __construct(
         private PersonListing $listing,
         private PersonViews $views,
-        private PermissionAnswer $permissions,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
+        private PersonListSight $sight,
     ) {}
 
     /**
@@ -55,18 +48,11 @@ final readonly class ListPeople
     public function __invoke(ListPeopleRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        foreach ([VisibilityClass::Name, ...array_values($request->asked())] as $class) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
-            if ($everyone !== true) {
-                $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
-                });
-
-                return $everyone;
-            }
+        $may = $this->sight->mayRead($caller, array_values($request->asked()));
+        if ($may !== true) {
+            return $may;
         }
-        $searchesEmail = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Profile->seenWith()) === true;
-        $page = $this->listing->page($request->filter($searchesEmail), $request->page());
+        $page = $this->listing->page($request->filter($this->sight->searchesEmail($caller)), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

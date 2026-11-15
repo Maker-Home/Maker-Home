@@ -23,6 +23,7 @@ use App\Http\Requests\Memberships\ChangePlanRequest;
 use App\Http\Requests\Memberships\CreatePlanRequest;
 use App\Http\Requests\Memberships\EndMembershipRequest;
 use App\Http\Requests\Memberships\ListMembershipsRequest;
+use App\Http\Requests\Memberships\ReadMembershipNeighborsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
@@ -67,7 +68,7 @@ use Tests\Support\StaticSettings;
 abstract class MembershipsTestCase extends ApiTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [PagedListRequest::class, CreatePlanRequest::class, ChangePlanRequest::class, AssignMembershipRequest::class, EndMembershipRequest::class, ListMembershipsRequest::class];
+    private const array FORM_REQUESTS = [PagedListRequest::class, CreatePlanRequest::class, ChangePlanRequest::class, AssignMembershipRequest::class, EndMembershipRequest::class, ListMembershipsRequest::class, ReadMembershipNeighborsRequest::class];
 
     protected FakeActorContext $actors;
 

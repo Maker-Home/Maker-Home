@@ -282,8 +282,8 @@ final readonly class OperationDeclarations
             $found['problems'][] = 'takes the step '.(is_string($excluded) ? $excluded : get_debug_type($excluded)).' off its route, where no operation leaves out a step of the layer';
         }
         $answered = $route->parameterNames() === [] ? [] : $this->personRecordsAnswered($route);
-        if ($found['namesPathPerson'] && ! in_array(self::PERSON_PARAMETER, $route->parameterNames(), true)) {
-            $found['problems'][] = 'declares that it names the person its path names, and its path names no '.self::PERSON_PARAMETER;
+        if ($found['namesPathPerson'] && ! in_array(self::PERSON_PARAMETER, $route->parameterNames(), true) && ! $this->givenPathPerson($route)) {
+            $found['problems'][] = 'declares that it names the person its path names, and its path names no '.self::PERSON_PARAMETER.' and no record of one person';
         }
         $derived = [];
         foreach ($answered as $class) {
@@ -549,6 +549,29 @@ final readonly class OperationDeclarations
     }
 
     /**
+     * Whether the operation's controller is given a person, or a record of one person
+     * ({@see RecordOfPerson}), for a parameter of its path.
+     *
+     * @param  Route  $route  The route.
+     */
+    private function givenPathPerson(Route $route): bool
+    {
+        $controller = $route->getControllerClass();
+        if ($controller === null || ! method_exists($controller, '__invoke')) {
+            return false;
+        }
+        foreach ((new \ReflectionMethod($controller, '__invoke'))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if (in_array($parameter->getName(), $route->parameterNames(), true) && $type instanceof \ReflectionNamedType
+                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The classes of one person's record that the operation's controller answers with, beside a refusal,
      * read from the return type of `__invoke`, where the controller is given a person or a record of one
      * person ({@see RecordOfPerson}) for a parameter of its path; none for any other.
@@ -559,20 +582,10 @@ final readonly class OperationDeclarations
     private function personRecordsAnswered(Route $route): array
     {
         $controller = $route->getControllerClass();
-        if ($controller === null || ! method_exists($controller, '__invoke')) {
+        if ($controller === null || ! $this->givenPathPerson($route)) {
             return [];
         }
-        $invoke = new \ReflectionMethod($controller, '__invoke');
-        $aboutPerson = false;
-        foreach ($invoke->getParameters() as $parameter) {
-            $type = $parameter->getType();
-            $aboutPerson = $aboutPerson || (in_array($parameter->getName(), $route->parameterNames(), true) && $type instanceof \ReflectionNamedType
-                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true)));
-        }
-        if (! $aboutPerson) {
-            return [];
-        }
-        $type = $invoke->getReturnType();
+        $type = (new \ReflectionMethod($controller, '__invoke'))->getReturnType();
         $records = [];
         foreach ($type instanceof \ReflectionUnionType ? $type->getTypes() : [$type] as $one) {
             if ($one instanceof \ReflectionNamedType && ! $one->isBuiltin() && is_a($one->getName(), PersonRecordAnswer::class, true)) {

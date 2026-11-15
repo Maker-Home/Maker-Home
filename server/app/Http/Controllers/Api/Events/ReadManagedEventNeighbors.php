@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Events;
+
+use App\Http\Requests\Events\ReadManagedEventNeighborsRequest;
+use App\Http\Resources\Lists\ListNeighbor;
+use App\Http\Resources\Lists\ListNeighbors;
+use App\Models\Events\Event;
+use App\Services\Events\EventLists;
+
+/**
+ * Read where an event stands in the admins' list of every event (docs/design.md ADM-1, R526): the events
+ * before and after it under the list's own filters and order, by first meeting, its place and the total,
+ * so that an event's page can step through the list it was opened from. Each neighbor is named by its
+ * title. The list is worked out afresh and nothing is kept. An event that is no longer in the list keeps
+ * its place by its own first meeting.
+ */
+final readonly class ReadManagedEventNeighbors
+{
+    /**
+     * @param  EventLists  $lists  The list.
+     */
+    public function __construct(private EventLists $lists) {}
+
+    /**
+     * The event's place.
+     *
+     * @param  ReadManagedEventNeighborsRequest  $request  The list's filters.
+     * @param  Event  $eventId  The event the path named.
+     */
+    public function __invoke(ReadManagedEventNeighborsRequest $request, Event $eventId): ListNeighbors
+    {
+        $neighbors = $this->lists->managedNeighbors($request->filter(), $eventId);
+
+        return ListNeighbors::of($neighbors->map(static fn (Event $event): ListNeighbor => new ListNeighbor($event->publicId(), $event->title)));
+    }
+}

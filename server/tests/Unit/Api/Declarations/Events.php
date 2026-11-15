@@ -79,6 +79,16 @@ final class Events
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readManagedEventNeighbors' => [
+            'permission' => 'events.event.viewAll',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'repeatEvent' => [
             'permission' => 'events.event.manage',
             'rateLimitClass' => 'admin',

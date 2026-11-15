@@ -25,6 +25,7 @@ use App\Models\People\Person;
 use App\Services\Imports\MoneyImport;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\InvoiceFilter;
@@ -409,6 +410,39 @@ final readonly class LedgerReader
      */
     public function invoices(InvoiceFilter $filter, PageRequest $page): Page|Refusal
     {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->invoiceList($filter);
+
+        /** @var Page<Invoice>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Where an invoice stands in the list a filter keeps (docs/design.md ADM-1, R526): the invoices on
+     * either side, its place and the total, placed by its own row whether or not the filter keeps it now.
+     *
+     * @param  InvoiceFilter  $filter  What the list is kept to.
+     * @param  Invoice  $invoice  The invoice.
+     * @return Neighbors<Invoice>
+     */
+    public function invoiceNeighbors(InvoiceFilter $filter, Invoice $invoice): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->invoiceList($filter);
+
+        /** @var Neighbors<Invoice> */
+        return $this->pager->neighbors($query, $invoice);
+    }
+
+    /**
+     * The query of the invoices a filter keeps, the newest first, with where each stands worked out from
+     * the ledger's rows. Where the filter names a payer, only that payer's lines are added up.
+     *
+     * @param  InvoiceFilter  $filter  What to keep the list to.
+     * @return Builder<Invoice>
+     */
+    private function invoiceList(InvoiceFilter $filter): Builder
+    {
         $payerLines = $filter->payer === null ? null : $this->database->table('invoice_lines')->select('invoice_lines.id')
             ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.payer_person_id', $filter->payer->id);
         $inner = $this->invoiceFigures($payerLines)->select('invoices.*');
@@ -433,11 +467,8 @@ final readonly class LedgerReader
                 ? $inner->whereRaw("{$owed} > 0")->where('invoices.due_on', '<', $this->days->today())
                 : $inner->where(fn (QueryBuilder $query): QueryBuilder => $query->whereRaw("{$owed} = 0")->orWhere('invoices.due_on', '>=', $this->days->today()));
         }
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Invoice::query()->fromSub($inner, 'invoices')->orderByDesc('id');
 
-        /** @var Page<Invoice>|Refusal */
-        return $this->pager->page($query, $page);
+        return Invoice::query()->fromSub($inner, 'invoices')->orderByDesc('id');
     }
 
     /**

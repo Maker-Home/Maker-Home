@@ -14,6 +14,7 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Models\Events\Event;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
 use App\Support\Events\CalendarFilter;
@@ -125,6 +126,57 @@ final readonly class EventLists
      */
     public function managed(ManagedFilter $filter, PageRequest $request): ListPage|Refusal
     {
+        $inner = $this->managedEvents($filter);
+        if ($inner === null) {
+            return new ListPage([], null);
+        }
+
+        return $this->paged($this->firstStarts($inner), $request);
+    }
+
+    /**
+     * Where an event stands in the admins' list a filter keeps (docs/design.md ADM-1, R526): the events on
+     * either side, its place and the total, placed by its own first meeting whether or not the filter
+     * keeps it now.
+     *
+     * @param  ManagedFilter  $filter  The filters.
+     * @param  Event  $event  The event.
+     * @return Neighbors<Event>
+     */
+    public function managedNeighbors(ManagedFilter $filter, Event $event): Neighbors
+    {
+        $inner = $this->managedEvents($filter);
+        if ($inner === null) {
+            return Neighbors::none();
+        }
+        $row = $this->firstStarts($this->database->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id')->where('events.id', $event->id))->first();
+        if (! $row instanceof \stdClass) {
+            return Neighbors::none();
+        }
+        $placed = $this->pager->neighbors($this->ordered($this->firstStarts($inner)), $row);
+        $keys = [];
+        foreach ([$placed->previous, $placed->next] as $beside) {
+            if ($beside instanceof \stdClass && is_numeric($beside->event_id ?? null)) {
+                $keys[] = (int) $beside->event_id;
+            }
+        }
+        $events = [];
+        foreach ($this->book->byKeys($keys) as $found) {
+            $events[$found->id] = $found;
+        }
+
+        return $placed->map(static fn (mixed $beside): Event => $events[$beside instanceof \stdClass && is_numeric($beside->event_id ?? null) ? (int) $beside->event_id : 0]);
+    }
+
+    /**
+     * The query of every event a filter of the admins' list keeps, private ones included, joined to its
+     * meetings; null where the filter names a category, a course or a room that is not on file, so that
+     * nothing is kept.
+     *
+     * @param  ManagedFilter  $filter  The filters.
+     */
+    private function managedEvents(ManagedFilter $filter): ?QueryBuilder
+    {
         $inner = $this->database->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
         match ($filter->state) {
             null => null,
@@ -152,27 +204,37 @@ final readonly class EventLists
         if ($filter->categoryId !== null) {
             $category = $this->categories->find($filter->categoryId);
             if ($category === null) {
-                return new ListPage([], null);
+                return null;
             }
             self::naming($inner, $category->key);
         }
         if ($filter->courseId !== null) {
             $course = $this->courses->find($filter->courseId);
             if ($course === null) {
-                return new ListPage([], null);
+                return null;
             }
             $inner->where('events.course_id', $course->key);
         }
         if ($filter->roomId !== null) {
             $room = $this->rooms->find($filter->roomId);
             if ($room === null) {
-                return new ListPage([], null);
+                return null;
             }
             $inner->where('events.place_kind', EventPlaceKind::Room->value)->where('events.room_id', $room->key);
         }
-        $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw("coalesce(min(event_meetings.starts_at), 'infinity'::timestamptz) as first_start")]);
 
-        return $this->paged($inner, $request);
+        return $inner;
+    }
+
+    /**
+     * A query of events joined to their meetings, grouped to one row of each: `event_id`, and
+     * `first_start`, its first meeting's start, infinity where it has none, so that it sorts last.
+     *
+     * @param  QueryBuilder  $inner  The query; changed in place.
+     */
+    private function firstStarts(QueryBuilder $inner): QueryBuilder
+    {
+        return $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw("coalesce(min(event_meetings.starts_at), 'infinity'::timestamptz) as first_start")]);
     }
 
     /**
@@ -185,8 +247,7 @@ final readonly class EventLists
      */
     private function paged(QueryBuilder $inner, PageRequest $request): ListPage|Refusal
     {
-        $query = $inner->newQuery()->fromSub($inner, 'listed')->orderBy('first_start')->orderBy('event_id');
-        $page = $this->pager->page($query, $request);
+        $page = $this->pager->page($this->ordered($inner), $request);
         if ($page instanceof Refusal) {
             return $page;
         }
@@ -197,6 +258,16 @@ final readonly class EventLists
         }
 
         return new ListPage($this->book->byKeys($keys), $page->nextCursor);
+    }
+
+    /**
+     * A query of `event_id` and `first_start` as a list, by its first start and then by its key.
+     *
+     * @param  QueryBuilder  $inner  The query.
+     */
+    private function ordered(QueryBuilder $inner): QueryBuilder
+    {
+        return $inner->newQuery()->fromSub($inner, 'listed')->orderBy('first_start')->orderBy('event_id');
     }
 
     /**

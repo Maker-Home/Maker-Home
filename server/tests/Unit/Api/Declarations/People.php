@@ -126,6 +126,17 @@ final class People
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readPersonNeighbors' => [
+            'permission' => 'members.person.list',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'reinstatePerson' => [
             'permission' => 'members.person.suspend',
             'rateLimitClass' => 'admin',

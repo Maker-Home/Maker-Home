@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Events\EventRegistration;
+use Database\Fixtures\EventFixture;
+
+/**
+ * readManagedEventNeighbors (docs/design.md ADM-1, R526): an event's place in the admins' list of every
+ * event under the list's own filters, by first meeting. The events on either side are those beside it on
+ * the list's own pages, with two that start at the same moment; an event the filter no longer keeps keeps
+ * its place; a category that is not on file keeps nothing; and the call is refused as the list is.
+ */
+final class ReadManagedEventNeighborsTest extends EventsTestCase
+{
+    /** An event a person just comes to, which asks for no prices. */
+    private const array FREE = ['registration' => EventRegistration::None];
+
+    public function test_the_events_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        $category = $this->ground->category();
+        foreach ([['Later', 3], ['Soonest', 1], ['Same one', 2], ['Same two', 2]] as [$title, $days]) {
+            $this->events->event($title, [$category], EventFixture::room($this->ground->room()), $this->at($days), self::FREE);
+        }
+        $query = 'categoryId='.$category->id;
+        $listed = $this->listedIds('/api/v1/managedEvents?'.$query, $as);
+        $this->assertCount(4, $listed);
+
+        foreach ($listed as $place => $id) {
+            $placed = $this->callOperation('GET', "/api/v1/managedEvents/{$id}/neighbors?{$query}", headers: $as)->assertStatus(200);
+
+            $this->assertSame($listed[$place - 1] ?? null, $placed->json('previous.id'), "Before the event at {$place}.");
+            $this->assertSame($listed[$place + 1] ?? null, $placed->json('next.id'), "After the event at {$place}.");
+            $this->assertSame([$place + 1, 4, true], [$placed->json('place'), $placed->json('total'), $placed->json('inList')]);
+        }
+        $this->assertSame('Soonest', $this->callOperation('GET', "/api/v1/managedEvents/{$listed[1]}/neighbors?{$query}", headers: $as)->json('previous.name'), 'A neighbor is named by its title.');
+    }
+
+    public function test_an_event_the_filter_no_longer_keeps_keeps_its_place_and_a_category_not_on_file_keeps_nothing(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        $category = $this->ground->category();
+        $room = EventFixture::room($this->ground->room());
+        $first = $this->events->event('First', [$category], $room, $this->at(1), self::FREE);
+        $draft = $this->events->event('Draft', [$category], null, $this->at(2), publish: false);
+        $last = $this->events->event('Last', [$category], $room, $this->at(3), self::FREE);
+
+        $left = $this->callOperation('GET', "/api/v1/managedEvents/{$draft->public_id}/neighbors?categoryId={$category->id}&state=published", headers: $as)->assertStatus(200);
+        $nowhere = $this->callOperation('GET', "/api/v1/managedEvents/{$first->public_id}/neighbors?categoryId=".$this->unknownId()->value, headers: $as)->assertStatus(200);
+
+        $this->assertSame([$first->public_id, $last->public_id, false, null, 2], [$left->json('previous.id'), $left->json('next.id'), $left->json('inList'), $left->json('place'), $left->json('total')]);
+        $this->assertSame([null, null, false, null, 0], [$nowhere->json('previous'), $nowhere->json('next'), $nowhere->json('inList'), $nowhere->json('place'), $nowhere->json('total')]);
+    }
+
+    public function test_the_call_refuses_what_the_list_refuses(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $member] = $this->signedIn();
+        [, $personal] = $this->signedIn([Permission::EventsEventViewAll], TokenScope::PersonalToken);
+        $event = $this->events->event('Guarded', [$this->ground->category()], null, $this->at(5), publish: false);
+        $path = "/api/v1/managedEvents/{$event->public_id}/neighbors";
+
+        $this->callOperation('GET', $path)->assertStatus(401);
+        $this->callOperation('GET', $path, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/managedEvents/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $path.'?from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperation('GET', $path.'?cursor=abc', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+    }
+
+    /**
+     * The ids of the admins' list of events, every page of two followed.
+     *
+     * @param  string  $list  The list's address, with its query.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return list<string>
+     */
+    private function listedIds(string $list, array $as): array
+    {
+        $ids = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', $list.'&limit=2'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            foreach ((array) $page->json('items') as $item) {
+                $ids[] = (string) ((array) $item)['event']['id'];
+            }
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $ids;
+    }
+}

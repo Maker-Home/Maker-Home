@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Events\CreateEvent;
 use App\Http\Controllers\Api\Events\ListManagedEvents;
 use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadManagedEvent;
+use App\Http\Controllers\Api\Events\ReadManagedEventNeighbors;
 use App\Http\Controllers\Api\Events\RepeatEvent;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Middleware\AnswerStatus;
@@ -90,6 +91,12 @@ Route::get('/managedEvents', [ListManagedEvents::class, '__invoke'])->middleware
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/managedEvents/{eventId}', [ReadManagedEvent::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/managedEvents/{eventId}/neighbors', [ReadManagedEventNeighbors::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),

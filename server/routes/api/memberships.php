@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Memberships\ListMemberships;
 use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
+use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -80,6 +81,14 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+// A membership's place in the list of memberships, read as the list is; one whose holder the caller may not
+// name is answered not found, as an id that names nothing (R129).
+Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersMembershipList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipAssign),
