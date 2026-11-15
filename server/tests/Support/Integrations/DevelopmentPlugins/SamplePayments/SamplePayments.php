@@ -39,12 +39,16 @@ use Psr\Clock\ClockInterface;
  * holds no card and takes none: an entry that holds what could be a card's number is refused. Nothing
  * leaves the machine, and the registry lists it on a developer's machine and at the stage alone.
  *
- * What it began, took, gave back and saved is kept in its short-lived memory for a day, which every
- * process of the machine shares, so a charge made by one process is read by another under the system's
- * own reference. A checkout completes only as it was begun, from the entry its own script gave for it. A
+ * What it began, took and gave back is kept in its short-lived memory for a day, which every process of
+ * the machine shares, so a charge made by one process is read by another under the system's own
+ * reference. A method it saves is kept nowhere: its token says how its later charges and their refunds
+ * end, sealed with a key this machine makes once and keeps as the plugin's own secret, so the method
+ * lasts through restarts, a cleared memory and the days passing, and a token from any other machine is
+ * no method. Its hints are a test card's: the brand in words and the last four digits 4242, never a
+ * whole number. A method removed is marked so in the plugin's own store, and stays removed. A checkout completes only as it was begun, from the entry its own script gave for it. A
  * charge or a refund asked again under a reference it holds is answered as it now stands and never made
  * twice; a refund gives back no more than is left of its charge, and one past that fails for good; a
- * charge to a method it does not hold, removed or forgotten after the day, fails for good. A pending
+ * charge to a method it did not make on this machine, or removed, fails for good. A pending
  * charge or refund stays pending until it is read a minute or more after it was made, and is then read
  * as succeeded, so a page that waits on it sees it settle.
  */
@@ -58,6 +62,12 @@ final readonly class SamplePayments implements PaymentInterface
 
     /** What its tokens begin with. */
     private const string TOKEN_PREFIX = 'sample-pm-';
+
+    /** The brand a saved method's hints name, as a payment company names its test card. */
+    private const string CARD_BRAND = 'Visa';
+
+    /** The last four digits a saved method's hints give, those of the test card every company uses. */
+    private const string CARD_LAST_FOUR = '4242';
 
     /**
      * @param  PluginContext  $context  Its memory.
@@ -133,17 +143,17 @@ final readonly class SamplePayments implements PaymentInterface
     }
 
     /**
-     * Charge a saved method, ending as it was saved to; a method it does not hold fails for good.
+     * Charge a saved method, ending as it was saved to; a token it did not make on this machine, and a
+     * method removed, fail for good.
      *
      * @param  PaymentChargeRequest  $request  The charge.
      */
     #[\Override]
     public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge
     {
-        $kept = $this->context->cache->get('method:'.hash('sha256', $request->methodToken));
-        $method = $kept === null ? null : json_decode($kept, true);
-        $chosen = is_array($method) && is_string($method['later'] ?? null) ? self::outcomeOf($method['later']) : null;
-        $refundWord = is_array($method) && is_string($method['refunds'] ?? null) ? $method['refunds'] : PaymentOutcome::Succeeded->value;
+        $method = $this->methodOf($request->methodToken);
+        $chosen = $method === null ? null : self::outcomeOf($method['later']);
+        $refundWord = $method['refunds'] ?? PaymentOutcome::Succeeded->value;
 
         return $this->take($request->reference, $request->amount, ...($chosen ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks]), refundWord: $refundWord);
     }
@@ -185,20 +195,18 @@ final readonly class SamplePayments implements PaymentInterface
     }
 
     /**
-     * Forget a method. Its memory forgets nothing early, so the method is marked removed and is charged no
-     * more.
+     * Forget a method: it is marked removed in the plugin's own store, which lasts, and is charged no more.
      *
      * @param  string  $token  The token.
      */
     #[\Override]
     public function removeMethod(#[\SensitiveParameter] string $token): true
     {
-        $key = 'method:'.hash('sha256', $token);
-        $held = $this->context->cache->get($key);
-        if ($held !== null && $held !== 'removed') {
+        $key = self::methodKey($token);
+        if ($this->context->store->get('removed:'.$key) === null && $this->context->cache->get('method:'.$key) !== null) {
             $this->context->cache->put('methodsHeld', (string) max(0, $this->methodsHeld() - 1), self::KEEP_SECONDS);
         }
-        $this->context->cache->put($key, 'removed', self::KEEP_SECONDS);
+        $this->context->store->put('removed:'.$key, true);
 
         return true;
     }
@@ -320,15 +328,15 @@ final readonly class SamplePayments implements PaymentInterface
     }
 
     /**
-     * The token of the method saved under a reference: the same for the same reference, its digest written
-     * with each digit as a letter (0 as g to 9 as p), so no token, however the digest falls, reads as a
-     * card's number.
+     * The start of the token of the method saved under a reference: the same for the same reference, its
+     * digest written with each digit as a letter (0 as g to 9 as p), so no token, however the digest falls,
+     * reads as a card's number. The token goes on with its method's outcomes and its seal.
      *
      * @param  string  $reference  The system's own reference.
      */
     public static function tokenFor(string $reference): string
     {
-        return self::TOKEN_PREFIX.strtr(hash('sha256', $reference), '0123456789', 'ghijklmnop');
+        return self::TOKEN_PREFIX.self::letters(hash('sha256', $reference));
     }
 
     /**
@@ -366,14 +374,80 @@ final readonly class SamplePayments implements PaymentInterface
      */
     private function saveMethod(string $word, string $reference, string $refundWord): PaymentSavedMethod
     {
-        $token = self::tokenFor($reference);
-        $key = 'method:'.hash('sha256', $token);
-        if ($this->context->cache->get($key) === null) {
-            $this->context->cache->put($key, json_encode(['later' => $word, 'refunds' => $refundWord], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+        $body = self::tokenFor($reference).'-'.$word.'-'.$refundWord;
+        $token = $body.'-'.self::letters(hash_hmac('sha256', $body, $this->machineKey()));
+        $key = self::methodKey($token);
+        if ($this->context->store->get('removed:'.$key) === null && $this->context->cache->get('method:'.$key) === null) {
+            $this->context->cache->put('method:'.$key, '1', self::KEEP_SECONDS);
             $this->context->cache->put('methodsHeld', (string) ($this->methodsHeld() + 1), self::KEEP_SECONDS);
         }
 
-        return new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Sample', '0000', 12, (int) $this->now()->addYears(3)->format('Y'));
+        return new PaymentSavedMethod($token, PaymentMethodKind::Card, self::CARD_BRAND, self::CARD_LAST_FOUR, 12, (int) $this->now()->addYears(3)->format('Y'));
+    }
+
+    /**
+     * What a token says of its method, where it is one this plugin made on this machine and not removed:
+     * how its later charges and their refunds end. Nothing about a method is remembered: its token says it,
+     * and its last part is a seal made with a key of this machine's own, so a token from anywhere else,
+     * or one altered, is no method at all.
+     *
+     * @param  string  $token  The token.
+     * @return ?array{later: string, refunds: string}
+     */
+    private function methodOf(#[\SensitiveParameter] string $token): ?array
+    {
+        if (! str_starts_with($token, self::TOKEN_PREFIX)) {
+            return null;
+        }
+        $parts = explode('-', substr($token, strlen(self::TOKEN_PREFIX)));
+        if (count($parts) !== 4) {
+            return null;
+        }
+        [, $later, $refunds, $seal] = $parts;
+        $body = substr($token, 0, strlen($token) - strlen($seal) - 1);
+        if (! hash_equals(self::letters(hash_hmac('sha256', $body, $this->machineKey())), $seal)
+            || self::outcomeOf($later) === null || self::outcomeOf($refunds) === null
+            || $this->context->store->get('removed:'.self::methodKey($token)) !== null) {
+            return null;
+        }
+
+        return ['later' => $later, 'refunds' => $refunds];
+    }
+
+    /**
+     * The key this machine seals its tokens with: made the first time it is asked, and kept as the plugin's
+     * own secret in its own store, which a restart, a cleared memory and the days passing leave in place.
+     */
+    private function machineKey(): string
+    {
+        $key = $this->context->store->getSecret('tokenSealKey');
+        if ($key === null) {
+            $key = bin2hex(random_bytes(32));
+            $this->context->store->putSecret('tokenSealKey', $key);
+        }
+
+        return $key;
+    }
+
+    /**
+     * The key a method is kept under in the plugin's own store and memory: its token's digest, so no token
+     * is written there.
+     *
+     * @param  string  $token  The token.
+     */
+    private static function methodKey(#[\SensitiveParameter] string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    /**
+     * A digest written with each digit as a letter (0 as g to 9 as p), so it never reads as a card's number.
+     *
+     * @param  string  $digest  The digest, in hex.
+     */
+    private static function letters(string $digest): string
+    {
+        return strtr($digest, '0123456789', 'ghijklmnop');
     }
 
     /**

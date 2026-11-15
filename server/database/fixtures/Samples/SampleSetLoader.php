@@ -39,6 +39,7 @@ final readonly class SampleSetLoader
      * @param  PeopleSamples  $people  The people.
      * @param  MoneySamples  $money  The year of money.
      * @param  RestSamples  $rest  The rest.
+     * @param  CardSamples  $cards  The paying members' saved cards.
      * @param  RegistrationSamples  $registrations  The registrations for events.
      */
     public function __construct(
@@ -53,9 +54,10 @@ final readonly class SampleSetLoader
         PeopleSamples $people,
         MoneySamples $money,
         RestSamples $rest,
+        CardSamples $cards,
         RegistrationSamples $registrations,
     ) {
-        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $registrations];
+        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations];
     }
 
     /**
@@ -105,6 +107,13 @@ final readonly class SampleSetLoader
                 });
             }
             $this->sampleClock->atLeast($now);
+            foreach ($this->chapters as $chapter) {
+                if ($chapter instanceof SampleChapterOutside) {
+                    $began = hrtime(true);
+                    $made[$chapter->key()] += $chapter->outside($context);
+                    $seconds[$chapter->key()] += (hrtime(true) - $began) / 1e9;
+                }
+            }
             foreach ($this->chapters as $chapter) {
                 $began = hrtime(true);
                 $made[$chapter->key()] += $this->database->transaction(static fn (): int => $chapter->catchUp($context));

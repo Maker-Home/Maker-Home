@@ -21,6 +21,7 @@ use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Payments\PaymentMethods;
 use App\Services\People\PersonListing;
 use App\Services\Registrations\Registrations;
 use App\Support\Agreements\SignatureToRecord;
@@ -53,9 +54,9 @@ use Psr\Clock\ClockInterface;
  * counts the registrations each event holds and adds only what is missing, so a second load adds nothing
  * and a load weeks on fills the events that have come to be the next ones.
  *
- * No saved method is made: the development payment plugin gives a method only through a checkout it
- * began, and keeps it in its memory for a day, so a method saved by a load would stop working the next
- * day. A priced seat is registered by the sample admin with its invoice left to pay, and paid at once.
+ * For a coming event, a person with a saved card registers as themselves and the charge goes to their
+ * card, as a person on the site would; anyone else, and every past class, is registered by the sample
+ * admin with the invoice left to pay, and paid at once as the set pays its dues.
  * Every registration passes the checks of registering, so none is for a person an event's audience or
  * age lines shut out, and every count of seats is the server's.
  */
@@ -87,6 +88,7 @@ final readonly class RegistrationSamples implements SampleChapter
      * @param  LedgerReader  $reader  What an invoice owes, and its lines.
      * @param  ClockInterface  $clock  The moment, as the walk moves it.
      * @param  EventBook  $events  An event's age lines.
+     * @param  PaymentMethods  $methods  Whether a person has a saved card.
      */
     public function __construct(
         private Registrations $registrations,
@@ -99,6 +101,7 @@ final readonly class RegistrationSamples implements SampleChapter
         private LedgerReader $reader,
         private ClockInterface $clock,
         private EventBook $events,
+        private PaymentMethods $methods,
     ) {}
 
     /**
@@ -240,9 +243,9 @@ final readonly class RegistrationSamples implements SampleChapter
                 'laserOrientation' => $ben === null ? [] : [$ben],
                 default => [],
             };
-            $made += count($this->fill($context, $next, $this->target($next, SampleSetWords::COMING_REGISTRATIONS[$row]), $this->candidates($context, $first, 0, $this->asksGuardian($next))));
+            $made += count($this->fill($context, $next, $this->target($next, SampleSetWords::COMING_REGISTRATIONS[$row]), $this->candidates($context, $first, 0, $this->asksGuardian($next)), true));
             if ($row === 'woodshopSafety' && $ada !== null && count($coming) > 1) {
-                $made += count($this->fill($context, $coming[count($coming) - 1]['event'], 1, [[$ada, []]]));
+                $made += count($this->fill($context, $coming[count($coming) - 1]['event'], 1, [[$ada, []]], true));
             }
         }
 
@@ -275,9 +278,10 @@ final readonly class RegistrationSamples implements SampleChapter
      * @param  Event  $event  The event.
      * @param  int  $wanted  How many it is to hold.
      * @param  list<array{0: Person, 1: list<Person>}>  $candidates  Each person, with any child registered along, in the order they are asked.
+     * @param  bool  $asThemselves  Whether a person with a saved card registers as themselves, paying from it as a person on the site does.
      * @return list<Registration> Those made.
      */
-    private function fill(SampleContext $context, Event $event, int $wanted, array $candidates): array
+    private function fill(SampleContext $context, Event $event, int $wanted, array $candidates, bool $asThemselves = false): array
     {
         $live = $this->registrations->liveOf($event);
         $holding = array_map(static fn (Registration $registration): int => $registration->person_id, $live);
@@ -289,7 +293,9 @@ final readonly class RegistrationSamples implements SampleChapter
             if (in_array($person->id, $holding, true) || count($live) + count($made) + 1 + count($children) > $wanted) {
                 continue;
             }
-            $answer = $this->registrations->register(new RegistrationAsk($event, $person, $children, $context->admin(), adminReason: SampleSetWords::REASONS['registered']));
+            $answer = $asThemselves && $this->methods->savedFor($person) !== null
+                ? $this->registrations->register(new RegistrationAsk($event, $person, $children, $person))
+                : $this->registrations->register(new RegistrationAsk($event, $person, $children, $context->admin(), adminReason: SampleSetWords::REASONS['registered']));
             if ($answer instanceof Refusal) {
                 continue;
             }
@@ -298,7 +304,7 @@ final readonly class RegistrationSamples implements SampleChapter
                 $holding[] = $registration->person_id;
             }
             $invoiceKey = $answer->registrations[0]->invoice_id;
-            if ($invoiceKey !== null) {
+            if ($invoiceKey !== null && $answer->charge === null) {
                 $this->pay($context, $invoiceKey);
             }
         }

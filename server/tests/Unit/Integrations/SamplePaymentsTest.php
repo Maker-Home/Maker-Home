@@ -6,9 +6,14 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PaymentRefund;
+use App\Contracts\Capabilities\PaymentRefundRequest;
+use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
@@ -17,7 +22,9 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
 use App\Support\Integrations\MemoryPluginCache;
+use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PluginManifest;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
@@ -88,6 +95,62 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Malformed, $answer->code);
         $this->assertSame(0, $this->timesTaken($request->reference));
+    }
+
+    public function test_a_saved_method_lasts_through_a_cleared_memory_and_the_days_and_is_charged_twice_and_refunded_once(): void
+    {
+        $store = new MemoryPluginStore;
+        $this->context = new PluginContext('SamplePayments', new PluginSettings([]), $store, new MemoryPluginCache($this->clock));
+        $saved = $this->savedCard('lasting');
+        $this->assertSame(['Visa', '4242'], [$saved->brand, $saved->lastFour]);
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($saved->token), 'A token never reads as a card\'s number.');
+
+        $this->context = new PluginContext('SamplePayments', new PluginSettings([]), $store, new MemoryPluginCache($this->clock));
+        $this->clock->advance(3 * 86400);
+        $plugin = $this->plugin();
+        $first = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('first'), $this->reference('first-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
+        $second = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('second'), $this->reference('second-key'), $saved->token, new Money(1200, self::CURRENCY), 'Another'));
+
+        $this->assertInstanceOf(PaymentCharge::class, $first);
+        $this->assertInstanceOf(PaymentCharge::class, $second);
+        $this->assertSame([PaymentOutcome::Succeeded, PaymentOutcome::Succeeded], [$first->outcome, $second->outcome]);
+        $this->assertSame([1, 1], [$this->timesTaken($first->reference), $this->timesTaken($second->reference)]);
+        $refund = $plugin->refund(new PaymentRefundRequest($this->reference('back'), $this->reference('back-key'), $first->reference, (string) $first->companyReference, new Money(2500, self::CURRENCY), new Money(2500, self::CURRENCY)));
+        $this->assertInstanceOf(PaymentRefund::class, $refund);
+        $this->assertSame(PaymentOutcome::Succeeded, $refund->outcome);
+        $again = $plugin->refund(new PaymentRefundRequest($this->reference('back-again'), $this->reference('back-again-key'), $first->reference, (string) $first->companyReference, new Money(100, self::CURRENCY), new Money(2500, self::CURRENCY)));
+        $this->assertInstanceOf(PaymentRefund::class, $again);
+        $this->assertSame(PaymentOutcome::Failed, $again->outcome, 'Nothing is left of the charge to give back.');
+    }
+
+    public function test_a_token_made_on_another_machine_or_altered_is_no_method(): void
+    {
+        $saved = $this->savedCard('elsewhere');
+
+        $this->context = new PluginContext('SamplePayments', new PluginSettings([]), new MemoryPluginStore, new MemoryPluginCache($this->clock));
+        $elsewhere = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($this->reference('elsewhere'), $this->reference('elsewhere-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
+
+        $this->assertInstanceOf(PaymentCharge::class, $elsewhere);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$elsewhere->outcome, $elsewhere->failureReason], 'A machine whose own key did not seal the token takes nothing on it.');
+        $this->assertSame(0, $this->timesTaken($elsewhere->reference));
+    }
+
+    /**
+     * A card saved by a checkout that charges nothing.
+     *
+     * @param  string  $name  What the checkout's reference is made from.
+     */
+    private function savedCard(string $name): PaymentSavedMethod
+    {
+        $plugin = $this->plugin();
+        $request = $this->checkout($this->reference($name), 0, true);
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, 'A card', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded'], $start->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
+        $this->assertInstanceOf(PaymentSavedMethod::class, $outcome->savedMethod);
+
+        return $outcome->savedMethod;
     }
 
     /**

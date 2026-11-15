@@ -268,7 +268,7 @@ final class SampleSetTest extends ApiTestCase
 
         $this->assertGreaterThanOrEqual(2, count($mine), 'The next woodshop class and one further ahead; a load weeks on, in the same run, may add the then next one.');
         $this->assertContains($woodshop['id'], array_column($mine, 'id'));
-        $this->assertSame([SampleSetWords::EVENTS['woodshopSafety']['title']], array_values(array_unique(array_column($mine, 'title'))));
+        $this->assertGreaterThanOrEqual(2, count(array_filter($mine, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['woodshopSafety']['title'])), 'The next woodshop class and the last of the coming weeks.');
         $this->assertSame('confirmed', $woodshop['yours']['registrationState']);
         $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
     }
