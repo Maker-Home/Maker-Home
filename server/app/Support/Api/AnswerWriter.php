@@ -58,8 +58,11 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  */
 final readonly class AnswerWriter
 {
-    /** How every answer is written as JSON. */
-    public const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+    /**
+     * How every answer is written as JSON: `<`, `>` and `&` as escapes, so text a person wrote never
+     * reads as markup to a browser that guesses an answer is a page (SEC-19). A decoded answer is the same.
+     */
+    public const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR;
 
     /**
      * @param  PermissionAnswer  $permissions  Says which visibility classes the caller may see.

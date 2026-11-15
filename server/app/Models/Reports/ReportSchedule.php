@@ -20,15 +20,19 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, or a saved view of it, how
- * often, and where it goes: to the holders of a role, worked out each time it is sent, or to a shared
- * place, where only the report's name, its day and how many rows it found are posted. It names who made
- * it. It is never changed, only removed. Written only through {@see ReportSchedules}.
+ * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, with the parameters and the
+ * group of the saved view it was made with, copied then so that it sends what was confirmed with a
+ * proof, how often, and where it goes: to the holders of a role, worked out each time it is sent, or to
+ * a shared place. It names who made it, and the view it was made from by its public id alone, so a later
+ * change or removal of the view changes nothing it sends. It is never changed, only removed. Written
+ * only through {@see ReportSchedules}.
  *
  * @property int $id
  * @property string $public_id
  * @property string $report_key
- * @property ?int $saved_view_id The view it sends; null for the report with no parameters.
+ * @property ?string $saved_view The public id of the view it was made from; null for none.
+ * @property array<string, string> $parameters The report's own parameters it is run with.
+ * @property ?string $group_by The column its rows are grouped by; null for none.
  * @property int $made_by_person_id Who made it.
  * @property ReportScheduleFrequency $frequency
  * @property ?int $role_id The role whose holders it goes to; null for a shared place.
@@ -38,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('report_schedules')]
-#[Fillable(['report_key', 'saved_view_id', 'made_by_person_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
+#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'made_by_person_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
 final class ReportSchedule extends Model implements AuditedRecord
 {
     use Audited;
@@ -56,7 +60,9 @@ final class ReportSchedule extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'report_key' => AuditClass::Ordinary,
-            'saved_view_id' => AuditClass::Ordinary,
+            'saved_view' => AuditClass::Ordinary,
+            'parameters' => AuditClass::Ordinary,
+            'group_by' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'frequency' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
@@ -76,7 +82,6 @@ final class ReportSchedule extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'saved_view_id' => AuditReference::toRecord(SavedView::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
             'role_id' => AuditReference::toRecord(Role::class),
         ];
@@ -91,7 +96,7 @@ final class ReportSchedule extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'saved_view_id' => 'integer',
+            'parameters' => 'array',
             'made_by_person_id' => 'integer',
             'role_id' => 'integer',
             'frequency' => ReportScheduleFrequency::class,

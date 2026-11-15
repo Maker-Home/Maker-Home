@@ -15,11 +15,13 @@ final readonly class ReportCell
      * The fields, as the contract names them.
      *
      * @param  string  $column  The key of its column.
-     * @param  string|int|float|bool|null  $value  Its value, as its column's type writes it; null for empty, and for a person's field the caller does not see.
+     * @param  string|int|float|bool|null  $value  Its value, as its column's type writes it; null for empty, and for a person's field the caller does not see. For a money column, a count of minor units.
+     * @param  string|null  $currency  For a money column's cell or total that is not empty, the ISO 4217 code of its currency; null for any other.
      */
     public function __construct(
         public string $column,
         public string|int|float|bool|null $value,
+        public ?string $currency,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class ReportCell
         return new self(
             column: Decode::asString(Decode::field($data, 'column')),
             value: (Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value')),
+            currency: (Decode::field($data, 'currency')) === null ? null : Decode::asString(Decode::field($data, 'currency')),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class ReportCell
         $fields = [];
         $fields['column'] = $this->column;
         $fields['value'] = $this->value;
+        $fields['currency'] = $this->currency;
 
         return $fields;
     }

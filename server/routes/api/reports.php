@@ -68,11 +68,11 @@ Route::get('/reportRuns/{reportRunId}', [ReadReportRun::class, '__invoke'])->mid
 ]);
 Route::post('/reportRuns/{reportRunId}/exports', [ExportReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsReportRun),
-    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
+    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
 ]);
 Route::post('/reportRuns/{reportRunId}/personalExports', [ExportPersonalReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsPersonalDataExport, FreshProof::Each),
-    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
+    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
 ]);
 
 Route::get('/savedViews', [ListSavedViews::class, '__invoke'])->middleware($ownViews(false));
@@ -88,10 +88,7 @@ Route::patch('/savedViews/{savedViewId}', [ChangeSavedView::class, '__invoke'])-
     ...$ownViews(true),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SavedViewNameTaken),
 ]);
-Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])->middleware([
-    ...$ownViews(true),
-    DeclareRefusals::using(RefusalCode::StillDependedOn),
-]);
+Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])->middleware($ownViews(true));
 
 Route::get('/reportSchedules', [ListReportSchedules::class, '__invoke'])->middleware($admin(Permission::ReportsScheduleManage));
 Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->middleware([

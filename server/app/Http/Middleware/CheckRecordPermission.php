@@ -32,7 +32,10 @@ use Symfony\Component\HttpFoundation\Response;
  * (SEC-21). An operation on the caller's own records alone declares so
  * ({@see CheckPermission::ownRecords()}) and is not asked. Each refusal is counted as a security event
  * against the caller, as the step for the operation counts its own (SEC-28): a caller trying record after
- * record that is not theirs is answered not found each time, and the count is what shows it.
+ * record that is not theirs is answered not found each time, and the count is what shows it. The one
+ * refusal left uncounted is that a record is for a set of people the caller is not in: it names the set
+ * and hides nothing (R168), so a lapsed member following links to members' pages is no security event,
+ * and the call is still counted by its rate limit class.
  *
  * An operation about the person its path names ({@see OperationDeclaration::$namesPathPerson}: one whose
  * answer is that person's record, read from its answer's type, or one that says so with
@@ -86,7 +89,10 @@ final readonly class CheckRecordPermission
                     $answer = $this->asAboutPerson($declared, $caller, $record, $answer);
                 }
                 if ($answer !== true) {
-                    $this->refusals->refusedPermission($caller->logName());
+                    // A record for a set of people hides nothing: the refusal names its set (R168).
+                    if ($answer->code !== RefusalCode::AudienceExcludes) {
+                        $this->refusals->refusedPermission($caller->logName());
+                    }
 
                     return new RefusalResponse($answer);
                 }

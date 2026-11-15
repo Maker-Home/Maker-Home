@@ -45,7 +45,8 @@ use Symfony\Component\HttpFoundation\Response;
  * subject (LOG-3, SEC-28); a path's record by its id, which is a public id once the record is resolved.
  *
  * Declared on a route beside its rate limit class, and only for a class that counts a target, as
- * `CountTarget::field('code')`, `CountTarget::pathRecord('eventId')`, `CountTarget::caller()` or, for
+ * `CountTarget::field('code')`, `CountTarget::pathRecord('eventId')`, `CountTarget::caller()`, the
+ * caller counted by a setting of its own as `CountTarget::caller('directorySearchesPerMinute')`, or, for
  * an address a person typed for their own messages, `CountTarget::typedAddress('address')`. A typed
  * address is counted by its own setting under one count every class shares, the count
  * {@see RateLimitTarget::typedAddress()} keeps for any mail to that address (SEC-14), so a declared
@@ -96,10 +97,13 @@ final readonly class CountTarget
 
     /**
      * The declaration of a limit counted by the caller.
+     *
+     * @param  ?string  $setting  The setting whose number the caller is counted by, under one count of
+     *                            its own, in place of the class's; null for the class's number.
      */
-    public static function caller(): string
+    public static function caller(?string $setting = null): string
     {
-        return self::class.':'.RateLimitTargetKind::Caller->value;
+        return self::class.':'.RateLimitTargetKind::Caller->value.($setting === null ? '' : ','.$setting);
     }
 
     /**
@@ -119,7 +123,8 @@ final readonly class CountTarget
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $kind  What the target is, a {@see RateLimitTargetKind} value.
-     * @param  string  $name  The field or the path's parameter; empty for the caller.
+     * @param  string  $name  The field or the path's parameter; for the caller, the setting it is counted
+     *                        by, or empty for the class's number.
      *
      * @throws \LogicException When the request has no route, or its operation does not declare itself whole.
      */
@@ -142,12 +147,13 @@ final readonly class CountTarget
      * @param  Request  $request  The request.
      * @param  Route  $route  Its route.
      * @param  RateLimitTargetKind  $kind  What the target is.
-     * @param  string  $name  The field or the path's parameter.
+     * @param  string  $name  The field or the path's parameter; for the caller, the setting it is counted
+     *                        by, or empty.
      */
     private function targetOf(Request $request, Route $route, RateLimitTargetKind $kind, string $name): RateLimitTarget
     {
         if ($kind === RateLimitTargetKind::Caller) {
-            return new RateLimitTarget($this->callerSubject($request));
+            return new RateLimitTarget($this->callerSubject($request), $name === '' ? null : $name);
         }
         $value = $kind === RateLimitTargetKind::PathRecord ? $this->pathValue($route, $name) : $this->fieldValue($request, $route, $name);
         if ($value === null) {

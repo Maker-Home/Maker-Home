@@ -118,7 +118,8 @@ final class FreshProofWords
 
     /**
      * The person a proof is for, as a caller on the sign-in session that asked for it, with the scope that
-     * session's kind gives its tokens; null where the session or a person who may sign in is not there.
+     * session's kind gives its tokens; null where the session or a person who may sign in is not there, or
+     * the session is neither a browser's nor a personal token's, since no other kind asks for a proof.
      *
      * @param  FreshProof  $proof  The proof.
      */
@@ -130,6 +131,9 @@ final class FreshProofWords
             return null;
         }
         $personal = $session->isPersonalToken();
+        if (! $personal && ! $session->isBrowser()) {
+            return null;
+        }
 
         return new Caller(
             $personal ? CredentialKind::PersonalToken : CredentialKind::Token,

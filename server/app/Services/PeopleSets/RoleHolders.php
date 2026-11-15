@@ -61,6 +61,19 @@ final readonly class RoleHolders implements PeopleSet
     }
 
     /**
+     * The set is chosen with a role that is on record and not retired.
+     *
+     * @param  ?string  $recordId  The role's public id.
+     */
+    #[\Override]
+    public function choosable(?string $recordId): bool
+    {
+        $role = $this->role($recordId);
+
+        return $role !== null && $role->retired_at === null;
+    }
+
+    /**
      * Everyone who holds the role now.
      *
      * @param  ?string  $recordId  The role's public id.

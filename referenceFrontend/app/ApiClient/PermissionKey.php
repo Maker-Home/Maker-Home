@@ -80,6 +80,7 @@ enum PermissionKey: string
     case MembersClaimInvite = 'members.claim.invite';
     case MembersHandOverStart = 'members.handOver.start';
     case MembersHandOverUse = 'members.handOver.use';
+    case MembersLinkTokenEnd = 'members.linkToken.end';
     case MembersProfileFieldManage = 'members.profileField.manage';
     case MembersDirectoryOwn = 'members.directory.own';
     case MembersDirectorySearch = 'members.directory.search';

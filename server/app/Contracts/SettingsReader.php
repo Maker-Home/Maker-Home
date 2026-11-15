@@ -70,4 +70,15 @@ interface SettingsReader
      * @throws \LogicException When the setting is not declared, or not declared as text.
      */
     public function storedText(string $name): string;
+
+    /**
+     * A whole-number setting as it is stored now, read past the process's snapshot, as
+     * {@see storedText()} reads one of text: for a check of one setting against another that every
+     * writer of the two makes under one lock.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When the setting is not declared, or not declared as a whole number.
+     */
+    public function storedInteger(string $name): int;
 }

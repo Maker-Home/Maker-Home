@@ -16,10 +16,15 @@ final readonly class CheckoutCondition
     /**
      * @param  CheckoutGuardState  $state  How it stands.
      * @param  ?CheckoutPause  $pause  The pause that holds; null when none does, as while the guard's
-     *                                 tables cannot be read, which counts as paused.
+     *                                 tables cannot be read, or while a closing is due and not yet
+     *                                 recorded, both of which count as paused.
+     * @param  ?int  $closingDeclines  Where a challenge is asked and none can be had and no pause is
+     *                                 recorded yet, the declines of every public form together since the
+     *                                 last resume, which the guard records a closing for; null otherwise.
      */
     public function __construct(
         public CheckoutGuardState $state,
         public ?CheckoutPause $pause = null,
+        public ?int $closingDeclines = null,
     ) {}
 }

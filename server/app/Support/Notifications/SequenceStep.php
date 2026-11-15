@@ -47,8 +47,10 @@ final readonly class SequenceStep
      */
     public static function fromSetting(mixed $value): self|string
     {
-        if (! is_array($value) || array_keys($value) !== ['afterDays', 'notification', 'channels']) {
-            return 'A step is an object of afterDays, notification and channels, in that order.';
+        $keys = is_array($value) ? array_keys($value) : [];
+        sort($keys);
+        if (! is_array($value) || $keys !== ['afterDays', 'channels', 'notification']) {
+            return 'A step is an object of afterDays, notification and channels, in any order, and nothing else.';
         }
         if (! is_int($value['afterDays']) || $value['afterDays'] < 0 || $value['afterDays'] > NotificationSequence::MOST_DAYS) {
             return 'A step\'s afterDays is a whole number from 0 to '.NotificationSequence::MOST_DAYS.'.';

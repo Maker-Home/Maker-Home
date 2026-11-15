@@ -24,6 +24,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\People\PersonPhotos;
 use App\Services\People\ProfileFields;
+use App\Support\Directory\DirectorySettings;
 use App\Support\Directory\ListingChoices;
 use App\Support\Files\FileRefused;
 use App\Support\Files\FilesSettings;
@@ -42,13 +43,14 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The base of the directory part's tests, on the memberships part's base: real callers and the real
- * permission function, a person acting, every setting at its default as values a test can change, and a
+ * permission function, a person acting, every setting at its default as values a test can change but
+ * the searches a member may make a minute, which stand high so that a test's own searches pass, and a
  * local disk store of the test's own, in use and named in the settings, for photos. A test makes its own
  * fields, under keys of its own, and its own people, so it reads only what it made.
  */
 abstract class DirectoryTestCase extends MembershipsTestCase
 {
-    /** A PNG's first bytes. */
+    /** A PNG's first bytes, its signature and the start of its header, with no width or height to read. */
     protected const string PNG = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR";
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
@@ -58,11 +60,16 @@ abstract class DirectoryTestCase extends MembershipsTestCase
 
     protected DirectoryListings $directory;
 
+    /** The folder of plugins the test's store of files is read from, for a process of its own to read too. */
+    protected string $pluginRoot;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->settings->set(FilesSettings::PLUGIN, $this->placeStorage()->id->value);
+        // Searches are counted by a setting of their own; a test of that count sets it lower.
+        $this->settings->set(DirectorySettings::SEARCHES_PER_MINUTE, 1000);
         $this->fields = $this->app->make(ProfileFields::class);
         $this->directory = $this->app->make(DirectoryListings::class);
     }
@@ -152,7 +159,7 @@ abstract class DirectoryTestCase extends MembershipsTestCase
      */
     protected function photo(Person $person): string
     {
-        $bytes = self::PNG.random_bytes(1500);
+        $bytes = self::png(3, 2).random_bytes(1500);
         $file = new \SplTempFileObject;
         $file->fwrite($bytes);
         $file->rewind();
@@ -160,6 +167,47 @@ abstract class DirectoryTestCase extends MembershipsTestCase
         $this->assertInstanceOf(StoredFile::class, $kept);
 
         return $bytes;
+    }
+
+    /**
+     * A PNG picture of a width and height: its signature, its header, its pixels and its end. A picture
+     * of more than a million pixels carries none, as only its header is read here.
+     *
+     * @param  int  $width  Its width in pixels.
+     * @param  int  $height  Its height in pixels.
+     */
+    protected static function png(int $width, int $height): string
+    {
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+        $pixels = (string) gzcompress($width * $height > 1_000_000 ? '' : str_repeat("\0".str_repeat("\xFF\x80\x00", $width), $height));
+
+        return "\x89PNG\r\n\x1A\n".$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0)).$chunk('IDAT', $pixels).$chunk('IEND', '');
+    }
+
+    /**
+     * The start of a JPEG picture of a width and height, as a camera writes one: its start, its JFIF
+     * segment, and the frame's header that gives the width and height, then its end.
+     *
+     * @param  int  $width  Its width in pixels.
+     * @param  int  $height  Its height in pixels.
+     */
+    protected static function jpeg(int $width, int $height): string
+    {
+        return "\xFF\xD8\xFF\xE0".pack('n', 16)."JFIF\0\x01\x01\0\0\x01\0\x01\0\0"
+            ."\xFF\xC0".pack('n', 17)."\x08".pack('nn', $height, $width)."\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00\xFF\xD9";
+    }
+
+    /**
+     * A WebP picture's header of a width and height, in its extended form.
+     *
+     * @param  int  $width  Its width in pixels.
+     * @param  int  $height  Its height in pixels.
+     */
+    protected static function webp(int $width, int $height): string
+    {
+        $header = 'VP8X'.pack('V', 10)."\0\0\0\0".substr(pack('V', $width - 1), 0, 3).substr(pack('V', $height - 1), 0, 3);
+
+        return 'RIFF'.pack('V', 4 + strlen($header)).'WEBP'.$header;
     }
 
     /**
@@ -206,6 +254,7 @@ abstract class DirectoryTestCase extends MembershipsTestCase
     {
         $name = 'Disk'.$this->ids->next()->value;
         $root = $this->newFolder('plugins');
+        $this->pluginRoot = $root;
         $folder = $this->newFolder('files');
         mkdir($root.'/'.$name);
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);

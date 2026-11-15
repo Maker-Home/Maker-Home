@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace Tests\Unit\Pages;
 
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Services\Contract\SchemaValidator;
 use App\Support\Pages\PageChange;
 use App\Support\Pages\PageFileName;
 use App\Support\Pages\PageText;
 use App\Support\Pages\PageWriting;
+use App\Support\Pages\PlainPageText;
 use App\Support\PeopleSets\PeopleSetChoice;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The pages part's values (docs/design.md CNT-1, CNT-4): a body is kept as written with its lines ended
- * by a line feed; a control character is refused by the body's rule but a tab and a line's end; a file's
- * name is one plain segment; and a change applies what it sends and nothing else, a change to the same
- * words being the same page.
+ * by a line feed; a control character is refused by the body's rule but a tab and a line's end, and by a
+ * title's rule wherever it stands; neither takes a line separator or a control of the direction of text,
+ * and both keep the two marks of direction, as the contract states them too; a file's name is one plain
+ * segment; and a change applies what it sends and nothing else, a change to the same words being the
+ * same page.
  */
 final class PageValuesTest extends TestCase
 {
@@ -28,13 +32,45 @@ final class PageValuesTest extends TestCase
 
     public function test_the_body_rule_takes_a_tab_and_a_lines_end_and_refuses_any_other_control_character(): void
     {
-        $pattern = substr(PageText::BODY_PATTERN, strlen('regex:'));
+        $body = PlainPageText::body();
 
-        $this->assertSame(1, preg_match($pattern, "a\tb\r\nc\n<script>é</script>"));
-        foreach (["\x00", "\x07", "\x1B[31m", "\x7F", "\x0B"] as $control) {
-            $this->assertSame(0, preg_match($pattern, "text {$control} text"), bin2hex($control));
+        $this->assertTrue($body->takes("a\tb\r\nc\n<script>é</script>"));
+        $this->assertTrue($body->takes(''));
+        foreach (["\x00", "\x07", "\x1B[31m", "\x7F", "\x0B", "\u{85}", "\u{9B}"] as $control) {
+            $this->assertFalse($body->takes("text {$control} text"), bin2hex($control));
         }
-        $this->assertSame(0, preg_match(substr(PageText::TITLE_PATTERN, strlen('regex:')), "two\nlines"));
+    }
+
+    public function test_a_title_is_one_line_with_no_control_character_even_at_its_end(): void
+    {
+        $title = PlainPageText::title();
+
+        $this->assertTrue($title->takes('Workshop rules'));
+        foreach (["two\nlines", "Title\n", "Title\r", "Tab\there", "Next \u{85} line", "Bell \u{9F}"] as $refused) {
+            $this->assertFalse($title->takes($refused), bin2hex($refused));
+        }
+    }
+
+    public function test_a_title_and_a_body_refuse_the_line_separators_and_the_controls_of_direction_and_keep_its_two_marks(): void
+    {
+        foreach ([PlainPageText::title(), PlainPageText::body()] as $rule) {
+            foreach (["\u{2028}", "\u{2029}", "\u{202A}", "\u{202B}", "\u{202C}", "\u{202D}", "\u{202E}", "\u{2066}", "\u{2067}", "\u{2068}", "\u{2069}"] as $refused) {
+                $this->assertFalse($rule->takes("pay \u{202E}{$refused}cod.exe"), bin2hex($refused));
+                $this->assertFalse($rule->takes("words {$refused} words"), bin2hex($refused));
+            }
+            $this->assertTrue($rule->takes("שלום \u{200F}(1)\u{200E} abc"), 'The two marks of direction are kept.');
+        }
+    }
+
+    public function test_the_contract_states_the_same_characters_as_the_server_checks(): void
+    {
+        $validator = new SchemaValidator;
+        $samples = ['Plain words é', "two\nlines", "Title\n", "Tab\there", "Next \u{85} line", "flip \u{202E} here", "mark \u{200F} kept", "sep \u{2028} here", "a\tb\r\nc"];
+        foreach ([PlainPageText::title(), PlainPageText::body()] as $rule) {
+            foreach ($samples as $sample) {
+                $this->assertSame($rule->takes($sample), $validator->problems($sample, $rule->contractSchema(), []) === [], bin2hex($sample));
+            }
+        }
     }
 
     public function test_a_files_name_is_one_plain_segment_and_its_stem_drops_its_last_extension(): void

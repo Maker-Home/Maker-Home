@@ -77,15 +77,17 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
             $declared[$declaration->name] = $declaration->default;
         }
         $this->assertSame([
-            'payOverdue' => [3_888_000, false],
-            'confirmSubscription' => [604_800, true],
-            'manageSubscriptions' => [31_536_000, false],
-            'stopDonation' => [31_536_000, true],
+            'payOverdue' => 3_888_000,
+            'confirmSubscription' => 604_800,
+            'manageSubscriptions' => 31_536_000,
+            'stopDonation' => 31_536_000,
         ], array_combine(
             array_map(static fn (SinglePurposeLinkKind $kind): string => $kind->value, SinglePurposeLinkKind::cases()),
-            array_map(static fn (SinglePurposeLinkKind $kind): array => [$declared[SinglePurposeLinkSettings::lifetime($kind)], $declared[SinglePurposeLinkSettings::worksOnce($kind)]], SinglePurposeLinkKind::cases()),
+            array_map(static fn (SinglePurposeLinkKind $kind): int|string|bool|array => $declared[SinglePurposeLinkSettings::lifetime($kind)], SinglePurposeLinkKind::cases()),
         ));
         $this->assertSame([3_600, 1_800], [$declared[SinglePurposeLinkSettings::TOKEN_SECONDS], $declared[SinglePurposeLinkSettings::IDLE_SECONDS]]);
+        $this->assertSame([], array_values(array_filter(array_keys($declared), static fn (string $name): bool => str_contains($name, 'WorksOnce'))), 'Once is one act, which the record answers, and no setting.');
+        $this->assertCount(2 + count(SinglePurposeLinkKind::cases()), $declared);
         $checks = SinglePurposeLinkSettings::checks();
         $this->assertNotNull($checks[SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::PayOverdue)](60));
         $this->assertNull($checks[SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::PayOverdue)](3_600));

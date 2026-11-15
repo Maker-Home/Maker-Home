@@ -14,9 +14,9 @@ final readonly class CreateReportScheduleRequest
      *
      * @param  string  $reportKey  The key of the report it sends, one the caller may run.
      * @param  ReportScheduleFrequency  $frequency  How often it is sent.
-     * @param  string|Omitted  $savedViewId  A saved view of the report that is the caller's own, whose parameters it is run with; left out, the report with none.
+     * @param  string|Omitted  $savedViewId  A saved view of the report that is the caller's own, whose parameters and group are copied onto the schedule when it is made, so a later change or removal of the view changes nothing it sends; left out, the report with none.
      * @param  string|Omitted  $roleId  The role whose holders, as they are when it is sent, are each given the run; given where no place is.
-     * @param  CreateReportScheduleRequestPlace|Omitted  $place  The shared place it is posted to, where only the report's name, its day and how many rows it found are posted; given where no role is.
+     * @param  CreateReportScheduleRequestPlace|Omitted  $place  The shared place it is posted to, where only the report's name and its day are posted, with how many rows it found only for a report that holds no personal data; given where no role is.
      */
     public function __construct(
         public string $reportKey,

@@ -19,6 +19,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -28,12 +29,16 @@ use Psr\Log\LoggerInterface;
  *
  * A consent is given at the person's own number for messages, which must have been confirmed as theirs,
  * and with the version of the wording they were shown, which must be the current one; the wording is kept
- * on the consent as it was shown. A person holds at most one consent that is not withdrawn: giving one at
+ * on the consent as it was shown, and the number in the one form texts keep it in, E.164
+ * ({@see PhoneNumbers::toE164()}), so a reply that says stop is compared with it in that form and a
+ * transport is handed it. A number that cannot be read to that form is given no consent. A person holds at most one consent that is not withdrawn: giving one at
  * another number, or for another wording, withdraws the one they held first, and giving the same one
  * again changes nothing. A withdrawal, by the person or an admin or by a reply that said stop from the
  * number, ends it and changes nothing else, so the record stays as evidence. A person may be texted while
- * their consent stands at the number that is still their confirmed number for messages: a number changed
- * since is not texted, and its consent is not given again by itself.
+ * their consent stands at the number that is still their confirmed number for messages, and while the
+ * wording they agreed to is the one in force: a number changed since is not texted, and neither is one
+ * whose consent was given to words since changed, until the person agrees again (MSG-9, MSG-11). Neither
+ * consent is given again by itself.
  *
  * Every write is made under a lock named for the person, in a transaction, so two at once for one person
  * end as one standing consent.
@@ -46,6 +51,9 @@ final readonly class TextConsentBook implements TextConsents
     /** How long a write waits for another one for the same person. */
     private const float LOCK_WAIT_SECONDS = 5.0;
 
+    /** PostgreSQL's code for a table that does not exist. */
+    private const string UNDEFINED_TABLE = '42P01';
+
     /**
      * @param  ConnectionInterface  $database  The transaction a write is made in.
      * @param  NamedLock  $locks  The lock a person's consent is written under.
@@ -53,6 +61,7 @@ final readonly class TextConsentBook implements TextConsents
      * @param  SettingsReader  $settings  The wording.
      * @param  ClockInterface  $clock  When it was given or withdrawn.
      * @param  LoggerInterface  $log  The log.
+     * @param  PhoneNumbers  $numbers  Reads a number to the one form texts keep it in.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -61,6 +70,7 @@ final readonly class TextConsentBook implements TextConsents
         private SettingsReader $settings,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private PhoneNumbers $numbers,
     ) {}
 
     /**
@@ -80,17 +90,30 @@ final readonly class TextConsentBook implements TextConsents
     }
 
     /**
-     * The person's consent that is not withdrawn; null when they hold none.
+     * The person's consent that is not withdrawn; null when they hold none, and while the table's
+     * migration is pending, so nobody is texted until it is applied. Inside a transaction the read runs
+     * under a savepoint, so a missing table leaves the transaction around it usable.
      *
      * @param  Person  $person  The person.
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
      */
     public function standing(Person $person): ?TextConsent
     {
-        return TextConsent::query()->where('person_id', $person->id)->whereNull('withdrawn_at')->first();
+        $read = static fn (): ?TextConsent => TextConsent::query()->where('person_id', $person->id)->whereNull('withdrawn_at')->first();
+        try {
+            return $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return null;
+            }
+            throw $exception;
+        }
     }
 
     /**
-     * The number the person may be texted at now.
+     * The number the person may be texted at now, in E.164: their confirmed number for messages, where
+     * their standing consent was given at it under the wording in force.
      *
      * @param  Person  $person  The person.
      */
@@ -98,7 +121,7 @@ final readonly class TextConsentBook implements TextConsents
     public function numberFor(Person $person): ?string
     {
         $consent = $this->standing($person);
-        if ($consent === null) {
+        if ($consent === null || $consent->wording_version !== $this->wordingVersion()) {
             return null;
         }
         $confirmed = $this->confirmedNumber($person);
@@ -115,12 +138,12 @@ final readonly class TextConsentBook implements TextConsents
      * @param  NotificationTextConsentPlace  $place  Where they gave it.
      * @return TextConsent|Refusal The consent that stands; a refusal with code `phoneNotConfirmed`, naming
      *                             `phone`, for a number that is not their own number for messages
-     *                             confirmed as theirs; `consentWordingChanged`, naming `wordingVersion`,
+     *                             confirmed as theirs, or that cannot be read to E.164; `consentWordingChanged`, naming `wordingVersion`,
      *                             for a version that is not the wording's current one.
      */
     public function give(Person $person, string $phone, string $wordingVersion, NotificationTextConsentPlace $place): TextConsent|Refusal
     {
-        $number = PhoneNumbers::normalized($phone);
+        $number = $this->numbers->toE164($phone);
         if ($number === null || $number !== $this->confirmedNumber($person)) {
             return new Refusal(RefusalCode::PhoneNotConfirmed, 'Texts go only to your own number, once it is confirmed as yours.', 'phone is not the person\'s number for messages, or that number was not confirmed.', ['phone' => 'This is not the person\'s confirmed number for messages.']);
         }
@@ -176,23 +199,22 @@ final readonly class TextConsentBook implements TextConsents
 
     /**
      * Withdraw every standing consent at a number, as a reply that said stop from it asks (MSG-9): the
-     * person whose number it is is texted nothing more there. A number nobody consented at changes
-     * nothing.
+     * person whose number it is is texted nothing more there. The number is read to E.164, as every
+     * consent's number is, and compared in that form. A number nobody consented at changes nothing.
      *
      * @param  string  $from  The number the reply came from, in the transport's own form.
      * @return int How many consents were withdrawn.
      */
     public function stopAt(string $from): int
     {
-        $number = PhoneNumbers::normalized($from);
+        $number = $this->numbers->toE164($from);
         if ($number === null) {
             return 0;
         }
-        $digits = ltrim($number, '+');
 
-        return $this->database->transaction(function () use ($digits): int {
+        return $this->database->transaction(function () use ($number): int {
             $ended = 0;
-            $standing = TextConsent::query()->whereNull('withdrawn_at')->whereIn('phone', [$digits, '+'.$digits])->orderBy('id')->get();
+            $standing = TextConsent::query()->whereNull('withdrawn_at')->where('phone', $number)->orderBy('id')->get();
             foreach ($standing as $consent) {
                 $person = Person::query()->whereKey($consent->person_id)->first();
                 if ($person !== null && $this->withdraw($person, NotificationTextConsentEnding::StopReply) !== null) {
@@ -235,8 +257,8 @@ final readonly class TextConsentBook implements TextConsents
     }
 
     /**
-     * The person's number for messages, as its digits, where it was confirmed as theirs and still works;
-     * null otherwise.
+     * The person's number for messages, in E.164, where it was confirmed as theirs and still works; null
+     * otherwise, and where it cannot be read to that form.
      *
      * @param  Person  $person  The person.
      */
@@ -247,7 +269,7 @@ final readonly class TextConsentBook implements TextConsents
             return null;
         }
 
-        return PhoneNumbers::normalized($point->value);
+        return $this->numbers->toE164($point->value);
     }
 
     /**

@@ -15,13 +15,21 @@ use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\TextNotice;
+use App\Enums\Notifications\Timing;
 use App\Enums\Pricing\ClaimingOrderKind;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Services\Seams\PlanOnRecordTermPlans;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\Wording;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Permissions\NoScopeSubjects;
 use App\Support\Pricing\ClaimingOrders;
@@ -39,6 +47,8 @@ use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\Seams\WaitingSeams;
 use App\Support\Services\NoUnitsHeld;
+use App\Support\SignIn\LinkSubject;
+use App\Support\SignIn\LinkSubjects;
 use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\RecordingSubscriptionReports;
 use Tests\Support\Permissions\FixedScopeSubjects;
@@ -68,7 +78,8 @@ final class WaitingSeamsTest extends TestCase
     {
         $waiting = $this->atDefaults()->waiting();
 
-        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(ClaimingOrderKind::cases()) + count(QueueKey::cases()) + count(HoldingLimitKind::cases()), $waiting);
+        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(ClaimingOrderKind::cases()) + count(QueueKey::cases()) + count(HoldingLimitKind::cases())
+            + count(SinglePurposeLinkKind::cases()) + 1, $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
@@ -80,6 +91,28 @@ final class WaitingSeamsTest extends TestCase
         $this->assertContains('No part answers whether an order of the kind charge is live, so a claim of a discount code it holds counts until it is released.', $waiting);
         $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
         $this->assertContains('No part answers for the records of the kind mailingList, so no holding can be limited to one.', $waiting);
+        $this->assertContains('No part finds the records of the kind of link payOverdue, so no link of it is sent.', $waiting);
+        $this->assertContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting);
+    }
+
+    public function test_a_kind_of_link_owned_and_whose_records_no_part_finds_is_named(): void
+    {
+        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::Donation);
+
+        $this->assertSame(['No part finds the records of the kind of link stopDonation, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
+    }
+
+    public function test_a_text_notice_of_the_phase_declared_without_the_text_channel_is_named(): void
+    {
+        $this->assertSame(
+            ['No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.'],
+            $this->whole(notifications: $this->notifications([Channel::Email, Channel::ChatDirectMessage]))->waiting(),
+        );
+        $this->assertSame(
+            ['No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.'],
+            $this->whole(notifications: new NotificationCatalogue)->waiting(),
+            'A notice nobody declares waits too.',
+        );
     }
 
     public function test_nothing_waits_once_every_seam_is_bound_and_everything_is_registered(): void
@@ -232,7 +265,8 @@ final class WaitingSeamsTest extends TestCase
         return new WaitingSeams(
             new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
             new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
-            new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords, new SeamDefaultsMade, $whole,
+            new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords,
+            new LinkSubjects, new NotificationCatalogue, new SeamDefaultsMade, $whole,
         );
     }
 
@@ -247,6 +281,8 @@ final class WaitingSeamsTest extends TestCase
      * @param  ?RenewalHolds  $holds  The holds, else one for every reason.
      * @param  ?QueueDeclarations  $queues  The queues, else every one declared.
      * @param  ?SeamDefaultsMade  $made  The defaults made, else none.
+     * @param  ?LinkSubjects  $linkSubjects  The finders of links' records, else one for every kind.
+     * @param  ?NotificationCatalogue  $notifications  The notifications, else each text notice of the phase by text.
      */
     private function whole(
         ?PriceQuotes $prices = null,
@@ -257,6 +293,8 @@ final class WaitingSeamsTest extends TestCase
         ?RenewalHolds $holds = null,
         ?QueueDeclarations $queues = null,
         ?SeamDefaultsMade $made = null,
+        ?LinkSubjects $linkSubjects = null,
+        ?NotificationCatalogue $notifications = null,
     ): WaitingSeams {
         if ($dueItems === null) {
             $dueItems = new DueItemSources;
@@ -266,7 +304,8 @@ final class WaitingSeamsTest extends TestCase
         return new WaitingSeams(
             new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
             $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
-            $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(), $made ?? new SeamDefaultsMade,
+            $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(),
+            $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $made ?? new SeamDefaultsMade,
         );
     }
 
@@ -328,6 +367,47 @@ final class WaitingSeamsTest extends TestCase
         }
 
         return $kinds;
+    }
+
+    /**
+     * The records of every kind of link found, but for one kind a test leaves out.
+     *
+     * @param  ?SinglePurposeLinkSubject  $except  The one left out, if any.
+     */
+    private function linkSubjects(?SinglePurposeLinkSubject $except = null): LinkSubjects
+    {
+        $subjects = new LinkSubjects;
+        foreach (SinglePurposeLinkSubject::cases() as $subject) {
+            if ($subject !== $except) {
+                $subjects->add($subject, static fn (string $recordId): ?LinkSubject => null);
+            }
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * A catalogue that declares each notice of the phase that goes by text, on the channels given.
+     *
+     * @param  list<Channel>  $channels  Its channels.
+     */
+    private function notifications(array $channels): NotificationCatalogue
+    {
+        $catalogue = new NotificationCatalogue;
+        $catalogue->declare(new NotificationEntry(
+            key: TextNotice::PaymentProblem->value,
+            hook: null,
+            receivers: null,
+            audience: Audience::Payer,
+            channels: $channels,
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long('About {name}', 'Hello {name}.'), Wording::short('Hello {name}.')],
+            samples: ['name' => 'Sample Person'],
+        ));
+
+        return $catalogue;
     }
 
     /**

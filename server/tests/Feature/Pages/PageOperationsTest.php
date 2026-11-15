@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Pages;
 
+use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -20,6 +21,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Pages\CountingPermissionAnswer;
 
 /**
  * The operations on pages (docs/design.md CNT-1 to CNT-4): making and changing a page keeps every version
@@ -120,16 +122,18 @@ final class PageOperationsTest extends PagesTestCase
         $this->callOperation('GET', '/api/v1/publicPages/'.$page->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_a_personal_token_is_refused_a_page_for_a_set_with_its_audience_named_since_it_reaches_through_own_alone(): void
+    public function test_a_personal_token_reads_no_page_for_a_set_and_is_told_its_scope_excludes_it(): void
     {
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $holder);
         $page = $this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        [$file] = $this->pages->file($page);
 
-        // The permission function gives a token that reaches nobody else only `own` (API-18), so the
-        // scope readPage declares for a personal token reaches no page for a set: the lead's to decide.
-        $this->callOperation('GET', '/api/v1/pages/'.$page->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-        $this->assertNotContains($page->public_id, $this->listed('/api/v1/pages', $personal));
+        // A personal token carries none of its person's roles (API-18), so the pages for a set are not
+        // in its scope, and its holder is not told they are outside the set.
+        $this->callOperation('GET', '/api/v1/pages/'.$page->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/pages', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/pages/'.$page->public_id.'/files/'.$file->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_page_for_a_role_is_read_by_its_holders_alone(): void
@@ -139,9 +143,12 @@ final class PageOperationsTest extends PagesTestCase
             $levels[$area->value] = Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $another = $this->app->make(RoleService::class)->create(new RoleDefinition('Others '.$this->ids->next()->value, new AreaLevels($levels), []));
         [$holder, $asHolder] = $this->signedIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, null));
-        [, $other] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [$outsider, $other] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        // The outsider holds a role too, another one: holding a role is not holding this one.
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($outsider, $another, null, null));
         $page = $this->pages->page(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
 
         $this->callOperation('GET', '/api/v1/pages/'.$page->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('audience.recordId', $role->public_id);
@@ -155,7 +162,7 @@ final class PageOperationsTest extends PagesTestCase
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
         $page = $this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $bytes = $this->pagesPicture();
+        $bytes = $this->picture();
         [$file] = $this->pages->file($page, 'plan.png', $bytes);
         [$otherFile] = $this->pages->file($this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding)));
         $path = '/api/v1/pages/'.$page->public_id.'/files/'.$file->public_id;
@@ -178,7 +185,7 @@ final class PageOperationsTest extends PagesTestCase
     {
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $page = $this->pages->page(null, 'For everyone.');
-        $bytes = $this->pagesPicture();
+        $bytes = $this->picture();
         [$file] = $this->pages->file($page, 'map.png', $bytes);
 
         $this->assertContains($page->public_id, $this->listed('/api/v1/publicPages', []));
@@ -197,6 +204,13 @@ final class PageOperationsTest extends PagesTestCase
 
         $this->assertSame($body, $response->json('body'));
         $this->assertStringStartsWith('application/json', (string) $response->headers->get('Content-Type'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'), 'No browser guesses that the answer is a page.');
+        $raw = (string) $response->getContent();
+        foreach (['<', '>', '&'] as $markup) {
+            $this->assertStringNotContainsString($markup, $raw, 'The answer\'s bytes hold no markup character as it is.');
+        }
+        $this->assertStringContainsString('\u003Cscript\u003E', $raw);
+        $this->assertStringContainsString('\u0026', $raw);
         $this->assertSame($body, $this->stored(PageVersion::class)->where('page_id', $page->id)->value('body'));
     }
 
@@ -205,23 +219,24 @@ final class PageOperationsTest extends PagesTestCase
         [, $as] = $this->signedIn([Permission::MessagesPageManage]);
         $page = $this->pages->page();
         $path = '/api/v1/pages/'.$page->public_id.'/files/';
-        $first = $this->pagesPicture();
-        $second = $this->pagesPicture();
+        $names = '/api/v1/pages/'.$page->public_id.'/fileNames/';
+        $first = $this->picture();
+        $second = $this->picture();
 
-        $put = $this->putFile($path.'hall.png', $first, $as)->assertStatus(200)->assertJsonPath('name', 'hall.png')->assertJsonPath('type', 'png');
+        $put = $this->putFile($names.'hall.png', $first, $as)->assertStatus(200)->assertJsonPath('name', 'hall.png')->assertJsonPath('type', 'png');
         $id = (string) $put->json('id');
-        $this->putFile($path.'hall.png', $second, $as)->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('sizeBytes', strlen($second));
+        $this->putFile($names.'hall.png', $second, $as)->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('sizeBytes', strlen($second));
         $this->assertSame($second, $this->callOperation('GET', '/api/v1/publicPages/'.$page->public_id.'/files/'.$id)->streamedContent());
         $this->assertSame(1, DB::table('stored_files')->where('purpose', 'pageFile')->where('owner_id', $page->id)->count(), 'The file it replaced is removed.');
 
-        $this->putFile($path.'program.bin', "MZ\x90\x00\x03\x00\x00\x00".random_bytes(200), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
-        $markup = $this->putFile($path.'notes.html', '<html><script>alert(1)</script></html>', $as)->assertStatus(200)->assertJsonPath('type', 'text');
+        $this->putFile($names.'program.bin', "MZ\x90\x00\x03\x00\x00\x00".random_bytes(200), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
+        $markup = $this->putFile($names.'notes.html', '<html><script>alert(1)</script></html>', $as)->assertStatus(200)->assertJsonPath('type', 'text');
         $served = $this->callOperation('GET', '/api/v1/publicPages/'.$page->public_id.'/files/'.$markup->json('id'))->assertStatus(200);
         $this->assertStringStartsWith('text/plain', (string) $served->headers->get('Content-Type'), 'Markup in a file is served as the text it is, never as a page.');
         $this->assertStringStartsWith('attachment;', (string) $served->headers->get('Content-Disposition'));
         $this->callOperation('DELETE', $path.$markup->json('id'), headers: $as)->assertStatus(204);
-        $this->putFile($path.'..', $first, $as)->assertStatus(404);
-        $this->putFile($path.'hall.png?name=other', $first, $as)->assertStatus(400);
+        $this->putFile($names.'..', $first, $as)->assertStatus(404);
+        $this->putFile($names.'hall.png?name=other', $first, $as)->assertStatus(400);
 
         $this->callOperation('DELETE', $path.$id, headers: $as)->assertStatus(204);
         $this->callOperation('GET', '/api/v1/publicPages/'.$page->public_id.'/files/'.$id)->assertStatus(404);
@@ -250,7 +265,7 @@ final class PageOperationsTest extends PagesTestCase
         $this->assertNotContains($page->public_id, $this->listed('/api/v1/pages', $good));
         $this->assertNotContains($open->public_id, $this->listed('/api/v1/publicPages', []));
         $this->callOperation('PATCH', $path, ['title' => 'Back again'], $as)->assertStatus(409)->assertJsonPath('error.code', 'pageRetired');
-        $this->putFile($path.'/files/late.png', $this->pagesPicture(), $as)->assertStatus(409)->assertJsonPath('error.code', 'pageRetired');
+        $this->putFile($path.'/fileNames/late.png', $this->picture(), $as)->assertStatus(409)->assertJsonPath('error.code', 'pageRetired');
         $this->callOperation('GET', $path.'/versions/1', headers: $as)->assertStatus(200);
         $this->assertContains($page->public_id, $this->listed('/api/v1/managedPages', $as));
         $this->assertSame(1, $this->stored(Page::class)->whereKey($page->id)->count());
@@ -269,7 +284,7 @@ final class PageOperationsTest extends PagesTestCase
         $this->callOperation('DELETE', '/api/v1/pages/'.$page->public_id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/managedPages', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/pages/'.$page->public_id.'/versions', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->putFile('/api/v1/pages/'.$page->public_id.'/files/a.png', $this->pagesPicture(), $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->putFile('/api/v1/pages/'.$page->public_id.'/fileNames/a.png', $this->picture(), $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(1, $this->rowsOf('page_versions', $page->id));
         $this->assertSame(0, $this->rowsOf('page_files', $page->id));
@@ -294,6 +309,157 @@ final class PageOperationsTest extends PagesTestCase
         $this->callOperation('GET', '/api/v1/pages?cursor=madeUp', headers: $good)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
+    public function test_a_page_for_a_plan_is_read_by_the_members_on_that_plan_and_not_by_those_on_another(): void
+    {
+        $plan = $this->fixture->plan();
+        $otherPlan = $this->fixture->plan();
+        [, $onPlan] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($plan));
+        [, $onOther] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($otherPlan));
+        $page = $this->pages->page(new PeopleSetChoice(PeopleSetKey::OnPlan, $plan->public_id), 'For one plan.');
+
+        $this->callOperation('GET', '/api/v1/pages/'.$page->public_id, headers: $onPlan)->assertStatus(200)->assertJsonPath('audience.recordId', $plan->public_id);
+        $this->callOperation('GET', '/api/v1/pages/'.$page->public_id, headers: $onOther)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->assertContains($page->public_id, $this->listed('/api/v1/pages', $onPlan));
+        $this->assertNotContains($page->public_id, $this->listed('/api/v1/pages', $onOther));
+    }
+
+    public function test_a_public_page_made_for_a_set_leaves_the_public_reads_with_its_file_and_comes_back_when_made_public_again(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesPageManage]);
+        [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $page = $this->pages->page(null, 'Open words.');
+        $bytes = $this->picture();
+        [$file] = $this->pages->file($page, 'open.png', $bytes);
+        $public = '/api/v1/publicPages/'.$page->public_id;
+        $members = '/api/v1/pages/'.$page->public_id;
+
+        $this->callOperation('PATCH', $members, ['audience' => ['set' => 'goodStanding']], $as)->assertStatus(200);
+
+        $this->callOperation('GET', $public)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $public.'/files/'.$file->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertNotContains($page->public_id, $this->listed('/api/v1/publicPages', []));
+        $this->callOperation('GET', $members, headers: $good)->assertStatus(200)->assertJsonPath('audience.set', 'goodStanding');
+        $this->assertSame($bytes, $this->callOperation('GET', $members.'/files/'.$file->public_id, headers: $good)->assertStatus(200)->streamedContent());
+        $this->assertContains($page->public_id, $this->listed('/api/v1/pages', $good));
+
+        $this->callOperation('PATCH', $members, ['audience' => null], $as)->assertStatus(200);
+
+        $this->callOperation('GET', $public)->assertStatus(200)->assertJsonPath('body', 'Open words.');
+        $this->assertSame($bytes, $this->callOperation('GET', $public.'/files/'.$file->public_id)->assertStatus(200)->streamedContent());
+        $this->assertContains($page->public_id, $this->listed('/api/v1/publicPages', []));
+        $this->callOperation('GET', $members, headers: $good)->assertStatus(404);
+        $this->callOperation('GET', $members.'/files/'.$file->public_id, headers: $good)->assertStatus(404);
+        $this->assertNotContains($page->public_id, $this->listed('/api/v1/pages', $good));
+    }
+
+    public function test_an_outsider_is_refused_a_members_page_file_alike_whether_the_id_names_a_file_and_a_member_is_told_it_is_not_found(): void
+    {
+        [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
+        $page = $this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        [$file] = $this->pages->file($page);
+        [$elsewhere] = $this->pages->file($this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding)));
+        $path = '/api/v1/pages/'.$page->public_id.'/files/';
+
+        $named = $this->callOperation('GET', $path.$file->public_id, headers: $lapsed)->assertStatus(403);
+        foreach ([$this->unknownId()->value, $elsewhere->public_id] as $notHere) {
+            $refused = $this->callOperation('GET', $path.$notHere, headers: $lapsed)->assertStatus(403);
+            $this->assertSame($named->json('error'), $refused->json('error'), 'The outsider cannot tell a file of the page from an id that names none.');
+            $this->callOperation('GET', $path.$notHere, headers: $good)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        }
+        [, $as] = $this->signedIn([Permission::MessagesPageManage]);
+        $this->callOperation('DELETE', $path.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_page_may_have_an_empty_body_made_and_changed_through_the_operations(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesPageManage]);
+
+        $made = $this->callOperation('POST', '/api/v1/pages', ['title' => 'Only files', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'page-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('body', '');
+        $this->callOperation('PATCH', '/api/v1/pages/'.$made->json('id'), ['body' => "Some words.\n"], $as)->assertStatus(200)->assertJsonPath('version', 2);
+        $this->callOperation('PATCH', '/api/v1/pages/'.$made->json('id'), ['body' => '   '], $as)->assertStatus(200)->assertJsonPath('body', '   ')->assertJsonPath('version', 3);
+        $this->callOperation('PATCH', '/api/v1/pages/'.$made->json('id'), ['body' => ''], $as)->assertStatus(200)->assertJsonPath('body', '')->assertJsonPath('version', 4);
+        $this->callOperation('PATCH', '/api/v1/pages/'.$made->json('id'), ['title' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
+    }
+
+    public function test_a_title_that_ends_in_a_line_feed_or_holds_a_control_of_direction_is_refused_through_the_operation(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesPageManage]);
+        $headers = [...$as, 'Idempotency-Key' => 'page-'.$this->unknownId()->value];
+        $before = DB::table('pages')->count();
+
+        foreach (["Title\n", "Pay \u{202E}fdp.exe", "Next \u{85}line"] as $title) {
+            $this->callOperation('POST', '/api/v1/pages', ['title' => $title, 'body' => 'Text.', 'audience' => null], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['title']]]);
+        }
+        $this->callOperation('POST', '/api/v1/pages', ['title' => 'Body', 'body' => "Line \u{2028} split", 'audience' => null], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['body']]]);
+
+        $this->assertSame($before, DB::table('pages')->count());
+    }
+
+    public function test_a_change_made_from_a_version_the_page_has_moved_past_is_refused_and_changes_nothing(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesPageManage]);
+        $page = $this->pages->page(null, "The first words.\n");
+        $path = '/api/v1/pages/'.$page->public_id;
+
+        $this->callOperation('PATCH', $path, ['body' => "One admin's words.\n", 'fromVersion' => 1], $as)->assertStatus(200)->assertJsonPath('version', 2);
+        $refused = $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 1], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'pageChangedSince')->assertJsonStructure(['error' => ['fields' => ['fromVersion']]]);
+        $this->assertStringNotContainsString('version 2', (string) $refused->json('error.message'));
+        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 3], $as)->assertStatus(409)->assertJsonPath('error.code', 'pageChangedSince');
+        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => '2'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fromVersion']]]);
+        $this->putFile($path.'/fileNames/plan.png', $this->picture(), $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 2], $as)->assertStatus(409)->assertJsonPath('error.code', 'pageChangedSince');
+
+        $this->assertSame(3, $this->rowsOf('page_versions', $page->id));
+        $this->assertSame("One admin's words.\n", $this->callOperation('GET', '/api/v1/publicPages/'.$page->public_id)->json('body'));
+        $this->callOperation('PATCH', $path, ['body' => "Another admin's words.\n", 'fromVersion' => 3], $as)->assertStatus(200)->assertJsonPath('version', 4);
+    }
+
+    public function test_a_refusal_that_a_page_is_for_another_set_is_not_counted_as_a_refused_permission(): void
+    {
+        [$lapsedMember, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
+        $page = $this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        [$file] = $this->pages->file($page);
+
+        for ($tries = 0; $tries < 3; $tries++) {
+            $this->callOperation('GET', '/api/v1/pages/'.$page->public_id, headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+            $this->callOperation('GET', '/api/v1/pages/'.$page->public_id.'/files/'.$file->public_id, headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        }
+        $this->assertSame(0, $this->refusalsCounted($lapsedMember));
+
+        $this->callOperation('GET', '/api/v1/managedPages', headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(1, $this->refusalsCounted($lapsedMember), 'A permission refused is still counted.');
+    }
+
+    public function test_the_list_of_a_callers_pages_asks_once_for_each_audience_and_not_once_for_each_page(): void
+    {
+        [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $plan = $this->fixture->plan();
+        for ($made = 0; $made < 4; $made++) {
+            $this->pages->page(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+            $this->pages->page(new PeopleSetChoice(PeopleSetKey::OnPlan, $plan->public_id));
+        }
+        $counting = new CountingPermissionAnswer($this->app->make(PermissionAnswer::class));
+        $this->app->instance(PermissionAnswer::class, $counting);
+
+        $this->callOperation('GET', '/api/v1/pages?limit=200', headers: $good)->assertStatus(200);
+
+        $this->assertContains('goodStanding/', $counting->audiencesAsked);
+        $this->assertSame(array_values(array_unique($counting->audiencesAsked)), $counting->audiencesAsked, 'No audience is asked about twice.');
+    }
+
+    /**
+     * How many refusals of a permission are counted against a person.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function refusalsCounted(Person $person): int
+    {
+        return (int) DB::table('security_events')->where('kind', 'permissionRefused')->where('subject', 'person:'.$person->public_id)->sum('count');
+    }
+
     /**
      * The ids of every page a list answers a caller, following its cursor.
      *
@@ -315,13 +481,5 @@ final class PageOperationsTest extends PagesTestCase
         } while ($cursor !== null);
 
         return $ids;
-    }
-
-    /**
-     * A small picture of the test's own.
-     */
-    private function pagesPicture(): string
-    {
-        return "\x89PNG\r\n\x1A\n\0\0\0\rIHDR".random_bytes(600);
     }
 }

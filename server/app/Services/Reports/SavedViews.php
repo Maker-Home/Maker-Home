@@ -7,7 +7,6 @@ namespace App\Services\Reports;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
-use App\Models\Reports\ReportSchedule;
 use App\Models\Reports\SavedView;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -22,8 +21,9 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Saved views (docs/design.md REP-3): one person's named sets of a report's own parameters, written
  * through the audit path in the caller's transaction. A view's parameters and group are checked against
- * its report as a run's are, and its name is its own among the person's views of that report. A view a
- * schedule sends is not removed until the schedule is.
+ * its report as a run's are, and its name is its own among the person's views of that report. A schedule
+ * made from a view holds a copy of its parameters and group, so changing or removing the view changes
+ * nothing a schedule sends.
  */
 final readonly class SavedViews
 {
@@ -91,19 +91,13 @@ final readonly class SavedViews
     }
 
     /**
-     * Remove a view.
+     * Remove a view. A schedule made from it goes on sending the copy it holds.
      *
      * @param  SavedView  $view  The view.
-     * @return true|Refusal `stillDependedOn` while a schedule sends it.
      */
-    public function remove(SavedView $view): true|Refusal
+    public function remove(SavedView $view): void
     {
-        if (ReportSchedule::query()->where('saved_view_id', $view->id)->exists()) {
-            return new Refusal(RefusalCode::StillDependedOn, 'A schedule sends this view. Remove the schedule first.', 'A saved view a report schedule names is removed only once the schedule is.');
-        }
         $view->delete();
-
-        return true;
     }
 
     /**

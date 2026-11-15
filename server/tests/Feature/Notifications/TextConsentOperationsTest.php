@@ -71,20 +71,31 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         $this->assertSame(0, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
     }
 
-    public function test_a_new_number_or_wording_withdraws_the_consent_held_and_a_hand_over_is_recorded_as_one(): void
+    public function test_a_new_number_withdraws_the_consent_held(): void
     {
-        [$person, $handOver] = $this->signedIn([Permission::MessagesTextConsentGive], TokenScope::HandOver);
+        [$person, $own] = $this->signedIn([Permission::MessagesTextConsentGive]);
         $path = "/api/v1/people/{$person->public_id}/textConsent";
         $first = $this->phone($person);
-        $this->callOperation('PUT', $path, ['phone' => $first, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $handOver)
-            ->assertStatus(200)->assertJsonPath('place', 'handOver');
+        $this->callOperation('PUT', $path, ['phone' => $first, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $own)
+            ->assertStatus(200)->assertJsonPath('place', 'portal');
         $second = $this->phone($person);
 
-        $this->callOperation('PUT', $path, ['phone' => $second, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $handOver)->assertStatus(200);
+        $this->callOperation('PUT', $path, ['phone' => $second, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $own)->assertStatus(200);
 
         $this->assertSame(2, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
         $this->assertSame(NotificationTextConsentEnding::Withdrawn, (new TextConsent)->newQuery()->where('person_id', $person->id)->orderBy('id')->firstOrFail()->ending);
         $this->assertNull((new TextConsent)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail()->withdrawn_at);
+    }
+
+    public function test_a_hand_over_gives_no_consent_to_texts_since_it_is_not_one_of_its_forms(): void
+    {
+        [$person, $handOver] = $this->signedIn([Permission::MessagesTextConsentGive], TokenScope::HandOver);
+        $number = $this->phone($person);
+
+        $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/textConsent", ['phone' => $number, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $handOver)
+            ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+
+        $this->assertSame(0, (new TextConsent)->newQuery()->where('person_id', $person->id)->count());
     }
 
     public function test_another_persons_consent_is_not_found_unless_the_permission_function_reaches_them(): void

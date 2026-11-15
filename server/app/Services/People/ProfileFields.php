@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
@@ -27,9 +28,12 @@ use Illuminate\Database\Eloquent\Model;
  * place a field is made, changed, retired, found and listed, and a value is set or cleared. Who may do so
  * is the permission function's; each change is audited.
  *
- * A retired field is found by nothing here but its key's being taken: it is listed nowhere, takes no
- * value and gives none, and the values written before stay as they were. A field of the class an admin
- * keeps for their own work is never offered in the directory. A caller sets only the values of fields
+ * A retired field is found by nothing here but its key's being taken: it is listed nowhere and takes no
+ * value, and the values written before are removed as it is retired, through the audit path, since a
+ * value nobody can read or clear is personal data kept for nothing. A field's class is never made wider
+ * while it has values, so a value is never read by more people than when it was written; a narrower
+ * class goes through. A field of the class an admin keeps for their own work is never offered in the
+ * directory. A caller sets only the values of fields
  * whose class they see of the person, so a member never writes a value they cannot read back; the whole
  * set is refused when one value is, and nothing of it is written.
  */
@@ -84,7 +88,9 @@ final readonly class ProfileFields
      * @param  ProfileField  $field  The field, in use; it is given the stored values after the change.
      * @param  ProfileFieldChange  $change  What changes.
      * @return ProfileField|Refusal A refusal with code `malformed` naming `inDirectory` where the field
-     *                              would be of the admins' class and offered in the directory.
+     *                              would be of the admins' class and offered in the directory, and
+     *                              naming `visibility` for a class wider than the field's while it has
+     *                              values; nothing changed.
      */
     public function change(ProfileField $field, ProfileFieldChange $change): ProfileField|Refusal
     {
@@ -92,6 +98,10 @@ final readonly class ProfileFields
             $stored = ProfileField::query()->whereKey($field->id)->lockForUpdate()->firstOrFail();
             if ($change->name !== null) {
                 $stored->name = $change->name;
+            }
+            if ($change->visibility !== null && $change->visibility->isWiderThan($stored->visibility)
+                && ProfileFieldValue::query()->where('profile_field_id', $stored->id)->exists()) {
+                return StandardRefusals::malformed(['visibility' => 'People have written values of this field for fewer readers. Retire it and make a new field to open it wider.']);
             }
             if ($change->visibility !== null) {
                 $stored->visibility = $change->visibility;
@@ -112,18 +122,27 @@ final readonly class ProfileFields
     }
 
     /**
-     * Retire a field now: it takes and gives no value from now on, and its key stays taken.
+     * Retire a field now: it takes no value from now on, its key stays taken, and every value of it is
+     * removed, each through the audit path, in the same change.
      *
      * @param  ProfileField  $field  The field, in use.
+     * @return int How many values were removed.
      */
-    public function retire(ProfileField $field): void
+    public function retire(ProfileField $field): int
     {
-        $this->database->transaction(function () use ($field): void {
+        return $this->database->transaction(function () use ($field): int {
             $stored = ProfileField::query()->whereKey($field->id)->lockForUpdate()->firstOrFail();
             if ($stored->retired_at === null) {
                 $stored->retired_at = CarbonImmutable::instance($this->days->now());
                 $stored->save();
             }
+            $removed = 0;
+            foreach (ProfileFieldValue::query()->where('profile_field_id', $stored->id)->orderBy('id')->lockForUpdate()->get() as $value) {
+                $value->delete();
+                $removed++;
+            }
+
+            return $removed;
         });
     }
 
@@ -141,12 +160,16 @@ final readonly class ProfileFields
      * One page of the fields in use, by their keys.
      *
      * @param  PageRequest  $page  The page asked for.
+     * @param  bool  $withAdminFields  Whether the fields of the class admins keep for their own work are
+     *                                 listed too; left out, the list tells nobody what is recorded there.
      * @return Page<ProfileField>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page): Page|Refusal
+    public function page(PageRequest $page, bool $withAdminFields): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = ProfileField::query()->whereNull('retired_at')->orderBy('key');
+        $query = ProfileField::query()->whereNull('retired_at')
+            ->when(! $withAdminFields, static fn (Builder $query): Builder => $query->where('visibility', '!=', ProfileFieldVisibility::Admin->value))
+            ->orderBy('key');
 
         /** @var Page<ProfileField>|Refusal */
         return $this->pager->page($query, $page);
@@ -185,12 +208,16 @@ final readonly class ProfileFields
      * @param  list<ProfileFieldValueToSet>  $values  The values.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
      * @return true|Refusal A refusal with code `malformed` naming, by its place in the list, each value of
-     *                      a field not in use, of a class the caller does not see, or named twice.
+     *                      a field not in use, of a class the caller does not see, or named twice;
+     *                      `notFound` where the person was merged into another while the call waited
+     *                      for the lock (MEM-14).
      */
     public function set(Person $person, array $values, array $seen): true|Refusal
     {
         return $this->database->transaction(function () use ($person, $values, $seen): true|Refusal {
-            Person::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
+                return StandardRefusals::notFound();
+            }
             $fields = [];
             $problems = [];
             $named = [];

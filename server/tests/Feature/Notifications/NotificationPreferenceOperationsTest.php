@@ -87,6 +87,24 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried(), 'With no chat account, the notice falls back to its own channels.');
     }
 
+    public function test_a_notice_that_cannot_be_switched_off_falls_back_when_its_one_chosen_channel_is_refused_at_hand_over(): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat']);
+        $kept = $this->declareNotification(canBeTurnedOff: false);
+        $optional = $this->declareNotification(canBeTurnedOff: true);
+        $person = $this->knownPerson();
+        [, $own] = $this->signedIn([Permission::MessagesPreferenceChange], person: $person);
+        $this->outbox->refused[] = $this->tieChat($person, $plugin);
+        foreach ([$kept, $optional] as $notice) {
+            $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$notice->key}", ['channels' => ['chatDirectMessage']], $own)->assertStatus(200);
+        }
+
+        $this->sendTo($kept, $person);
+        $this->sendTo($optional, $person);
+
+        $this->assertSame([['email', $this->emailOf($person)]], $this->carried(), 'The notice that cannot be switched off went by email once chat refused it; the one that can went nowhere else.');
+    }
+
     public function test_text_is_chosen_only_with_consent_and_a_channel_the_notice_does_not_go_on_is_refused(): void
     {
         $this->transport(['carriesEmail', 'carriesText']);

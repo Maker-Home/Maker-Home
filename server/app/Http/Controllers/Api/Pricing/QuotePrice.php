@@ -23,7 +23,8 @@ use App\Support\Refusal;
  * the amount the payer chose, and a discount code, priced for today as it would be invoiced, with each
  * discount and each tax by name, and the total. Prices are before tax, and tax is shown as its own
  * amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is
- * ordered. A signed-in caller is priced as the payer, so a code for one person works for that person.
+ * ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a
+ * token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller.
  *
  * A wrong discount code is a guess at a secret. A code that is unknown, used up, ended, not yet begun,
  * not for this caller or for nothing asked is one answer, `codeRefused`, in the same words, and each is
@@ -75,7 +76,7 @@ final readonly class QuotePrice
         if ($item === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is nothing of that kind to price by what was sent.', 'No thing of the kind the public can buy is named by thingId or amount.', ['thingId' => 'Nothing to price by this.']);
         }
-        $lines = $this->quotes->quote(new PriceRequest([$item], $day, Caller::of($request)->personId?->value, $code));
+        $lines = $this->quotes->quote(new PriceRequest([$item], $day, Caller::of($request)->signedInPersonId()?->value, $code));
         if ($lines instanceof Refusal) {
             return $lines->code === RefusalCode::CodeRefused ? ($this->guesses->refusedCredential($address) ?? $lines) : $lines;
         }

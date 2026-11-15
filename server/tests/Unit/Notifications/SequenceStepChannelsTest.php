@@ -31,4 +31,17 @@ final class SequenceStepChannelsTest extends TestCase
         $this->assertNull($channels->of('failingOrigin'));
         $this->assertNull($channels->of(null));
     }
+
+    public function test_a_send_names_the_channel_it_starts_on_for_as_long_as_it_lasts(): void
+    {
+        $channels = new SequenceStepChannels;
+
+        $named = $channels->during('stepOrigin', [Channel::Email, Channel::Text], static fn (): array => [$channels->startOf('stepOrigin'), $channels->of('stepOrigin')], Channel::Text);
+        $unnamed = $channels->during('stepOrigin', [Channel::Email], static fn (): ?Channel => $channels->startOf('stepOrigin'));
+
+        $this->assertSame([Channel::Text, [Channel::Email, Channel::Text]], $named);
+        $this->assertNull($unnamed);
+        $this->assertNull($channels->startOf('stepOrigin'));
+        $this->assertNull($channels->startOf(null));
+    }
 }

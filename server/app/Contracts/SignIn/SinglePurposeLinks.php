@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\SignIn;
 
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Seams\SinglePurposeLinkKinds;
 
@@ -30,4 +31,12 @@ interface SinglePurposeLinks
      *                        does not stand.
      */
     public function issue(SinglePurposeLinkKind $kind, string $recordId): string|Refusal;
+
+    /**
+     * The public id of the link a sign-in session was made by exchanging, by which every session exchanged
+     * from one link is counted as one source (SEC-32); null for a session no link was exchanged for.
+     *
+     * @param  PublicId  $signInSessionId  The session's public id.
+     */
+    public function linkIdOf(PublicId $signInSessionId): ?PublicId;
 }

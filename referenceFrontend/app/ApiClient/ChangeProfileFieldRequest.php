@@ -15,7 +15,7 @@ final readonly class ChangeProfileFieldRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  Its name, as a person reads it.
-     * @param  ProfileFieldVisibility|Omitted  $visibility  Who sees a person's value of it from now on, the values set before included.
+     * @param  ProfileFieldVisibility|Omitted  $visibility  Who sees a person's value of it from now on, the values set before included. A class wider than the field's is refused while it has values; a narrower one is taken.
      * @param  bool|Omitted  $inDirectory  Whether a member may show their value in the directory. A field that is, or would be, one only admins see is refused as malformed naming this field while it is offered there.
      */
     public function __construct(

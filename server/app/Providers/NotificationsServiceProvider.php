@@ -15,6 +15,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PluginState;
@@ -211,8 +212,13 @@ final class NotificationsServiceProvider extends ServiceProvider
         foreach ([TextSettings::CONSENT_WORDING, TextSettings::HELP_REPLY, TextSettings::STOP_REPLY] as $words) {
             $checks->add($words, TextSettings::wordsProblem(...));
         }
-        $checks->add(TextSettings::DECENT_FROM, SettingChecks::between(0, 23));
-        $checks->add(TextSettings::DECENT_UNTIL, SettingChecks::between(1, 24));
+        $checks->add(TextSettings::COUNTRY_CODE, TextSettings::countryCodeProblem(...));
+        // Each decent hour is checked against the other as stored, under one lock both writers take first.
+        $stored = fn (string $name): \Closure => fn (): int => $this->app->make(SettingsReader::class)->storedInteger($name);
+        $checks->add(TextSettings::DECENT_FROM, static fn (string|int|bool|array $value): ?string => TextSettings::decentFromProblem($value, $stored(TextSettings::DECENT_UNTIL)));
+        $checks->add(TextSettings::DECENT_UNTIL, static fn (string|int|bool|array $value): ?string => TextSettings::decentUntilProblem($value, $stored(TextSettings::DECENT_FROM)));
+        $checks->lockFirst(TextSettings::DECENT_FROM, TextSettings::DECENT_HOURS_LOCK);
+        $checks->lockFirst(TextSettings::DECENT_UNTIL, TextSettings::DECENT_HOURS_LOCK);
 
         $this->app->make(SchedulableJobs::class)->register(SendDueSequenceSteps::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

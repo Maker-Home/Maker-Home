@@ -10,22 +10,26 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
 /**
- * A checkout guard a test sets: open until told to ask for a challenge or to pause, and keeping every
- * attempt and outcome it is told of. A signed-in payer paying their own invoice always starts, as the
- * guard lets them. A test that needs checkout open binds this, since the default is paused.
+ * A checkout guard a test sets: open until told to ask for a challenge, to pause, or to hold every source
+ * at its own number, and keeping every attempt and outcome it is told of. A signed-in payer paying their
+ * own invoice starts past a challenge or a pause, as the guard lets them, and is held at their own number
+ * as anyone is. A test that needs checkout open binds this, since the default is paused.
  */
 final class FakeCheckoutGuard implements CheckoutGuard
 {
-    /** The answer it gives a checkout that has not answered a challenge; null to let it start. */
+    /** The answer it gives a public checkout that has not answered a challenge; null to let it start. */
     private ?RefusalCode $refusing = null;
 
     /** The challenge answer it accepts once it asks for one. */
     private ?string $acceptedAnswer = null;
 
+    /** Whether every attempt's own sources are held at their number, a signed-in payer's included. */
+    private bool $overLimit = false;
+
     /** @var list<CheckoutAttempt> Each attempt it was asked about, in order. */
     public array $attempts = [];
 
-    /** @var list<array{attempt: CheckoutAttempt, methodFingerprint: ?string, paid: bool}> Each outcome noted, in order. */
+    /** @var list<array{attemptId: string, attempt: CheckoutAttempt, methodFingerprint: ?string, paid: bool}> Each outcome noted, in order. */
     public array $outcomes = [];
 
     /**
@@ -50,7 +54,16 @@ final class FakeCheckoutGuard implements CheckoutGuard
     }
 
     /**
-     * Start as set, and always for a signed-in payer paying their own invoice, as the guard does.
+     * Refuse every attempt, a signed-in payer's included, as one whose own source is at its number.
+     */
+    public function holdOverLimit(): void
+    {
+        $this->overLimit = true;
+    }
+
+    /**
+     * Start as set, and past a challenge or a pause for a signed-in payer paying their own invoice, as the
+     * guard does.
      *
      * @param  CheckoutAttempt  $attempt  Who starts it.
      * @param  ?string  $challengeAnswer  The answer to the challenge.
@@ -59,6 +72,9 @@ final class FakeCheckoutGuard implements CheckoutGuard
     public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal
     {
         $this->attempts[] = $attempt;
+        if ($this->overLimit) {
+            return new Refusal(RefusalCode::OverLimit, 'Too many payments have been tried from here just now.', 'The fake checkout guard holds every source.');
+        }
         if ($this->refusing === null || $attempt->payerPersonId !== null) {
             return true;
         }
@@ -70,15 +86,16 @@ final class FakeCheckoutGuard implements CheckoutGuard
     }
 
     /**
-     * Keep the outcome.
+     * Keep the outcome, each time it is told.
      *
+     * @param  string  $attemptId  The id that names the attempt once.
      * @param  CheckoutAttempt  $attempt  Who started it.
      * @param  ?string  $methodFingerprint  The method's fingerprint.
      * @param  bool  $paid  Whether it was paid.
      */
     #[\Override]
-    public function noteOutcome(CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
+    public function noteOutcome(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
     {
-        $this->outcomes[] = ['attempt' => $attempt, 'methodFingerprint' => $methodFingerprint, 'paid' => $paid];
+        $this->outcomes[] = ['attemptId' => $attemptId, 'attempt' => $attempt, 'methodFingerprint' => $methodFingerprint, 'paid' => $paid];
     }
 }

@@ -25,20 +25,24 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The member directory (docs/design.md DIR-1 to DIR-4, D187): each person's choices, and the one answer
- * to what the directory shows of whom. Every read of the directory asks {@see shownOf()}, so a search, an
- * entry and an entry's photo cannot disagree.
+ * The member directory (docs/design.md DIR-1 to DIR-4): each person's choices, and the one answer to what
+ * the directory shows of whom. Every read of the directory asks {@see shownOf()}, so a search, an entry
+ * and an entry's photo cannot disagree.
  *
  * A person shows only while they chose to be listed and stand in good standing or grace now (DIR-4), and
  * then shows their name and what they chose of the rest: their photo, the email address their messages
  * go to while it works, and their values of the fields offered in the directory that they chose. A
- * person not known to be an adult shows their name alone, whatever they chose (D187, R75). Anyone else is
- * shown nowhere, and nothing says they exist: a search leaves them out before a page is cut, and gives no
- * count.
+ * person not known to be an adult, under 18 or with no date of birth on record, shows their name alone,
+ * whatever they chose: the design does not yet say what the directory shows of them, and this is the
+ * reading that shows less. Anyone else is shown nowhere, and nothing says they exist: a search leaves
+ * them out before a page is cut, and gives no count.
  *
- * A search reads listed people in name order in chunks, keeping those {@see shownOf()} shows and whose
- * shown name or values hold every word asked, until it has a page or has read {@see SCAN_LIMIT} people;
- * it then gives the page it has, perhaps short, with a cursor to read on from.
+ * A search reads every listed person in name order, in chunks, and matches the words only against what
+ * {@see shownOf()} shows of each, so the query itself filters on being listed and on nothing searched
+ * for. It reads on until it has a page and one more shown match, or has read {@see SCAN_LIMIT} people,
+ * or has read everyone. A cursor is given only when a further shown match was found, or when the walk
+ * stopped at its limit of people read, which depends on how many are listed and on nothing the caller
+ * typed: so neither a page nor a cursor tells of a person or a value the directory does not show.
  */
 final readonly class DirectoryListings
 {
@@ -51,6 +55,8 @@ final readonly class DirectoryListings
      * @param  PersonAges  $ages  Who is known to be an adult.
      * @param  PersonPhotos  $photos  Who has a photo.
      * @param  CursorPager  $pager  Seals and opens a search's cursor.
+     * @param  int  $scanLimit  The most listed people one search reads, {@see SCAN_LIMIT} but where a test
+     *                          walks past it with fewer.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +64,7 @@ final readonly class DirectoryListings
         private PersonAges $ages,
         private PersonPhotos $photos,
         private CursorPager $pager,
+        private int $scanLimit = self::SCAN_LIMIT,
     ) {}
 
     /**
@@ -83,12 +90,16 @@ final readonly class DirectoryListings
      * @param  ListingChoices  $choices  Their choices.
      * @return ListingChoices|Refusal The choices as kept; a refusal with code `malformed` naming, by its
      *                                place in `shownFields`, each field that is not offered in the
-     *                                directory or that the person has no value of, and nothing changed.
+     *                                directory or that the person has no value of, and nothing changed;
+     *                                `notFound` where the person was merged into another while the call
+     *                                waited for the lock (MEM-14).
      */
     public function choose(Person $person, ListingChoices $choices): ListingChoices|Refusal
     {
         return $this->database->transaction(function () use ($person, $choices): ListingChoices|Refusal {
-            Person::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
+                return StandardRefusals::notFound();
+            }
             $values = $this->offeredValues($person);
             $problems = [];
             foreach ($choices->shownFields as $index => $key) {
@@ -179,11 +190,12 @@ final readonly class DirectoryListings
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this search gave out.']);
             }
         }
-        $query = $this->candidates($words);
+        $query = $this->listed();
         $kept = [];
+        $afterKept = null;
         $read = 0;
         while (true) {
-            $chunk = min(self::SCAN_LIMIT - $read, max($page->limit, 100));
+            $chunk = min($this->scanLimit - $read, max($page->limit + 1, 100));
             try {
                 $paginator = (clone $query)->cursorPaginate($chunk, ['*'], 'cursor', $cursor);
             } catch (\UnexpectedValueException) {
@@ -193,23 +205,23 @@ final readonly class DirectoryListings
             $rows = array_values($paginator->items());
             $read += count($rows);
             $shown = $this->shownOf($rows);
-            foreach ($rows as $index => $person) {
+            foreach ($rows as $person) {
                 $entry = $shown[$person->id] ?? null;
                 if ($entry === null || ! $entry->matches($words)) {
                     continue;
                 }
-                $kept[] = $entry;
-                if (count($kept) === $page->limit) {
-                    $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
-
-                    return new Page($kept, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $person)));
+                if (count($kept) === $page->limit && $afterKept !== null) {
+                    // A further shown match: the page is whole, and there is more to read.
+                    return new Page($kept, $this->pager->seal($afterKept));
                 }
+                $kept[] = $entry;
+                $afterKept = $this->pager->cursorAfter($paginator, $person);
             }
-            $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
-            if ($next === null) {
+            if (! $paginator->hasMorePages() || $rows === []) {
                 return new Page($kept, null);
             }
-            if ($read >= self::SCAN_LIMIT) {
+            $next = $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]);
+            if ($read >= $this->scanLimit) {
                 return new Page($kept, $this->pager->seal($next));
             }
             $cursor = $next;
@@ -217,25 +229,16 @@ final readonly class DirectoryListings
     }
 
     /**
-     * The people listed who might match the words, by name and then row key: a word found in the name or
-     * in a value chosen for the directory. What is shown of each is decided after, by {@see shownOf()}.
+     * Every person listed, by name and then row key, whatever they are searched for: what is shown of each,
+     * and whether it matches, is decided after, by {@see shownOf()}.
      *
-     * @param  list<string>  $words  The words.
      * @return Builder<Person>
      */
-    private function candidates(array $words): Builder
+    private function listed(): Builder
     {
-        $query = Person::query()->whereNull('merged_into_person_id')
-            ->whereIn('id', DirectoryListing::query()->select('person_id')->where('listed', true));
-        foreach ($words as $word) {
-            $pattern = '%'.addcslashes($word, '\\%_').'%';
-            $query->where(static function (Builder $inner) use ($pattern): void {
-                $inner->where('name', 'ilike', $pattern)
-                    ->orWhereIn('id', ProfileFieldValue::query()->select('person_id')->where('shown_in_directory', true)->where('value', 'ilike', $pattern));
-            });
-        }
-
-        return $query->orderBy('name')->orderBy('id');
+        return Person::query()->whereNull('merged_into_person_id')
+            ->whereIn('id', DirectoryListing::query()->select('person_id')->where('listed', true))
+            ->orderBy('name')->orderBy('id');
     }
 
     /**

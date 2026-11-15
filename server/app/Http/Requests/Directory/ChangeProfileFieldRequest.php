@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('Its name, as a person reads it.', field: 'name')]
-#[Describes('Who sees a person\'s value of it from now on, the values set before included.', field: 'visibility')]
+#[Describes('Who sees a person\'s value of it from now on, the values set before included. A class wider than the field\'s is refused while it has values; a narrower one is taken.', field: 'visibility')]
 #[Describes('Whether a member may show their value in the directory. A field that is, or would be, one only admins see is refused as malformed naming this field while it is offered there.', field: 'inDirectory')]
 final class ChangeProfileFieldRequest extends ApiRequest
 {

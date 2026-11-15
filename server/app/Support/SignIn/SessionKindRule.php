@@ -16,8 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  * where its person is signed in (SEC-21), whatever a rule says.
  *
  * A session lives until it is ended; until its end (`expires_at`) where one was set when it was made;
- * while it was used within the idle limit, where the kind has one; and while it is younger than the
- * greatest age, where the kind has one. Each limit is a setting, named here and read when asked.
+ * while it was used within the idle limit, where the kind has one; while it is younger than the greatest
+ * age, where the kind has one; and while what it was issued for still stands, where the kind says so.
+ * Each limit is a setting, named here and read when asked.
  */
 final readonly class SessionKindRule
 {
@@ -32,6 +33,10 @@ final readonly class SessionKindRule
      * @param  ?\Closure(SignInSession): ?Model  $subject  The one record its tokens were issued for, which they
      *                                                     reach alone (API-24); null for a kind whose tokens
      *                                                     are issued for no record.
+     * @param  ?\Closure(SignInSession): bool  $stands  Whether what a session of the kind was issued for still
+     *                                                  stands, asked each time the session is asked whether
+     *                                                  it is live, after every other limit; null for a kind
+     *                                                  that lives by its limits alone.
      */
     public function __construct(
         public CredentialKind $credential,
@@ -40,6 +45,7 @@ final readonly class SessionKindRule
         public ?string $greatestAgeSetting,
         public bool $provesFactors,
         public ?\Closure $subject = null,
+        public ?\Closure $stands = null,
     ) {}
 
     /**
@@ -61,5 +67,15 @@ final readonly class SessionKindRule
     public function subjectOf(SignInSession $session): ?Model
     {
         return $this->subject === null ? null : ($this->subject)($session);
+    }
+
+    /**
+     * Whether what a session was issued for still stands; true for a kind that lives by its limits alone.
+     *
+     * @param  SignInSession  $session  A session of the kind.
+     */
+    public function stillStands(SignInSession $session): bool
+    {
+        return $this->stands === null || ($this->stands)($session);
     }
 }

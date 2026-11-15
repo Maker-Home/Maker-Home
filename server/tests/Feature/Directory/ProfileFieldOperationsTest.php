@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileField;
+use App\Models\People\ProfileFieldValue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -62,7 +63,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $kept = $this->field();
         $retired = $this->field();
 
-        $this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', "/api/v1/profileFields/{$retired->key}", headers: $as)->assertStatus(200)->assertExactJson(['key' => $retired->key, 'valuesRemoved' => 0]);
 
         $keys = [];
         $cursor = null;
@@ -77,6 +78,67 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $this->callOperation('PATCH', "/api/v1/profileFields/{$retired->key}", ['name' => 'Back'], $as)->assertStatus(404);
         $this->assertNotNull($this->stored(ProfileField::class)->whereKey($retired->id)->value('retired_at'), 'A retired field is kept, with when it was retired.');
         $this->callOperation('GET', '/api/v1/profileFields?sort=name')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
+    }
+
+    public function test_the_fields_only_admins_see_are_listed_only_to_who_sees_that_class_of_everyone_or_manages_the_fields(): void
+    {
+        $shared = $this->field(ProfileFieldVisibility::Name);
+        $private = $this->field(ProfileFieldVisibility::Profile);
+        $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
+        [, $member] = $this->member();
+        [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewAdmin]);
+
+        foreach (['nobody' => [], 'a member' => $member] as $who => $as) {
+            $keys = $this->listed($as);
+            $this->assertContains($shared->key, $keys, "{$who} reads the fields of the name's class.");
+            $this->assertContains($private->key, $keys, "{$who} reads the fields of the profile's class.");
+            $this->assertNotContains($notes->key, $keys, "{$who} is not told what admins record about members.");
+        }
+        foreach (['an admin who manages the fields' => $manager, 'an admin who sees the admins\' class' => $viewer] as $who => $as) {
+            $this->assertContains($notes->key, $this->listed($as), "{$who} reads the fields only admins see.");
+        }
+    }
+
+    public function test_a_field_with_values_is_never_opened_to_a_wider_class_and_is_narrowed_or_opened_while_it_has_none(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
+        $skills = $this->field(ProfileFieldVisibility::Profile);
+        $empty = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
+        $person = $this->people->person();
+        $this->setValue($person, $notes, 'An admin note');
+        $this->setValue($person, $skills, 'Welding');
+
+        foreach (['name', 'profile'] as $wider) {
+            $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => $wider], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+        }
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'name'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'admin', 'inDirectory' => false], $as)->assertStatus(200)->assertJsonPath('visibility', 'admin');
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$empty->key}", ['visibility' => 'name'], $as)->assertStatus(200)->assertJsonPath('visibility', 'name');
+
+        $this->assertSame(ProfileFieldVisibility::Admin, $this->stored(ProfileField::class)->whereKey($notes->id)->firstOrFail()->visibility);
+    }
+
+    public function test_retiring_a_field_removes_every_value_of_it_through_the_audit_trail_and_says_how_many(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        $field = $this->field();
+        $kept = $this->field();
+        $people = [$this->people->person(), $this->people->person()];
+        foreach ($people as $person) {
+            $this->setValue($person, $field, 'Soon gone');
+            $this->setValue($person, $kept, 'Stays');
+        }
+        $values = $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->pluck('public_id')->all();
+
+        $this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $as)->assertStatus(200)->assertExactJson(['key' => $field->key, 'valuesRemoved' => 2]);
+
+        $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->count());
+        $this->assertSame(2, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $kept->id)->count());
+        $removed = DB::table('audit_entries')->where('record_kind', 'profileFieldValue')->whereIn('record_public_id', $values)->where('action', 'deleted')->get();
+        $this->assertCount(2, $removed);
+        $this->assertSame([[$admin->public_id, 'retireProfileField']], array_values(array_unique(array_map(static fn (object $entry): array => [$entry->actor_person_id, $entry->operation_id], $removed->all()), SORT_REGULAR)));
     }
 
     public function test_a_change_sets_what_is_sent_and_never_offers_a_field_only_admins_see_in_the_directory(): void
@@ -113,5 +175,24 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'memberMade')->count());
         $stored = $this->stored(ProfileField::class)->whereKey($field->id)->firstOrFail();
         $this->assertSame(['A sample field', null], [$stored->name, $stored->retired_at]);
+    }
+
+    /**
+     * The keys of every field listed to a caller, page by page.
+     *
+     * @param  array<string, string>  $as  The caller's headers; none for nobody.
+     * @return list<string>
+     */
+    private function listed(array $as): array
+    {
+        $keys = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/profileFields?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $keys = [...$keys, ...array_map(strval(...), array_column((array) $page->json('items'), 'key'))];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $keys;
     }
 }

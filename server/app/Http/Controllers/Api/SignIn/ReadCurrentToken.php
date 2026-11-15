@@ -44,6 +44,7 @@ final readonly class ReadCurrentToken
         $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.own is for a person: the permission step refuses a call without a token.');
         $session = $token->session;
         $personal = $session->isPersonalToken();
+        $browser = $session->isBrowser();
         $factors = [];
         foreach (SignInFactor::cases() as $factor) {
             $at = $session->provenAt($factor);
@@ -51,8 +52,8 @@ final readonly class ReadCurrentToken
                 $factors[] = new FactorProof($factor, $at);
             }
         }
-        $powersUntil = ! $personal && $this->powers->areLive(Caller::of($request)) ? $this->sessions->rolePowersUntil($session) : null;
-        $clientId = $personal || $token->clientId === null ? null : PublicId::fromText($token->clientId);
+        $powersUntil = $browser && $this->powers->areLive(Caller::of($request)) ? $this->sessions->rolePowersUntil($session) : null;
+        $clientId = ! $browser || $token->clientId === null ? null : PublicId::fromText($token->clientId);
 
         return new CurrentToken(
             $session->signedInPerson()->publicId(),
@@ -61,7 +62,7 @@ final readonly class ReadCurrentToken
             $token->scopes[0],
             $token->issuedAt,
             $token->expiresAt,
-            $personal ? null : $session->publicId(),
+            $browser ? $session->publicId() : null,
             $factors,
             $powersUntil !== null,
             $powersUntil,

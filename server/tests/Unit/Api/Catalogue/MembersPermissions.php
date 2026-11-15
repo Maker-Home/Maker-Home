@@ -51,6 +51,7 @@ final class MembersPermissions
         'members.claim.invite' => ['level' => 'work', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.handOver.start' => ['level' => 'work', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.handOver.use' => ['level' => 'none', 'relationships' => ['scopeSubject'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'members.linkToken.end' => ['level' => 'none', 'relationships' => ['scopeSubject'], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.profileField.manage' => ['level' => 'manage', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.directory.own' => ['level' => 'none', 'relationships' => ['own'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.directory.search' => ['level' => 'none', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => true, 'heldInGoodStanding' => true, 'mayBeLimitedTo' => []],

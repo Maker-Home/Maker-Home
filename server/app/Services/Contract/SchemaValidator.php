@@ -9,7 +9,8 @@ namespace App\Services\Contract;
  * references to named schemas, `oneOf`, `type` (one or a list), `enum`, `const`, `format` (`date-time`,
  * `date`, `email`, `uri`, `binary`), `pattern`, the length, number, item and field bounds, `uniqueItems`,
  * `properties` with `required` and `additionalProperties`, and `items`. Anything else in a schema says
- * nothing a value could break, such as a description or an `x-` field.
+ * nothing a value could break, such as a description or an `x-` field. A pattern is read as JSON Schema
+ * reads one: a character named `\uHHHH` in it is that character, and `$` is the very end of the text.
  *
  * The value is decoded with objects as `\stdClass`, so an empty object and an empty list stay apart.
  */
@@ -105,7 +106,8 @@ final readonly class SchemaValidator
         if (isset($schema['maxLength']) && $length > $schema['maxLength']) {
             $problems[] = "{$at}: is longer than {$schema['maxLength']}";
         }
-        if (isset($schema['pattern']) && preg_match('#'.str_replace('#', '\#', (string) $schema['pattern']).'#u', $value) !== 1) {
+        $pattern = isset($schema['pattern']) ? (string) preg_replace('/\\\\u([0-9A-Fa-f]{4})/', '\\x{$1}', (string) $schema['pattern']) : null;
+        if ($pattern !== null && preg_match('#'.str_replace('#', '\#', $pattern).'#uD', $value) !== 1) {
             $problems[] = "{$at}: does not keep the pattern {$schema['pattern']}";
         }
         $format = $schema['format'] ?? null;

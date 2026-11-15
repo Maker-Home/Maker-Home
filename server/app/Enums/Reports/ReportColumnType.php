@@ -12,7 +12,7 @@ enum ReportColumnType: string
     /** Text, as written. */
     case Text = 'text';
 
-    /** A whole number, such as a count or an amount in minor units. */
+    /** A whole number, such as a count. */
     case Integer = 'integer';
 
     /** A day, written `Y-m-d` in the organization's time zone. */
@@ -20,4 +20,10 @@ enum ReportColumnType: string
 
     /** Yes or no. */
     case Boolean = 'boolean';
+
+    /**
+     * An amount of money: a cell's value is a whole count of minor units, and its `currency` the ISO 4217
+     * code. Each currency is totaled apart, by the report from the ledger's reader, never by adding cells.
+     */
+    case Money = 'money';
 }

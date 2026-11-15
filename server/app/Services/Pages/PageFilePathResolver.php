@@ -13,8 +13,10 @@ use App\Support\Pages\PageForAudience;
 /**
  * Resolves `pageFileId` in a path (docs/design.md SEC-10, CNT-3): a file of the page the path named before
  * it, by its public id. Files obey the page, so a file of a page shown to a set of people is given as
- * {@see PageFileForAudience}, reached as its page is, and a file of any other page as its plain record. An
- * id that names no file of that page, another page's file included, is not found.
+ * {@see PageFileForAudience}, reached as its page is, and a file of any other page as its plain record. On
+ * a page shown to a set, an id that names no file of it, another page's file included, is given the same
+ * way holding no file, so a caller outside the set is refused as for the page and learns nothing of which
+ * ids are its files; on any other page such an id is not found.
  */
 final readonly class PageFilePathResolver implements PathRecordResolver
 {
@@ -37,10 +39,10 @@ final readonly class PageFilePathResolver implements PathRecordResolver
             return null;
         }
         $file = $this->files->find(PageForAudience::pageOf($named), $value);
-        if ($file === null) {
-            return null;
+        if ($named instanceof PageForAudience) {
+            return new PageFileForAudience($file, $named->audience);
         }
 
-        return $named instanceof PageForAudience ? new PageFileForAudience($file, $named->audience) : $file;
+        return $file;
     }
 }

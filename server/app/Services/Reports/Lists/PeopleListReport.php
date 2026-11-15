@@ -13,6 +13,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodKind;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -22,12 +23,19 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The list of people, declared as a report (docs/design.md REP-3, ADM-1), so it can be saved as a view,
  * exported and sent on a schedule: everyone on file on a day, with where each stood at that day's end.
- * It needs the permission that lists people, and holds personal data.
+ * It needs the permission that lists people, and holds personal data. Standings are derived a batch
+ * of people at a time (MEM-6), so a run costs a few reads for each batch and not for each person. A run
+ * kept to one standing filters on a field of the class `account`, and a run for a day before today
+ * tells the day each person came on file, which is of the class `admin`, so each is refused to a caller
+ * who does not see that class for everyone (SEC-10).
  */
 final readonly class PeopleListReport implements ReportDefinition
 {
     /** What a person stands as who has no membership. */
     public const string NO_STANDING = 'none';
+
+    /** How many people have their standing derived together. */
+    private const int BATCH = 500;
 
     /**
      * @param  MembershipStandings  $standings  Where a person stood at a moment.
@@ -87,7 +95,7 @@ final readonly class PeopleListReport implements ReportDefinition
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), self::NO_STANDING])];
+        return [new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account)];
     }
 
     /**
@@ -152,7 +160,37 @@ final readonly class PeopleListReport implements ReportDefinition
     }
 
     /**
-     * The people on file at the query's moment, by name.
+     * A row tells a person's name.
+     */
+    #[\Override]
+    public function rowClass(): VisibilityClass
+    {
+        return VisibilityClass::Name;
+    }
+
+    /**
+     * A past day tells the day each person came on file, which the person's record keeps for admins.
+     */
+    #[\Override]
+    public function pastDayClass(): VisibilityClass
+    {
+        return VisibilityClass::Admin;
+    }
+
+    /**
+     * It has no money column.
+     *
+     * @param  ReportQuery  $query  The query.
+     * @return array<string, list<Money>>
+     */
+    #[\Override]
+    public function moneyTotals(ReportQuery $query): array
+    {
+        return [];
+    }
+
+    /**
+     * The people on file at the query's moment, by name, their standings derived a batch at a time.
      *
      * @param  ReportQuery  $query  The day, and the standing to keep to.
      * @param  int  $limit  The most rows a run keeps.
@@ -164,19 +202,24 @@ final readonly class PeopleListReport implements ReportDefinition
         $only = $query->parameter('standing');
         $rows = [];
         $people = Person::query()->whereNull('merged_into_person_id')->where('created_at', '<=', $query->atText())->orderBy('name')->orderBy('id');
-        foreach ($people->lazy(500) as $person) {
-            $standing = $this->standings->personAt($person, $query->at)->standing->value ?? self::NO_STANDING;
-            if ($only !== null && $standing !== $only) {
-                continue;
-            }
-            $rows[] = new ReportRowValues($person->publicId(), [
-                'name' => $person->name,
-                'dateOfBirth' => $person->date_of_birth,
-                'standing' => $standing,
-                'onFileSince' => $this->days->dayOf($person->created_at),
-            ]);
-            if (count($rows) > $limit) {
-                break;
+        foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
+            /** @var list<Person> $batch */
+            $batch = array_values($chunk->all());
+            $standings = $this->standings->peopleAt($batch, $query->at);
+            foreach ($batch as $person) {
+                $standing = ($standings[$person->id] ?? null)->value ?? self::NO_STANDING;
+                if ($only !== null && $standing !== $only) {
+                    continue;
+                }
+                $rows[] = new ReportRowValues($person->publicId(), [
+                    'name' => $person->name,
+                    'dateOfBirth' => $person->date_of_birth,
+                    'standing' => $standing,
+                    'onFileSince' => $this->days->dayOf($person->created_at),
+                ]);
+                if (count($rows) > $limit) {
+                    return $rows;
+                }
             }
         }
 

@@ -9,7 +9,9 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Files\StoredFileType;
 use App\Jobs\Reports\PurgeReportRuns;
+use App\Jobs\Reports\RunHeavyReport;
 use App\Jobs\Reports\SendReportSchedules;
+use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
 use App\Services\Reports\Lists\MembershipListReport;
 use App\Services\Reports\Lists\PeopleListReport;
@@ -18,7 +20,9 @@ use App\Services\Reports\ReportExports;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Services\Reports\ReportNotices;
 use App\Services\Reports\ReportRunPathResolver;
+use App\Services\Reports\ReportRuns;
 use App\Services\Reports\ReportSchedulePathResolver;
+use App\Services\Reports\ReportSchedules;
 use App\Services\Reports\ReportsReferenceHolder;
 use App\Services\Reports\SavedViewPathResolver;
 use App\Support\Api\PathRecords;
@@ -26,11 +30,15 @@ use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Reports\ReportsSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -41,8 +49,10 @@ use Illuminate\Support\ServiceProvider;
  * ({@see ReportDefinitions::add()}), and adds the lists of people and memberships, so each can be saved
  * as a view and exported (REP-3). It declares its settings with their checks, its two notices, the
  * purpose its downloads' files are kept for, resolves and declares the path parameters `reportKey`,
- * `reportRunId`, `savedViewId` and `reportScheduleId`, registers its holder of references to people for
- * a merge, and adds two daily jobs: sending the schedules due, and purging kept runs by age.
+ * `reportRunId`, `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's
+ * notices of them, registers its holder of references to people for a merge, fails a heavy run whose
+ * job failed for good and tells its person, and adds two jobs: sending the schedules due, hourly, and
+ * collecting the runs that no longer stand and the old downloads' files, daily.
  */
 final class ReportsServiceProvider extends ServiceProvider
 {
@@ -64,10 +74,12 @@ final class ReportsServiceProvider extends ServiceProvider
         foreach (ReportsSettings::declarations() as $declaration) {
             $settings->declare($declaration);
         }
+        $settings->declare(RunHeavyReport::setting());
         $checks = $this->app->make(SettingChecks::class);
         foreach (ReportsSettings::checks() as $name => $check) {
             $checks->add($name, $check);
         }
+        $checks->add(RunHeavyReport::SECONDS_SETTING, RunHeavyReport::settingProblem(...));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (ReportNotices::entries() as $entry) {
@@ -89,8 +101,28 @@ final class ReportsServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReportsReferenceHolder::class));
 
+        // The board's notices name the report an export or a schedule is of (D127).
+        $names = $this->app->make(RecordNames::class);
+        $names->add('exportId', fn (string $id): ?string => $this->app->make(ReportExports::class)->reportNameOf($id));
+        $names->add('reportScheduleId', fn (string $id): ?string => $this->app->make(ReportSchedules::class)->reportNameOf($id));
+
+        // A heavy run whose job failed for good, killed where no catch sees it, is failed and its person told.
+        Event::listen(JobFailed::class, function (JobFailed $event): void {
+            $command = $event->job->payload()['data']['command'] ?? null;
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [RunHeavyReport::class]]) : null;
+            if (! $job instanceof RunHeavyReport) {
+                return;
+            }
+            $runs = $this->app->make(ReportRuns::class);
+            $run = $runs->find($job->runId);
+            if ($run !== null) {
+                $runs->fail($run);
+                $this->app->make(Dispatcher::class)->dispatch(new TellReportRun($job->runId));
+            }
+        });
+
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
-            $schedule->job(SendReportSchedules::class)->daily();
+            $schedule->job(SendReportSchedules::class)->hourly();
             $schedule->job(PurgeReportRuns::class)->daily();
         });
     }

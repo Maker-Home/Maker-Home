@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\SignIn;
 
 use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\CountedBy;
@@ -18,13 +19,15 @@ use App\Support\Audit\Actor;
 use App\Support\PublicId;
 use App\Support\SettingDeclarations;
 use Illuminate\Http\Request;
+use Tests\Support\Seams\FakeSinglePurposeLinks;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
  * A single-purpose link's token as the API layer holds it (docs/design.md API-19, R56): a caller that may
- * name no person, but only for a link; one that names no person is a token all the same; it is counted
- * as a source of its own; and the audit trail names it by its session and names no person.
+ * name no person, but only for a link; one that names no person is a token all the same; every session
+ * exchanged from one link is counted as one source, the link's own; and the audit trail names it by its
+ * session and names no person.
  */
 final class LinkCallerTest extends TestCase
 {
@@ -44,19 +47,36 @@ final class LinkCallerTest extends TestCase
         $this->assertThrows(fn (): Caller => new Caller(CredentialKind::IntegrationKey, $this->id(1), integrationKeyId: $this->id(3)), \InvalidArgumentException::class);
     }
 
-    public function test_a_links_token_is_counted_as_itself_where_the_class_counts_tokens(): void
+    public function test_only_a_token_of_everything_or_a_personal_token_answers_a_signed_in_person(): void
+    {
+        $person = $this->id(1);
+
+        $this->assertSame($person, (new Caller(CredentialKind::Token, $person, $this->id(2), [TokenScope::Everything]))->signedInPersonId());
+        $this->assertSame($person, (new Caller(CredentialKind::PersonalToken, $person, $this->id(2), [TokenScope::PersonalToken]))->signedInPersonId());
+        $this->assertNull((new Caller(CredentialKind::Link, $person, $this->id(2), [TokenScope::PayLink]))->signedInPersonId(), 'A link never signs its person in.');
+        $this->assertNull((new Caller(CredentialKind::HandOver, $person, $this->id(2), [TokenScope::HandOver]))->signedInPersonId());
+        $this->assertNull((new Caller(CredentialKind::Link, null, $this->id(2), [TokenScope::SubscriptionsLink]))->signedInPersonId());
+        $this->assertNull((new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->id(3)))->signedInPersonId());
+        $this->assertNull(Caller::nobody()->signedInPersonId());
+    }
+
+    public function test_two_sessions_of_one_link_are_counted_as_the_link_where_the_class_counts_tokens(): void
     {
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->app->instance(SettingsReader::class, new StaticSettings($values));
-        $session = $this->id(2);
+        $links = new FakeSinglePurposeLinks;
+        $link = $this->id(9);
+        $links->exchanged = [$this->id(2)->value => $link, $this->id(4)->value => $link];
+        $this->app->instance(SinglePurposeLinks::class, $links);
 
-        foreach ([null, $this->id(1)] as $person) {
-            $this->assertSame([[CountedBy::Token, $session->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialKind::Link, $person, $session, [TokenScope::PayLink])));
+        foreach ([[null, $this->id(2)], [$this->id(1), $this->id(4)]] as [$person, $session]) {
+            $this->assertSame([[CountedBy::Token, $link->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialKind::Link, $person, $session, [TokenScope::PayLink])));
         }
-        $this->assertSame([[CountedBy::Address, '198.51.100.7', 120]], $this->countsFor(RateLimitClass::PublicReading, new Caller(CredentialKind::Link, null, $session, [TokenScope::PayLink])));
+        $this->assertSame([[CountedBy::Token, $this->id(5)->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialKind::PersonalToken, $this->id(1), $this->id(5), [TokenScope::PersonalToken])), 'A personal token is counted as itself.');
+        $this->assertSame([[CountedBy::Address, '198.51.100.7', 120]], $this->countsFor(RateLimitClass::PublicReading, new Caller(CredentialKind::Link, null, $this->id(2), [TokenScope::PayLink])));
     }
 
     public function test_a_link_acting_names_its_session_and_no_person(): void

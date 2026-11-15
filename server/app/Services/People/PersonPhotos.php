@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Files\FileRefusalReason;
 use App\Enums\Files\StoredFileType;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
@@ -20,9 +22,17 @@ use Illuminate\Database\ConnectionInterface;
  * A person's one photo (docs/design.md MEM-13, SEC-17, decision 51 of the plan): kept, replaced, removed
  * and given through the stored files, under the purpose {@see PURPOSE}, whose files belong to the
  * person's {@see PersonPhoto} record and are kept encrypted. The picture's type is decided from its
- * bytes. A photo replaced keeps its record and loses its earlier file in the same change; a photo removed
- * loses its file first and then its record, since a record that holds a file is never deleted. Who may
- * reach the person is the permission function's to answer, in the operation that calls here.
+ * bytes, and its width and height are read from its own header: a picture whose header gives none, or
+ * gives more than {@see MAX_WIDTH} by {@see MAX_HEIGHT}, is refused. A picture is not decoded here, so a
+ * photo is kept as it was sent, whatever its header records of where and when it was taken. A photo
+ * replaced keeps its record and loses its earlier file in the same change; a photo removed loses its file
+ * first and then its record, since a record that holds a file is never deleted.
+ *
+ * A photo is part of its person's profile (MEM-13), so its purpose declares the class `profile`: the API
+ * layer gives the file only to a caller who sees that class of the person, the person, a guardian and the
+ * roles that see contact details, and answers anyone else as not found, and a key's pull of it is one
+ * person exported. The directory gives a photo by its person's own choice instead
+ * ({@see shownDownload()}), and asks no class.
  */
 final readonly class PersonPhotos
 {
@@ -31,6 +41,15 @@ final readonly class PersonPhotos
 
     /** The largest picture taken, in bytes. */
     public const int MAX_BYTES = 5_000_000;
+
+    /** The widest picture taken, in pixels, as its header gives it. */
+    public const int MAX_WIDTH = 8192;
+
+    /** The tallest picture taken, in pixels, as its header gives it. */
+    public const int MAX_HEIGHT = 8192;
+
+    /** The types of picture PHP reads a header of, by the stored type each is. */
+    private const array HEADER_TYPES = [\IMAGETYPE_PNG => StoredFileType::Png, \IMAGETYPE_JPEG => StoredFileType::Jpeg, \IMAGETYPE_WEBP => StoredFileType::Webp];
 
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the picture.
@@ -46,7 +65,7 @@ final readonly class PersonPhotos
      */
     public static function purpose(): FilePurpose
     {
-        return new FilePurpose(self::PURPOSE, PersonPhoto::class, [StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Webp], self::MAX_BYTES, true);
+        return new FilePurpose(self::PURPOSE, PersonPhoto::class, [StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Webp], self::MAX_BYTES, true, VisibilityClass::Profile);
     }
 
     /**
@@ -62,14 +81,23 @@ final readonly class PersonPhotos
      *
      * @param  Person  $person  Whose photo it is.
      * @param  \SplFileObject  $picture  The picture, read once from its start.
-     * @return StoredFile|FileRefused|Refusal The file kept; refused for its type, its size or as empty,
-     *                                        and nothing changed; a refusal with code `unavailable` when no
-     *                                        storage plugin can take it now, and nothing changed.
+     * @return StoredFile|FileRefused|Refusal The file kept; refused for its type, its size, its width and
+     *                                        height, or as empty, and nothing changed; a refusal with code
+     *                                        `unavailable` when no storage plugin can take it now, and
+     *                                        `notFound` where the person was merged into another while the
+     *                                        call waited for the lock (MEM-14), and nothing changed.
      */
     public function put(Person $person, \SplFileObject $picture): StoredFile|FileRefused|Refusal
     {
+        $measured = $this->measured($picture);
+        if ($measured instanceof FileRefused) {
+            return $measured;
+        }
+
         return $this->database->transaction(function () use ($person, $picture): StoredFile|FileRefused|Refusal {
-            Person::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            if (! $this->locked($person)) {
+                return StandardRefusals::notFound();
+            }
             $photo = $this->recordOf($person);
             $made = $photo === null;
             if ($photo === null) {
@@ -98,12 +126,15 @@ final readonly class PersonPhotos
      * Remove a person's photo: its file, then its record.
      *
      * @param  Person  $person  Whose photo it is.
-     * @return bool Whether there was one to remove.
+     * @return bool Whether there was one to remove; false too where the person was merged into another
+     *              while the call waited for the lock (MEM-14).
      */
     public function remove(Person $person): bool
     {
         return $this->database->transaction(function () use ($person): bool {
-            Person::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
+            if (! $this->locked($person)) {
+                return false;
+            }
             $photo = $this->recordOf($person);
             if ($photo === null) {
                 return false;
@@ -170,6 +201,20 @@ final readonly class PersonPhotos
     }
 
     /**
+     * A person's photo as the directory gives it, by the person's own choice, which the directory has
+     * decided: an attachment that must not be stored, naming no person, so no class of theirs is asked.
+     *
+     * @param  Person  $person  The person.
+     * @return StoredFileDownload|Refusal As {@see download()}.
+     */
+    public function shownDownload(Person $person): StoredFileDownload|Refusal
+    {
+        $download = $this->download($person);
+
+        return $download instanceof Refusal ? $download : new StoredFileDownload($download->file, $download->name);
+    }
+
+    /**
      * Which of some people have a photo.
      *
      * @param  list<int>  $personKeys  The people's row keys.
@@ -186,5 +231,42 @@ final readonly class PersonPhotos
         }
 
         return $found;
+    }
+
+    /**
+     * Lock a person's row, where they are still on file and not merged into another.
+     *
+     * @param  Person  $person  The person.
+     * @return bool Whether they were.
+     */
+    private function locked(Person $person): bool
+    {
+        return Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() !== null;
+    }
+
+    /**
+     * Refuse a picture whose header gives no width and height of a type taken here, or more than the
+     * largest taken; null for one that passes, or for one the stored files will refuse anyway, empty or
+     * too large. The picture is read from its start and left at its start.
+     *
+     * @param  \SplFileObject  $picture  The picture.
+     */
+    private function measured(\SplFileObject $picture): ?FileRefused
+    {
+        $picture->rewind();
+        $bytes = $picture->fread(self::MAX_BYTES + 1);
+        $picture->rewind();
+        if ($bytes === false || $bytes === '' || strlen($bytes) > self::MAX_BYTES) {
+            return null;
+        }
+        $size = getimagesizefromstring($bytes);
+        if ($size === false || ! isset(self::HEADER_TYPES[$size[2]]) || $size[0] < 1 || $size[1] < 1) {
+            return new FileRefused(FileRefusalReason::TypeNotTaken, 'That file is not a picture whose width and height can be read. Send a PNG, JPEG or WebP picture.');
+        }
+        if ($size[0] > self::MAX_WIDTH || $size[1] > self::MAX_HEIGHT) {
+            return new FileRefused(FileRefusalReason::TooLarge, 'That picture is larger than taken here: at most '.self::MAX_WIDTH.' by '.self::MAX_HEIGHT.' pixels.');
+        }
+
+        return null;
     }
 }

@@ -17,6 +17,16 @@ final class Links
 {
     /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
+        'endLinkSession' => [
+            'permission' => 'members.linkToken.end',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['confirmSubscriptionLink', 'payLink', 'stopDonationLink', 'subscriptionsLink'],
+            'ownRecords' => true,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'exchangeSinglePurposeLink' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicWriting',

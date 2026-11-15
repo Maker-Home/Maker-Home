@@ -122,7 +122,8 @@ Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'
     CheckPermission::using(Permission::MessagesTextConsentGive),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
+    // A hand-over gives no consent to texts: consent is not one of the forms of ADM-10 (SEC-33).
+    CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PhoneNotConfirmed, RefusalCode::ConsentWordingChanged),
 ]);
 Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__invoke'])->middleware([

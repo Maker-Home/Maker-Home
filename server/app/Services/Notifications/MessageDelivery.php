@@ -59,6 +59,12 @@ use Psr\Log\LoggerInterface;
  * since its secret is in the message alone, the message is marked failed and the job that sends it is
  * tried again, and makes a new link. Such a link given up on its last try is logged as an error, so an
  * alert says that its owner was never told.
+ *
+ * A message left waiting never waits for nothing (MSG-8): when a notification is sent again for the same
+ * cause, a message of it waiting on a channel it will no longer go on, as a text after a reply that said
+ * stop or once the decent hours have passed, or one whose address is gone, is marked failed under its
+ * lock, and the notification goes on the channels it may still use ({@see settleWaiting()}). The sender
+ * of a sequence's steps asks the same for a recipient a step's reason no longer holds for.
  */
 final readonly class MessageDelivery
 {
@@ -104,6 +110,10 @@ final readonly class MessageDelivery
     {
         $entry = $notification->entry;
         $destination = $this->destinations->for($channel, $recipient);
+        if (! $notification->isTest) {
+            $kept = array_values(array_filter($notification->allowedChannels(), static fn (Channel $allowed): bool => $allowed !== $channel));
+            $this->settleWaiting($notification->origin, $entry, $recipient, $destination === null ? $kept : [...$kept, $channel]);
+        }
         if ($destination === null) {
             $this->fallBack($channel, $recipient, $notification);
 
@@ -211,6 +221,50 @@ final readonly class MessageDelivery
         }
         $this->records->markSent($message, $recordId, $sent);
         $this->log->info('Message sent', [...$context, 'pluginId' => $handed->plugin->id->value]);
+    }
+
+    /**
+     * Mark failed each message of one cause and notification to one recipient that waits on a channel it
+     * will no longer go on, so it does not show as waiting for good (MSG-8). Each is marked under the lock
+     * it is handed over under, and only while it still waits; one another run is handing over now is left
+     * to that run.
+     *
+     * @param  string  $origin  The public id of what caused it.
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  Recipient  $recipient  Who it goes to.
+     * @param  list<Channel>  $kept  The channels it may still go on, whose waiting messages are left as they are.
+     * @return int How many were marked failed.
+     */
+    public function settleWaiting(string $origin, NotificationEntry $entry, Recipient $recipient, array $kept): int
+    {
+        $keys = [];
+        foreach (Channel::cases() as $channel) {
+            if (! in_array($channel, $kept, true)) {
+                $keys[] = self::dedupeKey($origin, $entry->key, $recipient, $channel);
+            }
+        }
+        $settled = 0;
+        foreach ($this->records->findManyByDedupe($keys) as $waiting) {
+            if ($waiting->state !== MessageState::Waiting) {
+                continue;
+            }
+            $lock = self::LOCK.$waiting->public_id;
+            if (! $this->locks->takeForSession($lock, 0)) {
+                continue;
+            }
+            try {
+                $message = $this->records->find($waiting->public_id);
+                if ($message !== null && $message->state === MessageState::Waiting) {
+                    $this->records->markFailed($message, null);
+                    $this->log->info('A message waiting on a channel it will no longer go on was marked failed', ['messageId' => $message->public_id, 'notificationKey' => $entry->key, 'channel' => $message->channel->value]);
+                    $settled++;
+                }
+            } finally {
+                $this->locks->releaseSession($lock);
+            }
+        }
+
+        return $settled;
     }
 
     /**

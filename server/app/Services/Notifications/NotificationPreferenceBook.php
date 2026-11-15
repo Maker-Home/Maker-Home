@@ -15,6 +15,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 
 /**
@@ -75,15 +76,27 @@ final readonly class NotificationPreferenceBook
     }
 
     /**
-     * Every choice the person made, by notification key.
+     * Every choice the person made, by notification key; none while the table's migration is pending, as
+     * {@see choiceOf()} answers.
      *
      * @param  Person  $person  The person.
      * @return array<string, NotificationPreference>
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
      */
     public function choicesOf(Person $person): array
     {
+        $read = static fn (): Collection => NotificationPreference::query()->where('person_id', $person->id)->get();
+        try {
+            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return [];
+            }
+            throw $exception;
+        }
         $choices = [];
-        foreach (NotificationPreference::query()->where('person_id', $person->id)->get() as $choice) {
+        foreach ($rows as $choice) {
             $choices[$choice->notification_key] = $choice;
         }
 
@@ -127,7 +140,7 @@ final readonly class NotificationPreferenceBook
                 throw new \RuntimeException('Another write of the person\'s notification choices held its lock.');
             }
             $choice = $this->choiceOf($person, $entry) ?? new NotificationPreference(['person_id' => $person->id, 'notification_key' => $entry->key]);
-            $choice->fill(['wanted' => $channels !== [], 'channels' => NotificationPreference::written($channels)]);
+            $choice->fill(['channels' => NotificationPreference::written($channels)]);
             if (! $choice->exists || $choice->isDirty()) {
                 $choice->save();
             }

@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Models\Pages\Page;
 use App\Models\Pages\PageFile;
 use App\Models\Pages\PageVersion;
+use App\Models\Pages\PageVersionFile;
 use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
 use App\Services\Pages\PageFiles;
@@ -16,18 +17,18 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The pages part's records pass the audit census (docs/design.md AUD-9, R51); a version of a page is kept
- * as it was written (CNT-4), never changed and never removed, but for a merge moving the person who made
+ * The pages part's records pass the audit census (docs/design.md AUD-9, R51); a version of a page, and
+ * what files it held, is kept as it was written (CNT-4), never changed and never removed, but for a merge moving the person who made
  * it, through the audit path (MEM-14); and a page that holds a file is never deleted around its files
  * (decision 51 of the plan).
  */
 final class PagesCensusTest extends PagesTestCase
 {
     /** The part's records. */
-    private const array MODELS = [Page::class, PageVersion::class, PageFile::class];
+    private const array MODELS = [Page::class, PageVersion::class, PageFile::class, PageVersionFile::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['pages', 'page_versions', 'page_files'];
+    private const array TABLES = ['pages', 'page_versions', 'page_files', 'page_version_files'];
 
     public function test_every_pages_model_declares_every_column_and_reference(): void
     {
@@ -55,6 +56,19 @@ final class PagesCensusTest extends PagesTestCase
         $this->assertThrows(static fn (): ?bool => DB::transaction(static fn (): ?bool => $version->delete()), AuditPathViolation::class);
 
         $this->assertSame('The words as written.', $this->stored(PageVersion::class)->whereKey($version->id)->value('body'));
+    }
+
+    public function test_what_a_version_held_is_never_changed_or_removed(): void
+    {
+        $page = $this->pages->page();
+        $this->pages->file($page, 'kept.png');
+        $held = $this->stored(PageVersionFile::class)->where('name', 'kept.png')->whereIn('page_version_id', $this->stored(PageVersion::class)->where('page_id', $page->id)->select('id'))->firstOrFail();
+
+        $held->setAttribute('name', 'other.png');
+        $this->assertThrows(static fn (): bool => DB::transaction(static fn (): bool => $held->save()), AuditPathViolation::class);
+        $this->assertThrows(static fn (): ?bool => DB::transaction(static fn (): ?bool => $held->delete()), AuditPathViolation::class);
+
+        $this->assertSame('kept.png', $this->stored(PageVersionFile::class)->whereKey($held->id)->value('name'));
     }
 
     public function test_a_page_that_holds_a_file_is_not_deleted_around_it(): void

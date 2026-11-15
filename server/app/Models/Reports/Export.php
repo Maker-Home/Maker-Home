@@ -22,7 +22,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One time a report's rows left the system (docs/design.md REP-7, AUD-2): the report and the run, the
  * path, the person or the key it was for, to whom it went, how many rows and how many people they held.
- * The file of a download is kept with it a short time (the purpose `reportExport`). It is written once,
+ * A schedule's sending names the schedule and its day, and its maker as the person. The file of a
+ * download is kept with it a short time (the purpose `reportExport`). It is written once,
  * when the rows leave, and is changed only by a merge moving the person it names. Written only through
  * {@see ReportExports}.
  *
@@ -36,11 +37,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $sent_to The address it went to, or the role it was sent to.
  * @property int $row_count
  * @property int $people_count
+ * @property ?string $report_schedule The public id of the schedule that sent it; null for any other path.
+ * @property ?string $schedule_day The day the schedule sent it for, `Y-m-d`; null for any other path.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('exports')]
-#[Fillable(['report_key', 'report_run', 'path', 'person_id', 'integration_key_id', 'sent_to', 'row_count', 'people_count'])]
+#[Fillable(['report_key', 'report_run', 'path', 'person_id', 'integration_key_id', 'sent_to', 'row_count', 'people_count', 'report_schedule', 'schedule_day'])]
 final class Export extends Model implements AuditedRecord
 {
     use Audited;
@@ -65,6 +68,8 @@ final class Export extends Model implements AuditedRecord
             'sent_to' => AuditClass::Ordinary,
             'row_count' => AuditClass::Ordinary,
             'people_count' => AuditClass::Ordinary,
+            'report_schedule' => AuditClass::Ordinary,
+            'schedule_day' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

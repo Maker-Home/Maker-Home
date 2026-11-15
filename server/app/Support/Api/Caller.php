@@ -114,6 +114,17 @@ final readonly class Caller
     }
 
     /**
+     * The person signed in: the person of a token of everything they may do or of a personal token; null
+     * for a call with no token, a key alone, and a token issued for one record, a single-purpose link's or
+     * a hand-over's, which never signs its person in to anything else (SEC-32, SEC-33, API-24). A public
+     * operation that acts for whoever is signed in asks this, never for the person a token names.
+     */
+    public function signedInPersonId(): ?PublicId
+    {
+        return in_array($this->credential, [CredentialKind::Token, CredentialKind::PersonalToken], true) ? $this->personId : null;
+    }
+
+    /**
      * The caller as the log names it: the person, or the link's session that stands for an address, or the
      * key alone, or nobody.
      */

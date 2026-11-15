@@ -8,8 +8,10 @@ use App\Contracts\PathRecordResolver;
 use App\Support\Reports\KeptReportRun;
 
 /**
- * Resolves `reportRunId` in a path (docs/design.md REP-8): a kept run, by its id. Whether it is the
- * caller's own is the operation's to ask, since a run is the answer to one caller and no record.
+ * Resolves `reportRunId` in a path (docs/design.md REP-5, REP-8): a kept run, by its id, while it still
+ * stands ({@see ReportRuns::find()}), so a run past its hours, or of a schedule since removed, is not
+ * found to be read or exported, whether or not the purge has collected it. Whether it is the caller's
+ * own is the operation's to ask, since a run is the answer to one caller and no record.
  */
 final readonly class ReportRunPathResolver implements PathRecordResolver
 {

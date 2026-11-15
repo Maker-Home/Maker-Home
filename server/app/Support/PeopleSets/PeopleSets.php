@@ -62,6 +62,17 @@ final class PeopleSets
     }
 
     /**
+     * Whether a set can be chosen now with the record it names, as its part says: never a set nobody
+     * registered.
+     *
+     * @param  PeopleSetChoice  $choice  The set, with the record it names.
+     */
+    public function choosable(PeopleSetChoice $choice): bool
+    {
+        return $this->set($choice->key)?->choosable($choice->recordId) ?? false;
+    }
+
+    /**
      * Everyone in a set now: nobody in a set nobody registered.
      *
      * @param  PeopleSetChoice  $choice  The set.

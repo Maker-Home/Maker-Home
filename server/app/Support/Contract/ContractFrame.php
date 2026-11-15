@@ -167,7 +167,9 @@ class the caller may see (SEC-10). Such a schema is marked `x-personRecord`.
 an `Idempotency-Key` header and answers a repeat with the first result (API-4).
 
 **Nothing private is stored along the way.** Every answer to a signed-in caller or a key
-carries `Cache-Control: no-store` (SEC-62). Every answer carries `MH-Request-Id`, the id that
+carries `Cache-Control: no-store` (SEC-62). Every answer carries `X-Content-Type-Options: nosniff`,
+and a JSON answer writes `<`, `>` and `&` in its text as escapes, so no browser reads an answer as a
+page (SEC-19). Every answer carries `MH-Request-Id`, the id that
 ties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its
 own request in the same header: from a frontend's key, and in the shape of an id, the server
 keeps it in its log beside its own, so one click can be followed through both logs.

@@ -10,6 +10,8 @@ use App\Support\PublicIdGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
 
 /**
  * The claims that a step of a sequence was sent (docs/design.md NTF-4, D154): the working table
@@ -30,6 +32,9 @@ final readonly class SequenceStepSends
 
     /** How a moment is given to the database. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /** PostgreSQL's code for a table that does not exist. */
+    private const string UNDEFINED_TABLE = '42P01';
 
     /**
      * @param  WorkingStore  $store  Writes and reads the table.
@@ -63,16 +68,28 @@ final readonly class SequenceStepSends
     /**
      * One batch of the steps waiting to be sent, whose claim, where they have one, has lapsed, in the
      * order they were written: a step not yet due is answered too, since when it is due is the setting's.
+     * None while the table's migration is pending, so no step waits until it is applied; inside a
+     * transaction the read runs under a savepoint, so a missing table leaves the transaction usable.
      *
      * @param  \DateTimeInterface  $now  The moment now.
      * @param  int  $afterRowKey  The row key the batch before ended at; 0 for the first.
      * @param  int  $most  The most to answer.
      * @return list<array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}>
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
      */
     public function waiting(\DateTimeInterface $now, int $afterRowKey, int $most): array
     {
-        $rows = $this->waitingQuery($now)->where('id', '>', $afterRowKey)->orderBy('id')->limit($most)
+        $read = fn (): Collection => $this->waitingQuery($now)->where('id', '>', $afterRowKey)->orderBy('id')->limit($most)
             ->get(['id', 'public_id', 'sequence_key', 'subject_id', 'step', 'started_at']);
+        try {
+            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return [];
+            }
+            throw $exception;
+        }
         $waiting = [];
         foreach ($rows as $row) {
             $row = (array) $row;

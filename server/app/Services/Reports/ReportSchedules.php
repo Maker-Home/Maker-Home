@@ -4,25 +4,40 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Contracts\ActorContext;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
+use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Reports\ReportDefinition;
+use App\Enums\ActorKind;
+use App\Enums\ActorOrigin;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\CredentialKind;
+use App\Enums\Notifications\Channel;
 use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportRunState;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule;
 use App\Models\Reports\SavedView;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Notifications\MessageTransports;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Audit\Actor;
 use App\Support\Notifications\SharedPlace;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\Reports\KeptReportResult;
+use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
@@ -32,19 +47,44 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made and removed by an admin who
- * manages schedules, each with a proof, and sent each day one is due by {@see send()}.
+ * manages schedules, each with a proof, and sent for each day one is due by {@see sendDue()}.
  *
- * A schedule to a role is an export path for a report that holds personal data, so its maker needs the
- * permission to export personal data as well as the report's own (REP-7). Its holders are worked out
- * when it is sent, not when it was made: each holder then is given a run of their own, read through the
- * permission function like any run, so each sees only what they may see, and is told it is ready; the
- * sending is recorded as one export, with how many holders it went to. A schedule to a shared place
- * makes one run, for its maker, and posts only the report's name, its day and how many rows it found,
- * since nothing personal goes to a shared place (SLK-9). A schedule sent twice on one day makes no
- * second run and tells nobody twice.
+ * A schedule is made with the parameters and the group of the saved view it names, copied then, so it
+ * sends what was confirmed with a proof whatever is done to the view later. A schedule to a role is an
+ * export path for a report that holds personal data, so its maker needs the permission to export
+ * personal data as well as the report's own (REP-7). A shared place it posts to is at an installed
+ * message transport that carries chat to a shared place.
+ *
+ * What is due is worked out from the last day claimed (the working table `report_schedule_sends`), so a
+ * day the scheduler missed is sent by its next run, the oldest first, once each, each day for the period
+ * from the day it was due before to the day before ({@see ScheduleDays}). One run at a time: a run that
+ * finds another at work ends at once. A day is claimed before it is sent and finished once every holder
+ * was told, so a send that failed part way is finished by a later run, which works the runs still
+ * waiting, records the export once and tells each holder, the notifier sending nothing twice.
+ *
+ * A schedule checks its maker again at every send: it sends only while its maker is on file, is not
+ * suspended, and their roles still give the permission to manage schedules, the report's own, the
+ * permission that shows each class its run tells beside its cells for everyone (as
+ * {@see ReportEngine::mayAsk()} asks of a caller) and, for a report that holds personal data sent to a
+ * role, the permission to export it. Where one is gone it has
+ * outlived its maker, which is derived and not stored: nothing is sent, each day that was due logs an
+ * error, which reaches the system faults queue, and the list shows it. Each send is the system's doing at
+ * its maker's request, so what it writes names the maker (AUD-4).
+ *
+ * Holders are worked out when it is sent, not when it was made: each holder then is given a run of
+ * their own, read through the permission function like any run, so each sees only what they may see,
+ * and is told it is ready; the sending is recorded as one export, which names the schedule, its day and
+ * its maker. A schedule to a shared place makes one run, for its maker, and posts only the report's name
+ * and its day, with how many rows it found only for a report that holds no personal data (SLK-9).
  */
 final readonly class ReportSchedules
 {
+    /** The name of the lock a run of the sending holds. */
+    public const string LOCK = 'reports.scheduleSends';
+
+    /** What a send is recorded as caused by, on the trail of what it writes (AUD-4). */
+    public const string CAUSE = 'reports.sendReportSchedules';
+
     /**
      * @param  CursorPager  $pager  Pages the schedules.
      * @param  ReportEngine  $engine  Runs the reports.
@@ -53,7 +93,14 @@ final readonly class ReportSchedules
      * @param  ReportNotices  $notices  Tells the holders and posts to a place.
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  PermissionAnswer  $permissions  Whether the maker reaches the view they name.
-     * @param  RoleGrantService  $holdings  Who holds a role now.
+     * @param  RoleGrantService  $grants  Who holds a role now.
+     * @param  RoleHoldings  $holdings  What the maker's roles give now.
+     * @param  Suspensions  $suspensions  Whether the maker is suspended.
+     * @param  MessageTransports  $transports  Whether a place is at a transport that posts to it.
+     * @param  ReportScheduleSends  $sends  The claims of the days sent.
+     * @param  NamedLock  $locks  The lock a run holds.
+     * @param  ActorContext  $actors  Each send acts as the system for the maker.
+     * @param  HookAnnouncer  $hooks  Announces a schedule made.
      * @param  MembershipDays  $days  The organization's days.
      * @param  LoggerInterface  $log  The log.
      */
@@ -65,25 +112,35 @@ final readonly class ReportSchedules
         private ReportNotices $notices,
         private ReportDefinitions $definitions,
         private PermissionAnswer $permissions,
-        private RoleGrantService $holdings,
+        private RoleGrantService $grants,
+        private RoleHoldings $holdings,
+        private Suspensions $suspensions,
+        private MessageTransports $transports,
+        private ReportScheduleSends $sends,
+        private NamedLock $locks,
+        private ActorContext $actors,
+        private HookAnnouncer $hooks,
         private MembershipDays $days,
         private LoggerInterface $log,
     ) {}
 
     /**
-     * Make a schedule.
+     * Make a schedule, in the caller's transaction, and announce it.
      *
      * @param  Caller  $caller  Who makes it.
      * @param  Person  $maker  The person they are.
      * @param  ReportDefinition  $definition  The report.
-     * @param  ?SavedView  $view  The view it sends; null for the report with no parameters.
+     * @param  ?SavedView  $view  The view whose parameters and group it sends; null for the report with
+     *                            no parameters.
      * @param  ReportScheduleFrequency  $frequency  How often.
      * @param  ?Role  $role  The role whose holders it goes to; null for a place.
      * @param  ?SharedPlace  $place  The shared place it is posted to; null for a role.
-     * @return ReportSchedule|Refusal As {@see ReportEngine::mayRun()}; `exportPermissionNeeded` for a
+     * @return ReportSchedule|Refusal As {@see ReportEngine::mayRun()}, and as {@see ReportEngine::mayAsk()}
+     *                                for the view's parameters and a day gone by; `exportPermissionNeeded` for a
      *                                report that holds personal data sent to a role by a maker without
      *                                the permission to export it; `unknownReference` for a view that is
-     *                                not the maker's or not of the report.
+     *                                not the maker's or not of the report, answered as one that is not
+     *                                there, or for a place at no transport that posts to a shared place.
      *
      * @throws \InvalidArgumentException When neither or both of a role and a place are given.
      */
@@ -100,22 +157,55 @@ final readonly class ReportSchedules
             return ReportEngine::exportPermissionNeeded();
         }
         if ($view !== null && ($view->report_key !== $definition->key() || $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) !== true)) {
-            return new Refusal(RefusalCode::UnknownReference, 'That saved view is not one of yours for this report.', 'A schedule sends a saved view of its own report that its maker holds.', ['savedViewId' => 'Not found.']);
+            return self::unknownReference('savedViewId');
+        }
+        $asked = $this->engine->mayAsk($caller, $definition, $view->parameters ?? [], $this->lastDaySent());
+        if ($asked !== true) {
+            return $asked;
+        }
+        if ($place !== null) {
+            $plugin = $this->transports->installed($place->pluginId);
+            if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
+                return new Refusal(RefusalCode::UnknownReference, 'The shared place is at no message plugin that can post to it.', 'A schedule\'s place names an installed message transport that declares it carries chat to a shared place.', ['place.pluginId' => 'No such transport posts to a shared place.']);
+            }
         }
 
-        return ReportSchedule::query()->create([
+        $schedule = ReportSchedule::query()->create([
             'report_key' => $definition->key(),
-            'saved_view_id' => $view?->id,
+            'saved_view' => $view?->public_id,
+            'parameters' => (object) ($view->parameters ?? []),
+            'group_by' => $view?->group_by,
             'made_by_person_id' => $maker->id,
             'frequency' => $frequency,
             'role_id' => $role?->id,
             'place_plugin' => $place?->pluginId->value,
             'place' => $place?->place,
         ]);
+        $this->hooks->announce(HookName::ReportScheduleCreated, [
+            'reportScheduleId' => $schedule->public_id,
+            'madeByPersonId' => $maker->public_id,
+            'roleId' => $role?->public_id,
+            'reportKey' => $definition->key(),
+            'frequency' => $frequency->value,
+            'sendsPersonalData' => $role !== null && $definition->holdsPersonalData(),
+        ]);
+
+        return $schedule;
     }
 
     /**
-     * Remove a schedule.
+     * The refusal of a reference to something that is not there, or is not the caller's, which is
+     * answered the same, so an id tells nothing of whose it is (SEC-10).
+     *
+     * @param  string  $field  The field that names it.
+     */
+    public static function unknownReference(string $field): Refusal
+    {
+        return new Refusal(RefusalCode::UnknownReference, 'Something this names is not there.', 'The report, the saved view or the role named was not found.', [$field => 'Not found.']);
+    }
+
+    /**
+     * Remove a schedule: it sends nothing more, and its runs no longer stand.
      *
      * @param  ReportSchedule  $schedule  The schedule.
      */
@@ -135,6 +225,19 @@ final readonly class ReportSchedules
     }
 
     /**
+     * The name of the report a schedule sends, for a notice that names it; null for a schedule not
+     * found or a report the catalogue no longer holds.
+     *
+     * @param  string  $publicId  The schedule's id.
+     */
+    public function reportNameOf(string $publicId): ?string
+    {
+        $schedule = $this->find($publicId);
+
+        return $schedule === null ? null : $this->definitions->find($schedule->report_key)?->name();
+    }
+
+    /**
      * One page of every schedule, the oldest first.
      *
      * @param  PageRequest  $page  The page.
@@ -150,123 +253,47 @@ final readonly class ReportSchedules
     }
 
     /**
-     * What a schedule names, for its answer: its view's public id, its role's public id and its maker.
+     * What a schedule names, for its answer: its role and its maker, and whether it has outlived its
+     * maker.
      *
      * @param  ReportSchedule  $schedule  The schedule.
-     * @return array{view: ?SavedView, role: ?Role, maker: ?Person}
+     * @return array{role: ?Role, maker: ?Person, outlivedMaker: bool}
      */
     public function namesOf(ReportSchedule $schedule): array
     {
         return [
-            'view' => $schedule->saved_view_id === null ? null : SavedView::query()->whereKey($schedule->saved_view_id)->first(),
             'role' => $schedule->role_id === null ? null : Role::query()->whereKey($schedule->role_id)->first(),
             'maker' => Person::query()->whereKey($schedule->made_by_person_id)->first(),
+            'outlivedMaker' => ! $this->makerStands($schedule, $this->makerOf($schedule)),
         ];
     }
 
     /**
-     * Send every schedule due on a day, each for what its frequency covers up to the day before. One
-     * that cannot be sent is logged and the others are sent.
+     * Send every schedule for each day it is due up to a day and has not been sent for, the oldest first,
+     * and finish each day a run before left part way. One that cannot be sent is logged, left to the next
+     * run, and the others are sent. A run that finds another at work sends nothing.
      *
-     * @param  string  $day  The day, `Y-m-d`, in the organization's time zone.
-     * @return int How many schedules were sent.
+     * @param  string  $today  The day, `Y-m-d`, in the organization's time zone.
+     * @return ?int How many days of schedules were sent; null when another run was at work.
      *
      * @throws \LogicException Inside a transaction, since the notices are sent as they go.
      */
-    public function sendDue(string $day): int
+    public function sendDue(string $today): ?int
     {
-        $sent = 0;
-        foreach (ReportSchedule::query()->orderBy('id')->get() as $schedule) {
-            if (! $this->isDue($schedule, $day)) {
-                continue;
-            }
-            try {
-                $this->send($schedule, $day);
-                $sent++;
-            } catch (\Throwable $thrown) {
-                $this->log->error('A report schedule could not be sent', ['scheduleId' => $schedule->public_id, 'day' => $day, 'exception' => $thrown]);
-            }
+        if (! $this->locks->takeForSession(self::LOCK, 0)) {
+            return null;
         }
-
-        return $sent;
-    }
-
-    /**
-     * Whether a schedule is due on a day: every day; weekly on the weekday it was made; monthly on the
-     * day of the month it was made, or the month's last day where the month has fewer.
-     *
-     * @param  ReportSchedule  $schedule  The schedule.
-     * @param  string  $day  The day, `Y-m-d`.
-     */
-    public function isDue(ReportSchedule $schedule, string $day): bool
-    {
-        $made = CarbonImmutable::parse($this->days->dayOf($schedule->created_at));
-        $on = CarbonImmutable::parse($day);
-        if ($on->lessThanOrEqualTo($made)) {
-            return false;
-        }
-
-        return match ($schedule->frequency) {
-            ReportScheduleFrequency::Daily => true,
-            ReportScheduleFrequency::Weekly => $on->dayOfWeek === $made->dayOfWeek,
-            ReportScheduleFrequency::Monthly => $on->day === min($made->day, $on->daysInMonth),
-        };
-    }
-
-    /**
-     * Send one schedule on a day.
-     *
-     * @param  ReportSchedule  $schedule  The schedule.
-     * @param  string  $day  The day it is sent, `Y-m-d`.
-     * @return int How many runs it made: none where it was sent that day already.
-     *
-     * @throws \LogicException Inside a transaction.
-     */
-    public function send(ReportSchedule $schedule, string $day): int
-    {
-        $definition = $this->definitions->find($schedule->report_key);
-        if ($definition === null) {
-            $this->log->warning('A report schedule names a report the catalogue no longer holds', ['scheduleId' => $schedule->public_id]);
-
-            return 0;
-        }
-        ['view' => $view, 'role' => $role, 'maker' => $maker] = $this->namesOf($schedule);
-        $query = $this->queryOf($definition, $schedule->frequency, $day, $view->parameters ?? []);
-        $recipients = $role !== null ? $this->holdersOf($role) : ($maker === null ? [] : [$maker]);
-        $made = [];
-        $result = null;
-        foreach ($recipients as $person) {
-            $run = $this->runs->begin($definition->key(), $person->id, null, $query, false, $view?->group_by, $schedule->public_id, $day);
-            if ($run === null) {
-                continue;
+        try {
+            $sent = 0;
+            foreach (ReportSchedule::query()->orderBy('id')->get() as $schedule) {
+                $sent += $this->sendSchedule($schedule, $today);
             }
-            if ($result === null) {
-                $done = $this->engine->work($definition, $run);
-                $result = $done->result;
-                $made[] = [$person, $done];
+            $this->sends->purge(array_values(array_map(strval(...), ReportSchedule::query()->pluck('public_id')->all())));
 
-                continue;
-            }
-            $made[] = [$person, $this->runs->finish($run, $result)];
+            return $sent;
+        } finally {
+            $this->locks->releaseSession(self::LOCK);
         }
-        if ($made === [] || $result === null) {
-            return 0;
-        }
-        $rowCount = count($result->rows);
-        if ($role !== null) {
-            $people = count(array_unique(array_filter(array_map(static fn (ReportRowValues $row): ?string => $row->personId?->value, $result->rows))));
-            $this->exports->recordScheduled($definition, $made[0][1], $rowCount, $people, 'role '.$role->public_id.': '.count($made).' holders');
-            foreach ($made as [$person, $run]) {
-                $this->notices->runReady($person, $definition->name(), $run);
-            }
-        } elseif ($schedule->place !== null && $schedule->place_plugin !== null) {
-            $pluginId = PublicId::fromText($schedule->place_plugin);
-            if ($pluginId instanceof PublicId) {
-                $this->notices->posted(new SharedPlace($pluginId, $schedule->place), $definition->name(), $made[0][1], $rowCount, $schedule->public_id.'.'.$day);
-            }
-        }
-
-        return count($made);
     }
 
     /**
@@ -284,24 +311,222 @@ final readonly class ReportSchedules
     }
 
     /**
-     * The query a schedule's report is run with on a day: the day before for a report of one day, and
-     * for a report of a period the day, the seven days or the month ending the day before.
+     * Send one schedule for each day it is due and has not been sent for.
+     *
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  string  $today  The day.
+     * @return int How many days were sent.
+     */
+    private function sendSchedule(ReportSchedule $schedule, string $today): int
+    {
+        $made = $this->days->dayOf($schedule->created_at);
+        $last = $this->sends->lastDay($schedule->public_id) ?? $made;
+        $days = array_values(array_unique([...$this->sends->unfinished($schedule->public_id), ...ScheduleDays::dueBetween($schedule->frequency, $made, $last, $today)]));
+        $maker = $this->makerOf($schedule);
+        $sent = 0;
+        foreach ($days as $day) {
+            $this->sends->claim($schedule->public_id, $day);
+            try {
+                $done = $this->actors->actingAs(self::actorFor($maker), fn (): bool => $this->sendDay($schedule, $maker, $day));
+                $this->sends->finish($schedule->public_id, $day);
+                if ($done) {
+                    $sent++;
+                }
+            } catch (\Throwable $thrown) {
+                $this->log->error('A report schedule could not be sent; the next run tries again', ['scheduleId' => $schedule->public_id, 'day' => $day, 'exception' => $thrown]);
+            }
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Send one schedule for one day it was due, finishing what a run before began.
+     *
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  ?Person  $maker  Its maker, as they stand.
+     * @param  string  $day  The day it was due, `Y-m-d`.
+     * @return bool Whether it sent; false where it sends nothing for the day.
+     *
+     * @throws \RuntimeException When a holder could not be told, after every other was.
+     */
+    private function sendDay(ReportSchedule $schedule, ?Person $maker, string $day): bool
+    {
+        $definition = $this->definitions->find($schedule->report_key);
+        if ($definition === null) {
+            $this->log->warning('A report schedule names a report the catalogue no longer holds', ['scheduleId' => $schedule->public_id, 'day' => $day]);
+
+            return false;
+        }
+        if ($maker === null || ! $this->makerStands($schedule, $maker, $definition)) {
+            $this->log->error('A report schedule has outlived its maker and sends nothing', ['scheduleId' => $schedule->public_id, 'day' => $day]);
+
+            return false;
+        }
+        $role = $schedule->role_id === null ? null : Role::query()->whereKey($schedule->role_id)->first();
+        $query = $this->queryOf($definition, $schedule, $day);
+        foreach ($role !== null ? $this->holdersOf($role) : [$maker] as $person) {
+            $this->runs->begin($definition->key(), $person->id, null, $query, false, $schedule->group_by, $schedule->public_id, $day);
+        }
+        [$done, $result] = $this->worked($definition, $this->runs->ofScheduleDay($schedule->public_id, $day));
+        if ($done === [] || $result === null) {
+            return false;
+        }
+        if ($role !== null) {
+            $people = count(array_unique(array_filter(array_map(static fn (ReportRowValues $row): ?string => $row->personId?->value, $result->rows))));
+            $this->exports->recordScheduled($definition, $schedule, $day, $maker, $done[0], count($result->rows), $people, 'role '.$role->public_id.': '.count($done).' holders');
+            $this->tell($schedule, $definition, $done, $day);
+        } elseif ($schedule->place !== null && $schedule->place_plugin !== null) {
+            $pluginId = PublicId::fromText($schedule->place_plugin);
+            if ($pluginId instanceof PublicId) {
+                $this->notices->posted(new SharedPlace($pluginId, $schedule->place), $definition->name(), $done[0], $definition->holdsPersonalData() ? null : count($result->rows), $schedule->public_id.'.'.$day);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The runs of a schedule's day, each done: the report is worked once, for the first run still
+     * waiting where none is done yet, and every other waiting run is given that result.
      *
      * @param  ReportDefinition  $definition  The report.
-     * @param  ReportScheduleFrequency  $frequency  How often it is sent.
-     * @param  string  $day  The day it is sent.
-     * @param  array<string, string>  $parameters  The view's parameters.
+     * @param  list<KeptReportRun>  $runs  The day's runs.
+     * @return array{0: list<KeptReportRun>, 1: ?KeptReportResult} The runs done, and what they found.
      */
-    private function queryOf(ReportDefinition $definition, ReportScheduleFrequency $frequency, string $day, array $parameters): ReportQuery
+    private function worked(ReportDefinition $definition, array $runs): array
     {
-        $to = CarbonImmutable::parse($day)->subDay();
-        $from = $definition->period() === ReportPeriodKind::Day ? $to : match ($frequency) {
-            ReportScheduleFrequency::Daily => $to,
-            ReportScheduleFrequency::Weekly => $to->subDays(6),
-            ReportScheduleFrequency::Monthly => $to->subMonthNoOverflow()->addDay(),
-        };
+        $result = null;
+        foreach ($runs as $run) {
+            if ($run->state === ReportRunState::Done) {
+                $result ??= $run->result;
+            }
+        }
+        $done = [];
+        foreach ($runs as $run) {
+            if ($run->state === ReportRunState::Waiting) {
+                $run = $result === null ? $this->engine->work($definition, $run) : $this->runs->finish($run, $result);
+                $result ??= $run->result;
+            }
+            if ($run->state === ReportRunState::Done) {
+                $done[] = $run;
+            }
+        }
 
-        return new ReportQuery($from->format('Y-m-d'), $to->format('Y-m-d'), $this->days->momentOf($to->format('Y-m-d')), $parameters);
+        return [$done, $result];
+    }
+
+    /**
+     * Tell each holder their run is ready, each in a try of its own.
+     *
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  ReportDefinition  $definition  The report.
+     * @param  list<KeptReportRun>  $runs  The runs, done.
+     * @param  string  $day  The day.
+     *
+     * @throws \RuntimeException When a holder could not be told, after every other was.
+     */
+    private function tell(ReportSchedule $schedule, ReportDefinition $definition, array $runs, string $day): void
+    {
+        $failed = 0;
+        foreach ($runs as $run) {
+            $person = $this->engine->personOf($run);
+            if ($person === null) {
+                continue;
+            }
+            try {
+                $this->notices->runReady($person, $definition->name(), $run);
+            } catch (\Throwable $thrown) {
+                $failed++;
+                $this->log->warning('A holder of a report schedule\'s role could not be told now', ['scheduleId' => $schedule->public_id, 'day' => $day, 'runId' => $run->publicId->value, 'exception' => $thrown]);
+            }
+        }
+        if ($failed > 0) {
+            throw new \RuntimeException("{$failed} holders of the schedule's role could not be told now.");
+        }
+    }
+
+    /**
+     * Whether a schedule's maker may still send it, as they stand: on file, not suspended, and their
+     * roles giving the permission to manage schedules, the report's own, the one that shows each class
+     * its run tells beside its cells ({@see ReportEngine::classesAsked()}) and, for a report that holds
+     * personal data sent to a role, the permission to export it.
+     *
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  ?Person  $maker  Its maker, as they stand; null for none.
+     * @param  ?ReportDefinition  $definition  Its report; looked up when null.
+     */
+    private function makerStands(ReportSchedule $schedule, ?Person $maker, ?ReportDefinition $definition = null): bool
+    {
+        if ($maker === null || $this->suspensions->isSuspended($maker)) {
+            return false;
+        }
+        $definition ??= $this->definitions->find($schedule->report_key);
+        $needed = [Permission::ReportsScheduleManage];
+        if ($definition !== null) {
+            $needed[] = $definition->permission();
+            if ($schedule->role_id !== null && $definition->holdsPersonalData()) {
+                $needed[] = Permission::ReportsPersonalDataExport;
+            }
+            foreach ($this->engine->classesAsked($definition, $schedule->parameters, $this->lastDaySent()) as $class) {
+                $needed[] = $class->seenWith();
+            }
+        }
+        $held = $this->holdings->of($maker->id);
+        foreach ($needed as $permission) {
+            if (! $held->gives($permission)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The last day a run sent today is for: the day before, since a schedule sends only days gone by
+     * ({@see queryOf()}). What a run tells for a day before today is asked of the maker by it.
+     */
+    private function lastDaySent(): string
+    {
+        return CarbonImmutable::parse($this->days->today())->subDay()->format('Y-m-d');
+    }
+
+    /**
+     * A schedule's maker as they stand; null for one merged away or no longer on file.
+     *
+     * @param  ReportSchedule  $schedule  The schedule.
+     */
+    private function makerOf(ReportSchedule $schedule): ?Person
+    {
+        return Person::query()->whereKey($schedule->made_by_person_id)->whereNull('merged_into_person_id')->first();
+    }
+
+    /**
+     * The system acting at a maker's request, with the sending as its cause (AUD-4).
+     *
+     * @param  ?Person  $maker  The maker; null for one no longer on file.
+     */
+    private static function actorFor(?Person $maker): Actor
+    {
+        return new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, forPersonId: $maker?->public_id, cause: self::CAUSE);
+    }
+
+    /**
+     * The query a schedule's report is run with for a day it was due: the day before for a report of
+     * one day, and for a report of a period the period from the day it was due before to the day before.
+     *
+     * @param  ReportDefinition  $definition  The report.
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  string  $day  The day it was due.
+     */
+    private function queryOf(ReportDefinition $definition, ReportSchedule $schedule, string $day): ReportQuery
+    {
+        [$from, $to] = ScheduleDays::periodOf($schedule->frequency, $this->days->dayOf($schedule->created_at), $day);
+        if ($definition->period() === ReportPeriodKind::Day) {
+            $from = $to;
+        }
+
+        return new ReportQuery($from, $to, $this->days->momentOf($to), $schedule->parameters);
     }
 
     /**
@@ -315,7 +540,7 @@ final readonly class ReportSchedules
         $holders = [];
         $cursor = null;
         do {
-            $page = $this->holdings->page(new PageRequest($cursor, PageRequest::MAXIMUM_LIMIT), $role);
+            $page = $this->grants->page(new PageRequest($cursor, PageRequest::MAXIMUM_LIMIT), $role);
             if ($page instanceof Refusal) {
                 throw new \LogicException('A page of a role\'s holders this part asked for was refused.');
             }

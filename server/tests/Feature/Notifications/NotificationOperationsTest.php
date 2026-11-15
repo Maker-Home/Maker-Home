@@ -43,10 +43,10 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $first->assertStatus(200);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
-        $this->assertSame(['board.personalDataKeyMade', 'board.personalDataToNewAddress'], array_column((array) $first->json('items'), 'key'));
+        $this->assertSame(['board.personalDataExported', 'board.personalDataKeyMade'], array_column((array) $first->json('items'), 'key'));
         $this->assertSame(self::FIELDS, array_keys((array) $first->json('items.0')));
         $next = $this->callOperation('GET', '/api/v1/notifications?limit=2&cursor='.$first->json('nextCursor'), headers: $as);
-        $this->assertSame(['board.pluginSettingsChanged', 'board.signInKeyMade'], array_column((array) $next->json('items'), 'key'));
+        $this->assertSame(['board.personalDataToNewAddress', 'board.personalReportScheduled'], array_column((array) $next->json('items'), 'key'));
         $all = $this->callOperation('GET', '/api/v1/notifications?limit=200', headers: $as);
         $this->assertCount(count($this->app->make(NotificationCatalogue::class)->all()), (array) $all->json('items'), 'Every notification every part declares is listed.');
         $this->assertNull($all->json('nextCursor'));

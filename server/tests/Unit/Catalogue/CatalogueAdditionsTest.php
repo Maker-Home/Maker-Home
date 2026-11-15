@@ -257,6 +257,8 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame(RateLimitTarget::typedAddress('someone@example.org', $fingerprints)->subject, RateLimitTarget::typedAddress("  SOMEONE@example.ORG\t", $fingerprints)->subject, 'Two spellings of one address are one target.');
         $this->assertStringNotContainsString('someone', RateLimitTarget::typedAddress('someone@example.org', $fingerprints)->subject, 'The address is not kept in the open.');
         $this->assertNull((new RateLimitTarget('sampleTarget'))->setting(), 'Any other target is counted by its class\'s number.');
+        $this->assertSame('sampleSearchesPerMinute', (new RateLimitTarget('sampleTarget', 'sampleSearchesPerMinute'))->setting(), 'A target that names a setting of its own is counted by it.');
+        $this->assertSame(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, (new RateLimitTarget(RateLimitTarget::typedAddress('someone@example.org', $fingerprints)->subject, 'sampleSearchesPerMinute'))->setting(), 'A typed address is always counted by its own setting.');
 
         $this->expectException(\InvalidArgumentException::class);
         new RateLimitTarget('typedAddress:someone@example.org');

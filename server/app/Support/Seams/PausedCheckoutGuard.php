@@ -36,10 +36,11 @@ final readonly class PausedCheckoutGuard implements CheckoutGuard, SeamDefault
     /**
      * Note nothing.
      *
+     * @param  string  $attemptId  The id that names the attempt once.
      * @param  CheckoutAttempt  $attempt  Who started it.
      * @param  ?string  $methodFingerprint  The method's fingerprint.
      * @param  bool  $paid  Whether it was paid.
      */
     #[\Override]
-    public function noteOutcome(CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void {}
+    public function noteOutcome(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void {}
 }

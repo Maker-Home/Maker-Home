@@ -15,13 +15,15 @@ final readonly class ChangePageRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $title  What the page is called, one line; a page always has a title.
-     * @param  string|Omitted  $body  The page's text, whole: plain text with marks, kept and shown as written, every line's end kept as a line feed.
+     * @param  string|Omitted  $body  The page's text, whole, written with the marks that the body of createPage defines and held to the same characters; it may be empty.
      * @param  ChangePageRequestAudience|null|Omitted  $audience  Who the page is shown to from now: a set of people, or null for everyone.
+     * @param  int|Omitted  $fromVersion  The number of the version the change was made from: the version the page stood at when the caller read it. Where the page has moved past it since, the change is refused with pageChangedSince and nothing is changed. Left out, the change is made to the page as it stands.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,
         public string|Omitted $body = Omitted::Field,
         public ChangePageRequestAudience|null|Omitted $audience = Omitted::Field,
+        public int|Omitted $fromVersion = Omitted::Field,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class ChangePageRequest
             title: array_key_exists('title', $data) ? (Decode::asString($data['title'])) : Omitted::Field,
             body: array_key_exists('body', $data) ? (Decode::asString($data['body'])) : Omitted::Field,
             audience: array_key_exists('audience', $data) ? (($data['audience']) === null ? null : ChangePageRequestAudience::fromArray(Decode::asObject($data['audience']))) : Omitted::Field,
+            fromVersion: array_key_exists('fromVersion', $data) ? (Decode::asInt($data['fromVersion'])) : Omitted::Field,
         );
     }
 
@@ -56,6 +59,9 @@ final readonly class ChangePageRequest
         }
         if ($this->audience !== Omitted::Field) {
             $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
+        }
+        if ($this->fromVersion !== Omitted::Field) {
+            $fields['fromVersion'] = $this->fromVersion;
         }
 
         return $fields;

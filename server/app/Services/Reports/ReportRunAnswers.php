@@ -20,9 +20,11 @@ use App\Support\Reports\RunRead;
 /**
  * What the operations on runs answer (docs/design.md REP-6, REP-7, REP-8, AUD-2), in one place so each
  * operation holds no rule: a run begun, a run read, a run exported. A run is its caller's own, and
- * another caller's is not found; the caller must still be able to run its report; a done run's result is
- * the caller's view of it, and answering that view records its reading, as a sensitive read for a person
- * and as an export for a key, in the operation's transaction.
+ * another caller's is not found; the caller must still be able to run its report, and to be given what
+ * the run was asked ({@see ReportEngine::mayRead()}); a done run's result is the caller's view of it, and
+ * answering that view records its reading, as a sensitive read for a person and as an export for a key,
+ * in the operation's transaction. A run cut at the row limit is not exported: a file is added up by
+ * whoever opens it, and the rows it lacks would be missed.
  */
 final readonly class ReportRunAnswers
 {
@@ -63,7 +65,7 @@ final readonly class ReportRunAnswers
      * @param  KeptReportRun  $run  The run.
      * @param  string  $sentTo  The caller's address.
      * @return RunRead|Refusal `notFound` for another caller's run, or for one whose report the
-     *                         catalogue no longer holds; as {@see ReportEngine::mayRun()}.
+     *                         catalogue no longer holds; as {@see ReportEngine::mayRead()}.
      */
     public function read(Caller $caller, KeptReportRun $run, string $sentTo): RunRead|Refusal
     {
@@ -79,7 +81,8 @@ final readonly class ReportRunAnswers
      * @param  KeptReportRun  $run  The run.
      * @param  ExportPath  $path  A plain download, or one of personal data.
      * @param  string  $sentTo  The caller's address.
-     * @return StoredFileDownload|Refusal As {@see read()}; `unavailable` for a run not done; as
+     * @return StoredFileDownload|Refusal As {@see read()}; `unavailable` for a run not done;
+     *                                    `runTruncated` for a run cut at the row limit; as
      *                                    {@see ReportExports::download()}.
      */
     public function export(Caller $caller, KeptReportRun $run, ExportPath $path, string $sentTo): StoredFileDownload|Refusal
@@ -91,12 +94,27 @@ final readonly class ReportRunAnswers
         if ($run->state !== ReportRunState::Done) {
             return new Refusal(RefusalCode::Unavailable, 'This run is not done yet. Try again once it is.', 'Only a done run is exported; a waiting one is read again until it is done, and a failed one is run again.');
         }
+        if ($run->result?->truncated === true) {
+            return self::truncated();
+        }
 
         return $this->exports->download($caller, $definition, $run, $this->engine->view($caller, $definition, $run), $path, $sentTo);
     }
 
     /**
-     * A run's report, where the run is the caller's and the caller may still run it.
+     * The refusal to export a run cut at the row limit.
+     */
+    public static function truncated(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::RunTruncated,
+            'This run found more rows than one run keeps, so a file of it would leave some out. Narrow it, to a shorter period or to fewer people, run it again and export that.',
+            'A run cut at reportRowLimit is not exported (REP-3): its totals would be over the kept rows alone.',
+        );
+    }
+
+    /**
+     * A run's report, where the run is the caller's and the caller may still read it.
      *
      * @param  Caller  $caller  Who asks.
      * @param  KeptReportRun  $run  The run.
@@ -107,7 +125,7 @@ final readonly class ReportRunAnswers
         if ($definition === null) {
             return StandardRefusals::notFound();
         }
-        $allowed = $this->engine->mayRun($caller, $definition);
+        $allowed = $this->engine->mayRead($caller, $definition, $run);
 
         return $allowed === true ? $definition : $allowed;
     }

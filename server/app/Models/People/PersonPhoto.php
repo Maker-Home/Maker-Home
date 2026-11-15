@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -19,7 +20,9 @@ use Illuminate\Database\Eloquent\Model;
  * A person's photo (docs/design.md MEM-13): the record the picture belongs to, kept through the stored
  * files under the purpose {@see PersonPhotos::PURPOSE}. A person has at most one. The picture itself is
  * reached only through this record, and the record is removed only after its file
- * ({@see PersonPhotos::remove()}). It shows in the directory only where its person chose so (DIR-1).
+ * ({@see PersonPhotos::remove()}). It is part of its person's profile (MEM-13), so it says whose it is,
+ * and its file is given to a caller who sees that class of the person; it shows in the directory only
+ * where its person chose so (DIR-1).
  *
  * @property int $id
  * @property string $public_id
@@ -29,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('person_photos')]
 #[Fillable(['person_id'])]
-final class PersonPhoto extends Model implements AuditedRecord
+final class PersonPhoto extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;
@@ -49,6 +52,15 @@ final class PersonPhoto extends Model implements AuditedRecord
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * The person whose photo it is.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
     }
 
     /**

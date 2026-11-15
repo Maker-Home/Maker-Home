@@ -15,7 +15,7 @@ final readonly class ExchangeSinglePurposeLinkRequest
      * @param  string  $secret  The secret from the link's address, as it was there. A secret that does not work is refused, whatever the reason, and counted as a wrong guess against the caller's address.
      */
     public function __construct(
-        public string $secret,
+        #[\SensitiveParameter] public string $secret,
     ) {}
 
     /**

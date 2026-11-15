@@ -85,7 +85,8 @@ final readonly class NotificationEntry
      *                                   twice, wording naming a parameter it has no value for or with a
      *                                   subject its version does not take, a
      *                                   personal notice on a shared place, a hook with no receivers, a
-     *                                   typed parameter that is not a plain one or has no neutral text.
+     *                                   typed parameter that is not a plain one or has no neutral text,
+     *                                   or a timing nothing carries out, which is a decent hour.
      */
     public function __construct(
         public string $key,
@@ -155,6 +156,10 @@ final readonly class NotificationEntry
         }
         if ($lastingLink && ! $askedFor) {
             throw new \InvalidArgumentException("The notification {$key}: only a link a person asked for is a lasting link.");
+        }
+        if ($timing === Timing::DecentHour) {
+            // Nothing holds a notice for the decent hours yet, so it would go at once at any hour (NTF-7).
+            throw new \InvalidArgumentException("The notification {$key} goes at a decent hour, which nothing carries out yet: it goes at once, or in a summary its own job sends.");
         }
     }
 

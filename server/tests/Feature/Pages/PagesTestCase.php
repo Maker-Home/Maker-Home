@@ -98,6 +98,14 @@ abstract class PagesTestCase extends MembershipsTestCase
     }
 
     /**
+     * A small picture of the test's own.
+     */
+    protected function picture(): string
+    {
+        return PageFixture::PNG.random_bytes(600);
+    }
+
+    /**
      * How many rows a table holds for a page.
      *
      * @param  string  $table  The table.

@@ -4,22 +4,36 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
+use App\Contracts\Capabilities\TextReplies;
+use App\Contracts\Notifications\Notifier;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Enums\Notifications\Timing;
 use App\Jobs\Notifications\SendDueSequenceSteps;
+use App\Models\People\Person;
+use App\Services\Notifications\Destinations;
+use App\Services\Notifications\NotificationPreferenceBook;
 use App\Services\Notifications\Sequences;
 use App\Services\Notifications\SequenceStepSends;
+use App\Services\Notifications\TextConsentBook;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSequence;
 use App\Support\Notifications\NotificationSequences;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SequenceStep;
+use App\Support\Notifications\SequenceStepChannels;
+use App\Support\Notifications\TextSettings;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
@@ -177,6 +191,358 @@ final class SequencesTest extends NotificationChoicesTestCase
         $this->assertSame([], $sequences->defaultProblems());
         $this->expectException(\LogicException::class);
         $sequences->declare($sequence);
+    }
+
+    /**
+     * The cases of what a person chose and what a step names, each worked by hand under NTF-3 and D94:
+     * what the person chose, the step's channels, the channel whose transport refuses at hand-over, and
+     * the channels the step reached them on.
+     *
+     * @return array<string, array{0: list<string>, 1: list<string>, 2: ?string, 3: list<string>}>
+     */
+    public static function choicesAndSteps(): array
+    {
+        return [
+            'email chosen, a step of chat and text' => [['email'], ['chatDirectMessage', 'text'], null, ['email']],
+            'email chosen, a step of chat and text, email refused' => [['email'], ['chatDirectMessage', 'text'], 'email', ['chat']],
+            'email chosen, a step of email, email refused' => [['email'], ['email'], 'email', ['chat']],
+            'chat chosen, a step of email' => [['chatDirectMessage'], ['email'], null, ['chat']],
+            'chat chosen, a step of email, chat refused' => [['chatDirectMessage'], ['email'], 'chatDirectMessage', ['email']],
+            'chat chosen, a step of chat and text' => [['chatDirectMessage'], ['chatDirectMessage', 'text'], null, ['chat']],
+            'chat chosen, a step of chat and text, chat refused' => [['chatDirectMessage'], ['chatDirectMessage', 'text'], 'chatDirectMessage', ['text']],
+            'text chosen, a step of email' => [['text'], ['email'], null, ['email']],
+            'text chosen, a step of email, email refused' => [['text'], ['email'], 'email', ['chat']],
+            'text chosen, a step of chat and text' => [['text'], ['chatDirectMessage', 'text'], null, ['text']],
+            'text chosen, a step of chat and text, text refused' => [['text'], ['chatDirectMessage', 'text'], 'text', ['chat']],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $chosen  What the person chose.
+     * @param  list<string>  $stepChannels  What the step names.
+     * @param  ?string  $refused  The channel whose transport refuses the person.
+     * @param  list<string>  $reached  The channels the step reached them on.
+     */
+    #[DataProvider('choicesAndSteps')]
+    public function test_a_step_goes_on_what_the_person_chose_and_falls_back_only_where_nothing_they_chose_works(array $chosen, array $stepChannels, ?string $refused, array $reached): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat', 'carriesText']);
+        $entry = $this->declareTextNotice(reason: ScriptedReason::class);
+        [$sequence, $subject] = $this->paymentSequence([new SequenceStep(0, $entry->key, array_map(Channel::from(...), $stepChannels))]);
+        $person = $this->reachableEverywhere($plugin);
+        $this->choose($person, $entry, array_map(Channel::from(...), $chosen));
+        if ($refused !== null) {
+            $this->outbox->refused[] = $this->addressOn(Channel::from($refused), $person);
+        }
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($sequence, $subject);
+
+        $this->runSteps();
+
+        $this->assertSame($reached, array_column($this->carried(), 0));
+        $this->assertSame(['sent'], $this->app->make(SequenceStepSends::class)->statesOf($sequence->key, $subject->value));
+    }
+
+    public function test_a_notice_a_person_may_switch_off_goes_only_on_chosen_channels_the_step_names_and_never_falls_back(): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat']);
+        $entry = $this->declareNotification(canBeTurnedOff: true, reason: ScriptedReason::class);
+        $named = new NotificationSequence('test.optionalReminders', ScriptedSequenceReceivers::class, [new SequenceStep(0, $entry->key, [Channel::ChatDirectMessage]), new SequenceStep(1, $entry->key, [Channel::Email, Channel::ChatDirectMessage])]);
+        $this->declareSequence($named);
+        $subject = $this->ids->next();
+        $person = $this->knownPerson();
+        $account = $this->tieChat($person, $plugin);
+        $this->choose($person, $entry, [Channel::Email]);
+        $this->outbox->refused[] = $this->emailOf($person);
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($named, $subject);
+
+        $this->runSteps();
+        $this->travel(1)->days();
+        $this->runSteps();
+
+        $this->assertSame([], $this->carried(), 'The first step names no channel they chose, and the second\'s chosen channel was refused: nothing went on chat ('.$account.').');
+        $this->assertSame(['sent', 'sent'], $this->app->make(SequenceStepSends::class)->statesOf($named->key, $subject->value));
+    }
+
+    public function test_a_person_who_chose_one_channel_gets_a_widened_step_on_that_channel_alone(): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat', 'carriesText']);
+        $entry = $this->declareTextNotice(reason: ScriptedReason::class);
+        [$sequence, $subject] = $this->paymentSequence([new SequenceStep(0, $entry->key, [Channel::Email]), new SequenceStep(3, $entry->key, [Channel::Email, Channel::ChatDirectMessage, Channel::Text])]);
+        $person = $this->reachableEverywhere($plugin);
+        $this->choose($person, $entry, [Channel::ChatDirectMessage]);
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($sequence, $subject);
+
+        $this->runSteps();
+        $this->travel(3)->days();
+        $this->runSteps();
+
+        $this->assertSame(['chat', 'chat'], array_column($this->carried(), 0), 'A step by email alone still reached them on chat, and the widened step on chat alone.');
+    }
+
+    public function test_a_stop_between_two_steps_that_name_text_leaves_the_second_on_email_alone(): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat', 'carriesText']);
+        $entry = $this->declareTextNotice(reason: ScriptedReason::class);
+        [$sequence, $subject] = $this->paymentSequence([new SequenceStep(0, $entry->key, [Channel::Text, Channel::Email]), new SequenceStep(3, $entry->key, [Channel::Text, Channel::Email])]);
+        $person = $this->reachableEverywhere($plugin);
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($sequence, $subject);
+
+        $this->runSteps();
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): string => $this->app->make(TextReplies::class)->stop($this->addressOn(Channel::Text, $person)));
+        $this->travel(3)->days();
+        $this->runSteps();
+
+        $this->assertEqualsCanonicalizing(['email', 'text', 'email'], array_column($this->carried(), 0));
+        $this->assertSame('email', $this->carried()[2][0], 'After the stop the second step went by email alone.');
+    }
+
+    public function test_a_consent_withdrawn_between_two_steps_leaves_no_text_in_the_second(): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat', 'carriesText']);
+        $entry = $this->declareTextNotice(reason: ScriptedReason::class);
+        [$sequence, $subject] = $this->paymentSequence([new SequenceStep(0, $entry->key, [Channel::Text]), new SequenceStep(3, $entry->key, [Channel::Text])]);
+        $person = $this->reachableEverywhere($plugin);
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($sequence, $subject);
+
+        $this->runSteps();
+        $book = $this->app->make(TextConsentBook::class);
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->withdraw($person, NotificationTextConsentEnding::Withdrawn));
+        $this->travel(3)->days();
+        $this->runSteps();
+
+        $this->assertSame(['text', 'email'], array_column($this->carried(), 0), 'The second step names only text, which they may no longer be sent, so it fell back to email.');
+    }
+
+    public function test_a_step_claimed_by_a_run_at_work_is_left_to_it_and_taken_over_once_its_claim_lapses_telling_nobody_twice(): void
+    {
+        $this->transport();
+        [$sequence, $subject] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        $person = $this->knownPerson();
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($sequence, $subject);
+        $sends = $this->app->make(SequenceStepSends::class);
+        $row = $this->waitingRowOf($sequence, $subject);
+        $this->assertTrue($sends->claim($row['id'], CarbonImmutable::now()));
+        // The run that claimed it sent the step, and died before it marked the step sent.
+        $this->asJob(function () use ($row, $person): void {
+            $this->app->make(SequenceStepChannels::class)->during($row['publicId'], [Channel::Email], fn (): null => $this->app->make(Notifier::class)->send('test.reminder', new NotificationTarget(Recipient::person($person), ['name' => $person->name]), $row['publicId']));
+        });
+
+        $this->runSteps();
+        $whileClaimed = $sends->statesOf($sequence->key, $subject->value);
+        $this->travel(SequenceStepSends::CLAIM_SECONDS + 1)->seconds();
+        $this->runSteps();
+
+        $this->assertSame(['waiting'], $whileClaimed, 'A run left the step another run had claimed.');
+        $this->assertSame(['sent'], $sends->statesOf($sequence->key, $subject->value), 'Once the claim lapsed, a later run took the step over.');
+        $this->assertCount(1, $this->carried(), 'The person was told once.');
+    }
+
+    public function test_a_run_sends_nothing_and_answers_null_while_another_run_holds_the_lock(): void
+    {
+        $this->transport();
+        [$sequence, $subject] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        $this->receivers->people[$subject->value] = [$this->knownPerson()];
+        $this->start($sequence, $subject);
+        config(['database.connections.lockHolder' => [...DB::connection()->getConfig(), 'name' => 'lockHolder']]);
+        $holder = DB::connection('lockHolder');
+        $holder->select('SELECT pg_advisory_lock(hashtextextended(?, 0))', [Sequences::LOCK]);
+        try {
+            $answer = $this->actors->actingAs(FakeActorContext::job(SendDueSequenceSteps::key()), fn (): ?int => $this->app->make(Sequences::class)->sendDue(10));
+        } finally {
+            $holder->select('SELECT pg_advisory_unlock(hashtextextended(?, 0))', [Sequences::LOCK]);
+            DB::purge('lockHolder');
+        }
+
+        $this->assertNull($answer);
+        $this->assertSame([], $this->carried());
+        $this->assertSame(['waiting'], $this->app->make(SequenceStepSends::class)->statesOf($sequence->key, $subject->value));
+    }
+
+    public function test_a_step_whose_sequence_or_step_is_not_found_is_left_waiting_with_one_warning_and_goes_on_once_it_is_back(): void
+    {
+        $this->transport();
+        [$sequence, $subject] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email]), new SequenceStep(1, 'test.reminder', [Channel::Email])]);
+        $person = $this->knownPerson();
+        $this->receivers->people[$subject->value] = [$person];
+        $this->start($sequence, $subject);
+        $sends = $this->app->make(SequenceStepSends::class);
+        $undeclared = $this->ids->next()->value;
+        $this->assertTrue($sends->start('test.notDeclaredHere', $undeclared, CarbonImmutable::now()));
+        $this->runSteps();
+        $this->settings->set($sequence->settingName(), [$sequence->defaultSetting()[0]]);
+
+        $this->travel(1)->days();
+        $this->runSteps();
+        $whileShort = $sends->statesOf($sequence->key, $subject->value);
+        $this->settings->set($sequence->settingName(), $sequence->defaultSetting());
+        $this->runSteps();
+
+        $this->assertSame(['sent', 'waiting'], $whileShort, 'The step past those the setting holds waited.');
+        $this->assertSame(['sent', 'sent'], $sends->statesOf($sequence->key, $subject->value), 'Once the step was back it went.');
+        $this->assertSame(['waiting'], $sends->statesOf('test.notDeclaredHere', $undeclared), 'A step of a sequence this process does not declare waits.');
+        $warnings = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Steps of sequences were left waiting, their sequence or step not found'));
+        $this->assertNotSame([], $warnings);
+        $this->assertGreaterThanOrEqual(2, $warnings[1]['context']['steps'], 'One warning a run, with the count.');
+    }
+
+    public function test_a_step_that_throws_is_logged_and_left_for_the_next_run_and_the_run_goes_on(): void
+    {
+        $this->transport();
+        [$sequence, $failing] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        $other = $this->ids->next();
+        $person = $this->knownPerson();
+        $this->receivers->people[$failing->value] = [$person];
+        $this->receivers->people[$other->value] = [$person];
+        $this->receivers->throwing[] = $failing->value;
+        $this->start($sequence, $failing);
+        $this->start($sequence, $other);
+        $sends = $this->app->make(SequenceStepSends::class);
+
+        $this->runSteps();
+        $afterFailure = [$sends->statesOf($sequence->key, $failing->value), $sends->statesOf($sequence->key, $other->value)];
+        $this->receivers->throwing = [];
+        $this->runSteps();
+
+        $this->assertSame([['waiting'], ['sent']], $afterFailure, 'The step after the one that threw was sent.');
+        $this->assertTrue($this->log->has('error', 'A step of a sequence failed, and waits for the next run'));
+        $this->assertSame(['sent'], $sends->statesOf($sequence->key, $failing->value), 'Its claim was let go, so the next run sent it.');
+    }
+
+    public function test_stored_steps_that_fail_their_check_are_logged_and_their_steps_wait(): void
+    {
+        $this->transport();
+        [$sequence, $subject] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        $this->receivers->people[$subject->value] = [$this->knownPerson()];
+        $this->start($sequence, $subject);
+        $this->settings->set($sequence->settingName(), [['afterDays' => 0, 'notification' => 'test.droppedByARelease', 'channels' => ['email']]]);
+
+        $this->runSteps();
+
+        $this->assertSame(['waiting'], $this->app->make(SequenceStepSends::class)->statesOf($sequence->key, $subject->value));
+        $this->assertSame([], $this->carried());
+        $this->assertTrue($this->log->has('error', 'The stored steps of a sequence fail their check, and its steps wait'));
+    }
+
+    public function test_decent_hours_whose_first_is_not_below_the_last_are_refused_each_against_the_other_as_stored(): void
+    {
+        $checks = $this->app->make(SettingChecks::class);
+        $this->settings->set(TextSettings::DECENT_UNTIL, 21);
+        $this->settings->set(TextSettings::DECENT_FROM, 9);
+
+        $this->assertNull($checks->problem(TextSettings::DECENT_FROM, 20));
+        $this->assertNotNull($checks->problem(TextSettings::DECENT_FROM, 21));
+        $this->assertNotNull($checks->problem(TextSettings::DECENT_FROM, 22), 'A slip of one digit is refused, never read as a window across midnight.');
+        $this->assertNull($checks->problem(TextSettings::DECENT_UNTIL, 10));
+        $this->assertNotNull($checks->problem(TextSettings::DECENT_UNTIL, 9));
+        $this->assertSame(TextSettings::DECENT_HOURS_LOCK, $checks->firstLockOf(TextSettings::DECENT_FROM));
+        $this->assertSame(TextSettings::DECENT_HOURS_LOCK, $checks->firstLockOf(TextSettings::DECENT_UNTIL));
+    }
+
+    public function test_a_start_outside_a_transaction_is_refused(): void
+    {
+        [$sequence, $subject] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+
+        $this->expectException(\LogicException::class);
+        $this->app->make(Sequences::class)->start($sequence->key, $subject);
+    }
+
+    public function test_a_message_of_a_step_left_waiting_is_marked_failed_once_its_reason_no_longer_holds(): void
+    {
+        $this->transport();
+        [$sequence, $subject] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        $person = $this->knownPerson();
+        $this->receivers->people[$subject->value] = [$person];
+        $this->outbox->unavailable[$this->emailOf($person)] = 5;
+        $this->start($sequence, $subject);
+
+        $this->runSteps();
+        $waiting = $this->channelStates($person);
+        $this->reason->holds = false;
+        $this->runSteps();
+
+        $this->assertSame([['email', 'waiting']], $waiting);
+        $this->assertSame([['email', 'failed']], $this->channelStates($person));
+        $this->assertSame(['stopped'], $this->app->make(SequenceStepSends::class)->statesOf($sequence->key, $subject->value));
+    }
+
+    /**
+     * Declare a sequence of steps of the payment problem, the D94 notice, about a new record.
+     *
+     * @param  list<SequenceStep>  $steps  The sequence's default steps.
+     * @return array{0: NotificationSequence, 1: PublicId} The sequence, and the record it will be about.
+     */
+    private function paymentSequence(array $steps): array
+    {
+        $sequence = new NotificationSequence('test.paymentReminders', ScriptedSequenceReceivers::class, $steps);
+        $this->declareSequence($sequence);
+
+        return [$sequence, $this->ids->next()];
+    }
+
+    /**
+     * A person who can be reached on every channel: an address of their own, a chat account at the
+     * transport, and a consent to texts at their confirmed number.
+     *
+     * @param  InstalledPlugin  $plugin  The transport their chat account is at.
+     */
+    private function reachableEverywhere(InstalledPlugin $plugin): Person
+    {
+        $person = $this->knownPerson();
+        $this->tieChat($person, $plugin);
+        $this->consent($person, $this->phone($person));
+
+        return $person;
+    }
+
+    /**
+     * Record what a person chose for a notification, through the one writer of choices, as they would.
+     *
+     * @param  Person  $person  The person.
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  list<Channel>  $channels  What they chose, in their order.
+     */
+    private function choose(Person $person, NotificationEntry $entry, array $channels): void
+    {
+        $book = $this->app->make(NotificationPreferenceBook::class);
+        $choice = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->change($person, $entry, $channels)));
+        $this->assertNotInstanceOf(Refusal::class, $choice);
+    }
+
+    /**
+     * Where a message to a person goes on a channel, as a transport is handed it.
+     *
+     * @param  Channel  $channel  The channel.
+     * @param  Person  $person  The person.
+     */
+    private function addressOn(Channel $channel, Person $person): string
+    {
+        $address = $this->app->make(Destinations::class)->for($channel, Recipient::person($person))?->address;
+        $this->assertNotNull($address);
+
+        return $address;
+    }
+
+    /**
+     * The row of the one step of a sequence about a record that waits.
+     *
+     * @param  NotificationSequence  $sequence  The sequence.
+     * @param  PublicId  $subject  The record.
+     * @return array{id: int, publicId: string}
+     */
+    private function waitingRowOf(NotificationSequence $sequence, PublicId $subject): array
+    {
+        foreach ($this->app->make(SequenceStepSends::class)->waiting(CarbonImmutable::now(), 0, 100000) as $row) {
+            if ($row['sequenceKey'] === $sequence->key && $row['subjectId'] === $subject->value) {
+                return ['id' => $row['id'], 'publicId' => $row['publicId']];
+            }
+        }
+        $this->fail('The step waits.');
     }
 
     /**

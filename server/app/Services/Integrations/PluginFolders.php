@@ -10,6 +10,8 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PaymentAbility;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Integrations\FoundPlugin;
@@ -33,7 +35,9 @@ use Psr\Log\LoggerInterface;
  * its constructors, and those of the classes of its own namespace that they take, may take only its
  * context, a class of that namespace, a value with a default, and a core service its manifest names that
  * is on {@see SERVICES}, the fixed list of what a plugin may be given. Its settings, its secrets, other
- * plugins' stores and the database are reached through its context, or not at all (SEC-25, INT-6). No
+ * plugins' stores and the database are reached through its context, or not at all (SEC-25, INT-6). The
+ * taker of text replies, which can end anyone's consent to texts, is given only to a message transport
+ * that declares it carries text, the one kind of plugin that hears replies to texts. No
  * service on the list offers a way to the container, and nor does what its public getters hand out: one
  * that would, such as Laravel's mail manager and the mailer it builds, is given only through a narrow
  * contract of the core's own ({@see Mailers}), and Laravel's HTTP client is given as one made with no
@@ -191,6 +195,10 @@ final class PluginFolders
             if (! in_array($service, self::SERVICES, true)) {
                 return "It asks to be given a part of this server that a plugin may not have ({$service}). Ask its developer for a version that works with this server.";
             }
+        }
+        if (in_array(TextReplies::class, $manifest->services, true)
+            && ($capability !== Capability::MessageTransportInterface || ! in_array(MessageTransportAbility::CarriesText, $manifest->abilities, true))) {
+            return 'Its manifest names the taker of text replies, which only a message transport that carries text is given.';
         }
         $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
 

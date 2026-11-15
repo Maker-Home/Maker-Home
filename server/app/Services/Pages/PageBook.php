@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Pages;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\PeopleSets\PeopleSetKey;
-use App\Models\Memberships\Plan;
 use App\Models\Pages\Page;
 use App\Models\Pages\PageVersion;
 use App\Models\People\Person;
-use App\Models\Permissions\Role;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
@@ -37,14 +34,17 @@ use Psr\Clock\ClockInterface;
  *
  * A page is made with its first version, so every page has one: the newest is the page as it stands. A
  * change writes a new version holding the whole page as it is after the change, with who made it, and a
- * change that changes nothing writes nothing. A version is written under a lock on its page, the one its
- * files and its retirement take, so two changes at once are numbered one after the other and neither is
- * lost. An audience names a set of people from the registry of sets ({@see PeopleSets}), with the plan or
- * role the set names, which must be on record when it is chosen; a page with no set is for everyone.
+ * change that changes nothing writes nothing ({@see PageVersions}). A version is written under a lock on
+ * its page, the one its files and its retirement take, so two changes at once are numbered one after the
+ * other and neither is lost; a change that names the version it was made from is refused once the page
+ * has moved past it, so an admin who edited a page that changed meanwhile is told, and overwrites nothing.
+ * An audience names a set of people from the registry of sets ({@see PeopleSets}), with the plan or role
+ * the set names, which the set must say can be chosen when it is chosen; a page with no set is for
+ * everyone.
  *
  * Retiring a page removes its files and keeps the page and every version of it: it is shown to nobody
- * then but the admins who manage pages, and is changed no more. A page retired already is answered as it
- * is.
+ * then but the admins who manage pages, and is changed no more. Where it held files, taking them off is a
+ * version of its own. A page retired already is answered as it is.
  */
 final readonly class PageBook
 {
@@ -55,7 +55,8 @@ final readonly class PageBook
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  PeopleSets  $sets  The sets an audience may name.
-     * @param  PageFiles  $files  Removes a retired page's files.
+     * @param  PageFiles  $files  Removes a retired page's files, and lists a page's files for a version.
+     * @param  PageVersions  $versions  Writes and reads the versions.
      * @param  ClockInterface  $clock  The time a page is retired.
      */
     public function __construct(
@@ -63,6 +64,7 @@ final readonly class PageBook
         private CursorPager $pager,
         private PeopleSets $sets,
         private PageFiles $files,
+        private PageVersions $versions,
         private ClockInterface $clock,
     ) {}
 
@@ -84,7 +86,7 @@ final readonly class PageBook
         return $this->database->transaction(function () use ($writing, $by): Page {
             $page = new Page(['retired_at' => null]);
             $page->save();
-            $this->write($page, $writing, 1, $by);
+            $this->versions->write($page, $writing, 1, $by, []);
 
             return $page;
         });
@@ -97,7 +99,8 @@ final readonly class PageBook
      * @param  PageChange  $change  What changes.
      * @param  ?Person  $by  The person changing it; null for an integration key.
      * @return PageVersion|Refusal The version the page stands at after the change; a refusal with code
-     *                             `pageRetired` for a retired page, or `unknownReference` naming
+     *                             `pageRetired` for a retired page, `pageChangedSince` for a change made
+     *                             from a version the page has moved past, or `unknownReference` naming
      *                             `audience` as {@see create()} refuses it.
      */
     public function change(Page $page, PageChange $change, ?Person $by): PageVersion|Refusal
@@ -112,29 +115,35 @@ final readonly class PageBook
             if ($locked->retired_at !== null) {
                 return PageFiles::retired();
             }
-            $current = $this->current($locked);
-            $now = self::writingOf($current);
+            $current = $this->versions->current($locked);
+            if ($change->fromVersion !== null && $change->fromVersion !== $current->number) {
+                return self::changedSince($current->number);
+            }
+            $now = PageVersions::writingOf($current);
             $after = $change->applyTo($now);
             if ($after->sameAs($now)) {
                 return $current;
             }
 
-            return $this->write($locked, $after, $current->number + 1, $by);
+            return $this->versions->write($locked, $after, $current->number + 1, $by, $this->files->of($locked));
         });
     }
 
     /**
-     * Retire a page: its files are removed, and it is shown to nobody but the admins who manage pages. A
-     * page retired already is left as it is.
+     * Retire a page: its files are removed, as a version of their own where it held any, and it is shown
+     * to nobody but the admins who manage pages. A page retired already is left as it is.
      *
      * @param  Page  $page  The page; it is given the stored values after the change.
+     * @param  ?Person  $by  The person retiring it; null for an integration key.
      */
-    public function retire(Page $page): Page
+    public function retire(Page $page, ?Person $by): Page
     {
-        return $this->database->transaction(function () use ($page): Page {
+        return $this->database->transaction(function () use ($page, $by): Page {
             $locked = PageFiles::lock($page);
             if ($locked->retired_at === null) {
-                $this->files->removeAllOf($locked);
+                if ($this->files->removeAllOf($locked) > 0) {
+                    $this->versions->next($locked, $by, []);
+                }
                 $locked->retired_at = CarbonImmutable::instance($this->clock->now());
                 $locked->save();
             }
@@ -165,7 +174,7 @@ final readonly class PageBook
         if ($page->retired_at !== null) {
             return $page;
         }
-        $current = $this->current($page);
+        $current = $this->versions->current($page);
         $audience = $current->audience();
 
         return $audience === null ? $page : new PageForAudience($page, $current, $audience);
@@ -180,8 +189,7 @@ final readonly class PageBook
      */
     public function current(Page $page): PageVersion
     {
-        return PageVersion::query()->where('page_id', $page->id)->orderByDesc('number')->first()
-            ?? throw new \LogicException('A page is made with its first version.');
+        return $this->versions->current($page);
     }
 
     /**
@@ -331,18 +339,20 @@ final readonly class PageBook
     }
 
     /**
-     * What a version says and who it is for.
+     * Whether a page's audience can still be chosen as it stands: for everyone, or a set whose part says
+     * the plan or role it names can be chosen now. A page whose audience names a role since retired, or a
+     * plan no longer on record, is shown to nobody but the admins who manage pages.
      *
-     * @param  PageVersion  $version  The version.
+     * @param  ?PeopleSetChoice  $audience  The audience; null for everyone.
      */
-    public static function writingOf(PageVersion $version): PageWriting
+    public function audienceInUse(?PeopleSetChoice $audience): bool
     {
-        return new PageWriting($version->title, $version->body, $version->audience());
+        return $audience === null || $this->sets->choosable($audience);
     }
 
     /**
-     * Why an audience cannot be chosen: a set nobody answers, or a plan or role that is not on record; null
-     * when it can, and for everyone.
+     * Why an audience cannot be chosen: a set nobody answers, or one whose part says the plan or role it
+     * names cannot be chosen now; null when it can, and for everyone.
      *
      * @param  ?PeopleSetChoice  $audience  The audience; null for everyone.
      */
@@ -354,13 +364,18 @@ final readonly class PageBook
         if (! in_array($audience->key, $this->sets->keys(), true)) {
             return self::unknownAudience('No part answers that set of people.');
         }
-        $known = match ($audience->key) {
-            PeopleSetKey::OnPlan => Plan::query()->where('public_id', $audience->recordId)->exists(),
-            PeopleSetKey::RoleHolders => Role::query()->where('public_id', $audience->recordId)->whereNull('retired_at')->exists(),
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace => true,
-        };
 
-        return $known ? null : self::unknownAudience('No '.($audience->key === PeopleSetKey::OnPlan ? 'plan' : 'role in use').' has that id.');
+        return $this->sets->choosable($audience) ? null : self::unknownAudience('No plan or role in use has that id.');
+    }
+
+    /**
+     * The refusal of a change made from a version the page has moved past.
+     *
+     * @param  int  $current  The number of the version the page stands at.
+     */
+    private static function changedSince(int $current): Refusal
+    {
+        return new Refusal(RefusalCode::PageChangedSince, 'This page was changed since you opened it. Open it again, then make your change there.', "The change names a version the page has moved past; it stands at version {$current}.", ['fromVersion' => 'The page has moved past this version.']);
     }
 
     /**
@@ -371,30 +386,6 @@ final readonly class PageBook
     private static function unknownAudience(string $why): Refusal
     {
         return new Refusal(RefusalCode::UnknownReference, 'That audience names nothing on record.', 'audience names a set or a record that is not on record.', ['audience' => $why]);
-    }
-
-    /**
-     * Write a version of a page.
-     *
-     * @param  Page  $page  The page, locked or new in this transaction.
-     * @param  PageWriting  $writing  What it says and who it is for.
-     * @param  int  $number  Its number.
-     * @param  ?Person  $by  The person making it; null for an integration key.
-     */
-    private function write(Page $page, PageWriting $writing, int $number, ?Person $by): PageVersion
-    {
-        $version = new PageVersion([
-            'page_id' => $page->id,
-            'number' => $number,
-            'title' => $writing->title,
-            'body' => $writing->body,
-            'audience_set' => $writing->audience?->key->value,
-            'audience_record' => $writing->audience?->recordId,
-            'made_by_person_id' => $by?->id,
-        ]);
-        $version->save();
-
-        return $version;
     }
 
     /**

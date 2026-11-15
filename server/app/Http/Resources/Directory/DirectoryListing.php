@@ -15,7 +15,7 @@ use App\Support\PublicId;
 
 /**
  * A person's choices for the member directory, and what it shows of them now (docs/design.md DIR-1,
- * DIR-4, D187). The name shows whenever the listing does. Certifications are chosen now and shown once a
+ * DIR-4). The name shows whenever the listing does. Certifications are chosen now and shown once a
  * later phase records them.
  */
 final readonly class DirectoryListing implements PersonRecordAnswer

@@ -74,7 +74,7 @@ final readonly class PageFixture
         $content = new \SplTempFileObject;
         $content->fwrite($bytes ?? self::PNG.$this->random->bytes(500));
         $content->rewind();
-        $put = $this->files->put($page, new PageFileName($name), $content);
+        $put = $this->files->put($page, new PageFileName($name), $content, null);
         if ($put instanceof FileRefused || $put instanceof Refusal) {
             throw new \LogicException('The sample file was refused.');
         }

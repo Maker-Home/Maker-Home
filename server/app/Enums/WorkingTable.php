@@ -57,9 +57,11 @@ enum WorkingTable: string
 
     // The checkout guard part.
     case CheckoutAttemptCounts = 'checkout_attempt_counts';
+    case CheckoutGuardClaims = 'checkout_guard_claims';
 
     // The reports part.
     case ReportRuns = 'report_runs';
+    case ReportScheduleSends = 'report_schedule_sends';
 
     // The billing part.
     case BillingRunRows = 'billing_run_rows';
@@ -138,8 +140,10 @@ enum WorkingTable: string
             self::NotificationStepSends => 'The claim that a step of a sequence was sent for its reason, so each step is sent once (NTF-4).',
             // The checkout guard part.
             self::CheckoutAttemptCounts => 'The counts of checkout attempts and how each ended, by source and window, which the guard reads (SEC-12).',
+            self::CheckoutGuardClaims => 'The claim that a checkout\'s outcome was counted, or a change of checkout alerted, so each is done once (SEC-12).',
             // The reports part.
-            self::ReportRuns => 'A report\'s kept result, run on a schedule or asked for, purged by age (REP-5).',
+            self::ReportRuns => 'A report\'s kept result, run on a schedule or asked for, purged once it no longer stands (REP-5).',
+            self::ReportScheduleSends => 'The claim that a report schedule was sent for a day it was due, so each day is sent once and one missed or left part way is finished (REP-5).',
             // The billing part.
             self::BillingRunRows => 'The rows of a billing run: each payer asked about on a day and what it led to (PAY-33).',
             self::ComingChargeAnnouncements => 'Which coming renewal or soon expiring card was announced, so each is announced once (PAY-20).',

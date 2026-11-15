@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
+use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 
 /**
  * One column of a report (docs/design.md REP-1, REP-3, REP-7): its key, its title, what it holds, the
- * visibility class of a person's field it shows, and whether it is added up. A cell of a column with a
+ * visibility class of a person's field it shows, and whether it is totaled. A cell of a column with a
  * class is shown only to a caller who sees that class on the row's person, and is empty otherwise, as a
  * field of that class is on any answer (SEC-10).
  */
@@ -21,11 +22,12 @@ final readonly class ReportColumn
      * @param  ReportColumnType  $type  What each cell holds.
      * @param  ?VisibilityClass  $visibility  The class of a person's field it shows; null for a column
      *                                        that shows nothing of a person.
-     * @param  bool  $totaled  Whether it is added up, over the rows and over each group: only a column of
-     *                         whole numbers is.
+     * @param  bool  $totaled  Whether it is totaled: a column of whole numbers is added up by the engine,
+     *                         over the rows and over each group; a column of money is totaled by its
+     *                         report, each currency apart ({@see ReportDefinition::moneyTotals()}).
      *
      * @throws \InvalidArgumentException For a key that is not lowerCamelCase, or a total of a column that
-     *                                   holds no whole numbers.
+     *                                   holds neither whole numbers nor money.
      */
     public function __construct(
         public string $key,
@@ -37,8 +39,8 @@ final readonly class ReportColumn
         if (preg_match('/^[a-z][A-Za-z0-9]{0,39}$/', $key) !== 1) {
             throw new \InvalidArgumentException("A report column's key is lowerCamelCase: {$key}.");
         }
-        if ($totaled && $type !== ReportColumnType::Integer) {
-            throw new \InvalidArgumentException("Only a column of whole numbers is added up: {$key}.");
+        if ($totaled && $type !== ReportColumnType::Integer && $type !== ReportColumnType::Money) {
+            throw new \InvalidArgumentException("Only a column of whole numbers or of money is totaled: {$key}.");
         }
     }
 }

@@ -25,6 +25,8 @@ use Illuminate\Routing\Route;
  * problem found on the way is gathered, and the generator stops with all of them at once. A path
  * parameter is written into `components.parameters` under its own name, so one named like a shared
  * parameter of the frame (`cursor`, `limit`) is a problem: it would replace the one every list refers to.
+ * So are two paths that are equal once their parameters' names are taken out, which OpenAPI holds to be
+ * one path that a client cannot tell apart.
  */
 final readonly class ContractGenerator
 {
@@ -65,6 +67,7 @@ final readonly class ContractGenerator
         $problems = [];
         $described = [];
         $ids = [];
+        $shapes = [];
         foreach ($routes as $route) {
             if (! $this->declarations->isOperation($route)) {
                 continue;
@@ -84,6 +87,12 @@ final readonly class ContractGenerator
                 $problems[] = "{$label}: the operation id {$operation['operationId']} is also {$ids[$operation['operationId']]}";
             }
             $ids[$operation['operationId']] = $label;
+            // OpenAPI holds two templates that differ only in a parameter's name to be one path.
+            $shape = (string) preg_replace('/\{[^}]*\}/', '{}', $operation['path']);
+            if (isset($shapes[$shape]) && $shapes[$shape] !== $operation['path']) {
+                $problems[] = "{$label}: its path {$operation['path']} is the path {$shapes[$shape]} but for a parameter's name; give one of them a path of its own shape";
+            }
+            $shapes[$shape] ??= $operation['path'];
             foreach (array_keys(array_intersect_key($operation['pathParameters'], ContractFrame::PARAMETERS)) as $shared) {
                 $problems[] = "{$label}: the path parameter {$shared} has the name of the shared parameter {$shared}, which every list refers to";
             }

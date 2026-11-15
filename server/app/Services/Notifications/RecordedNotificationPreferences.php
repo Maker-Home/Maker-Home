@@ -32,7 +32,7 @@ final readonly class RecordedNotificationPreferences implements NotificationPref
     {
         $choice = $this->book->choiceOf($person, $entry);
 
-        return $choice === null || $choice->wanted;
+        return $choice === null || $choice->isWanted();
     }
 
     /**

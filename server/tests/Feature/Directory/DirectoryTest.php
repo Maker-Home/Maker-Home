@@ -11,11 +11,12 @@ use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Directory\DirectoryListing;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Support\Directory\DirectorySettings;
 use App\Support\Directory\ListingChoices;
 use App\Support\RateLimits\RateLimitSettings;
 
 /**
- * The member directory through its operations (docs/design.md DIR-1 to DIR-4, D187): nobody is listed
+ * The member directory through its operations (docs/design.md DIR-1 to DIR-4): nobody is listed
  * until they choose; an entry shows the name and only what was chosen; only a member in good standing or
  * grace searches and reads, with a token that carries their roles; a person whose standing has gone is
  * found nowhere; a person under 18 shows by name alone; a search is counted against its searcher; and only
@@ -137,17 +138,40 @@ final class DirectoryTest extends DirectoryTestCase
             ->assertJsonPath('shown', true)->assertJsonPath('nameOnly', true)->assertJsonPath('showPhoto', true);
     }
 
-    public function test_the_search_limit_holds_for_one_searcher_and_leaves_another_alone(): void
+    public function test_the_search_limit_is_a_setting_of_its_own_that_holds_for_one_searcher_with_or_without_a_cursor_and_leaves_another_alone(): void
     {
-        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignedInMember), 2);
+        $this->settings->set(DirectorySettings::SEARCHES_PER_MINUTE, 2);
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignedInMember), 100);
         [, $one] = $this->member();
         [, $another] = $this->member();
 
-        $this->callOperation('GET', '/api/v1/directoryListings', headers: $one)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/directoryListings', headers: $one)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/directoryListings', headers: $one)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $first = $this->callOperation('GET', '/api/v1/directoryListings?limit=1', headers: $one)->assertStatus(200);
+        $this->assertIsString($first->json('nextCursor'), 'The directory holds more than one person listed by other tests.');
+        $this->callOperation('GET', '/api/v1/directoryListings?limit=1&cursor='.$first->json('nextCursor'), headers: $one)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/directoryListings?limit=1&cursor='.$first->json('nextCursor'), headers: $one)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->callOperation('GET', '/api/v1/directoryListings', headers: $one)->assertStatus(429);
 
         $this->callOperation('GET', '/api/v1/directoryListings', headers: $another)->assertStatus(200);
+    }
+
+    public function test_the_reads_of_an_entry_and_its_photo_are_counted_against_the_reader_apart_from_the_searches(): void
+    {
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignedInMember), 3);
+        [, $reader] = $this->member();
+        [, $another] = $this->member();
+        [$listed] = $this->member();
+        $this->photo($listed);
+        $this->choose($listed, new ListingChoices(true, true, false, false, []));
+        $entry = '/api/v1/directoryListings/'.$listed->public_id;
+
+        $this->callOperation('GET', $entry, headers: $reader)->assertStatus(200);
+        $this->callOperation('GET', $entry.'/photo', headers: $reader)->assertStatus(200);
+        $this->callOperation('GET', $entry, headers: $reader)->assertStatus(200);
+        $this->callOperation('GET', $entry.'/photo', headers: $reader)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->callOperation('GET', $entry, headers: $reader)->assertStatus(429);
+
+        $this->callOperation('GET', '/api/v1/directoryListings', headers: $reader)->assertStatus(200);
+        $this->callOperation('GET', $entry, headers: $another)->assertStatus(200);
     }
 
     public function test_a_person_makes_and_reads_their_own_choices_and_nobody_elses(): void

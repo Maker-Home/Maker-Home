@@ -5,14 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\Capabilities\TextReplies;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationTextConsentEnding;
+use App\Enums\Notifications\NotificationTextConsentPlace;
+use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\TextConsent;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
 use App\Services\Notifications\TextConsentBook;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\TextNoticeGuard;
 use App\Support\Notifications\TextSettings;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -51,18 +59,106 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
     }
 
-    public function test_a_number_that_is_not_confirmed_or_was_changed_since_the_consent_is_not_texted(): void
+    public function test_the_number_consented_at_is_not_texted_once_it_is_no_longer_confirmed(): void
     {
         $this->transport(['carriesEmail', 'carriesText']);
         $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
         $person = $this->knownPerson();
         $this->consent($person, $this->phone($person));
-        $this->phone($person, '+1 555 020 9999', confirmed: false);
+        $this->changePhonePoint($person, static function (ContactPoint $point): void {
+            $point->confirmed_at = null;
+        });
 
         $this->sendTo($entry, $person);
 
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
-        $this->assertNotNull($this->app->make(TextConsentBook::class)->standing($person), 'The consent stands, at the number it was given at, and is not given again by itself.');
+    }
+
+    public function test_the_number_consented_at_is_not_texted_once_it_is_marked_not_working(): void
+    {
+        $this->transport(['carriesEmail', 'carriesText']);
+        $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
+        $person = $this->knownPerson();
+        $this->consent($person, $this->phone($person));
+        $this->changePhonePoint($person, static function (ContactPoint $point): void {
+            $point->not_working_reason = NotWorkingReason::Bounced;
+        });
+
+        $this->sendTo($entry, $person);
+
+        $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
+    }
+
+    public function test_a_new_confirmed_number_is_not_texted_under_the_consent_given_at_the_old_one(): void
+    {
+        $this->transport(['carriesEmail', 'carriesText']);
+        $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
+        $person = $this->knownPerson();
+        $this->consent($person, $this->phone($person, '+1 555 010 4471'));
+        $this->phone($person, '+1 555 020 9999');
+
+        $this->sendTo($entry, $person);
+
+        $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
+        $this->assertSame('+15550104471', $this->app->make(TextConsentBook::class)->standing($person)?->phone, 'The consent stands, at the number it was given at, and is not given again by itself.');
+    }
+
+    public function test_a_number_written_without_its_country_code_is_kept_in_e164_and_a_stop_from_it_ends_its_texts(): void
+    {
+        $this->settings->set(TextSettings::COUNTRY_CODE, '1');
+        $this->transport(['carriesEmail', 'carriesText']);
+        $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
+        $person = $this->knownPerson();
+        $consent = $this->consent($person, $this->phone($person, '555 010 4477'));
+        $this->sendTo($entry, $person);
+
+        $stop = $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->make(TextReplies::class)->stop('+15550104477'));
+        $this->sendTo($entry, $person);
+
+        $this->assertSame('+15550104477', $consent->phone, 'The consent keeps the number in E.164.');
+        $this->assertSame([['text', '+15550104477'], ['email', $this->emailOf($person)]], $this->carried(), 'The transport was handed the number in E.164, and after the stop the notice went by email.');
+        $this->assertSame(TextSettings::DEFAULT_STOP_REPLY, $stop);
+        $this->assertNull($this->app->make(TextConsentBook::class)->standing($person));
+        $this->assertFalse($this->log->has('warning', 'A reply of stop ended no consent to texts'));
+    }
+
+    public function test_a_stop_that_ends_nothing_is_still_answered_and_logged_as_a_warning(): void
+    {
+        $stop = $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->make(TextReplies::class)->stop('+15550109999'));
+
+        $this->assertSame(TextSettings::DEFAULT_STOP_REPLY, $stop);
+        $this->assertTrue($this->log->has('warning', 'A reply of stop ended no consent to texts'));
+    }
+
+    public function test_a_number_written_without_its_country_code_is_given_no_consent_while_the_settings_give_none(): void
+    {
+        $person = $this->knownPerson();
+        $number = $this->phone($person, '555 010 4479');
+        $book = $this->app->make(TextConsentBook::class);
+
+        $given = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
+
+        $this->assertInstanceOf(Refusal::class, $given);
+        $this->assertSame(RefusalCode::PhoneNotConfirmed, $given->code);
+    }
+
+    public function test_a_consent_given_under_wording_since_changed_answers_no_number_until_the_person_agrees_again(): void
+    {
+        $this->transport(['carriesEmail', 'carriesText']);
+        $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
+        $person = $this->knownPerson();
+        $number = $this->phone($person);
+        $this->consent($person, $number);
+        $book = $this->app->make(TextConsentBook::class);
+
+        $this->settings->set(TextSettings::CONSENT_WORDING, 'New words of the consent to texts. Reply STOP to end them.');
+        $afterChange = $book->numberFor($person);
+        $this->sendTo($entry, $person);
+        $this->consent($person, $number);
+
+        $this->assertNull($afterChange);
+        $this->assertSame([['email', $this->emailOf($person)]], $this->carried(), 'Under the changed words nothing was texted.');
+        $this->assertNotNull($book->numberFor($person), 'Agreeing to the words in force answers the number again.');
     }
 
     public function test_a_reply_of_stop_withdraws_the_consent_before_the_next_message_and_help_is_answered(): void
@@ -86,6 +182,29 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $ended = (new TextConsent)->newQuery()->whereKey($consent->id)->firstOrFail();
         $this->assertSame(NotificationTextConsentEnding::StopReply, $ended->ending);
         $this->assertNotNull($ended->withdrawn_at);
+    }
+
+    public function test_a_text_left_waiting_is_marked_failed_when_a_stop_comes_before_its_retry_and_the_notice_goes_by_email(): void
+    {
+        $this->transport(['carriesEmail', 'carriesText']);
+        $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
+        $person = $this->knownPerson();
+        $this->consent($person, $this->phone($person, '+1 555 010 4483'));
+        $this->outbox->unavailable['+15550104483'] = 1;
+        $origin = $this->ids->next()->value;
+        try {
+            $this->sendTo($entry, $person, $origin);
+            $this->fail('The text waits to be tried again.');
+        } catch (MessageNotYetSent) {
+        }
+        $waiting = $this->channelStates($person);
+
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): string => $this->app->make(TextReplies::class)->stop('+15550104483'));
+        $this->sendTo($entry, $person, $origin);
+
+        $this->assertSame([['text', 'waiting']], $waiting);
+        $this->assertEqualsCanonicalizing([['text', 'failed'], ['email', 'sent']], $this->channelStates($person), 'The text no longer waits, and the retry went by email.');
+        $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
     }
 
     public function test_no_text_is_sent_outside_the_decent_hours(): void
@@ -114,5 +233,23 @@ final class TextSendingTest extends NotificationChoicesTestCase
 
         $this->assertSame(['The notification test.textedAnyway names the text channel, which only the notices D94 names may use.'], TextNoticeGuard::problems($catalogue));
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
+    }
+
+    /**
+     * Change the person's number for messages on its record, by its own audited save, as the part that
+     * confirms numbers and the taker of delivery reports will.
+     *
+     * @param  Person  $person  The person.
+     * @param  \Closure(ContactPoint): void  $change  The change.
+     */
+    private function changePhonePoint(Person $person, \Closure $change): void
+    {
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person, $change): bool {
+            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'phone')->where('for_messages', true)->firstOrFail();
+            $change($point);
+            $point->save();
+
+            return true;
+        }));
     }
 }

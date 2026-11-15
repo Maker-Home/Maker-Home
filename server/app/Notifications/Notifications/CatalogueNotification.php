@@ -17,9 +17,11 @@ use Illuminate\Notifications\Notification;
  * NTF-1, NTF-4, NTF-6, NTF-9): the entry with its key, the recipient with the plain parameters and the
  * secret ones, and the id of what caused it.
  *
- * `via()` asks {@see ChannelChoice} which channels it may use. A notice that goes everywhere is sent on
- * every one; any other on the first, and a channel that fails hands it to the next one allowed
- * ({@see channelAfter()}). `shouldSend()` is the check, made just before each channel sends, that its
+ * `via()` asks {@see ChannelChoice} which channels it may use, in the order they are tried. A notice
+ * that goes everywhere is sent on every one; any other on the first, and a channel that fails hands it to
+ * the next one allowed ({@see channelAfter()}). For a notice that may not be switched off that order goes
+ * on past what the person chose, so a notice whose chosen channels all failed at hand-over still reaches
+ * the person on a channel that works (NTF-3, NTF-6). `shouldSend()` is the check, made just before each channel sends, that its
  * reason still holds. A test send, which an admin makes to themselves on one channel, is not checked
  * and does not fall back.
  */
@@ -110,11 +112,11 @@ final class CatalogueNotification extends Notification
     }
 
     /**
-     * The channels allowed, asked once.
+     * The channels allowed, in the order they are tried, asked once.
      *
      * @return list<Channel>
      */
-    private function allowedChannels(): array
+    public function allowedChannels(): array
     {
         return $this->allowed ??= $this->choice->allowed($this->entry, $this->target, $this->origin);
     }

@@ -13,6 +13,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SecondFactor\Guess;
 use App\Support\SecondFactor\PasskeyCeremony;
+use App\Support\SignIn\SignInSessionKinds;
 use Illuminate\Database\ConnectionInterface;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Psr\Log\LoggerInterface;
@@ -56,6 +57,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  VerifyPasskeyAtAddress  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
      * @param  WrongAnswers  $wrong  Counts each answer for the person.
+     * @param  SignInSessionKinds  $kinds  Whether a factor is ever proven in a session of each kind.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -66,6 +68,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         private VerifyPasskeyAtAddress $verifyPasskey,
         private PasskeyCeremonies $ceremonies,
         private WrongAnswers $wrong,
+        private SignInSessionKinds $kinds,
         private LoggerInterface $log,
     ) {}
 
@@ -209,20 +212,22 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     }
 
     /**
-     * The person proving, unless their session is not live.
+     * The person proving, unless their session is not live; asked before any guess is counted.
      *
      * @param  SignInSession|Person  $prover  The session, or the person signing in.
      * @return Person|Refusal A refusal with code `noCredential` for a session that is not live.
      *
-     * @throws \LogicException For a personal token's session, where no factor is ever proven.
+     * @throws \LogicException For a session of a kind whose rule proves no factor, a personal token's,
+     *                         a link's or a hand-over's, or a kind with no rule: no factor is ever proven
+     *                         there, and no operation that checks one is in such a token's scope.
      */
     private function personProving(SignInSession|Person $prover): Person|Refusal
     {
         if ($prover instanceof Person) {
             return $prover;
         }
-        if ($prover->isPersonalToken()) {
-            throw new \LogicException('No factor is ever proven in a personal token\'s session (API-18).');
+        if (! $prover->isBrowser() || $this->kinds->ruleOf($prover->kind)?->provesFactors !== true) {
+            throw new \LogicException("No factor is ever proven in a session of the kind {$prover->kind->value} (API-18, API-19).");
         }
 
         return $this->sessions->isLive($prover) ? $prover->signedInPerson() : StandardRefusals::noCredential();

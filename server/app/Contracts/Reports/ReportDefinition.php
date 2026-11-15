@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Contracts\Reports;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportPeriodKind;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -24,7 +26,14 @@ use App\Support\Reports\ReportRowValues;
  * person the caller may not be given is in no row and no total (REP-7). It reads only what was recorded,
  * so that a run for a past day gives what was true at that day's end (REP-2), and computes each thing it
  * counts as its written definition says, the same way wherever it appears (REP-1). A report over the
- * ledger reads the ledger's reader and adds nothing up a second way.
+ * ledger reads the ledger's reader and adds nothing up a second way: its money columns carry their
+ * currency, and their totals, each currency apart, are the definition's own ({@see moneyTotals()}). The
+ * engine adds up only counts.
+ *
+ * What a run tells besides its cells is declared too, so the engine can refuse or leave it out: the class
+ * a row tells by being there ({@see rowClass()}), the class of the field each parameter filters on
+ * ({@see ReportParameter::$filters}), and the class a run for a day before today tells
+ * ({@see pastDayClass()}).
  */
 interface ReportDefinition
 {
@@ -93,8 +102,34 @@ interface ReportDefinition
     public function isHeavy(): bool;
 
     /**
-     * Its rows for a query, every row it finds, in the order they are shown. It may stop once it has
-     * found more than the most a run keeps, which it is told.
+     * The visibility class a row about a person tells by being there: a row is kept only for a caller who
+     * sees this class on its person (SEC-10, REP-7). A list of people tells a name; a list of memberships
+     * tells that its holder holds one, which is of the class `account`.
+     */
+    public function rowClass(): VisibilityClass;
+
+    /**
+     * The visibility class a run for a day before today tells of every row, beside its cells: a list kept
+     * to the records on file by that day tells the day each was made. A run for such a day is refused to
+     * a caller who does not see this class for everyone. Null where a past day tells nothing more.
+     */
+    public function pastDayClass(): ?VisibilityClass;
+
+    /**
+     * The totals of its totaled money columns for a query, each currency apart, by the column's key, read
+     * from the ledger's reader over every row the query finds, so a total is neither short when a run
+     * is cut nor added across currencies. Asked only where it has a totaled money column; a report with
+     * none answers an empty array.
+     *
+     * @param  ReportQuery  $query  The days, the moment and the parameters.
+     * @return array<string, list<Money>>
+     */
+    public function moneyTotals(ReportQuery $query): array;
+
+    /**
+     * Its rows for a query, every row it finds, in the order they are shown, a money column's cell an
+     * amount with its currency. It stops once it has found one more than the most a run keeps, which it
+     * is told, and gives no more than that.
      *
      * @param  ReportQuery  $query  The days, the moment and the parameters.
      * @param  int  $limit  The most rows a run keeps; one more than that says there were more.

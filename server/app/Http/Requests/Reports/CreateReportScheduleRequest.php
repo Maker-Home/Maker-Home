@@ -20,11 +20,11 @@ use Illuminate\Validation\Validator;
  * place, one and not both.
  */
 #[Describes('The key of the report it sends, one the caller may run.', field: 'reportKey')]
-#[Describes('A saved view of the report that is the caller\'s own, whose parameters it is run with; left out, the report with none.', field: 'savedViewId')]
+#[Describes('A saved view of the report that is the caller\'s own, whose parameters and group are copied onto the schedule when it is made, so a later change or removal of the view changes nothing it sends; left out, the report with none.', field: 'savedViewId')]
 #[Describes('How often it is sent.', field: 'frequency')]
 #[Describes('The role whose holders, as they are when it is sent, are each given the run; given where no place is.', field: 'roleId', checkedBeyondRules: true)]
-#[Describes('The shared place it is posted to, where only the report\'s name, its day and how many rows it found are posted; given where no role is.', field: 'place')]
-#[Describes('The message transport that reaches the place.', field: 'place.pluginId')]
+#[Describes('The shared place it is posted to, where only the report\'s name and its day are posted, with how many rows it found only for a report that holds no personal data; given where no role is.', field: 'place')]
+#[Describes('An installed message transport that carries chat to a shared place, which reaches the place; another is refused unknownReference.', field: 'place.pluginId')]
 #[Describes('The transport\'s own name or id for the place.', field: 'place.place')]
 final class CreateReportScheduleRequest extends ApiRequest
 {

@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ExportPath;
-use App\Enums\Reports\ReportColumnType;
+use App\Models\People\Person;
 use App\Models\Reports\Export;
+use App\Models\Reports\ReportSchedule;
 use App\Services\Audit\AuditPath;
 use App\Services\Files\StoredFiles;
 use App\Support\Api\Caller;
 use App\Support\Files\FileRefused;
 use App\Support\Files\StoredFileDownload;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\ReportColumn;
@@ -31,7 +35,11 @@ use Illuminate\Support\Collection;
  * with its export (the purpose `reportExport`, encrypted), then answered as an attachment. Of a report
  * that holds personal data it needs the permission to export personal data, which its operation
  * declares with a proof each time; of any other, the permission to run it. A key's pull of a personal
- * report's result is an export too, as is a schedule's run for the holders of a role.
+ * report's result is an export too, as is a schedule's run for the holders of a role, which names the
+ * schedule, its day and its maker, and is recorded once for one schedule and day.
+ *
+ * Each export recorded announces the hook `report.exported` in its transaction, with ids and counts
+ * alone, so the board is told of a person's download of personal data (D127).
  */
 final readonly class ReportExports
 {
@@ -47,6 +55,8 @@ final readonly class ReportExports
      * @param  ReportEngine  $engine  The caller's row and key.
      * @param  PermissionAnswer  $permissions  Whether a caller holds the permission to export personal data.
      * @param  ConnectionInterface  $database  The transaction an export is recorded in.
+     * @param  HookAnnouncer  $hooks  Announces each export.
+     * @param  ReportDefinitions  $definitions  The name of an export's report.
      */
     public function __construct(
         private AuditPath $audit,
@@ -54,6 +64,8 @@ final readonly class ReportExports
         private ReportEngine $engine,
         private PermissionAnswer $permissions,
         private ConnectionInterface $database,
+        private HookAnnouncer $hooks,
+        private ReportDefinitions $definitions,
     ) {}
 
     /**
@@ -104,30 +116,54 @@ final readonly class ReportExports
     }
 
     /**
-     * Record a schedule's run for the holders of a role: who they were, worked out when it was sent, how
-     * many rows the run found and how many people they held.
+     * Record a schedule's sending to the holders of a role, once for the schedule and the day: who they
+     * were, worked out when it was sent, how many rows the run found and how many people they held, the
+     * schedule, its day and its maker, for whom the system sent it. A second record of the same day
+     * records nothing, so a sending finished by a later run is one export.
      *
      * @param  ReportDefinition  $definition  The report.
+     * @param  ReportSchedule  $schedule  The schedule.
+     * @param  string  $day  The day it was sent for, `Y-m-d`.
+     * @param  Person  $maker  Who made it.
      * @param  KeptReportRun  $run  One of the runs it made.
      * @param  int  $rowCount  How many rows the run found.
      * @param  int  $peopleCount  How many people its rows name.
      * @param  string  $sentTo  The role, and how many holders it went to.
      */
-    public function recordScheduled(ReportDefinition $definition, KeptReportRun $run, int $rowCount, int $peopleCount, string $sentTo): void
+    public function recordScheduled(ReportDefinition $definition, ReportSchedule $schedule, string $day, Person $maker, KeptReportRun $run, int $rowCount, int $peopleCount, string $sentTo): void
     {
-        $this->database->transaction(function () use ($definition, $run, $rowCount, $peopleCount, $sentTo): void {
+        $this->database->transaction(function () use ($definition, $schedule, $day, $maker, $run, $rowCount, $peopleCount, $sentTo): void {
+            if (Export::query()->where('report_schedule', $schedule->public_id)->where('schedule_day', $day)->exists()) {
+                return;
+            }
             $export = Export::query()->create([
                 'report_key' => $definition->key(),
                 'report_run' => $run->publicId->value,
                 'path' => ExportPath::Schedule,
-                'person_id' => null,
+                'person_id' => $maker->id,
                 'integration_key_id' => null,
                 'sent_to' => $sentTo,
                 'row_count' => $rowCount,
                 'people_count' => $peopleCount,
+                'report_schedule' => $schedule->public_id,
+                'schedule_day' => $day,
             ]);
-            $this->audit->recordExport($export, $peopleCount, $sentTo, ['reportKey' => $definition->key(), 'rowCount' => $rowCount]);
+            $this->audit->recordExport($export, $peopleCount, $sentTo, ['reportKey' => $definition->key(), 'rowCount' => $rowCount, 'reportScheduleId' => $schedule->public_id]);
+            $this->announce($export, $maker->public_id, null);
         });
+    }
+
+    /**
+     * The name of the report an export is of, for a notice that names it; null for an export not found
+     * or a report the catalogue no longer holds.
+     *
+     * @param  string  $exportPublicId  The export's public id.
+     */
+    public function reportNameOf(string $exportPublicId): ?string
+    {
+        $key = Export::query()->where('public_id', $exportPublicId)->value('report_key');
+
+        return is_string($key) ? $this->definitions->find($key)?->name() : null;
     }
 
     /**
@@ -174,6 +210,7 @@ final readonly class ReportExports
     private function record(Caller $caller, ReportDefinition $definition, KeptReportRun $run, ReportView $view, ExportPath $path, string $sentTo): Export
     {
         [$personKey, $keyKey] = $this->engine->keysOf($caller);
+        /** @var Export $export */
         $export = Export::query()->create([
             'report_key' => $definition->key(),
             'report_run' => $run->publicId->value,
@@ -185,14 +222,40 @@ final readonly class ReportExports
             'people_count' => count($view->shown),
         ]);
         $this->audit->recordExport($export, count($view->shown), $sentTo, ['reportKey' => $definition->key(), 'rowCount' => count($view->rows)]);
+        $this->announce($export, $caller->personId?->value, $caller->personId === null ? $caller->integrationKeyId?->value : null);
 
         return $export;
     }
 
     /**
+     * Announce an export recorded, in its transaction: its ids, its path and its counts, and nothing
+     * of what its rows held.
+     *
+     * @param  Export  $export  The export.
+     * @param  ?string  $personId  The public id of the person it was for; null for a key alone.
+     * @param  ?string  $integrationKeyId  The public id of the key that pulled it; null for a person.
+     */
+    private function announce(Export $export, ?string $personId, ?string $integrationKeyId): void
+    {
+        $this->hooks->announce(HookName::ReportExported, [
+            'exportId' => $export->public_id,
+            'reportRunId' => $export->report_run,
+            'personId' => $personId,
+            'integrationKeyId' => $integrationKeyId,
+            'reportScheduleId' => $export->report_schedule,
+            'reportKey' => $export->report_key,
+            'path' => $export->path->value,
+            'rowCount' => $export->row_count,
+            'peopleCount' => $export->people_count,
+            'personalDownload' => $export->path === ExportPath::PersonalDownload,
+        ]);
+    }
+
+    /**
      * A view as a CSV file: a line of the columns' titles, then a line for each row, with the totals
-     * last where the report adds anything up. A cell that a spreadsheet would read as a formula is
-     * written with a quote before it, so opening the file runs nothing.
+     * last where the report adds anything up. A cell is written by its value, whatever its column
+     * declares: a whole number as it is, an amount of money as its amount and its currency, and every text through {@see cell()}, so a text a spreadsheet
+     * would read as a formula is written with a quote before it and opening the file runs nothing.
      *
      * @param  ReportView  $view  The view.
      */
@@ -207,7 +270,8 @@ final readonly class ReportExports
                 $line[] = match (true) {
                     $value === null => '',
                     is_bool($value) => $value ? 'yes' : 'no',
-                    $column->type === ReportColumnType::Integer => (string) $value,
+                    $value instanceof Money => self::cell($value->amount.' '.$value->currency),
+                    is_int($value) => (string) $value,
                     default => self::cell((string) $value),
                 };
             }

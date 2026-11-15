@@ -59,7 +59,7 @@ final class Reports
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['exportPermissionNeeded'],
+            'refusals' => ['exportPermissionNeeded', 'runTruncated'],
         ],
         'exportReportRun' => [
             'permission' => 'reports.report.run',
@@ -69,7 +69,7 @@ final class Reports
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['exportPermissionNeeded'],
+            'refusals' => ['exportPermissionNeeded', 'runTruncated'],
         ],
         'listReportSchedules' => [
             'permission' => 'reports.schedule.manage',
@@ -139,7 +139,7 @@ final class Reports
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['stillDependedOn'],
+            'refusals' => [],
         ],
         'runReport' => [
             'permission' => 'reports.report.run',

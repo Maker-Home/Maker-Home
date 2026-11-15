@@ -145,17 +145,53 @@ final class StoredSettings implements SettingsReader
     #[\Override]
     public function storedText(string $name): string
     {
-        $declaration = $this->declaredAs($name, SettingType::Text);
-        $model = new Setting;
-        $row = $model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())
-            ? Setting::query()->where('name', $name)->first(['value', 'encrypted_value'])
-            : null;
-        $value = $row === null ? $declaration->default : $this->decodedRow($name, SettingType::Text, ['plain' => $row->value, 'secret' => $row->encrypted_value]);
+        $value = $this->storedValue($name, SettingType::Text);
         if (! is_string($value)) {
             throw new \LogicException("The setting {$name} is not text.");
         }
 
         return $value;
+    }
+
+    /**
+     * A whole-number setting as stored now, read from its row past the snapshot, which stays as it was.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When it is not declared as a whole number, or its stored value is not one.
+     * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
+     */
+    #[\Override]
+    public function storedInteger(string $name): int
+    {
+        $value = $this->storedValue($name, SettingType::Integer);
+        if (! is_int($value)) {
+            throw new \LogicException("The setting {$name} is not a whole number.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * A setting's value as stored now, read from its row past the snapshot; its default where no row is,
+     * or while the table's migration is pending.
+     *
+     * @param  string  $name  The setting's name.
+     * @param  SettingType  $type  The type it is declared with.
+     * @return string|int|bool|array<array-key, mixed>
+     *
+     * @throws \LogicException When it is not declared with the type.
+     * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
+     */
+    private function storedValue(string $name, SettingType $type): string|int|bool|array
+    {
+        $declaration = $this->declaredAs($name, $type);
+        $model = new Setting;
+        $row = $model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())
+            ? Setting::query()->where('name', $name)->first(['value', 'encrypted_value'])
+            : null;
+
+        return $row === null ? $declaration->default : $this->decodedRow($name, $type, ['plain' => $row->value, 'secret' => $row->encrypted_value]);
     }
 
     /**

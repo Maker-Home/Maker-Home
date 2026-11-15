@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\CheckoutGuard;
 
 /**
- * What a checkout's outcome is counted by, across every public payment form together (docs/design.md
- * SEC-12).
+ * What a checkout is counted by (docs/design.md SEC-12): each of the sources of one attempt, and every
+ * public form together.
  */
 enum CheckoutGuardSource: string
 {
@@ -25,8 +25,17 @@ enum CheckoutGuardSource: string
     /** The event whose checkout it was. */
     case Event = 'event';
 
+    /** The signed-in person paying their own invoice, by their public id. */
+    case Payer = 'payer';
+
+    /** Every public form together: each public checkout is counted here once, whatever its sources. */
+    case AllTogether = 'allTogether';
+
+    /** The one key the count of every public form together is kept under. */
+    public const string ALL_TOGETHER_KEY = 'all';
+
     /**
-     * The words for one such source in an alert, which names no value.
+     * The words for one such source in a log line or a reason, which name no value.
      */
     public function words(): string
     {
@@ -36,18 +45,34 @@ enum CheckoutGuardSource: string
             self::PaymentMethod => 'one payment method',
             self::Link => 'one payment link',
             self::Event => 'one event\'s checkout',
+            self::Payer => 'one signed-in payer',
+            self::AllTogether => 'every public form together',
         };
     }
 
     /**
-     * Whether the source's value is kept as it is and may be shown to an admin; an email address and a
-     * method's fingerprint are kept only as a fingerprint, which names nothing.
+     * Whether the source's value is kept as it is and may be shown to an admin as it is. An email address
+     * and a method's fingerprint are kept only as a fingerprint, which names nothing; a payer is named as
+     * a person, and only to a caller who may be given that person; every public form together has no value.
      */
     public function shown(): bool
     {
         return match ($this) {
             self::Address, self::Link, self::Event => true,
-            self::EmailAddress, self::PaymentMethod => false,
+            self::EmailAddress, self::PaymentMethod, self::Payer, self::AllTogether => false,
+        };
+    }
+
+    /**
+     * Whether reaching the number for one source refuses the attempts that come from it. A method's
+     * fingerprint is known only at the outcome, so it cannot hold a start; no event exists yet whose
+     * payers it could hold; and every public form together is held by the challenge and the pause.
+     */
+    public function holdsItsOwn(): bool
+    {
+        return match ($this) {
+            self::Address, self::EmailAddress, self::Link, self::Payer => true,
+            self::PaymentMethod, self::Event, self::AllTogether => false,
         };
     }
 }

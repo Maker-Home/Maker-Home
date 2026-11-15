@@ -19,8 +19,9 @@ use App\Support\Api\Caller;
  * caller's person's, the person has a second factor set up, and the sign-in part says the two timers
  * still run ({@see SignInSessions::rolePowersUntil()}): a set time after a second factor was last proven
  * in that session, and a shorter set time idle. On a developer's machine the sample admin's development
- * sign-in stands for the second factor ({@see DevelopmentSignIns}, OPS-37). A key alone, a personal token
- * and a session that cannot be found have none. The answer is kept for the caller's life, one request, so the permission function's
+ * sign-in stands for the second factor ({@see DevelopmentSignIns}, OPS-37). A key alone, a session of
+ * any other kind than a browser's, such as a personal token's or a link's, and a session that cannot be
+ * found have none. The answer is kept for the caller's life, one request, so the permission function's
  * several questions read the session once.
  */
 final readonly class SessionRolePowers implements RolePowers
@@ -63,7 +64,7 @@ final readonly class SessionRolePowers implements RolePowers
             return false;
         }
         $session = $this->sessions->live($caller->signInSessionId->value);
-        if ($session === null || $session->isPersonalToken() || $session->signedInPerson()->public_id !== $caller->personId->value) {
+        if ($session === null || ! $session->isBrowser() || $session->signedInPerson()->public_id !== $caller->personId->value) {
             return false;
         }
 

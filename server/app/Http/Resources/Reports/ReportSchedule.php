@@ -9,25 +9,32 @@ use App\Http\Resources\Messages\SharedPlace;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
-use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Support\Notifications\SharedPlace as Place;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * A report sent on a schedule (docs/design.md REP-5): what, how often, and to a role or a shared place.
+ * A report sent on a schedule (docs/design.md REP-5, REP-7): what, how often, to a role or a shared
+ * place, and whether it has outlived its maker, so it sends nothing.
  */
 final readonly class ReportSchedule
 {
     /**
      * @param  PublicId  $id  Its id.
      * @param  string  $reportKey  The report it sends.
-     * @param  ?PublicId  $savedViewId  The saved view it sends; null for the report with no parameters.
+     * @param  ?PublicId  $savedViewId  The saved view whose parameters and group it was made with, copied
+     *                                  then, so a later change or removal of the view changes nothing it
+     *                                  sends; null for the report with no parameters.
      * @param  ReportScheduleFrequency  $frequency  How often.
      * @param  ?PublicId  $roleId  The role whose holders it goes to; null for a place.
      * @param  ?SharedPlace  $place  The shared place it is posted to; null for a role.
      * @param  ?PublicId  $madeBy  The person who made it; null where they are no longer on file.
      * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is
+     *                               suspended, or no longer holds what sending it needs: the permission to
+     *                               manage schedules, the report's own and, for a report that holds
+     *                               personal data sent to a role, the permission to export it. Such a
+     *                               schedule sends nothing until it is removed or its maker holds them again.
      */
     public function __construct(
         public PublicId $id,
@@ -38,13 +45,14 @@ final readonly class ReportSchedule
         public ?SharedPlace $place,
         public ?PublicId $madeBy,
         public \DateTimeInterface $createdAt,
+        public bool $outlivedMaker,
     ) {}
 
     /**
      * The answer for a schedule.
      *
      * @param  ReportScheduleRecord  $schedule  The schedule.
-     * @param  array{view: ?SavedViewRecord, role: ?Role, maker: ?Person}  $names  What it names.
+     * @param  array{role: ?Role, maker: ?Person, outlivedMaker: bool}  $names  What it names.
      */
     public static function of(ReportScheduleRecord $schedule, array $names): self
     {
@@ -56,15 +64,18 @@ final readonly class ReportSchedule
             }
         }
 
+        $viewId = $schedule->saved_view === null ? null : PublicId::fromText($schedule->saved_view);
+
         return new self(
             $schedule->publicId(),
             $schedule->report_key,
-            $names['view']?->publicId(),
+            $viewId instanceof PublicId ? $viewId : null,
             $schedule->frequency,
             $names['role']?->publicId(),
             $place,
             $names['maker']?->publicId(),
             $schedule->created_at,
+            $names['outlivedMaker'],
         );
     }
 }

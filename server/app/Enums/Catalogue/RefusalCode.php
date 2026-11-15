@@ -300,6 +300,9 @@ enum RefusalCode: string
     /** The person has a saved view of that report under that name already (REP-3). */
     case SavedViewNameTaken = 'savedViewNameTaken';
 
+    /** The run found more rows than one run keeps, so it is not exported; a narrower run is (REP-3). */
+    case RunTruncated = 'runTruncated';
+
     // The membership changes part.
 
     /** This is for a person in good standing (SVC-5, DIR-2). */
@@ -324,6 +327,9 @@ enum RefusalCode: string
 
     /** The page is retired, so it is changed no more and takes no file (CNT-4). */
     case PageRetired = 'pageRetired';
+
+    /** The page was changed since the version the change was made from: read it again and change that (CNT-4). */
+    case PageChangedSince = 'pageChangedSince';
 
     // The notifications part.
 
@@ -576,6 +582,7 @@ enum RefusalCode: string
             self::ServiceNotNumbered => RefusalKind::Rule,
             // The reports part.
             self::SavedViewNameTaken => RefusalKind::Conflict,
+            self::RunTruncated => RefusalKind::Rule,
             // The membership changes part.
             self::NotInGoodStanding => RefusalKind::Rule,
             self::HouseholdFull,
@@ -584,7 +591,8 @@ enum RefusalCode: string
             // The pages part.
             self::AudienceExcludes => RefusalKind::Forbidden,
             self::FileRefused => RefusalKind::Rule,
-            self::PageRetired => RefusalKind::Conflict,
+            self::PageRetired,
+            self::PageChangedSince => RefusalKind::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,

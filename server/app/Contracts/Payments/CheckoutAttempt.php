@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Contracts\Payments;
 
 /**
- * Who starts a checkout, as the checkout guard counts it (docs/design.md SEC-12): attempts are counted
- * across every public payment form together by the caller's address, by the email given, by the link a
- * payment came through and for each event, and a signed-in payer paying their own invoice is never paused.
- * The method's fingerprint is not known when a checkout starts, so it comes with the outcome
- * ({@see CheckoutGuard::noteOutcome()}).
+ * Who starts a checkout, as the checkout guard counts it (docs/design.md SEC-12). A public attempt is
+ * counted by the caller's address, by the email typed, by the link a payment came through and for its
+ * event, and once among every public form together. A signed-in payer paying their own invoice is counted
+ * as that payer alone: never challenged or paused, and refused only once their own declines or starts
+ * reach the number for one source. The method's fingerprint is not known when a checkout starts, so it
+ * comes with the outcome ({@see CheckoutGuard::noteOutcome()}).
  */
 final readonly class CheckoutAttempt
 {

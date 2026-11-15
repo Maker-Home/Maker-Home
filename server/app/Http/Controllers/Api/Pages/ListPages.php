@@ -43,7 +43,13 @@ final readonly class ListPages
     public function __invoke(PagedListRequest $request): PageHeadingList|Refusal
     {
         $caller = Caller::of($request);
-        $page = $this->book->forAudiences($request->page(), fn (PageForAudience $page): bool => $this->permissions->forRecord($caller, Permission::MessagesPageRead, $page) === true);
+        // Whether the caller reaches a page for a set hangs on the set alone, so it is asked once for each.
+        $reached = [];
+        $page = $this->book->forAudiences($request->page(), function (PageForAudience $page) use ($caller, &$reached): bool {
+            $audience = $page->audience->key->value.'/'.$page->audience->recordId;
+
+            return $reached[$audience] ??= $this->permissions->forRecord($caller, Permission::MessagesPageRead, $page) === true;
+        });
         if ($page instanceof Refusal) {
             return $page;
         }

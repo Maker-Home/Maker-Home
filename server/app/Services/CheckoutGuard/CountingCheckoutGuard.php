@@ -8,6 +8,8 @@ use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\System\Alerts;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\CheckoutGuard\CheckoutGuardClaimKind;
+use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Services\RateLimits\AfterTransactions;
@@ -23,28 +25,40 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The checkout guard (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63, W-69): the one answer to whether a
- * checkout may start, judged by how every checkout before it ended.
+ * checkout may start, judged by the starts and the outcomes counted before it.
  *
- * Each outcome is counted across every public payment form together, by the caller's address (an IPv6
- * one by its /64), by the email address typed, by the payment method's fingerprint where its plugin gives
- * one, by the link it came through and by its event ({@see CheckoutAttemptCounts}). Once any one of
- * those sources has the first number of declines in the window, every checkout asks a challenge first,
- * through the challenge plugin ({@see CheckoutChallenges}), and the admins are alerted. Once one has the
- * second number since checkout was last resumed, public checkout pauses by itself and the admins are
- * alerted again; it stays paused until an admin resumes it. Both numbers and the window are settings, and
- * the second is always above the first, so a challenge comes before the pause ({@see CheckoutConditions}).
+ * Two kinds of count, and each acts on its own people ({@see CheckoutAttemptCounts}). One source's own
+ * count holds that source alone: a public attempt's address (an IPv6 one by its /64), the email address
+ * typed and the link it came through, and a signed-in payer paying their own invoice. Once one of them
+ * has the number of declines for one source in the window, or has started the number of checkouts for
+ * one source, an attempt from it is refused `overLimit` until the window passes, and nobody else is
+ * touched; it posts no alert, and is listed and logged as a warning. A payment method's fingerprint,
+ * known only at the outcome, and an event are counted and listed and hold nobody. The count of every
+ * public form together holds every public outcome once: at its challenge's number every public checkout
+ * asks a challenge first, through the challenge plugin ({@see CheckoutChallenges}); at its pause's
+ * number, counted since checkout was last resumed, public checkout pauses by itself. Where the challenge
+ * is due and no challenge plugin can be had, public checkout is closed by itself as a pause of its own
+ * cause, and the count toward the next closing starts at the resume, so an admin's one step opens it
+ * ({@see CheckoutConditions}). Each change for everybody posts one alert, once in a window however many
+ * declines see it together, through a claim inserted once; a pause or a closing whose alert cannot be
+ * posted is logged at error.
  *
- * What it costs an honest person (SEC-63): while a challenge is asked, one more step; while checkout is
- * paused, no public payment. A signed-in member paying their own invoice is not on a public form, and is
- * neither challenged nor paused, so the declines of others never keep them out; their outcomes are
- * counted as any other. Anyone else meets the guard failing closed: a challenge that cannot be shown or
- * judged, and counts or a pause that cannot be read, answer that checkout is paused.
+ * What it costs an honest person (SEC-63): while a challenge is asked, one more step; while public
+ * checkout is paused or closed, no public payment; and while their own address, email address or link
+ * shares a source with a tester's declines, no payment from that source until the window passes. A
+ * signed-in member paying their own invoice is not on a public form: their outcomes are counted against
+ * them alone and add nothing to the count of every public form, and they are refused only by their own
+ * count, never challenged or paused. Anyone else meets the guard failing closed: a challenge that cannot
+ * be shown or judged, and counts or a pause that cannot be read, answer that checkout is paused.
  *
- * It may be asked inside a transaction. It reads the counts as they stand, and writes each count, any
- * pause it makes and its alerts once the outermost transaction has ended, committed or rolled back
- * ({@see AfterTransactions}), so a decline noted in a call that rolls back is still counted, once. The
- * alerts go to the admins' shared place and name no value: a kind of source and a number, never an
- * address, an email address or a card.
+ * Nothing in the application calls the guard yet: the part that starts and completes a checkout asks
+ * {@see self::mayStart()} before each start and tells {@see self::noteOutcome()} each outcome.
+ *
+ * It may be asked inside a transaction. It reads the counts as they stand, and writes each count, claim,
+ * pause and alert once the outermost transaction has ended, committed or rolled back
+ * ({@see AfterTransactions}), so a decline noted in a call that rolls back is still counted, and an
+ * outcome noted again for the same attempt is counted once. The alerts go to the admins' shared place and
+ * name no value: a number and a window, never an address, an email address, a card or a person.
  */
 final readonly class CountingCheckoutGuard implements CheckoutGuard
 {
@@ -53,7 +67,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
 
     /**
      * @param  CheckoutConditions  $conditions  How checkout stands, and the numbers.
-     * @param  CheckoutAttemptCounts  $counts  The counts.
+     * @param  CheckoutAttemptCounts  $counts  The counts and the claims.
      * @param  CheckoutPauses  $pauses  The pauses.
      * @param  CheckoutChallenges  $challenges  The challenge plugin.
      * @param  AfterTransactions  $after  Writes once the outermost transaction has ended.
@@ -77,8 +91,9 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
     ) {}
 
     /**
-     * Whether a checkout may start: a signed-in member paying their own invoice always may; any other is
-     * refused while public checkout is paused, and asked a challenge while one is asked.
+     * Whether a checkout may start: refused while one of its own sources is at its number; then a
+     * signed-in member paying their own invoice may; any other is refused while public checkout is
+     * paused, and asked a challenge while one is asked. One that may start is counted as started.
      *
      * @param  CheckoutAttempt  $attempt  Who starts it.
      * @param  ?string  $challengeAnswer  The answer to the challenge, as sent: the challenge's id as it was
@@ -87,14 +102,39 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
     #[\Override]
     public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal
     {
-        if ($attempt->payerPersonId !== null) {
-            return true;
+        $at = $this->moment();
+        $own = $this->ownSources($attempt);
+        $totals = $this->counts->totalsOf($own, $this->conditions->windowStart($at));
+        if ($totals === null) {
+            return $attempt->payerPersonId === null
+                ? self::paused('The checkout guard cannot read its counts, so it refuses.')
+                : new Refusal(RefusalCode::Unavailable, 'Payments cannot be taken just now. Please try again later.', 'The checkout guard cannot read its counts, so it refuses.');
         }
+        $declines = $this->conditions->sourceDeclines();
+        $starts = $this->conditions->sourceStarts();
+        foreach ($totals as $total) {
+            if ($total->declines >= $declines || $total->starts >= $starts) {
+                return self::overLimit();
+            }
+        }
+        if ($attempt->payerPersonId !== null) {
+            return $this->started($own, $at);
+        }
+
         $condition = $this->conditions->now();
         if ($condition->state === CheckoutGuardState::Open) {
-            return true;
+            return $this->started($own, $at);
         }
         if ($condition->state === CheckoutGuardState::Paused) {
+            if ($condition->closingDeclines !== null) {
+                $closing = $condition->closingDeclines;
+                $this->after->run(function () use ($closing): void {
+                    $this->pauseByItself(CheckoutGuardPauseCause::NoChallenge, $closing);
+                });
+
+                return self::paused('A challenge is asked before every public checkout and no challenge plugin can be had, so public checkout is closed until an admin resumes it (SEC-12).');
+            }
+
             return self::paused($condition->pause === null
                 ? 'The checkout guard cannot read its counts or its pauses, so it refuses.'
                 : 'Public checkout is paused until an admin resumes it (SEC-12).');
@@ -113,32 +153,38 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
             return self::paused('A challenge is asked before every checkout, and the challenge plugin cannot judge an answer now.');
         }
 
-        return $passed ? true : self::challengeNeeded('The answer to the challenge did not pass: read checkoutState for a new challenge, and send its answer.');
+        return $passed ? $this->started($own, $at) : self::challengeNeeded('The answer to the challenge did not pass: read checkoutState for a new challenge, and send its answer.');
     }
 
     /**
-     * Count how a checkout ended, once the outermost transaction has ended, and alert or pause where the
-     * count reaches a number.
+     * Count how a checkout ended, once for the attempt and once the outermost transaction has ended, and
+     * hold, alert or pause where a count reaches a number.
      *
+     * @param  string  $attemptId  The public id that names the attempt once.
      * @param  CheckoutAttempt  $attempt  Who started it.
      * @param  ?string  $methodFingerprint  The plugin's fingerprint of the payment method; null for none.
      * @param  bool  $paid  Whether it was paid; false for a decline.
+     *
+     * @throws \InvalidArgumentException When the attempt's id is empty.
      */
     #[\Override]
-    public function noteOutcome(CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
+    public function noteOutcome(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
     {
+        if (trim($attemptId) === '') {
+            throw new \InvalidArgumentException('An outcome is noted under the id that names its attempt once.');
+        }
         $sources = $this->sources($attempt, $methodFingerprint);
-        $at = CarbonImmutable::instance($this->clock->now())->utc();
-        $this->after->run(function () use ($sources, $paid, $at): void {
-            $this->counts->note($sources, $paid, $at);
-            if (! $paid) {
+        $at = $this->moment();
+        $this->after->run(function () use ($attemptId, $sources, $paid, $at): void {
+            if ($this->counts->noteOutcome($attemptId, $sources, $paid, $at) === true && ! $paid) {
                 $this->judge($sources, $at);
             }
         });
     }
 
     /**
-     * The sources an attempt's outcome is counted by.
+     * The sources an attempt's outcome is counted by: a public attempt's address, email, method, link
+     * and event, and every public form together; a signed-in payer's own count and the method.
      *
      * @param  CheckoutAttempt  $attempt  The attempt.
      * @param  ?string  $methodFingerprint  The method's fingerprint, if its plugin gave one.
@@ -146,83 +192,196 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      */
     public function sources(CheckoutAttempt $attempt, ?string $methodFingerprint): array
     {
+        $method = null;
+        if ($methodFingerprint !== null && $methodFingerprint !== '') {
+            $key = $this->keyring->derivedKey(new KeyPurpose(self::METHOD_PURPOSE_NAME, 1));
+            $method = new CountedSource(CheckoutGuardSource::PaymentMethod, hash_hmac('sha256', $methodFingerprint, $key));
+        }
+        if ($attempt->payerPersonId !== null) {
+            return $method === null ? $this->ownSources($attempt) : [...$this->ownSources($attempt), $method];
+        }
+        $sources = $this->ownSources($attempt);
+        if ($method !== null) {
+            $sources[] = $method;
+        }
+        if ($attempt->eventId !== null && $attempt->eventId !== '') {
+            $sources[] = new CountedSource(CheckoutGuardSource::Event, $attempt->eventId);
+        }
+        $sources[] = CheckoutConditions::allTogether();
+
+        return $sources;
+    }
+
+    /**
+     * The sources that hold an attempt by their own count, which a start is counted against: a public
+     * attempt's address, the email typed and its link; a signed-in payer alone.
+     *
+     * @param  CheckoutAttempt  $attempt  The attempt.
+     * @return list<CountedSource>
+     */
+    private function ownSources(CheckoutAttempt $attempt): array
+    {
+        if ($attempt->payerPersonId !== null && $attempt->payerPersonId !== '') {
+            return [new CountedSource(CheckoutGuardSource::Payer, $attempt->payerPersonId)];
+        }
         $sources = [new CountedSource(CheckoutGuardSource::Address, SourceLimiter::countedAs(trim($attempt->address)))];
         if ($attempt->email !== null && trim($attempt->email) !== '') {
             $sources[] = new CountedSource(CheckoutGuardSource::EmailAddress, $this->emails->of($attempt->email));
         }
-        if ($methodFingerprint !== null && $methodFingerprint !== '') {
-            $key = $this->keyring->derivedKey(new KeyPurpose(self::METHOD_PURPOSE_NAME, 1));
-            $sources[] = new CountedSource(CheckoutGuardSource::PaymentMethod, hash_hmac('sha256', $methodFingerprint, $key));
-        }
         if ($attempt->linkId !== null && $attempt->linkId !== '') {
             $sources[] = new CountedSource(CheckoutGuardSource::Link, $attempt->linkId);
-        }
-        if ($attempt->eventId !== null && $attempt->eventId !== '') {
-            $sources[] = new CountedSource(CheckoutGuardSource::Event, $attempt->eventId);
         }
 
         return $sources;
     }
 
     /**
-     * After a decline is counted: alert for each source that has just reached the first number, and pause
-     * public checkout when one has reached the second since it was last resumed.
+     * Let a checkout start, counting the start against its own sources once the outermost transaction
+     * has ended.
+     *
+     * @param  list<CountedSource>  $own  Its own sources.
+     * @param  CarbonImmutable  $at  When it starts.
+     */
+    private function started(array $own, CarbonImmutable $at): true
+    {
+        $this->after->run(function () use ($own, $at): void {
+            $this->counts->noteStart($own, $at);
+        });
+
+        return true;
+    }
+
+    /**
+     * After a decline is counted: log each source that holds its own and is at its number, once in a
+     * window; and, for a public one, judge every public form together.
      *
      * @param  list<CountedSource>  $sources  The decline's sources.
      * @param  CarbonImmutable  $at  When it ended.
      */
     private function judge(array $sources, CarbonImmutable $at): void
     {
-        $windowStart = $this->conditions->windowStart($at);
-        $inWindow = $this->counts->declinesOf($sources, $windowStart);
-        if ($inWindow === null) {
+        $totals = $this->counts->totalsOf($sources, $this->conditions->windowStart($at));
+        if ($totals === null) {
             return;
         }
-        $challengeAt = $this->conditions->challengeDeclines();
-        $minutes = $this->conditions->windowMinutes();
+        $sourceDeclines = $this->conditions->sourceDeclines();
+        $all = null;
         foreach ($sources as $index => $source) {
-            if ($inWindow[$index] === $challengeAt) {
-                $this->alert(
-                    "Checkout now asks a challenge before every payment: {$challengeAt} declines in {$minutes} minutes from {$source->kind->words()}. See the checkout alerts.",
-                    'checkoutGuard.challenge.'.$source->kind->value.'.'.hash('sha256', $source->key).'.'.$at->startOfMinute()->getTimestamp(),
-                );
+            if ($source->kind === CheckoutGuardSource::AllTogether) {
+                $all = $totals[$index]->declines;
+            } elseif ($totals[$index]->declines >= $sourceDeclines && $this->counts->claim(CheckoutGuardClaimKind::SourceHeld, $source->kind->value.'.'.hash('sha256', $source->key).'.'.$this->window($at), $at) === true) {
+                $this->log->warning('A checkout source reached its own number of declines', ['source' => $source->kind->value, 'holdsItsOwn' => $source->kind->holdsItsOwn()]);
             }
         }
-
-        $resumed = $this->pauses->lastResumedAt();
-        $countFrom = $resumed === null ? $windowStart : $resumed->startOfMinute()->addMinute();
-        $sinceResumed = $countFrom->greaterThan($windowStart) ? $this->counts->declinesOf($sources, $countFrom) : $inWindow;
-        if ($sinceResumed === null) {
-            return;
-        }
-        $pauseAt = $this->conditions->pauseDeclines();
-        foreach ($sources as $index => $source) {
-            if ($sinceResumed[$index] < $pauseAt) {
-                continue;
-            }
-            $reason = "{$sinceResumed[$index]} declines in {$minutes} minutes from {$source->kind->words()}.";
-            $pause = $this->pauses->pauseForDeclines($reason);
-            if ($pause !== null) {
-                $this->log->warning('Public checkout paused itself', ['checkoutPauseId' => $pause->public_id, 'source' => $source->kind->value]);
-                $this->alert("Public checkout has paused itself: {$reason} Nothing is paid through a public form until an admin resumes it.", 'checkoutGuard.pause.'.$pause->public_id);
-            }
-
-            return;
+        if ($all !== null) {
+            $this->judgeAll($all, $at);
         }
     }
 
     /**
-     * Post an alert to the admins' shared place; one that cannot be posted is logged.
+     * Judge every public form together after a public decline: alert once in a window when a challenge
+     * is now asked of everybody; pause past the pause's number since the last resume; and, where no
+     * challenge can be had, close public checkout at the challenge's number since the last resume.
+     *
+     * @param  int  $inWindow  The declines of every public form together in the window.
+     * @param  CarbonImmutable  $at  When the decline ended.
+     */
+    private function judgeAll(int $inWindow, CarbonImmutable $at): void
+    {
+        $challengeAt = $this->conditions->challengeDeclines();
+        if ($inWindow < $challengeAt) {
+            return;
+        }
+        $sinceResumed = $this->conditions->allDeclines($this->conditions->countFrom($at));
+        if (! $this->challenges->canAsk()) {
+            if ($sinceResumed !== null && $sinceResumed >= $challengeAt) {
+                $this->pauseByItself(CheckoutGuardPauseCause::NoChallenge, $sinceResumed);
+            }
+
+            return;
+        }
+        $window = $this->window($at);
+        if ($this->counts->claim(CheckoutGuardClaimKind::ChallengeAlert, (string) $window, $at) === true) {
+            $minutes = $this->conditions->windowMinutes();
+            $this->alert(
+                "Checkout now asks a challenge before every public payment: {$inWindow} declines in {$minutes} minutes across every public form. See the checkout alerts.",
+                'checkoutGuard.challenge.'.$window,
+                false,
+            );
+        }
+        if ($sinceResumed !== null && $sinceResumed >= $this->conditions->pauseDeclines()) {
+            $this->pauseByItself(CheckoutGuardPauseCause::Declines, $sinceResumed);
+        }
+    }
+
+    /**
+     * Pause or close public checkout by the guard itself, and alert once for the pause it made; where one
+     * already holds, nothing more.
+     *
+     * @param  CheckoutGuardPauseCause  $cause  Its declines, or no challenge to be had.
+     * @param  int  $declines  The declines of every public form together since the last resume.
+     */
+    private function pauseByItself(CheckoutGuardPauseCause $cause, int $declines): void
+    {
+        $minutes = $this->conditions->windowMinutes();
+        $counted = "{$declines} declines in {$minutes} minutes across every public form";
+        $reason = $cause === CheckoutGuardPauseCause::NoChallenge
+            ? "{$counted} reached the number at which a challenge is asked, and no challenge plugin can be had to show one."
+            : "{$counted}.";
+        $pause = $this->pauses->pauseByItself($cause, $reason);
+        if ($pause === null) {
+            return;
+        }
+        $this->log->warning($cause === CheckoutGuardPauseCause::NoChallenge ? 'Public checkout closed itself' : 'Public checkout paused itself', [
+            'checkoutPauseId' => $pause->public_id,
+            'cause' => $cause->value,
+        ]);
+        $this->alert(
+            ($cause === CheckoutGuardPauseCause::NoChallenge ? 'Public checkout has closed itself: ' : 'Public checkout has paused itself: ')
+            .$reason.' Nothing is paid through a public form until an admin resumes it.',
+            'checkoutGuard.pause.'.$pause->public_id,
+            true,
+        );
+    }
+
+    /**
+     * Post an alert to the admins' shared place; one that cannot be posted is logged, at error where it
+     * says that public checkout closed, so it reaches the system faults queue and the log's own alert.
      *
      * @param  string  $text  The alert, which names no value.
      * @param  string  $idempotencyKey  What the transport is given, so a retry posts once.
+     * @param  bool  $closes  Whether it says that public checkout paused or closed.
      */
-    private function alert(string $text, string $idempotencyKey): void
+    private function alert(string $text, string $idempotencyKey, bool $closes): void
     {
         $posted = $this->alerts->post($text, $idempotencyKey);
-        if ($posted instanceof Refusal) {
+        if (! $posted instanceof Refusal) {
+            return;
+        }
+        if ($closes) {
+            $this->log->error('Public checkout closed itself and its alert could not be posted', ['code' => $posted->code->value]);
+        } else {
             $this->log->warning('A checkout guard alert could not be posted', ['code' => $posted->code->value]);
         }
+    }
+
+    /**
+     * The number of the window a moment falls in, counted in whole windows from the epoch, which a claim
+     * of one change is taken for.
+     *
+     * @param  CarbonImmutable  $at  The moment.
+     */
+    private function window(CarbonImmutable $at): int
+    {
+        return intdiv($at->getTimestamp(), $this->conditions->windowMinutes() * 60);
+    }
+
+    /**
+     * The time now, in UTC.
+     */
+    private function moment(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
     }
 
     /**
@@ -233,6 +392,18 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
     private static function paused(string $why): Refusal
     {
         return new Refusal(RefusalCode::CheckoutPaused, 'Payments cannot be taken here just now. Please try again later.', $why);
+    }
+
+    /**
+     * The refusal of a checkout one of whose own sources is at its number.
+     */
+    private static function overLimit(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::OverLimit,
+            'Too many payments have been tried from here just now. Please try again later.',
+            'One of this checkout\'s own sources, its address, the email typed, its link or the signed-in payer, has reached the checkout guard\'s number for one source in its window (SEC-12).',
+        );
     }
 
     /**

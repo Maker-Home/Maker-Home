@@ -15,6 +15,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\RateLimitTargetKind;
+use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -60,7 +61,8 @@ use Illuminate\Validation\Rules\In;
  * First-party only ({@see self::FIRST_PARTY_ONLY}) says that only a first-party frontend's marked key may
  * call the operation. It is held three ways: a route file named `frontend*.php` is loaded under it
  * ({@see self::routeFileMiddleware()}); an operation whose controller is in a `Frontend…` folder, or whose
- * form request declares a secret input ({@see SecretInput}), is a problem without it; and the tables of the
+ * form request declares a secret input ({@see SecretInput}), is a problem without it, but for the public
+ * operations that take a link's secret ({@see self::PUBLIC_LINK_SECRETS}); and the tables of the
  * route walk hold it as a fact of each row. Keeping its own transactions ({@see self::KEEPS_OWN_TRANSACTIONS})
  * says that the layer opens no transaction around the operation's code, which counts a guess outside any
  * transaction and opens its own after the check (SEC-20, R97). It is a problem on an operation that is not
@@ -94,6 +96,17 @@ final readonly class OperationDeclarations
 
     /** The declaration that the layer opens no transaction around an operation's code. */
     public const string KEEPS_OWN_TRANSACTIONS = 'App\\Http\\Middleware\\KeepsOwnTransactions';
+
+    /**
+     * The public operations that take a link's secret, by controller: the one exception to a secret input
+     * being taken by a first-party operation alone, since whoever holds a link's message calls them from
+     * any client (SEC-32, API-19). Each declares itself public.
+     *
+     * @var list<class-string>
+     */
+    public const array PUBLIC_LINK_SECRETS = [
+        ExchangeSinglePurposeLink::class,
+    ];
 
     /** How a controller's folder begins when every operation in it is first-party only. */
     public const string FIRST_PARTY_FOLDER = 'Frontend';
@@ -283,7 +296,7 @@ final readonly class OperationDeclarations
         if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
-        $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['freshProof'], $found['takesIdempotencyKey'])];
+        $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['freshProof'], $found['takesIdempotencyKey'], $found['permissionDeclared'] && $found['permission'] === null)];
         if ($found['requiresIdempotencyKey'] && ! $found['takesIdempotencyKey']) {
             $found['problems'][] = 'declares '.class_basename(RequireIdempotencyKey::class).', and does not keep idempotency: it declares '.class_basename(KeepIdempotency::class).' beside it';
         }
@@ -299,7 +312,7 @@ final readonly class OperationDeclarations
 
     /**
      * The declaration of what a limit is also counted by: a kind, and the field or the path's parameter
-     * for any kind but the caller.
+     * for any kind but the caller; for the caller, the setting it is counted by, where it names one.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -310,7 +323,7 @@ final readonly class OperationDeclarations
     {
         $kind = RateLimitTargetKind::tryFrom($values[0] ?? '');
         $name = $values[1] ?? null;
-        if ($kind === null || count($values) > 2 || ($kind === RateLimitTargetKind::Caller) !== ($name === null) || $name === '') {
+        if ($kind === null || count($values) > 2 || ($kind !== RateLimitTargetKind::Caller && $name === null) || $name === '') {
             $problems[] = 'declares a target to count that is not a field, a path\'s parameter or the caller: '.implode(',', $values);
 
             return null;
@@ -452,7 +465,8 @@ final readonly class OperationDeclarations
 
     /**
      * Where a route breaks the rules of the two declarations made where they apply: an operation of a
-     * `Frontend…` folder, or one whose form request declares a secret input, that is not first-party only;
+     * `Frontend…` folder, or one whose form request declares a secret input, that is not first-party only,
+     * but for a public operation that takes a link's secret ({@see self::PUBLIC_LINK_SECRETS});
      * one that keeps its own transactions and is not first-party, asks a fresh proof or takes an
      * idempotency key; and a first-party operation that takes an idempotency key.
      *
@@ -461,9 +475,10 @@ final readonly class OperationDeclarations
      * @param  bool  $ownTransactions  Whether it declares that it keeps its own transactions.
      * @param  ?FreshProof  $freshProof  The fresh proof it declares; null where it declares none.
      * @param  bool  $idempotencyKey  Whether it takes an idempotency key.
+     * @param  bool  $public  Whether it declares itself public.
      * @return list<string>
      */
-    private function firstPartyProblems(Route $route, bool $firstParty, bool $ownTransactions, ?FreshProof $freshProof, bool $idempotencyKey): array
+    private function firstPartyProblems(Route $route, bool $firstParty, bool $ownTransactions, ?FreshProof $freshProof, bool $idempotencyKey, bool $public): array
     {
         $problems = [];
         $firstPartyOnly = class_basename(self::FIRST_PARTY_ONLY);
@@ -474,7 +489,11 @@ final readonly class OperationDeclarations
         if (! $firstParty && str_starts_with($folder, self::FIRST_PARTY_FOLDER)) {
             $problems[] = "its controller is in the folder {$folder}, whose operations are first-party only, and it does not declare {$firstPartyOnly}";
         }
-        if (! $firstParty) {
+        $linkSecret = in_array($controller, self::PUBLIC_LINK_SECRETS, true);
+        if ($linkSecret && ! $public) {
+            $problems[] = 'is listed among the public operations that take a link\'s secret, and it does not declare itself public';
+        }
+        if (! $firstParty && ! ($linkSecret && $public)) {
             foreach ($this->secretInputs($controller) as $request => $fields) {
                 $problems[] = 'its form request '.class_basename($request).' declares the secret input '.implode(', ', $fields).", which only a first-party operation takes, and it does not declare {$firstPartyOnly}";
             }

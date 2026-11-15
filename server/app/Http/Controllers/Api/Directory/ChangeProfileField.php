@@ -13,8 +13,10 @@ use App\Support\Refusal;
 /**
  * Change a field the organization defines (docs/design.md MEM-13, DIR-1): its name, who sees a value of
  * it and whether a member may show their value in the directory. Who sees a value changes for the values
- * set before as well, and a field no longer offered in the directory stops showing there at once, the
- * members' choices kept.
+ * set before as well, so a class wider than the field's is refused while it has values: the people who
+ * wrote them chose fewer readers, and the field is retired and a new one made instead. A narrower class
+ * goes through. A field no longer offered in the directory stops showing there at once, the members'
+ * choices kept.
  */
 final readonly class ChangeProfileField
 {
@@ -29,7 +31,8 @@ final readonly class ChangeProfileField
      * @param  ChangeProfileFieldRequest  $request  What changes.
      * @param  ProfileFieldRecord  $profileFieldKey  The field in use the path names.
      * @return ProfileField|Refusal A refusal with code `malformed` naming `inDirectory` for a field only
-     *                              admins see that would be offered in the directory.
+     *                              admins see that would be offered in the directory, and naming
+     *                              `visibility` for a wider class while the field has values.
      */
     public function __invoke(ChangeProfileFieldRequest $request, ProfileFieldRecord $profileFieldKey): ProfileField|Refusal
     {

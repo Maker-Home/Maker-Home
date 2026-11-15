@@ -155,10 +155,23 @@ final readonly class StandingService implements MembershipStandings
     #[\Override]
     public function peopleNow(array $people): array
     {
+        return $this->peopleAt($people, $this->days->now());
+    }
+
+    /**
+     * Where each of some people stood at a moment.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, ?Standing> By the people's row keys; null for one no membership covered and who
+     *                               was not suspended then.
+     */
+    #[\Override]
+    public function peopleAt(array $people, \DateTimeImmutable $at): array
+    {
         if ($people === []) {
             return [];
         }
-        $at = $this->days->now();
         $personKeys = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
         $covering = $this->coveringEach($personKeys, $this->days->dayOf($at));
         $personal = $this->personalStandingsAt($covering, $at);

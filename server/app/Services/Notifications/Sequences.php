@@ -20,6 +20,7 @@ use App\Support\Notifications\SequenceStepChannels;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -27,20 +28,31 @@ use Psr\Log\LoggerInterface;
  * Starts sequences and sends their steps as they come due (docs/design.md NTF-4, PAY-23, decision 31).
  *
  * A part starts a sequence about one of its records with {@see start()}, in the transaction that changes
- * the record, so a change rolled back starts nothing; a sequence started for a record already is not
- * started again. {@see sendDue()}, which the scheduled job runs every ten minutes, sends each step that is
- * due: the step's day after the start has come, and for a step that may go by text, the decent hours too
- * (NTF-7). Before it sends, it asks the reason check its notification names of each recipient the
+ * the record, so a change rolled back starts nothing; a start outside any transaction throws, since a
+ * crash between the change's commit and the start would leave a record whose sequence never starts. A
+ * sequence started for a record already is not started again. {@see sendDue()}, which the scheduled job
+ * runs every ten minutes, sends each step that is due: the step's day after the start has come, and for
+ * a step that may go by text, the decent hours too (NTF-7). Before it sends, it asks the reason check its notification names of each recipient the
  * sequence's receivers give now: the step goes to those it still holds for, and where it holds for none,
- * or the record is gone, the step is not sent and the sequence stops there. A step goes to each recipient
- * on every one of its channels that the one decider of channels allows them, so a later step with more
- * channels reaches further (PAY-23): what the person chose, a chat account they have, a consent to texts,
- * and the decent hours of texts all still count.
+ * or the record is gone, the step is not sent and the sequence stops there; a message of the step left
+ * waiting for a recipient its reason no longer holds for is marked failed, so it waits for nothing. A
+ * step goes to each recipient on the channels the one decider of channels sends a step on together
+ * ({@see ChannelChoice::sentTogether()}), each falling back as that decider rules, so a later step with
+ * more channels reaches further (PAY-23) and a step is never silent for a person the system can reach:
+ * what the person chose, a chat account they have, a consent to texts, and the decent hours of texts
+ * all still count.
  *
  * Each step is claimed before it is sent, so it is sent once, and its messages are sent for the step's
  * own origin, so a step sent again by a run that took it over tells nobody twice. A message a transport
  * cannot take now leaves the step for the next run. One run at a time: a run that finds another at work
  * ends at once.
+ *
+ * A run never ends a sequence it cannot read. A step whose sequence this process does not declare, or
+ * whose number is past the steps its setting holds now, is left waiting, so it goes on once the code or
+ * the steps are back; the run logs one warning with how many it left so. A sequence whose stored steps
+ * fail their check, as one naming a notification a release dropped does, has its steps left waiting
+ * too, and the run logs it once as an error. A step that throws is logged as an error with its context
+ * and its claim let go, and the run goes on to the next.
  */
 final readonly class Sequences
 {
@@ -63,6 +75,8 @@ final readonly class Sequences
      * @param  NamedLock  $locks  The lock a run holds.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  ConnectionInterface  $database  Whether a start is made inside a transaction.
+     * @param  MessageDelivery  $delivery  Settles a message of a step left waiting for nothing.
      */
     public function __construct(
         private NotificationSequences $sequences,
@@ -77,6 +91,8 @@ final readonly class Sequences
         private NamedLock $locks,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private ConnectionInterface $database,
+        private MessageDelivery $delivery,
     ) {}
 
     /**
@@ -86,10 +102,14 @@ final readonly class Sequences
      * @param  PublicId  $subjectId  The public id of the record it is about.
      * @return bool Whether it was started now: false where it was started for the record already.
      *
-     * @throws \LogicException When no sequence has the key.
+     * @throws \LogicException When no sequence has the key, or no transaction is open: a start is made in
+     *                         the transaction that changes the record it is about.
      */
     public function start(string $key, PublicId $subjectId): bool
     {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException("The sequence {$key} is started in the transaction that changes the record it is about.");
+        }
         if ($this->sequences->find($key) === null) {
             throw new \LogicException("No sequence has the key {$key}.");
         }
@@ -113,8 +133,10 @@ final readonly class Sequences
             return null;
         }
         try {
+            $steps = $this->readableSteps();
             $done = 0;
             $after = 0;
+            $unknown = 0;
             do {
                 $batch = $this->sends->waiting($this->clock->now(), $after, self::BATCH);
                 foreach ($batch as $row) {
@@ -122,11 +144,25 @@ final readonly class Sequences
                     if ($done >= $most) {
                         break 2;
                     }
-                    if ($this->work($row)) {
+                    $sequence = $this->sequences->find($row['sequenceKey']);
+                    $readable = $steps[$row['sequenceKey']] ?? null;
+                    if ($sequence !== null && $readable === null) {
+                        // Its stored steps fail their check, which was logged once for the run.
+                        continue;
+                    }
+                    if ($sequence === null || ! isset($readable[$row['step']])) {
+                        $unknown++;
+
+                        continue;
+                    }
+                    if ($this->workGuarded($sequence, $readable, $row)) {
                         $done++;
                     }
                 }
             } while (count($batch) === self::BATCH);
+            if ($unknown > 0) {
+                $this->log->warning('Steps of sequences were left waiting, their sequence or step not found', ['steps' => $unknown]);
+            }
 
             return $done;
         } finally {
@@ -135,29 +171,69 @@ final readonly class Sequences
     }
 
     /**
-     * Send or stop one waiting step, where it is due.
+     * The steps of each sequence declared, as their settings hold them now, by key: null for a sequence
+     * whose stored steps fail their check, which is logged as an error once, so its steps wait and the
+     * run goes on.
      *
+     * @return array<string, ?list<SequenceStep>>
+     */
+    private function readableSteps(): array
+    {
+        $steps = [];
+        foreach ($this->sequences->all() as $sequence) {
+            $problem = $this->sequences->problem($this->settings->structured($sequence->settingName()));
+            if ($problem !== null) {
+                $this->log->error('The stored steps of a sequence fail their check, and its steps wait', ['sequenceKey' => $sequence->key, 'problem' => $problem]);
+                $steps[$sequence->key] = null;
+
+                continue;
+            }
+            $steps[$sequence->key] = $this->sequences->stepsOf($sequence, $this->settings);
+        }
+
+        return $steps;
+    }
+
+    /**
+     * Send or stop one waiting step, where it is due; a step that throws is logged as an error and its
+     * claim let go, so one step never ends the run.
+     *
+     * @param  NotificationSequence  $sequence  Its sequence.
+     * @param  list<SequenceStep>  $steps  The sequence's steps as stored now, which hold the step.
      * @param  array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}  $row  The step.
      * @return bool Whether it was sent or stopped.
      */
-    private function work(array $row): bool
+    private function workGuarded(NotificationSequence $sequence, array $steps, array $row): bool
     {
-        $now = $this->clock->now();
-        $context = ['sequenceKey' => $row['sequenceKey'], 'subjectId' => $row['subjectId'], 'step' => $row['step']];
-        $sequence = $this->sequences->find($row['sequenceKey']);
-        $steps = $sequence === null ? [] : $this->sequences->stepsOf($sequence, $this->settings);
-        $step = $steps[$row['step']] ?? null;
-        if ($sequence === null || $step === null) {
-            // The sequence is no longer declared, or its steps were changed to fewer: it has nothing more to send.
-            if ($this->sends->claim($row['id'], $now)) {
-                $this->sends->stopped($row['id'], $now);
-                $this->log->info('A sequence ended with no step left to send', $context);
-
-                return true;
-            }
+        try {
+            return $this->work($sequence, $steps, $row);
+        } catch (\Throwable $failure) {
+            $this->sends->release($row['id']);
+            $this->log->error('A step of a sequence failed, and waits for the next run', [
+                'sequenceKey' => $row['sequenceKey'],
+                'subjectId' => $row['subjectId'],
+                'step' => $row['step'],
+                'exception' => $failure::class,
+                'error' => $failure->getMessage(),
+            ]);
 
             return false;
         }
+    }
+
+    /**
+     * Send or stop one waiting step, where it is due.
+     *
+     * @param  NotificationSequence  $sequence  Its sequence.
+     * @param  list<SequenceStep>  $steps  The sequence's steps as stored now, which hold the step.
+     * @param  array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}  $row  The step.
+     * @return bool Whether it was sent or stopped.
+     */
+    private function work(NotificationSequence $sequence, array $steps, array $row): bool
+    {
+        $now = $this->clock->now();
+        $context = ['sequenceKey' => $row['sequenceKey'], 'subjectId' => $row['subjectId'], 'step' => $row['step']];
+        $step = $steps[$row['step']];
         if ($row['startedAt']->addDays($step->afterDays) > CarbonImmutable::instance($now)
             || (in_array(Channel::Text, $step->channels, true) && ! $this->hours->decentNow())
             || ! $this->sends->claim($row['id'], $now)) {
@@ -173,10 +249,10 @@ final readonly class Sequences
         $entry = $this->catalogue->find($step->notificationKey);
         $waiting = false;
         foreach ($targets as $target) {
-            $channels = $entry === null ? [] : $this->stepChannels->during($row['publicId'], $step->channels, fn (): array => $this->choice->allowed($entry, $target, $row['publicId']));
+            $channels = $entry === null ? [] : $this->stepChannels->during($row['publicId'], $step->channels, fn (): array => $this->choice->sentTogether($entry, $target, $row['publicId']));
             foreach ($channels as $channel) {
                 try {
-                    $this->stepChannels->during($row['publicId'], [$channel], fn (): null => $this->notifier->send($step->notificationKey, $target, $row['publicId']));
+                    $this->stepChannels->during($row['publicId'], $step->channels, fn (): null => $this->notifier->send($step->notificationKey, $target, $row['publicId']), $channel);
                 } catch (MessageNotYetSent) {
                     $waiting = true;
                 }
@@ -196,11 +272,12 @@ final readonly class Sequences
 
     /**
      * The recipients a step goes to now: those its sequence's receivers give for its record, of whom its
-     * notification's reason still holds.
+     * notification's reason still holds. A message of the step left waiting for a recipient it no longer
+     * holds for is marked failed, so it waits for nothing.
      *
      * @param  NotificationSequence  $sequence  The sequence.
      * @param  SequenceStep  $step  The step.
-     * @param  array{subjectId: string}  $row  The step's row.
+     * @param  array{publicId: string, subjectId: string}  $row  The step's row.
      * @return list<NotificationTarget>
      *
      * @throws \LogicException When the sequence's receivers or the notification's reason check is not of
@@ -223,6 +300,16 @@ final readonly class Sequences
             return [];
         }
 
-        return array_values(array_filter($receivers->targets($sequence, $subjectId), static fn (NotificationTarget $target): bool => $reason->stillHolds($entry, $target)));
+        $holding = [];
+        foreach ($receivers->targets($sequence, $subjectId) as $target) {
+            if ($reason->stillHolds($entry, $target)) {
+                $holding[] = $target;
+
+                continue;
+            }
+            $this->delivery->settleWaiting($row['publicId'], $entry, $target->recipient, []);
+        }
+
+        return $holding;
     }
 }

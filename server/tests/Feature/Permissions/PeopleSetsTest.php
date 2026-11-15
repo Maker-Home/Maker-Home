@@ -10,8 +10,10 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\PeopleSets\MembersInGoodStanding;
+use App\Services\Permissions\RoleService;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 
@@ -118,6 +120,24 @@ final class PeopleSetsTest extends PermissionsTestCase
         $sets->add(PeopleSetKey::GoodStanding, fn (): PeopleSet => $this->app->make(MembersInGoodStanding::class));
         $this->expectException(\LogicException::class);
         $sets->add(PeopleSetKey::GoodStanding, fn (): PeopleSet => $this->app->make(MembersInGoodStanding::class));
+    }
+
+    public function test_each_set_says_whether_it_can_be_chosen_with_the_record_it_names(): void
+    {
+        $plan = $this->asSomeone(fn (): Plan => $this->memberships->plan());
+        $role = $this->role();
+        $retired = $this->role();
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, null)));
+
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::GoodStanding)));
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::GoodStandingOrGrace)));
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::OnPlan, $plan->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::OnPlan, $this->ids->next()->value)), 'A plan not on record.');
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::RoleHolders, $retired->public_id)), 'A role since retired.');
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::RoleHolders, $plan->public_id)), 'A plan is no role.');
+        $this->assertFalse($this->app->make(MembersInGoodStanding::class)->choosable($plan->public_id), 'A set that names no record takes none.');
+        $this->assertFalse((new PeopleSets)->choosable(new PeopleSetChoice(PeopleSetKey::GoodStanding)), 'A set nobody registered.');
     }
 
     public function test_a_set_is_chosen_with_a_record_exactly_when_it_names_one(): void

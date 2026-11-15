@@ -6,20 +6,22 @@ namespace App\Support\SignIn;
 
 use App\Enums\SettingType;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
  * The settings of single-purpose links (docs/design.md SEC-32, R33): how long each kind of link lives
- * from when it is made, whether it works once, and how long the token it is exchanged for lives and may
- * sit idle. Lifetimes are numbers of seconds.
+ * from when it is made, and how long the token it is exchanged for lives and may sit idle. Lifetimes are
+ * numbers of seconds.
  *
  * They start from SEC-32's table. A link to pay what is overdue lives while its case is open and works
  * until it is paid, which its case answers; its setting is the longest it may wait. A link to confirm a
- * mailing list sign-up lives some days, and works once. A link to manage an address's subscriptions lives
- * while the address is on a list, and works any number of times. A link to stop a recurring donation
- * lives while the donation recurs, and works once. Once means one exchange: a second exchange of such a
- * link is refused, whoever makes it.
+ * mailing list sign-up lives some days. A link to manage an address's subscriptions lives while the
+ * address is on a list. A link to stop a recurring donation lives while the donation recurs. Whether a
+ * link works once is no setting: once means one completed act, never one opening, and follows from the
+ * record, whose owner answers that it no longer stands once the act is done ({@see SinglePurposeLinkKinds}).
+ * A link may so be opened any number of times, by a mail scanner first, until its act is done.
  */
 final class SinglePurposeLinkSettings
 {
@@ -43,16 +45,6 @@ final class SinglePurposeLinkSettings
     }
 
     /**
-     * The name of the setting that says whether a link of a kind works for one exchange alone.
-     *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
-     */
-    public static function worksOnce(SinglePurposeLinkKind $kind): string
-    {
-        return $kind->value.'LinkWorksOnce';
-    }
-
-    /**
      * The settings this part declares.
      *
      * @return list<SettingDeclaration>
@@ -65,7 +57,6 @@ final class SinglePurposeLinkSettings
         ];
         foreach (SinglePurposeLinkKind::cases() as $kind) {
             $declarations[] = new SettingDeclaration(self::lifetime($kind), SettingType::Integer, self::defaultLifetime($kind));
-            $declarations[] = new SettingDeclaration(self::worksOnce($kind), SettingType::Boolean, self::defaultWorksOnce($kind));
         }
 
         return $declarations;
@@ -101,21 +92,6 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkKind::ConfirmSubscription => 604_800,
             SinglePurposeLinkKind::ManageSubscriptions,
             SinglePurposeLinkKind::StopDonation => 31_536_000,
-        };
-    }
-
-    /**
-     * Whether a link of a kind works once until a setting says otherwise.
-     *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
-     */
-    private static function defaultWorksOnce(SinglePurposeLinkKind $kind): bool
-    {
-        return match ($kind) {
-            SinglePurposeLinkKind::PayOverdue,
-            SinglePurposeLinkKind::ManageSubscriptions => false,
-            SinglePurposeLinkKind::ConfirmSubscription,
-            SinglePurposeLinkKind::StopDonation => true,
         };
     }
 }

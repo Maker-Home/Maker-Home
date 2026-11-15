@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Reports;
 
-use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Reports\CreateReportScheduleRequest;
 use App\Http\Resources\Reports\ReportSchedule;
 use App\Services\Permissions\RoleService;
@@ -18,8 +17,9 @@ use App\Support\Refusal;
  * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly (docs/design.md REP-5,
  * REP-7, SLK-10), to the holders of a role, worked out each time it is sent, or to a shared place, with
  * a proof each time. A report that holds personal data sent to a role is an export path, so its maker
- * needs the permission to export personal data; a place is posted only the report's name, its day and
- * how many rows it found.
+ * needs the permission to export personal data. It is made with the parameters and the group of the
+ * saved view it names, copied then; a place is posted only the report's name and its day, with how many
+ * rows it found only for a report that holds no personal data.
  */
 final readonly class CreateReportSchedule
 {
@@ -53,26 +53,16 @@ final readonly class CreateReportSchedule
         $roleId = $request->roleId();
         $role = $roleId === null ? null : $this->roles->find($roleId);
         if ($definition === null || $maker === null) {
-            return self::unknown('reportKey');
+            return ReportSchedules::unknownReference('reportKey');
         }
         if ($viewId !== null && $view === null) {
-            return self::unknown('savedViewId');
+            return ReportSchedules::unknownReference('savedViewId');
         }
         if ($roleId !== null && $role === null) {
-            return self::unknown('roleId');
+            return ReportSchedules::unknownReference('roleId');
         }
         $schedule = $this->schedules->create($caller, $maker, $definition, $view, $request->frequency(), $role, $request->place());
 
         return $schedule instanceof Refusal ? $schedule : ReportSchedule::of($schedule, $this->schedules->namesOf($schedule));
-    }
-
-    /**
-     * The refusal of a reference to something that is not there.
-     *
-     * @param  string  $field  The field that names it.
-     */
-    private static function unknown(string $field): Refusal
-    {
-        return new Refusal(RefusalCode::UnknownReference, 'Something this names is not there.', 'The report, the saved view or the role named was not found.', [$field => 'Not found.']);
     }
 }

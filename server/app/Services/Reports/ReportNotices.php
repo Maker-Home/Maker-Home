@@ -19,20 +19,29 @@ use App\Support\Reports\KeptReportRun;
 use App\Support\System\SystemSettings;
 
 /**
- * The reports part's two notices (docs/design.md REP-5, REP-8, SLK-10, MSG-2): a run is ready, to the
- * person it was run for, once a heavy one is done or a schedule ran it for them; and a schedule's post
- * to a shared place. Neither carries a row: the person opens the run, which shows them only what they
- * may see, and the post says the report's name, its day and how many rows it found, since nothing
- * personal goes to a shared place (SLK-9). Each is sent outside any transaction, once for one run or
- * one schedule's day, the notifier sending nothing twice for one origin.
+ * The reports part's notices (docs/design.md REP-5, REP-8, SLK-8, SLK-10, MSG-2): a run is ready, to the
+ * person it was run for, once a heavy one is done or a schedule ran it for them; a heavy run could not be
+ * made, to its person, so nobody waits for one that never comes; and a schedule's post
+ * to a shared place. None carries a row: the person opens the run, which shows them only what they may
+ * see. A post says the report's name and its day, and how many rows it found only for a report that
+ * holds no personal data: a count of people of one kind is told to everyone in the place, so for a
+ * report that holds personal data the post carries no count (SLK-9). A link goes only while the
+ * frontend's address is set, and the words read whole without one. Each is sent outside any
+ * transaction, once for one run or one schedule's day, the notifier sending nothing twice for one origin.
  */
 final readonly class ReportNotices
 {
     /** A run is ready, to its person. */
     public const string RUN_READY = 'report.ready';
 
-    /** A schedule's post to a shared place. */
+    /** A heavy run could not be made, to its person. */
+    public const string RUN_FAILED = 'report.failed';
+
+    /** A schedule's post to a shared place, of a report that holds no personal data. */
     public const string POSTED = 'report.posted';
+
+    /** A schedule's post to a shared place, of a report that holds personal data: with no count. */
+    public const string POSTED_PERSONAL = 'report.postedPersonal';
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -60,8 +69,20 @@ final readonly class ReportNotices
                 canBeTurnedOff: true,
                 everywhere: false,
                 timing: Timing::AtOnce,
-                defaults: [Wording::long('{reportName} is ready', 'The report {reportName} for {day} is ready. Open it at {link}.'), Wording::short('The report {reportName} for {day} is ready: {link}')],
+                defaults: [Wording::long('{reportName} is ready', 'The report {reportName} for {day} is ready among your reports. {link}'), Wording::short('The report {reportName} for {day} is ready among your reports. {link}')],
                 samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'link' => 'the address of the run'],
+            ),
+            new NotificationEntry(
+                key: self::RUN_FAILED,
+                hook: null,
+                receivers: null,
+                audience: Audience::Person,
+                channels: [Channel::Email, Channel::ChatDirectMessage],
+                canBeTurnedOff: true,
+                everywhere: false,
+                timing: Timing::AtOnce,
+                defaults: [Wording::long('{reportName} could not be made', 'The report {reportName} for {day} could not be made. Run it again, and tell an admin if it fails again. {link}'), Wording::short('The report {reportName} for {day} could not be made. Run it again, and tell an admin if it fails again. {link}')],
+                samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'link' => 'the address of the reports'],
             ),
             new NotificationEntry(
                 key: self::POSTED,
@@ -74,6 +95,18 @@ final readonly class ReportNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::short('{reportName} for {day}: {rowCount} rows. {link}')],
                 samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'rowCount' => '12', 'link' => 'the address of the reports'],
+            ),
+            new NotificationEntry(
+                key: self::POSTED_PERSONAL,
+                hook: null,
+                receivers: null,
+                audience: Audience::Channel,
+                channels: [Channel::ChatChannel],
+                canBeTurnedOff: false,
+                everywhere: false,
+                timing: Timing::AtOnce,
+                defaults: [Wording::short('{reportName} for {day} is ready among the reports. {link}')],
+                samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'link' => 'the address of the reports'],
             ),
         ];
     }
@@ -92,29 +125,48 @@ final readonly class ReportNotices
         $this->notifier->send(self::RUN_READY, new NotificationTarget(Recipient::person($person), [
             'reportName' => $reportName,
             'day' => self::days($run),
-            'link' => $this->frontend().'/admin/reportRuns/'.$run->publicId->value,
+            'link' => $this->link('/admin/reportRuns/'.$run->publicId->value),
         ]), self::RUN_READY.'.'.$run->publicId->value);
     }
 
     /**
-     * Post a schedule's report to its shared place.
+     * Tell a person a heavy run of theirs could not be made.
+     *
+     * @param  Person  $person  Whom it was run for.
+     * @param  string  $reportName  The report's name.
+     * @param  KeptReportRun  $run  The run, failed.
+     *
+     * @throws \LogicException Inside a transaction.
+     */
+    public function runFailed(Person $person, string $reportName, KeptReportRun $run): void
+    {
+        $this->notifier->send(self::RUN_FAILED, new NotificationTarget(Recipient::person($person), [
+            'reportName' => $reportName,
+            'day' => self::days($run),
+            'link' => $this->link('/admin/reports'),
+        ]), self::RUN_FAILED.'.'.$run->publicId->value);
+    }
+
+    /**
+     * Post a schedule's report to its shared place: with how many rows it found only where the report
+     * holds no personal data.
      *
      * @param  SharedPlace  $place  Where.
      * @param  string  $reportName  The report's name.
      * @param  KeptReportRun  $run  The run the schedule made, done.
-     * @param  int  $rowCount  How many rows it found.
+     * @param  ?int  $rowCount  How many rows it found; null for a report that holds personal data.
      * @param  string  $origin  The schedule and its day, so a second send that day posts nothing.
      *
      * @throws \LogicException Inside a transaction.
      */
-    public function posted(SharedPlace $place, string $reportName, KeptReportRun $run, int $rowCount, string $origin): void
+    public function posted(SharedPlace $place, string $reportName, KeptReportRun $run, ?int $rowCount, string $origin): void
     {
-        $this->notifier->send(self::POSTED, new NotificationTarget(Recipient::place($place), [
-            'reportName' => $reportName,
-            'day' => self::days($run),
-            'rowCount' => (string) $rowCount,
-            'link' => $this->frontend().'/admin/reports',
-        ]), self::POSTED.'.'.$origin);
+        $values = ['reportName' => $reportName, 'day' => self::days($run), 'link' => $this->link('/admin/reports')];
+        $key = $rowCount === null ? self::POSTED_PERSONAL : self::POSTED;
+        if ($rowCount !== null) {
+            $values = ['reportName' => $reportName, 'day' => self::days($run), 'rowCount' => (string) $rowCount, 'link' => $values['link']];
+        }
+        $this->notifier->send($key, new NotificationTarget(Recipient::place($place), $values), $key.'.'.$origin);
     }
 
     /**
@@ -128,10 +180,15 @@ final readonly class ReportNotices
     }
 
     /**
-     * The frontend's address, with no slash at its end.
+     * The link to a page of the frontend; empty while the frontend's address is not set, so a message
+     * never carries a path alone (SLK-8).
+     *
+     * @param  string  $path  The page's path, from its first slash.
      */
-    private function frontend(): string
+    private function link(string $path): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+
+        return $address === '' ? '' : $address.$path;
     }
 }

@@ -45,8 +45,10 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(CheckoutGuardSettings::WINDOW_MINUTES, SettingChecks::between(1, 1440));
-        $checks->add(CheckoutGuardSettings::CHALLENGE_DECLINES, SettingChecks::atLeast(1));
-        $checks->add(CheckoutGuardSettings::PAUSE_DECLINES, SettingChecks::atLeast(2));
+        $checks->add(CheckoutGuardSettings::SOURCE_DECLINES, SettingChecks::atLeast(1));
+        $checks->add(CheckoutGuardSettings::SOURCE_STARTS, SettingChecks::atLeast(1));
+        $checks->add(CheckoutGuardSettings::CHALLENGE_DECLINES, SettingChecks::atLeast(2));
+        $checks->add(CheckoutGuardSettings::PAUSE_DECLINES, SettingChecks::atLeast(3));
 
         $dependents = $this->app->make(PluginDependents::class);
         // A checkout's challenge is asked through the plugin the setting names, or the one in use (INT-15, R213).

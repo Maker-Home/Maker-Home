@@ -54,7 +54,7 @@ final readonly class NotificationPreference implements PersonRecordAnswer
     {
         $chosenChannels = $choice === null ? $entry->channels : array_values(array_filter($choice->chosenChannels(), $entry->uses(...)));
 
-        return new self($personId, $entry->key, $entry->channels, $entry->canBeTurnedOff, $entry->everywhere, $choice !== null, $choice === null || $choice->wanted, $chosenChannels);
+        return new self($personId, $entry->key, $entry->channels, $entry->canBeTurnedOff, $entry->everywhere, $choice !== null, $choice === null || $choice->isWanted(), $chosenChannels);
     }
 
     /**

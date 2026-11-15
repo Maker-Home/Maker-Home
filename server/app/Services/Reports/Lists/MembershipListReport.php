@@ -14,6 +14,7 @@ use App\Enums\Reports\ReportPeriodKind;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -23,7 +24,9 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The list of memberships, declared as a report (docs/design.md REP-3, ADM-1): every membership on
  * file on a day, with its holder, its plan and where it stood at that day's end. It needs the
- * permission that lists memberships, and holds personal data.
+ * permission that lists memberships, and holds personal data. A row tells that its holder holds a
+ * membership, which is of the class `account`, so a row is kept only for a caller who sees that class on
+ * its holder, and a run kept to one standing filters on a field of that class (SEC-10).
  */
 final readonly class MembershipListReport implements ReportDefinition
 {
@@ -81,7 +84,7 @@ final readonly class MembershipListReport implements ReportDefinition
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()))];
+        return [new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), filters: VisibilityClass::Account)];
     }
 
     /**
@@ -143,6 +146,36 @@ final readonly class MembershipListReport implements ReportDefinition
     public function isHeavy(): bool
     {
         return false;
+    }
+
+    /**
+     * A row tells that its holder holds a membership.
+     */
+    #[\Override]
+    public function rowClass(): VisibilityClass
+    {
+        return VisibilityClass::Account;
+    }
+
+    /**
+     * A past day tells when each membership was recorded, which is of the class its rows already ask.
+     */
+    #[\Override]
+    public function pastDayClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * It has no money column.
+     *
+     * @param  ReportQuery  $query  The query.
+     * @return array<string, list<Money>>
+     */
+    #[\Override]
+    public function moneyTotals(ReportQuery $query): array
+    {
+        return [];
     }
 
     /**

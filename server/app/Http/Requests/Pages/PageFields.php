@@ -7,6 +7,7 @@ namespace App\Http\Requests\Pages;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Support\Pages\PageText;
+use App\Support\Pages\PlainPageText;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -14,10 +15,14 @@ use Illuminate\Validation\Validator;
 /**
  * The rules the pages part's form requests share (docs/design.md CNT-1): a title, a body, and an
  * audience, which is an object naming a set of people and, for a set that names one, the plan or role,
- * or null for everyone.
+ * or null for everyone. A body may be empty, for a page that is a title and its files, so it is one of
+ * the fields whose whole value is the caller's own ({@see OWN_VALUES}).
  */
 final class PageFields
 {
+    /** The fields that take a blank string as any other value: the body. */
+    public const array OWN_VALUES = ['body'];
+
     /** What a plan's or a role's id is. */
     private const string RECORD_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
@@ -30,8 +35,8 @@ final class PageFields
     public static function rules(bool $required): array
     {
         return [
-            'title' => [$required ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PageText::TITLE_PATTERN],
-            'body' => [$required ? 'present' : 'sometimes', 'string', 'max:'.PageText::BODY_MAX, PageText::BODY_PATTERN],
+            'title' => [$required ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
+            'body' => [$required ? 'present' : 'sometimes', 'string', 'max:'.PageText::BODY_MAX, PlainPageText::body()],
             'audience' => [$required ? 'present' : 'sometimes', 'nullable', 'array', 'min:1'],
             'audience.set' => ['required_with:audience', Rule::enum(PeopleSetKey::class)],
             'audience.recordId' => ['sometimes', 'string', self::RECORD_ID_PATTERN],

@@ -60,6 +60,7 @@ final class NotificationEntryTest extends TestCase
             'a typed value that is a secret one' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], typedParameters: ['code' => 'a code'])],
             'a typed value with no neutral text' => [static fn (): NotificationEntry => self::entry(typedParameters: ['name' => ' '])],
             'a typed value that is not a parameter' => [static fn (): NotificationEntry => self::entry(typedParameters: ['nickname' => 'there'])],
+            'a timing nothing carries out' => [static fn (): NotificationEntry => self::entry(timing: Timing::DecentHour)],
         ];
     }
 
@@ -144,7 +145,7 @@ final class NotificationEntryTest extends TestCase
             $catalogue->declare($entry);
         }
 
-        $this->assertCount(17, $catalogue->all());
+        $this->assertCount(19, $catalogue->all());
         $this->assertSame([], array_filter($entries, static fn (NotificationEntry $entry): bool => $entry->canBeTurnedOff));
         $this->assertSame(['security.secondFactorReset', 'security.signInAddressChanged'], array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->everywhere))));
         foreach ($entries as $entry) {
@@ -167,6 +168,7 @@ final class NotificationEntryTest extends TestCase
      * @param  list<string>  $secretParameters  Its secret parameters.
      * @param  array<string, string>  $typedParameters  Its typed parameters, with their neutral text.
      * @param  array<string, string|int|bool>  $onlyWhen  The facts it is sent for.
+     * @param  Timing  $timing  When it goes.
      */
     private static function entry(
         string $key = 'test.notice',
@@ -179,6 +181,7 @@ final class NotificationEntryTest extends TestCase
         array $secretParameters = [],
         array $typedParameters = [],
         array $onlyWhen = [],
+        Timing $timing = Timing::AtOnce,
     ): NotificationEntry {
         return new NotificationEntry(
             key: $key,
@@ -188,7 +191,7 @@ final class NotificationEntryTest extends TestCase
             channels: $channels,
             canBeTurnedOff: true,
             everywhere: false,
-            timing: Timing::AtOnce,
+            timing: $timing,
             defaults: $defaults ?? [Wording::long('S {name}', 'B {name}'), Wording::short('B {name}')],
             samples: $samples,
             secretParameters: $secretParameters,

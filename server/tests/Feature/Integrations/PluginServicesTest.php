@@ -35,7 +35,8 @@ final class PluginServicesTest extends IntegrationsTestCase
     {
         $given = new ServicesGiven;
         $this->app->instance(ServicesGiven::class, $given);
-        $plugin = $this->enable($this->placePlugin(['class' => ServiceTaker::class, 'services' => PluginFolders::SERVICES, 'webhook' => null]));
+        // A message transport that carries text, the one kind of plugin given the taker of text replies.
+        $plugin = $this->enable($this->placePlugin(['class' => ServiceTaker::class, 'abilities' => ['carriesEmail', 'carriesText'], 'services' => PluginFolders::SERVICES, 'webhook' => null]));
 
         $this->assertInstanceOf(InstalledPlugin::class, $plugin);
         $this->assertSame(PluginState::InUse, $plugin->state);

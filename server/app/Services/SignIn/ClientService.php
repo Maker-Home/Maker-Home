@@ -225,20 +225,26 @@ final readonly class ClientService
 
     /**
      * The client personal tokens are issued through, made the first time one is needed. It is never
-     * listed and nobody signs in through it.
+     * listed and nobody signs in through it. It is looked for first, so the one that is there is answered
+     * with no lock; only making it takes the lock, and looks again once the lock is held, so two first
+     * uses make one. A caller's transaction so holds no lock wider than its own records.
      *
      * @throws \RuntimeException When its lock cannot be taken.
      */
     public function personalAccessClient(): Client
     {
+        $found = $this->foundPersonalAccessClient();
+        if ($found !== null) {
+            return $found;
+        }
+
         return $this->database->transaction(function (): Client {
             if (! $this->locks->takeForTransaction(self::PERSONAL_ACCESS_LOCK, 10.0)) {
                 throw new \RuntimeException('The lock on the personal tokens\' client was not given in time.');
             }
-            foreach (Client::query()->where('revoked', false)->orderBy('created_at')->get() as $client) {
-                if ($client->hasGrantType(Client::PERSONAL_ACCESS_GRANT)) {
-                    return $client;
-                }
+            $found = $this->foundPersonalAccessClient();
+            if ($found !== null) {
+                return $found;
             }
             $client = new Client;
             $client->forceFill([
@@ -253,6 +259,20 @@ final readonly class ClientService
 
             return $client;
         });
+    }
+
+    /**
+     * The client personal tokens are issued through, where it was made; null before the first.
+     */
+    private function foundPersonalAccessClient(): ?Client
+    {
+        foreach (Client::query()->where('revoked', false)->orderBy('created_at')->get() as $client) {
+            if ($client->hasGrantType(Client::PERSONAL_ACCESS_GRANT)) {
+                return $client;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -20,8 +20,9 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One person's choice for one notification of the catalogue (docs/design.md NTF-3): whether they want it,
- * and the channels they want it on, in the order they want them tried. A notification they made no
+ * One person's choice for one notification of the catalogue (docs/design.md NTF-3): the channels they
+ * want it on, in the order they want them tried, none where they switched it off, so whether they want it
+ * follows from the channels ({@see isWanted()}) and is not stored. A notification they made no
  * choice for has its own defaults, so a row is written only when they choose. Made, changed and removed
  * only through {@see NotificationPreferenceBook}.
  *
@@ -29,13 +30,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $person_id
  * @property string $notification_key The notification's key in the catalogue.
- * @property bool $wanted Whether they want it at all.
  * @property string $channels The channels' values, in their order, with a space between; empty when not wanted.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('notification_preferences')]
-#[Fillable(['person_id', 'notification_key', 'wanted', 'channels'])]
+#[Fillable(['person_id', 'notification_key', 'channels'])]
 final class NotificationPreference extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -54,7 +54,6 @@ final class NotificationPreference extends Model implements AuditedRecord, Recor
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'notification_key' => AuditClass::Ordinary,
-            'wanted' => AuditClass::Ordinary,
             'channels' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -90,6 +89,14 @@ final class NotificationPreference extends Model implements AuditedRecord, Recor
     public function personKey(): int
     {
         return $this->person_id;
+    }
+
+    /**
+     * Whether they want the notification at all: they chose at least one channel for it.
+     */
+    public function isWanted(): bool
+    {
+        return $this->channels !== '';
     }
 
     /**
@@ -130,7 +137,6 @@ final class NotificationPreference extends Model implements AuditedRecord, Recor
     {
         return [
             'person_id' => 'integer',
-            'wanted' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

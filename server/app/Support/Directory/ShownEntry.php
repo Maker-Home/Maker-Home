@@ -7,7 +7,7 @@ namespace App\Support\Directory;
 use App\Models\People\Person;
 
 /**
- * What the directory shows of one person now (docs/design.md DIR-1, DIR-4, D187): only what they chose,
+ * What the directory shows of one person now (docs/design.md DIR-1, DIR-4): only what they chose,
  * only while they are listed and in good standing or grace, and of a person not known to be an adult
  * nothing but the name.
  */

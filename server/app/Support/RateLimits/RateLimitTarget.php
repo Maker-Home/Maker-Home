@@ -18,10 +18,12 @@ use Illuminate\Http\Request;
  * limiter then counts the call against that target as well as against its source. A target on a class
  * that counts none is a fault the limiter throws for, never a target passed over.
  *
- * A target is counted by its class's number, but for an address a member typed for their own messages,
- * made only by {@see self::typedAddress()}: that one is counted by its own setting, under the setting's
- * name, so every class that mails the address adds to one count and the class's allowance never loosens
- * the brake on mail to a stranger's address (SEC-14). Nothing else names a setting.
+ * A target is counted by its class's number, but where it names a setting of its own: then it is counted
+ * by that setting's number, under the setting's name, so every class aimed at it adds to one count. An
+ * address a member typed for their own messages, made only by {@see self::typedAddress()}, always names
+ * the typed address's setting, so the class's allowance never loosens the brake on mail to a stranger's
+ * address (SEC-14). An operation that declares a setting for its target names it on its route
+ * ({@see CountTarget::caller()}), as the directory's search does (DIR-2).
  */
 final readonly class RateLimitTarget
 {
@@ -34,13 +36,16 @@ final readonly class RateLimitTarget
     /**
      * @param  string  $subject  A few words naming the target, the same for every call at it, such as
      *                           `signInLink:` and a session's id.
+     * @param  ?string  $countedUnder  The setting whose number it is counted by, in place of its class's;
+     *                                 null for its class's number.
      *
-     * @throws \InvalidArgumentException When it is empty, or names a typed address made by hand.
+     * @throws \InvalidArgumentException When it is empty, names a typed address made by hand, or names an
+     *                                   empty setting.
      */
-    public function __construct(public string $subject)
+    public function __construct(public string $subject, private ?string $countedUnder = null)
     {
-        if ($subject === '') {
-            throw new \InvalidArgumentException('A target names what it is.');
+        if ($subject === '' || $countedUnder === '') {
+            throw new \InvalidArgumentException('A target names what it is, and a setting it is counted by names that setting.');
         }
         if (str_starts_with($subject, self::TYPED_ADDRESS) && preg_match('/^'.self::TYPED_ADDRESS.'[0-9a-f]{64}$/', $subject) !== 1) {
             throw new \InvalidArgumentException('A typed address is a target made by RateLimitTarget::typedAddress(), from its fingerprint.');
@@ -67,7 +72,7 @@ final readonly class RateLimitTarget
      */
     public function setting(): ?string
     {
-        return str_starts_with($this->subject, self::TYPED_ADDRESS) ? RateLimitSettings::TYPED_ADDRESS_PER_TARGET : null;
+        return str_starts_with($this->subject, self::TYPED_ADDRESS) ? RateLimitSettings::TYPED_ADDRESS_PER_TARGET : $this->countedUnder;
     }
 
     /**

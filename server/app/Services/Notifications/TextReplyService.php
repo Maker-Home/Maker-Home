@@ -11,9 +11,11 @@ use Psr\Log\LoggerInterface;
 
 /**
  * What a reply to a text means (docs/design.md MSG-9): the core's taker of the replies a text transport
- * hears of. A STOP withdraws every consent standing at the number it came from, in one transaction, so
- * the next message to that person goes by no text; a HELP changes nothing. Each is answered with the
- * words the settings give, for the transport to send back.
+ * hears of. A STOP withdraws every consent standing at the number it came from, read to E.164 as every
+ * consent's number is, in one transaction, so the next message to that person goes by no text; a STOP
+ * that ends no consent is logged as a warning, since a number that should have matched one may be
+ * written another way, and is still answered. A HELP changes nothing. Each is answered with the words
+ * the settings give, for the transport to send back.
  */
 final readonly class TextReplyService implements TextReplies
 {
@@ -37,7 +39,11 @@ final readonly class TextReplyService implements TextReplies
     public function stop(string $from): string
     {
         $ended = $this->consents->stopAt($from);
-        $this->log->info('A reply of stop was taken', ['consentsWithdrawn' => $ended]);
+        if ($ended === 0) {
+            $this->log->warning('A reply of stop ended no consent to texts', ['consentsWithdrawn' => 0]);
+        } else {
+            $this->log->info('A reply of stop was taken', ['consentsWithdrawn' => $ended]);
+        }
 
         return $this->settings->text(TextSettings::STOP_REPLY);
     }

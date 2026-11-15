@@ -127,7 +127,7 @@ final class Messages
             'permission' => 'messages.textConsent.give',
             'rateLimitClass' => 'signedInMember',
             'freshProof' => 'none',
-            'scopes' => ['everything', 'handOver'],
+            'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
             'pathPersonClasses' => ['profile'],

@@ -6,22 +6,27 @@ namespace App\Services\Reports;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodKind;
 use App\Enums\Reports\ReportRunState;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportResult;
 use App\Support\Reports\KeptReportRun;
+use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportRunInput;
@@ -36,14 +41,20 @@ use Illuminate\Contracts\Bus\Dispatcher;
  *
  * Who may run one: a caller who holds the report's own permission, and, for a report that holds personal
  * data, a key only where it also holds the permission to export personal data, since a key can give no
- * proof (PRM-12); anyone else is refused `exportPermissionNeeded`. Both are asked when the run begins and
- * again each time it is read, so a permission taken away since is taken away from the kept result too.
+ * proof (PRM-12); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
+ * cells is refused to a caller who does not see that field's class for everyone, as a list refuses a
+ * filter on such a field (SEC-10, API-5): a run given a parameter that filters on a person's field, and a
+ * run for a day before today of a report whose past day tells a field ({@see mayAsk()}). All of it is
+ * asked when the run begins and again each time it is read or exported ({@see mayRead()}), so a
+ * permission taken away since is taken away from the kept result too.
  *
  * A run is checked against its definition, kept for the one caller it was run for, and worked: at once
  * for a light report, in the same call, and by the worker for a heavy one, which tells its person when it
  * is done (REP-8). What is kept is every row the definition gave, up to the setting's most; what a caller
  * reads is worked out each time it is read, through the permission function and the visibility classes
- * and never around them ({@see view()}): a person the caller may not be given is in no row and no total.
+ * and never around them ({@see view()}): a person the caller may not be given, or on whom the caller
+ * does not see the class a row tells by being there, is in no row, no count and no total. The engine
+ * adds up only counts; a money column's totals are its definition's, from the ledger's reader.
  * Each answer of a result of a report that holds personal data is recorded once, with how many rows
  * and people it held: to a person as their run shown to them, to a key as an export
  * ({@see ReportExports}).
@@ -57,6 +68,8 @@ final readonly class ReportEngine
      * @param  MembershipDays  $days  Today, and the moment of a day.
      * @param  SettingsReader  $settings  The most rows a run keeps.
      * @param  Dispatcher  $jobs  Pushes the work of a heavy report.
+     * @param  RefusedPermissions  $refusals  Counts a run refused for a class the caller does not see.
+     * @param  AfterTransactions  $after  Waits for the operation's transaction to end before counting.
      */
     public function __construct(
         private ReportRuns $runs,
@@ -65,6 +78,8 @@ final readonly class ReportEngine
         private MembershipDays $days,
         private SettingsReader $settings,
         private Dispatcher $jobs,
+        private RefusedPermissions $refusals,
+        private AfterTransactions $after,
     ) {}
 
     /**
@@ -92,13 +107,87 @@ final readonly class ReportEngine
     }
 
     /**
+     * Whether a caller may read a run they were given, or export it: as {@see mayRun()}, and as
+     * {@see mayAsk()} for what the run was asked. The one check every path to a kept run asks.
+     *
+     * @param  Caller  $caller  Who reads.
+     * @param  ReportDefinition  $definition  The run's report.
+     * @param  KeptReportRun  $run  The run.
+     * @return true|Refusal As {@see mayRun()} and {@see mayAsk()}.
+     */
+    public function mayRead(Caller $caller, ReportDefinition $definition, KeptReportRun $run): true|Refusal
+    {
+        $allowed = $this->mayRun($caller, $definition);
+
+        return $allowed === true ? $this->mayAsk($caller, $definition, $run->parameters, $run->to) : $allowed;
+    }
+
+    /**
+     * Whether a caller may be given a run asked for with some parameters up to a last day: each class a
+     * given parameter filters on, and the class a day before today tells where the report declares one,
+     * is seen by the caller for every record, as the permission function says. A refusal is counted as
+     * a security event once the operation's transaction has ended (SEC-28), as a list's is.
+     *
+     * @param  Caller  $caller  Who asks.
+     * @param  ReportDefinition  $definition  The report.
+     * @param  array<string, string>  $parameters  The report's own parameters, by name.
+     * @param  string  $to  The run's last day, `Y-m-d`.
+     * @return true|Refusal `permissionMissing` naming the permission that would show the first class the
+     *                      caller does not see for everyone, or `secondFactorNeeded` where only roles
+     *                      whose powers are not live would give it.
+     */
+    public function mayAsk(Caller $caller, ReportDefinition $definition, array $parameters, string $to): true|Refusal
+    {
+        foreach ($this->classesAsked($definition, $parameters, $to) as $class) {
+            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+            if ($everyone !== true) {
+                $this->after->run(function () use ($caller): void {
+                    $this->refusals->refusedPermission($caller->logName());
+                });
+
+                return $everyone;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The classes a run asked for with some parameters up to a last day tells beside its cells, each of
+     * which {@see mayAsk()} asks the caller to see for every record: the class each given parameter
+     * filters on, and the class a day before today tells where the report declares one. A schedule asks
+     * them of its maker at each send, where there is no caller.
+     *
+     * @param  ReportDefinition  $definition  The report.
+     * @param  array<string, string>  $parameters  The report's own parameters, by name.
+     * @param  string  $to  The run's last day, `Y-m-d`.
+     * @return list<VisibilityClass>
+     */
+    public function classesAsked(ReportDefinition $definition, array $parameters, string $to): array
+    {
+        $asked = [];
+        foreach ($definition->parameters() as $parameter) {
+            if ($parameter->filters !== null && isset($parameters[$parameter->name])) {
+                $asked[$parameter->filters->value] = $parameter->filters;
+            }
+        }
+        $pastDay = $definition->pastDayClass();
+        if ($pastDay !== null && $to < $this->days->today()) {
+            $asked[$pastDay->value] = $pastDay;
+        }
+
+        return array_values($asked);
+    }
+
+    /**
      * Begin a run for a caller: worked at once for a light report, pushed to the worker for a heavy one.
      * It is called in the operation's transaction, so a heavy run's job is pushed with it.
      *
      * @param  Caller  $caller  Who runs it.
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
-     * @return KeptReportRun|Refusal As {@see mayRun()}, or `malformed` naming each field at fault.
+     * @return KeptReportRun|Refusal As {@see mayRun()}, `malformed` naming each field at fault, or as
+     *                               {@see mayAsk()}.
      */
     public function start(Caller $caller, ReportDefinition $definition, ReportRunInput $input): KeptReportRun|Refusal
     {
@@ -110,11 +199,15 @@ final readonly class ReportEngine
         if ($query instanceof Refusal) {
             return $query;
         }
+        $asked = $this->mayAsk($caller, $definition, $query->parameters, $query->to);
+        if ($asked !== true) {
+            return $asked;
+        }
         [$personKey, $keyKey] = $this->keysOf($caller);
         $run = $this->runs->begin($definition->key(), $personKey, $keyKey, $query, $input->comparePrevious, $input->groupBy)
             ?? throw new \LogicException('A run asked for is always begun.');
         if ($definition->isHeavy()) {
-            $this->jobs->dispatch(new RunHeavyReport($run->publicId->value));
+            $this->jobs->dispatch(new RunHeavyReport($run->publicId->value, $this->settings->integer(RunHeavyReport::SECONDS_SETTING)));
 
             return $run;
         }
@@ -165,8 +258,8 @@ final readonly class ReportEngine
         foreach ($definition->columns() as $column) {
             $columns[$column->key] = $column;
         }
-        if ($input->groupBy !== null && (! isset($columns[$input->groupBy]) || $columns[$input->groupBy]->totaled)) {
-            $faults['groupBy'] = 'A run is grouped by one of the report\'s columns that is not added up.';
+        if ($input->groupBy !== null && (! isset($columns[$input->groupBy]) || $columns[$input->groupBy]->totaled || $columns[$input->groupBy]->type === ReportColumnType::Money)) {
+            $faults['groupBy'] = 'A run is grouped by one of the report\'s columns that is not added up and holds no money.';
         }
         $faults = [...$faults, ...self::parameterFaults($definition, $input->parameters)];
         if ($faults !== []) {
@@ -208,25 +301,33 @@ final readonly class ReportEngine
 
     /**
      * Work a waiting run: ask its definition for its rows, and those of the period before where asked,
-     * and keep them.
+     * with the totals of its money columns for each, and keep them.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  KeptReportRun  $run  The run, waiting.
+     *
+     * @throws \LogicException Where a definition that says it holds no personal data gives a row that
+     *                         names a person, or one gives more rows than it was told it may, so the run
+     *                         fails and nothing of it is kept.
      */
     public function work(ReportDefinition $definition, KeptReportRun $run): KeptReportRun
     {
         $limit = $this->settings->integer(ReportsSettings::ROW_LIMIT);
         $query = $run->query();
-        $rows = $definition->rows($query, $limit);
+        $totalsMoney = array_filter($definition->columns(), static fn (ReportColumn $column): bool => $column->totaled && $column->type === ReportColumnType::Money) !== [];
+        $rows = self::checked($definition, $definition->rows($query, $limit), $limit);
         $truncated = count($rows) > $limit;
         $previous = null;
+        $previousMoney = null;
         if ($run->comparePrevious) {
-            $previous = $definition->rows($this->previousOf($query), $limit);
+            $before = $this->previousOf($query);
+            $previous = self::checked($definition, $definition->rows($before, $limit), $limit);
             $truncated = $truncated || count($previous) > $limit;
             $previous = array_slice($previous, 0, $limit);
+            $previousMoney = $totalsMoney ? $definition->moneyTotals($before) : [];
         }
 
-        return $this->runs->finish($run, new KeptReportResult(array_slice($rows, 0, $limit), $truncated, $previous));
+        return $this->runs->finish($run, new KeptReportResult(array_slice($rows, 0, $limit), $truncated, $previous, $totalsMoney ? $definition->moneyTotals($query) : [], $previousMoney));
     }
 
     /**
@@ -245,8 +346,11 @@ final readonly class ReportEngine
     /**
      * A done run's result as the caller may see it, through the permission function and the visibility
      * classes: a row about a person is kept only where the caller holds the report's permission for that
-     * person and sees their name, a cell of a person's field only where the caller sees its class on
-     * them; then the rows are grouped where the run asked, and added up.
+     * person and sees their name and the class the row tells by being there, a cell of a person's field
+     * only where the caller sees its class on them; then the counts are added up, the rows are grouped
+     * where the run asked, each group with how many rows it holds. A money column's totals are the
+     * definition's, kept with the run, and are given only where they are over nothing the caller is not
+     * given ({@see moneyTotalsSeen()}).
      *
      * @param  Caller  $caller  Who reads.
      * @param  ReportDefinition  $definition  The report.
@@ -266,7 +370,7 @@ final readonly class ReportEngine
         $given = [];
         foreach ($people as $publicId => $person) {
             $classes = $visible[$publicId] ?? [];
-            if (in_array(VisibilityClass::Name, $classes, true)
+            if (in_array(VisibilityClass::Name, $classes, true) && in_array($definition->rowClass(), $classes, true)
                 && ($everyRecord || $this->permissions->forRecord($caller, $definition->permission(), $person) === true)) {
                 $given[$publicId] = $classes;
             }
@@ -274,16 +378,19 @@ final readonly class ReportEngine
         $shown = [];
         $rows = $this->visibleRows($definition, $result->rows, $people, $given, $shown);
         $totals = self::totals($definition, $rows);
+        $moneyTotals = $this->moneyTotalsSeen($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord);
         $previousTotals = null;
+        $previousMoneyTotals = null;
         if ($result->previous !== null) {
             $ignored = [];
             $previousTotals = self::totals($definition, $this->visibleRows($definition, $result->previous, $people, $given, $ignored));
+            $previousMoneyTotals = $this->moneyTotalsSeen($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord);
         }
         if ($run->groupBy !== null) {
             $rows = self::grouped($definition, $run->groupBy, $rows);
         }
 
-        return new ReportView($definition->columns(), $rows, $totals, $previousTotals, $result->truncated, $shown);
+        return new ReportView($definition->columns(), $rows, $totals, $previousTotals, $result->truncated, $shown, $moneyTotals, $previousMoneyTotals);
     }
 
     /**
@@ -338,6 +445,79 @@ final readonly class ReportEngine
             'This report holds personal data, so it needs the permission to export personal data.',
             'A report that holds personal data leaves the system only for a holder of reports.personalData.export (REP-7, PRM-12).',
         );
+    }
+
+    /**
+     * A definition's rows, held to what it says of itself: a report that says it holds no personal data
+     * names nobody in its rows (REP-7), since its result leaves by the plain export, with no proof and no
+     * record of whom it held; and no definition gives more than one row past the limit it was told, so
+     * no run costs more than the limit allows.
+     *
+     * @param  ReportDefinition  $definition  The report.
+     * @param  list<ReportRowValues>  $rows  Its rows.
+     * @param  int  $limit  The most rows a run keeps.
+     * @return list<ReportRowValues>
+     *
+     * @throws \LogicException For a row that names a person in a report that says it holds no personal
+     *                         data, or for more rows than the limit allows.
+     */
+    private static function checked(ReportDefinition $definition, array $rows, int $limit): array
+    {
+        if (count($rows) > $limit + 1) {
+            throw new \LogicException("The report {$definition->key()} gave more rows than the most a run keeps, and one more.");
+        }
+        if (! $definition->holdsPersonalData()) {
+            foreach ($rows as $row) {
+                if ($row->personId !== null) {
+                    throw new \LogicException("The report {$definition->key()} says it holds no personal data and gives a row that names a person.");
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The money totals a caller is given of a result: each column's, where its total is over nothing the
+     * caller is not given whole. That holds where the caller holds the report's permission for every
+     * record and sees, for everyone, a name, the class a row tells and the column's class; or else where
+     * the run was not cut and every row the run kept is given, with the column's cell shown. Otherwise
+     * the column's total is left out, since a total over a row withheld would tell what the row does not.
+     *
+     * @param  Caller  $caller  Who reads.
+     * @param  ReportDefinition  $definition  The report.
+     * @param  array<string, list<Money>>  $totals  The definition's totals, by column.
+     * @param  list<ReportRowValues>  $rows  The rows they are over, as kept.
+     * @param  bool  $truncated  Whether the run was cut.
+     * @param  array<string, list<VisibilityClass>>  $given  The people the caller is given, with the classes seen.
+     * @param  bool  $everyRecord  Whether the caller holds the report's permission for every record.
+     * @return array<string, list<Money>>
+     */
+    private function moneyTotalsSeen(Caller $caller, ReportDefinition $definition, array $totals, array $rows, bool $truncated, array $given, bool $everyRecord): array
+    {
+        $seen = [];
+        foreach ($definition->columns() as $column) {
+            if (! isset($totals[$column->key])) {
+                continue;
+            }
+            $classes = array_filter([VisibilityClass::Name, $definition->rowClass(), $column->visibility]);
+            $forEveryone = $everyRecord;
+            foreach ($classes as $class) {
+                $forEveryone = $forEveryone && $this->permissions->holdsForEveryRecord($caller, $class->seenWith()) === true;
+            }
+            $whole = ! $truncated;
+            foreach ($rows as $row) {
+                $id = $row->personId?->value;
+                if ($id !== null && (! isset($given[$id]) || ($column->visibility !== null && ! in_array($column->visibility, $given[$id], true)))) {
+                    $whole = false;
+                }
+            }
+            if ($forEveryone || $whole) {
+                $seen[$column->key] = $totals[$column->key];
+            }
+        }
+
+        return $seen;
     }
 
     /**
@@ -410,7 +590,8 @@ final readonly class ReportEngine
     }
 
     /**
-     * Each totaled column's sum over some rows, by key.
+     * Each totaled column of whole numbers summed over some rows, by key: the engine adds up counts and
+     * nothing else.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  list<ReportRowValues>  $rows  The rows.
@@ -420,7 +601,7 @@ final readonly class ReportEngine
     {
         $totals = [];
         foreach ($definition->columns() as $column) {
-            if (! $column->totaled) {
+            if (! $column->totaled || $column->type !== ReportColumnType::Integer) {
                 continue;
             }
             $sum = 0;
@@ -436,7 +617,8 @@ final readonly class ReportEngine
 
     /**
      * Rows grouped by one column's value, in the order each value first appears: one row about nobody
-     * for each value, with that value, each totaled column's sum, and every other cell empty.
+     * for each value, with that value, how many rows it holds, each totaled column of whole numbers
+     * summed, and every other cell empty, a money column's among them.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  string  $groupBy  The column's key.
@@ -446,25 +628,37 @@ final readonly class ReportEngine
     private static function grouped(ReportDefinition $definition, string $groupBy, array $rows): array
     {
         $groups = [];
+        $counts = [];
         foreach ($rows as $row) {
             $value = $row->cells[$groupBy] ?? null;
-            $group = is_bool($value) ? ($value ? 'yes' : 'no') : (string) $value;
+            $group = match (true) {
+                is_bool($value) => $value ? 'yes' : 'no',
+                $value instanceof Money => $value->currency.' '.$value->amount,
+                default => (string) $value,
+            };
             if (! isset($groups[$group])) {
                 $cells = [];
                 foreach ($definition->columns() as $column) {
-                    $cells[$column->key] = $column->key === $groupBy ? $value : ($column->totaled ? 0 : null);
+                    $counted = $column->totaled && $column->type === ReportColumnType::Integer;
+                    $cells[$column->key] = $column->key === $groupBy ? $value : ($counted ? 0 : null);
                 }
                 $groups[$group] = $cells;
+                $counts[$group] = 0;
             }
+            $counts[$group]++;
             foreach ($definition->columns() as $column) {
                 $cell = $row->cells[$column->key] ?? null;
-                if ($column->totaled && is_int($cell)) {
+                if ($column->totaled && $column->type === ReportColumnType::Integer && is_int($cell)) {
                     $sum = $groups[$group][$column->key];
                     $groups[$group][$column->key] = (is_int($sum) ? $sum : 0) + $cell;
                 }
             }
         }
+        $grouped = [];
+        foreach ($groups as $group => $cells) {
+            $grouped[] = new ReportRowValues(null, $cells, $counts[$group]);
+        }
 
-        return array_map(static fn (array $cells): ReportRowValues => new ReportRowValues(null, $cells), array_values($groups));
+        return $grouped;
     }
 }

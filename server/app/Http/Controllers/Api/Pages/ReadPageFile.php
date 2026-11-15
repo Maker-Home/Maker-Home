@@ -31,16 +31,18 @@ final readonly class ReadPageFile
      *
      * @param  Page|PageForAudience  $pageId  The page the path names.
      * @param  PageFile|PageFileForAudience  $pageFileId  The file of it the path names.
-     * @return StoredFileDownload|Refusal A refusal with code `notFound` for a file of a retired page, or
-     *                                    `unavailable` when the file cannot be given now.
+     * @return StoredFileDownload|Refusal A refusal with code `notFound` for an id that names no file of the
+     *                                    page or a file of a retired page, or `unavailable` when the file
+     *                                    cannot be given now.
      */
     public function __invoke(Page|PageForAudience $pageId, PageFile|PageFileForAudience $pageFileId): StoredFileDownload|Refusal
     {
         $page = PageForAudience::pageOf($pageId);
-        if ($page->retired_at !== null) {
+        $file = PageFileForAudience::fileOf($pageFileId);
+        if ($page->retired_at !== null || $file === null) {
             return StandardRefusals::notFound();
         }
 
-        return $this->files->download($page, PageFileForAudience::fileOf($pageFileId));
+        return $this->files->download($page, $file);
     }
 }

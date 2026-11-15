@@ -125,6 +125,8 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame('field:code', $operations->read($byField)->rateLimitTarget?->text());
         $this->assertSame(['by' => 'pathRecord', 'name' => 'sampleId'], $operations->read($byPath)->rateLimitTarget?->contract());
         $this->assertSame('caller', $operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::SignedInMember), CountTarget::caller()]))->rateLimitTarget?->text());
+        $bySetting = $operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::SignedInMember), CountTarget::caller('sampleSearchesPerMinute')]))->rateLimitTarget;
+        $this->assertSame(['caller:sampleSearchesPerMinute', ['by' => 'caller', 'setting' => 'sampleSearchesPerMinute']], [$bySetting?->text(), $bySetting?->contract()]);
         $this->assertNull($operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::Admin)]))->rateLimitTarget);
         $this->assertContains('declares a target to count, caller, and its rate limit class integration counts none', $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration), CountTarget::caller()]));
         $this->assertContains('counts its limit by the field name, which its form request does not declare', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('name')]));

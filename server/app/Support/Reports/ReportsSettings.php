@@ -12,7 +12,9 @@ use App\Support\SettingDeclaration;
  *
  * `reportRunKeepHours` is how long a run's kept result, and the file of an export made from it, stand
  * before they are purged; `reportRowLimit` is the most rows one run keeps, so no run costs more than
- * that, and a run that found more says so.
+ * that, and a run that found more says so. A run is not paged: every read of it decodes its whole kept
+ * result and loads the people its rows name, so the most it may be set to is what one request can carry
+ * ({@see ROW_LIMIT_CEILING}).
  */
 final class ReportsSettings
 {
@@ -21,6 +23,9 @@ final class ReportsSettings
 
     /** The most rows one run keeps. */
     public const string ROW_LIMIT = 'reportRowLimit';
+
+    /** The highest the most rows one run keeps may be set: what one read of a run can carry. */
+    public const int ROW_LIMIT_CEILING = 10_000;
 
     /**
      * The settings this part declares.
@@ -31,7 +36,7 @@ final class ReportsSettings
     {
         return [
             new SettingDeclaration(self::RUN_KEEP_HOURS, SettingType::Integer, 24),
-            new SettingDeclaration(self::ROW_LIMIT, SettingType::Integer, 10_000),
+            new SettingDeclaration(self::ROW_LIMIT, SettingType::Integer, self::ROW_LIMIT_CEILING),
         ];
     }
 
@@ -44,7 +49,7 @@ final class ReportsSettings
     {
         return [
             self::RUN_KEEP_HOURS => static fn (string|int|bool|array $hours): ?string => is_int($hours) && $hours >= 1 && $hours <= 24 * 31 ? null : 'From 1 to 744 hours.',
-            self::ROW_LIMIT => static fn (string|int|bool|array $rows): ?string => is_int($rows) && $rows >= 1 && $rows <= 100_000 ? null : 'From 1 to 100000 rows.',
+            self::ROW_LIMIT => static fn (string|int|bool|array $rows): ?string => is_int($rows) && $rows >= 1 && $rows <= self::ROW_LIMIT_CEILING ? null : 'From 1 to '.self::ROW_LIMIT_CEILING.' rows.',
         ];
     }
 }

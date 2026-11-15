@@ -25,6 +25,8 @@ final readonly class Report
      * @param  string  $permission  The permission it needs beside `reports.report.run`.
      * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a key needs the permission to export personal data to run it and a download of it is a personal export.
      * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.
+     * @param  VisibilityClass|string  $rowClass  The class a row about a person tells by being there: a caller is given only the rows of people on whom they see it.
+     * @param  VisibilityClass|string|null  $pastDayClass  The class a run for a day before today tells of every row: such a run is refused to a caller who does not see it for everyone. Null where a past day tells nothing more.
      */
     public function __construct(
         public string $key,
@@ -38,6 +40,8 @@ final readonly class Report
         public string $permission,
         public bool $holdsPersonalData,
         public bool $heavy,
+        public VisibilityClass|string $rowClass,
+        public VisibilityClass|string|null $pastDayClass,
     ) {}
 
     /**
@@ -61,6 +65,8 @@ final readonly class Report
             permission: Decode::asString(Decode::field($data, 'permission')),
             holdsPersonalData: Decode::asBool(Decode::field($data, 'holdsPersonalData')),
             heavy: Decode::asBool(Decode::field($data, 'heavy')),
+            rowClass: Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'rowClass'))),
+            pastDayClass: (Decode::field($data, 'pastDayClass')) === null ? null : Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'pastDayClass'))),
         );
     }
 
@@ -83,6 +89,8 @@ final readonly class Report
         $fields['permission'] = $this->permission;
         $fields['holdsPersonalData'] = $this->holdsPersonalData;
         $fields['heavy'] = $this->heavy;
+        $fields['rowClass'] = ($this->rowClass instanceof VisibilityClass ? $this->rowClass->value : $this->rowClass);
+        $fields['pastDayClass'] = $this->pastDayClass === null ? null : ($this->pastDayClass instanceof VisibilityClass ? $this->pastDayClass->value : $this->pastDayClass);
 
         return $fields;
     }

@@ -23,10 +23,12 @@ use Psr\Clock\ClockInterface;
  * resumed.
  *
  * At most one pause holds at a time; the database holds that with a unique index, so a second pause
- * asked for while one holds is the one that holds. An admin's pause and resume are made inside their
- * operation's transaction, under its actor. A pause the guard makes by itself is made in a transaction of
- * its own, as the system, with the declines as its cause (AUD-4), and only outside any transaction, since
- * the guard makes it once a count is written and that is after the outermost transaction has ended.
+ * asked for while one holds is the one that holds, whoever made either, and however close together they
+ * came. An admin's pause and resume are made inside their operation's transaction, under its actor; an
+ * admin's pause is saved in a savepoint, so a pause that landed beside it is read and answered, never a
+ * server error. A pause the guard makes by itself is made in a transaction of its own, as the system,
+ * with its cause (AUD-4), and only outside any transaction, since the guard makes it once a count is
+ * written and that is after the outermost transaction has ended.
  *
  * While the table's migration is pending checkout counts as paused: the guard's own default refuses, and
  * so does its record that cannot be read.
@@ -44,7 +46,7 @@ final readonly class CheckoutPauses
 
     /**
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  The transaction of a pause the guard makes.
+     * @param  ConnectionInterface  $database  The transaction of a pause the guard makes, and an admin's savepoint.
      * @param  ActorContext  $actors  Who acts for a pause the guard makes: the system.
      * @param  Repository  $context  Laravel's Context, which holds the request id the system's pause is recorded under.
      */
@@ -75,13 +77,11 @@ final readonly class CheckoutPauses
     }
 
     /**
-     * When public checkout was last resumed, so a count toward a new pause starts from then.
+     * The pause that was resumed last, so a count toward a new pause or closing starts from its resume.
      */
-    public function lastResumedAt(): ?CarbonImmutable
+    public function lastResumed(): ?CheckoutPause
     {
-        $last = CheckoutPause::query()->whereNotNull('resumed_at')->max('resumed_at');
-
-        return is_string($last) ? CarbonImmutable::parse($last)->utc() : null;
+        return CheckoutPause::query()->whereNotNull('resumed_at')->orderByDesc('resumed_at')->first();
     }
 
     /**
@@ -89,6 +89,8 @@ final readonly class CheckoutPauses
      * inside the operation's transaction, with its actor set.
      *
      * @param  string  $reason  Why, as the admin wrote it.
+     *
+     * @throws QueryException When the save fails for any reason but a pause that landed beside it.
      */
     public function pauseByHand(string $reason): CheckoutPause
     {
@@ -96,26 +98,41 @@ final readonly class CheckoutPauses
         if ($holding !== null) {
             return $holding;
         }
-        $pause = new CheckoutPause([
-            'cause' => CheckoutGuardPauseCause::ByHand,
-            'reason' => $reason,
-            'paused_at' => $this->now(),
-        ]);
-        $pause->save();
+        try {
+            return $this->database->transaction(function () use ($reason): CheckoutPause {
+                $pause = new CheckoutPause([
+                    'cause' => CheckoutGuardPauseCause::ByHand,
+                    'reason' => $reason,
+                    'paused_at' => $this->now(),
+                ]);
+                $pause->save();
 
-        return $pause;
+                return $pause;
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== self::UNIQUE_VIOLATION) {
+                throw $exception;
+            }
+
+            return CheckoutPause::query()->whereNull('resumed_at')->lockForUpdate()->firstOrFail();
+        }
     }
 
     /**
      * Pause public checkout by the guard itself, as the system, in a transaction of its own.
      *
+     * @param  CheckoutGuardPauseCause  $cause  Why the guard paused it: its declines, or no challenge to be had.
      * @param  string  $reason  Why, in the guard's words, which name no value.
      * @return ?CheckoutPause The pause made; null when one already held, which then stands.
      *
-     * @throws \LogicException When a transaction is open, where the pause would roll back with it.
+     * @throws \LogicException When a transaction is open, where the pause would roll back with it, or the
+     *                         cause is an admin's.
      */
-    public function pauseForDeclines(string $reason): ?CheckoutPause
+    public function pauseByItself(CheckoutGuardPauseCause $cause, string $reason): ?CheckoutPause
     {
+        if ($cause === CheckoutGuardPauseCause::ByHand) {
+            throw new \LogicException('The guard pauses checkout for a cause of its own.');
+        }
         if ($this->database->transactionLevel() > 0) {
             throw new \LogicException('The guard pauses checkout outside any transaction, so the pause stands whatever becomes of the call.');
         }
@@ -128,12 +145,12 @@ final readonly class CheckoutPauses
             cause: self::SYSTEM_CAUSE,
         );
         try {
-            return $this->actors->actingAs($system, fn (): ?CheckoutPause => $this->database->transaction(function () use ($reason): ?CheckoutPause {
+            return $this->actors->actingAs($system, fn (): ?CheckoutPause => $this->database->transaction(function () use ($cause, $reason): ?CheckoutPause {
                 if (CheckoutPause::query()->whereNull('resumed_at')->exists()) {
                     return null;
                 }
                 $pause = new CheckoutPause([
-                    'cause' => CheckoutGuardPauseCause::Declines,
+                    'cause' => $cause,
                     'reason' => $reason,
                     'paused_at' => $this->now(),
                 ]);

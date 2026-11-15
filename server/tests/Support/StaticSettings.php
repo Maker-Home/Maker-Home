@@ -73,6 +73,19 @@ final class StaticSettings implements SettingsReader
     }
 
     /**
+     * A whole-number setting as given now, which is what these settings store.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When it is not a whole number.
+     */
+    #[\Override]
+    public function storedInteger(string $name): int
+    {
+        return $this->integer($name);
+    }
+
+    /**
      * A whole-number setting.
      *
      * @param  string  $name  The setting's name.

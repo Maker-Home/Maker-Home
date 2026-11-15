@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -114,6 +115,15 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertNull($fits->unfit, 'A class of its own namespace, and a service its manifest names, are what it may take.');
         $this->callOperation('PUT', '/api/v1/plugins/'.$greedy->id->value.'/state', ['state' => 'inUse'], $this->admin($greedy))
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
+    }
+
+    public function test_the_taker_of_text_replies_is_given_only_to_a_message_transport_that_carries_text(): void
+    {
+        $email = $this->plugin($this->placePlugin(['services' => [ClockInterface::class, TextReplies::class]]));
+        $text = $this->plugin($this->placePlugin(['abilities' => ['carriesEmail', 'carriesText'], 'services' => [ClockInterface::class, TextReplies::class]]));
+
+        $this->assertSame('Its manifest names the taker of text replies, which only a message transport that carries text is given.', $email->unfit);
+        $this->assertNull($text->unfit);
     }
 
     public function test_a_folder_changed_since_an_admin_accepted_it_is_handed_to_nothing_until_an_admin_gives_it_its_state_again(): void

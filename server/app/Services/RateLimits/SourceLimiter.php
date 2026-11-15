@@ -7,6 +7,7 @@ namespace App\Services\RateLimits;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
@@ -38,9 +39,10 @@ use Psr\Clock\ClockInterface;
  * {@see limitTarget()}, in a step of its own once the caller is known to be allowed (SEC-10, SEC-63), so
  * the rate limit step counts an operation's source alone; a sign-in page keeps its target on the request
  * before its limit is counted, and both are counted together. The source is what the credential names, where
- * the class counts it: the token itself for a personal token or a single-purpose link's where the class
- * counts tokens, so a link's token is a source of its own, and one that names no person is not counted by
- * its address alone (R56); otherwise the person for any person's token where the class counts people, and
+ * the class counts it, where the class counts tokens: the token itself for a personal token, and for a
+ * single-purpose link's token the link it was exchanged from, so every session exchanged from one link is
+ * one source (SEC-32), and one that names no person is not counted by its address alone (R56); otherwise
+ * the person for any person's token where the class counts people, and
  * the key for a key alone in every
  * class, so a stolen key has a limit of its own and keys behind one address do not share one (D105),
  * but for a frontend's key stating the address of the person it calls for, which is counted by that
@@ -80,6 +82,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
      * @param  Config  $config  Names the store the limiter counts in.
      * @param  ClockInterface  $clock  The time now.
      * @param  AfterTransactions  $after  Writes each count outside any transaction.
+     * @param  SinglePurposeLinks  $links  The link a link's token was exchanged from.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -89,6 +92,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
         private Config $config,
         private ClockInterface $clock,
         private AfterTransactions $after,
+        private SinglePurposeLinks $links,
     ) {}
 
     /**
@@ -324,7 +328,9 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
         $counted = $class->countedBy();
         $ownSource = $caller->credential === CredentialKind::PersonalToken || $caller->credential === CredentialKind::Link;
         if ($ownSource && $caller->signInSessionId !== null && in_array(CountedBy::Token, $counted, true)) {
-            return [CountedBy::Token, $caller->signInSessionId->value];
+            $link = $caller->credential === CredentialKind::Link ? $this->links->linkIdOf($caller->signInSessionId) : null;
+
+            return [CountedBy::Token, ($link ?? $caller->signInSessionId)->value];
         }
         if ($caller->personId !== null && in_array(CountedBy::Person, $counted, true)) {
             return [CountedBy::Person, $caller->personId->value];

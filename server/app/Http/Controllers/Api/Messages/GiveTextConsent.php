@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Messages;
 
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Http\Requests\Messages\GiveTextConsentRequest;
 use App\Http\Resources\Messages\NotificationTextConsent;
 use App\Models\People\Person;
 use App\Services\Notifications\TextConsentBook;
-use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
  * Record a person's consent to texts (docs/design.md MSG-9, ADM-10): at their own number for messages,
  * which was confirmed as theirs, with the version of the wording they were shown, which is kept with the
- * consent. The person gives it, in the portal or on a screen handed over to them. A consent they held at
+ * consent. The person gives it themselves, in the portal: a screen an admin hands over to them gives
+ * none, since consent to texts is not one of its forms (ADM-10, SEC-33). A consent they held at
  * another number, or for another wording, is withdrawn by it; the same consent given again changes
  * nothing, so the call may be repeated.
  */
@@ -39,8 +38,7 @@ final readonly class GiveTextConsent
      */
     public function __invoke(GiveTextConsentRequest $request, Person $personId): NotificationTextConsent|Refusal
     {
-        $place = in_array(TokenScope::HandOver, Caller::of($request)->scopes, true) ? NotificationTextConsentPlace::HandOver : NotificationTextConsentPlace::Portal;
-        $consent = $this->consents->give($personId, $request->phone(), $request->wordingVersion(), $place);
+        $consent = $this->consents->give($personId, $request->phone(), $request->wordingVersion(), NotificationTextConsentPlace::Portal);
         if ($consent instanceof Refusal) {
             return $consent;
         }

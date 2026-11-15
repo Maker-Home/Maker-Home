@@ -4,32 +4,41 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\CheckoutGuard;
 
+use App\Enums\CheckoutGuard\CheckoutGuardReach;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
+use App\Http\Resources\Roles\PersonSummary;
 
 /**
- * One source whose declines in the guard's window reached the first number (docs/design.md SEC-12): it
- * puts a challenge on every checkout, and past the second number it paused public checkout.
+ * One count of the checkout guard at a number (docs/design.md SEC-12): every public form together at the
+ * challenge's number or past it, which put a challenge on every public checkout, or paused or closed it;
+ * or one source at its own number, which refuses that source alone.
  */
 final readonly class CheckoutAlert
 {
     /**
-     * @param  CheckoutGuardSource  $source  What the declines were counted by.
+     * @param  CheckoutGuardSource  $source  What was counted.
      * @param  ?string  $subject  The address (an IPv6 one as its /64), the link's id or the event's id;
      *                            null for an email address or a payment method, which are kept only as
-     *                            fingerprints.
-     * @param  int  $attempts  The checkouts that ended in the window, from 1.
-     * @param  int  $declines  How many of them were declined, from 1.
-     * @param  bool  $pauseReached  Whether the declines reached the second number, at which public
-     *                              checkout pauses by itself.
-     * @param  \DateTimeInterface  $firstAt  When the first of them ended.
-     * @param  \DateTimeInterface  $lastAt  When the last of them ended.
+     *                            fingerprints, for a payer, who is named in `payer`, and for every public
+     *                            form together.
+     * @param  ?PersonSummary  $payer  The signed-in payer counted, for a payer's count, and only where the
+     *                                 caller may see the person's name; null otherwise.
+     * @param  int  $starts  The checkouts the guard let start from it, from 0; always 0 for a payment
+     *                       method, an event and every public form together, whose starts are not counted.
+     * @param  int  $attempts  The outcomes noted, from 0.
+     * @param  int  $declines  How many of them were declines, from 0.
+     * @param  CheckoutGuardReach  $reached  The highest number the count has reached.
+     * @param  \DateTimeInterface  $firstAt  When the first of them was counted.
+     * @param  \DateTimeInterface  $lastAt  When the last of them was counted.
      */
     public function __construct(
         public CheckoutGuardSource $source,
         public ?string $subject,
+        public ?PersonSummary $payer,
+        public int $starts,
         public int $attempts,
         public int $declines,
-        public bool $pauseReached,
+        public CheckoutGuardReach $reached,
         public \DateTimeInterface $firstAt,
         public \DateTimeInterface $lastAt,
     ) {}

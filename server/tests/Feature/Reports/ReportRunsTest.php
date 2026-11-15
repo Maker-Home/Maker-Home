@@ -9,10 +9,18 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportPeriodKind;
 use App\Jobs\Reports\RunHeavyReport;
+use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
 use App\Services\Reports\ReportNotices;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\Reports\ReportsSettings;
+use Illuminate\Queue\DatabaseQueue;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Jobs\DatabaseJob;
+use Illuminate\Queue\Jobs\DatabaseJobRecord;
+use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,7 +51,8 @@ final class ReportRunsTest extends ReportsTestCase
         $before = $this->people->person(name: 'Early Person '.$this->ids->next()->value);
         $this->travel(3)->days();
         $after = $this->people->person(name: 'Late Person '.$this->ids->next()->value);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        // A run for a past day tells the day each person came on file, which is for those who see the admin class.
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin]);
         $yesterday = now()->subDay()->format('Y-m-d');
 
         $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $admin)->assertStatus(202);
@@ -102,7 +111,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertAnswersAsDeclared($response);
 
         $this->assertSame([$member->public_id, null], array_column((array) $response->json('result.rows'), 'personId'));
-        $this->assertSame([['column' => 'count', 'value' => 3]], $response->json('result.totals'));
+        $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], $response->json('result.totals'));
         $this->assertStringNotContainsString($stranger->name, (string) $response->getContent());
     }
 
@@ -138,8 +147,8 @@ final class ReportRunsTest extends ReportsTestCase
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', ['from' => $from, 'to' => $to, 'comparePrevious' => true, 'groupBy' => 'group'], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);
 
-        $this->assertSame([['column' => 'count', 'value' => 7]], $response->json('result.totals'));
-        $this->assertSame([['column' => 'count', 'value' => 10]], $response->json('result.previousTotals'));
+        $this->assertSame([['column' => 'count', 'value' => 7, 'currency' => null]], $response->json('result.totals'));
+        $this->assertSame([['column' => 'count', 'value' => 10, 'currency' => null]], $response->json('result.previousTotals'));
         $this->assertSame([now()->subDays(14)->format('Y-m-d'), now()->subDays(8)->format('Y-m-d')], [$sample->asked[1]->from, $sample->asked[1]->to]);
         $groups = array_map(static fn (array $row): array => array_column($row['cells'], 'value', 'column'), (array) $response->json('result.rows'));
         $this->assertSame([['a', 5], ['b', 2]], array_map(static fn (array $cells): array => [$cells['group'], $cells['count']], $groups));
@@ -160,13 +169,100 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertSame([], $sample->asked, 'A heavy report is not worked in the call.');
         $runId = (string) $started->json('id');
 
-        $this->app->call([new RunHeavyReport($runId), 'handle']);
-        $this->app->call([new RunHeavyReport($runId), 'handle']);
+        $pushed = $this->pushed(RunHeavyReport::class, $runId);
+        $this->assertCount(1, $pushed);
+        $this->assertSame([1, 100, true], [$pushed[0]['maxTries'], $pushed[0]['timeout'], $pushed[0]['failOnTimeout']], 'Its work cannot be split: it is tried once, for the setting\'s seconds.');
+        $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
+        $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
 
         $this->assertCount(1, $sample->asked, 'A job tried again works nothing twice.');
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(200);
         $this->assertSame(['done', 3], [$read->json('state'), $read->json('result.totals.0.value')]);
+        $this->assertCount(2, $this->pushed(TellReportRun::class, $runId), 'A run found done is told again, which the notifier sends once.');
+        $this->app->call([new TellReportRun($runId), 'handle']);
+        $this->app->call([new TellReportRun($runId), 'handle']);
         $this->assertSame(ReportNotices::RUN_READY, $this->notifier->sent[ReportNotices::RUN_READY.'.'.$runId]['key']);
+    }
+
+    public function test_a_heavy_runs_person_a_transport_could_not_reach_at_first_is_told_by_the_next_try_and_once(): void
+    {
+        $this->realNotifier();
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        $sample = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView, heavy: true);
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202)->json('id');
+        $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
+        $this->outbox->unavailable[$this->emailOf($member)] = 1;
+
+        try {
+            $this->app->call([new TellReportRun($runId), 'handle']);
+            $this->fail('A message the transport cannot take now leaves the job to be tried again.');
+        } catch (MessageNotYetSent) {
+        }
+        $this->app->call([new TellReportRun($runId), 'handle']);
+        $this->app->call([new TellReportRun($runId), 'handle']);
+
+        $this->assertCount(1, $this->outbox->to($this->emailOf($member)), 'The person is told once the transport can take it, and once.');
+    }
+
+    public function test_a_heavy_run_whose_report_throws_or_whose_job_failed_for_good_is_failed_and_its_person_told(): void
+    {
+        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        $throws = $this->sample(static fn (ReportQuery $query): array => throw new \RuntimeException('The report could not be read.'), Permission::MoneyAccountView, heavy: true);
+        $killed = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView, heavy: true);
+        $thrownId = (string) $this->callOperation('POST', '/api/v1/reports/'.$throws->key().'/runs', [], $caller)->assertStatus(202)->json('id');
+        $killedId = (string) $this->callOperation('POST', '/api/v1/reports/'.$killed->key().'/runs', [], $caller)->assertStatus(202)->json('id');
+
+        $this->app->call([new RunHeavyReport($thrownId, 100), 'handle']);
+        $row = DB::table('jobs')->where('payload', 'like', '%'.$killedId.'%')->where('payload', 'like', '%RunHeavyReport%')->sole();
+        $queue = $this->app->make(QueueManager::class)->connection('database');
+        $this->assertInstanceOf(DatabaseQueue::class, $queue);
+        $job = new DatabaseJob($this->app, $queue, new DatabaseJobRecord($row), 'database', 'default');
+        event(new JobFailed('database', $job, new \RuntimeException('Killed for its time.')));
+        foreach ([$thrownId, $killedId] as $runId) {
+            $this->app->call([new TellReportRun($runId), 'handle']);
+        }
+
+        foreach ([$thrownId, $killedId] as $runId) {
+            $this->assertSame('failed', $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(200)->json('state'));
+            $this->assertSame(ReportNotices::RUN_FAILED, $this->notifier->sent[ReportNotices::RUN_FAILED.'.'.$runId]['key'] ?? null, 'Its person is told, so nobody waits for a run that never comes.');
+        }
+        $this->assertSame([], $killed->asked);
+    }
+
+    public function test_a_run_past_its_hours_is_not_found_to_read_or_export_before_the_purge_collects_it(): void
+    {
+        $this->settings->set(ReportsSettings::RUN_KEEP_HOURS, 1);
+        $permissions = [Permission::ReportsReportRun, Permission::MembersPersonList];
+        [$person, $caller] = $this->signedIn($permissions);
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $caller)->assertStatus(202)->json('id');
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(200);
+
+        $this->travel(61)->minutes();
+        $caller = $this->signedInAgain($person);
+
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $caller)->assertStatus(404);
+        $this->assertTrue(DB::table('report_runs')->where('public_id', $runId)->exists(), 'Whether it stands is derived: the purge has not run.');
+    }
+
+    /**
+     * The payloads of the jobs of a class for one run waiting on the queue.
+     *
+     * @param  class-string  $job  The job's class.
+     * @param  string  $runId  The run's public id.
+     * @return list<array<string, mixed>>
+     */
+    private function pushed(string $job, string $runId): array
+    {
+        $payloads = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%'.$runId.'%')->orderBy('id')->pluck('payload') as $payload) {
+            $decoded = json_decode((string) $payload, true, 32, JSON_THROW_ON_ERROR);
+            if (is_array($decoded) && ($decoded['displayName'] ?? null) === $job) {
+                $payloads[] = $decoded;
+            }
+        }
+
+        return $payloads;
     }
 
     public function test_a_key_without_the_export_permission_is_refused_a_personal_report_and_one_with_it_leaves_an_export(): void

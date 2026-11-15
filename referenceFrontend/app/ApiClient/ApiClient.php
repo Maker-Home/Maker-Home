@@ -4706,7 +4706,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function exchangeSinglePurposeLink(ExchangeSinglePurposeLinkRequest $body): ExchangedLinkToken|Refusal
+    public function exchangeSinglePurposeLink(#[\SensitiveParameter] ExchangeSinglePurposeLinkRequest $body): ExchangedLinkToken|Refusal
     {
         $response = $this->transport->send('POST', '/api/v1/linkExchanges', [], $body->toArray(), []);
         if (! $response->successful()) {
@@ -4714,6 +4714,23 @@ final readonly class ApiClient
         }
 
         return ExchangedLinkToken::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End the single-purpose link's token in use, and its session.
+     *
+     * `DELETE /api/v1/linkSessions/current`, permission members.linkToken.end.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endLinkSession(): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', '/api/v1/linkSessions/current', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**
@@ -5001,14 +5018,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireProfileField(string $profileFieldKey): true|Refusal
+    public function retireProfileField(string $profileFieldKey): RetiredProfileField|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return RetiredProfileField::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5021,7 +5038,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listManagedPages(?string $cursor = null, ?int $limit = null): PageHeadingList|Refusal
+    public function listManagedPages(?string $cursor = null, ?int $limit = null): ManagedPageHeadingList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -5035,7 +5052,46 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PageHeadingList::fromArray(Decode::asObject($response->object()));
+        return ManagedPageHeadingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read any page as it stands, for the admins who look after pages.
+     *
+     * `GET /api/v1/managedPages/{pageId}`, permission messages.page.viewAll.
+     *
+     * @param  string  $pageId  The page's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readManagedPage(string $pageId): PageContent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/managedPages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Fetch a file of any page, for the admins who look after pages.
+     *
+     * `GET /api/v1/managedPages/{pageId}/files/{pageFileId}`, permission messages.page.viewAll.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageFileId  The page file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readManagedPageFile(string $pageId, string $pageFileId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/managedPages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
     }
 
     /**
@@ -5146,6 +5202,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Put a file on a page at a name.
+     *
+     * `PUT /api/v1/pages/{pageId}/fileNames/{pageFileName}`, permission messages.page.manage.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageFileName  The name the file is put at on the page: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addPageFile(string $pageId, string $pageFileName, string $file): PageFile|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/pages/{pageId}/fileNames/{pageFileName}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileName}' => rawurlencode((string) $pageFileName)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageFile::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Fetch a file of a page for a set of people.
      *
      * `GET /api/v1/pages/{pageId}/files/{pageFileId}`, permission messages.page.read.
@@ -5183,29 +5262,6 @@ final readonly class ApiClient
         }
 
         return true;
-    }
-
-    /**
-     * Put a file on a page at a name.
-     *
-     * `PUT /api/v1/pages/{pageId}/files/{pageFileName}`, permission messages.page.manage.
-     *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageFileName  The name the file is put at on the page: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
-     * @param  string  $file  The file's bytes, sent as they are.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function addPageFile(string $pageId, string $pageFileName, string $file): PageFile|Refusal
-    {
-        $headers = [];
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/pages/{pageId}/files/{pageFileName}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileName}' => rawurlencode((string) $pageFileName)]), [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PageFile::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Tests\Support\Seams;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
@@ -17,6 +18,9 @@ final class FakeSinglePurposeLinks implements SinglePurposeLinks
 {
     /** @var array<string, array{kind: SinglePurposeLinkKind, recordId: string}> Each link issued, by its secret. */
     public array $issued = [];
+
+    /** @var array<string, PublicId> The link each session was exchanged from, by the session's public id. */
+    public array $exchanged = [];
 
     /** The code every issue is refused with; null to issue. */
     private ?RefusalCode $refusing = null;
@@ -52,5 +56,16 @@ final class FakeSinglePurposeLinks implements SinglePurposeLinks
         $this->issued[$secret] = ['kind' => $kind, 'recordId' => $recordId];
 
         return $secret;
+    }
+
+    /**
+     * The link a session was exchanged from, as the test said.
+     *
+     * @param  PublicId  $signInSessionId  The session's public id.
+     */
+    #[\Override]
+    public function linkIdOf(PublicId $signInSessionId): ?PublicId
+    {
+        return $this->exchanged[$signInSessionId->value] ?? null;
     }
 }

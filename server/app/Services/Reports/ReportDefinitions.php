@@ -16,8 +16,9 @@ use Closure;
  * adding one builds nothing at boot. It holds only what was added.
  *
  * A definition is checked as it is first read: a key no other report has, columns and parameters each
- * with a key of their own, a report with a column of a person's field marked as holding personal data,
- * and periods compared only by a report of a period. One that fails is a mistake in its part's code,
+ * with a key of their own, a report with a column of a person's field, a parameter that filters on one
+ * or a past day that tells one marked as holding personal data, and periods compared only by a report of
+ * a period. That its rows name nobody is held when it is run ({@see ReportEngine::work()}). One that fails is a mistake in its part's code,
  * and reading the catalogue throws.
  */
 final class ReportDefinitions
@@ -98,6 +99,14 @@ final class ReportDefinitions
             if ($column->visibility !== null && ! $definition->holdsPersonalData()) {
                 throw new \LogicException("The report {$key} shows a person's field in {$column->key} and says it holds no personal data.");
             }
+        }
+        foreach ($definition->parameters() as $parameter) {
+            if ($parameter->filters !== null && ! $definition->holdsPersonalData()) {
+                throw new \LogicException("The report {$key} filters on a person's field by {$parameter->name} and says it holds no personal data.");
+            }
+        }
+        if ($definition->pastDayClass() !== null && ! $definition->holdsPersonalData()) {
+            throw new \LogicException("The report {$key} tells a person's field for a past day and says it holds no personal data.");
         }
         if ($definition->comparesPeriods() && $definition->period() !== ReportPeriodKind::Period) {
             throw new \LogicException("The report {$key} compares periods and is run for one day.");

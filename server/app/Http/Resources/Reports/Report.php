@@ -6,6 +6,7 @@ namespace App\Http\Resources\Reports;
 
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportPeriodKind;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -31,6 +32,11 @@ final readonly class Report
      *                                   key needs the permission to export personal data to run it and a
      *                                   download of it is a personal export.
      * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.
+     * @param  VisibilityClass  $rowClass  The class a row about a person tells by being there: a caller is
+     *                                     given only the rows of people on whom they see it.
+     * @param  ?VisibilityClass  $pastDayClass  The class a run for a day before today tells of every
+     *                                          row: such a run is refused to a caller who does not see
+     *                                          it for everyone. Null where a past day tells nothing more.
      */
     public function __construct(
         public string $key,
@@ -44,6 +50,8 @@ final readonly class Report
         public Permission $permission,
         public bool $holdsPersonalData,
         public bool $heavy,
+        public VisibilityClass $rowClass,
+        public ?VisibilityClass $pastDayClass,
     ) {}
 
     /**
@@ -58,13 +66,15 @@ final readonly class Report
             $definition->name(),
             $definition->description(),
             array_map(static fn (ReportNumber $number): ReportNumberDefinition => new ReportNumberDefinition($number->name, $number->definition), $definition->numbers()),
-            array_map(static fn (ReportParameter $parameter): ReportParameterDefinition => new ReportParameterDefinition($parameter->name, $parameter->description, $parameter->choices, $parameter->required), $definition->parameters()),
+            array_map(static fn (ReportParameter $parameter): ReportParameterDefinition => new ReportParameterDefinition($parameter->name, $parameter->description, $parameter->choices, $parameter->required, $parameter->filters), $definition->parameters()),
             self::columns($definition->columns()),
             $definition->period(),
             $definition->comparesPeriods(),
             $definition->permission(),
             $definition->holdsPersonalData(),
             $definition->isHeavy(),
+            $definition->rowClass(),
+            $definition->pastDayClass(),
         );
     }
 

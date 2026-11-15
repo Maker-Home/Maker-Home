@@ -57,6 +57,17 @@ final readonly class MembersOnPlan implements PeopleSet
     }
 
     /**
+     * The set is chosen with a plan that is on record.
+     *
+     * @param  ?string  $recordId  The plan's public id.
+     */
+    #[\Override]
+    public function choosable(?string $recordId): bool
+    {
+        return $this->plan($recordId) !== null;
+    }
+
+    /**
      * Everyone on the plan now: the holders of its memberships and the people of the households they
      * cover, each that the plan makes a member now.
      *

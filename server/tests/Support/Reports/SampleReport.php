@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodKind;
+use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -17,9 +18,10 @@ use App\Support\Reports\ReportRowValues;
 use Closure;
 
 /**
- * A report a test declares: a person's name, a group, a count that is added up and a day of birth, with
- * the rows a test gives for each query, and the queries it was asked, so a test can see what the engine
- * asked for and what it took out.
+ * A report a test declares: a person's name, a group, a count that is added up and a day of birth, and
+ * where the test asks, an amount of money its own totals are given for, with the rows a test gives for
+ * each query, and the queries it was asked, so a test can see what the engine asked for and what it took
+ * out. It keeps to the limit it is given, as every definition does: one row more than the limit at most.
  */
 final class SampleReport implements ReportDefinition
 {
@@ -34,6 +36,11 @@ final class SampleReport implements ReportDefinition
      * @param  Closure(ReportQuery): list<ReportRowValues>  $rows  Its rows for a query.
      * @param  bool  $personal  Whether it holds personal data: without it, no column shows a person's field.
      * @param  ?bool  $saysPersonal  What it says of holding personal data, where that is not what it holds.
+     * @param  VisibilityClass  $rowClass  The class a row tells by being there.
+     * @param  ?Closure(ReportQuery): array<string, list<Money>>  $moneyTotals  Its money totals for a
+     *                                                                          query; null for a report
+     *                                                                          with no money column.
+     * @param  ?VisibilityClass  $colourFilters  The class of a person's field its one parameter filters on.
      */
     public function __construct(
         private readonly string $key,
@@ -43,6 +50,9 @@ final class SampleReport implements ReportDefinition
         private readonly Closure $rows,
         private readonly bool $personal = true,
         private readonly ?bool $saysPersonal = null,
+        private readonly VisibilityClass $rowClass = VisibilityClass::Name,
+        private readonly ?Closure $moneyTotals = null,
+        private readonly ?VisibilityClass $colourFilters = null,
     ) {}
 
     /**
@@ -91,7 +101,7 @@ final class SampleReport implements ReportDefinition
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('colour', 'A colour.', ['red', 'blue'])];
+        return [new ReportParameter('colour', 'A colour.', ['red', 'blue'], filters: $this->colourFilters)];
     }
 
     /**
@@ -107,6 +117,7 @@ final class SampleReport implements ReportDefinition
             new ReportColumn('group', 'Group', ReportColumnType::Text),
             new ReportColumn('count', 'Count', ReportColumnType::Integer, totaled: true),
             new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, $this->personal ? VisibilityClass::Age : null),
+            ...($this->moneyTotals === null ? [] : [new ReportColumn('amount', 'Amount', ReportColumnType::Money, $this->personal ? VisibilityClass::Money : null, totaled: true)]),
         ];
     }
 
@@ -156,7 +167,37 @@ final class SampleReport implements ReportDefinition
     }
 
     /**
-     * The rows the test gives.
+     * The class a row tells by being there.
+     */
+    #[\Override]
+    public function rowClass(): VisibilityClass
+    {
+        return $this->rowClass;
+    }
+
+    /**
+     * A past day tells nothing more.
+     */
+    #[\Override]
+    public function pastDayClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * The money totals the test gives.
+     *
+     * @param  ReportQuery  $query  The query.
+     * @return array<string, list<Money>>
+     */
+    #[\Override]
+    public function moneyTotals(ReportQuery $query): array
+    {
+        return $this->moneyTotals === null ? [] : ($this->moneyTotals)($query);
+    }
+
+    /**
+     * The rows the test gives, one more than the limit at most.
      *
      * @param  ReportQuery  $query  The query.
      * @param  int  $limit  The most rows a run keeps.
@@ -167,6 +208,6 @@ final class SampleReport implements ReportDefinition
     {
         $this->asked[] = $query;
 
-        return ($this->rows)($query);
+        return array_slice(($this->rows)($query), 0, $limit + 1);
     }
 }

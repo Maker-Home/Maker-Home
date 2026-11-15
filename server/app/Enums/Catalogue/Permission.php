@@ -258,6 +258,14 @@ enum Permission: string
     /** Fill in one's own forms in a hand-over (ADM-10, SEC-33). */
     case MembersHandOverUse = 'members.handOver.use';
 
+    // The single-purpose links part.
+
+    /**
+     * End the single-purpose link's token one holds, and its session, whether or not the link names a
+     * person (API-19, SEC-32).
+     */
+    case MembersLinkTokenEnd = 'members.linkToken.end';
+
     // The directory part.
 
     /** Define the fields a member may fill in on their profile and their directory entry (POR-9, DIR-1). */
@@ -654,7 +662,8 @@ enum Permission: string
             self::MembersClaimInvite => Area::Members,
             // The hand-overs part.
             self::MembersHandOverStart,
-            self::MembersHandOverUse => Area::Members,
+            self::MembersHandOverUse,
+            self::MembersLinkTokenEnd => Area::Members,
             // The directory part.
             self::MembersProfileFieldManage,
             self::MembersDirectoryOwn,
@@ -843,7 +852,8 @@ enum Permission: string
             self::MembersClaimInvite => Level::Work,
             // The hand-overs part.
             self::MembersHandOverStart => Level::Work,
-            self::MembersHandOverUse => Level::None,
+            self::MembersHandOverUse,
+            self::MembersLinkTokenEnd => Level::None,
             // The directory part.
             self::MembersProfileFieldManage => Level::Manage,
             self::MembersDirectoryOwn,
@@ -977,7 +987,8 @@ enum Permission: string
             // The joining part.
             self::MembersJoiningOwn => [Relationship::Own],
             // The hand-overs part.
-            self::MembersHandOverUse => [Relationship::ScopeSubject],
+            self::MembersHandOverUse,
+            self::MembersLinkTokenEnd => [Relationship::ScopeSubject],
             // The directory part.
             self::MembersDirectoryOwn => [Relationship::Own],
             // The services part.
@@ -1215,6 +1226,8 @@ enum Permission: string
             // The hand-overs part.
             self::MembersHandOverStart,
             self::MembersHandOverUse => false,
+            // The single-purpose links part: a link's token alone ends its own session, never a key.
+            self::MembersLinkTokenEnd => true,
             // The directory part.
             self::MembersDirectorySearch => true,
             self::MembersProfileFieldManage,
@@ -1301,9 +1314,10 @@ enum Permission: string
             self::MessagesPageRead,
             self::MessagesPageViewAll,
             self::MessagesPageManage => false,
-            // The reports part.
+            // The reports part: a saved view is one person's own, so no key holds it, and none reaches
+            // every person's views.
+            self::ReportsSavedViewOwn => true,
             self::ReportsReportRun,
-            self::ReportsSavedViewOwn,
             self::ReportsScheduleManage => false,
             // The checkout guard part.
             self::SystemCheckoutView,

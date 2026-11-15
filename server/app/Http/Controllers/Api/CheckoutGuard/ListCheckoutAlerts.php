@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\CheckoutGuard;
 
+use App\Contracts\People\PersonRecords;
+use App\Enums\CheckoutGuard\CheckoutGuardReach;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\CheckoutGuard\CheckoutAlert;
 use App\Http\Resources\CheckoutGuard\CheckoutAlertList;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Services\CheckoutGuard\CheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Support\Refusal;
@@ -15,23 +18,28 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * List the checkout guard's alerts (docs/design.md SEC-12, W-69): each source whose declines in the
- * guard's window reached the first number, the one declined last first, so an admin can block a range
- * and review what got through.
+ * List the checkout guard's alerts (docs/design.md SEC-12, W-69): the count of every public form together
+ * once it reaches the challenge's number, and each source at its own number of declines or starts, the
+ * one counted last first, so an admin can block a range, suspend an account and review what got through.
  *
+ * It reads the guard's window, and while a pause the guard made by itself holds, from the start of the
+ * window in which that pause began, so the sources that made it are found however late an admin comes.
  * An address, a link and an event are named; an email address and a payment method are kept only as
- * fingerprints, and are listed by kind alone.
+ * fingerprints, and are listed by kind alone; a signed-in payer is named only where the caller may see
+ * that person's name.
  */
 final readonly class ListCheckoutAlerts
 {
     /**
      * @param  CheckoutAttemptCounts  $counts  The counts.
      * @param  CheckoutConditions  $conditions  The numbers and the window.
+     * @param  PersonRecords  $people  The payers named.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private CheckoutAttemptCounts $counts,
         private CheckoutConditions $conditions,
+        private PersonRecords $people,
         private ClockInterface $clock,
     ) {}
 
@@ -44,7 +52,13 @@ final readonly class ListCheckoutAlerts
     public function __invoke(PagedListRequest $request): CheckoutAlertList|Refusal
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc();
-        $page = $this->counts->reached($this->conditions->challengeDeclines(), $this->conditions->windowStart($now), $request->page());
+        $page = $this->counts->reached(
+            $this->conditions->sourceDeclines(),
+            $this->conditions->sourceStarts(),
+            $this->conditions->challengeDeclines(),
+            $this->conditions->listedFrom($now),
+            $request->page(),
+        );
         if ($page instanceof Refusal) {
             return $page;
         }
@@ -52,17 +66,36 @@ final readonly class ListCheckoutAlerts
         $items = [];
         foreach ($page->items as $row) {
             $source = CheckoutGuardSource::from((string) $row->source_kind);
+            $declines = (int) $row->declines;
+            $reached = $source !== CheckoutGuardSource::AllTogether
+                ? CheckoutGuardReach::OwnNumber
+                : ($declines >= $pauseAt ? CheckoutGuardReach::PauseNumber : CheckoutGuardReach::ChallengeNumber);
             $items[] = new CheckoutAlert(
                 $source,
                 $source->shown() ? (string) $row->source_key : null,
+                $source === CheckoutGuardSource::Payer ? $this->payer((string) $row->source_key) : null,
+                (int) $row->starts,
                 (int) $row->attempts,
-                (int) $row->declines,
-                (int) $row->declines >= $pauseAt,
+                $declines,
+                $reached,
                 CarbonImmutable::parse((string) $row->first_at)->utc(),
                 CarbonImmutable::parse((string) $row->last_at)->utc(),
             );
         }
 
         return new CheckoutAlertList($items, $page->nextCursor);
+    }
+
+    /**
+     * The payer counted, as the person kept where they were merged into another; the answer leaves them
+     * out where the caller may not see their name.
+     *
+     * @param  string  $personId  The payer's public id, as counted.
+     */
+    private function payer(string $personId): ?PersonSummary
+    {
+        $person = $this->people->find($this->people->keptFor([$personId])[$personId] ?? $personId);
+
+        return $person === null ? null : PersonSummary::of($person);
     }
 }

@@ -45,7 +45,8 @@ use Tests\Support\System\RecordingAlerts;
 /**
  * The base of the checkout guard's tests. The guard's state is global, one for the whole server, so each
  * test begins with no pause holding and in an hour of its own, hours later than any test before it in
- * the run, so no count of another test is in its window. Each has a challenge plugin of its own,
+ * the run, so no count or claim of another test is in its window, and ends by resuming whatever pause it
+ * left, before its clock is put back, so nothing it did holds for what runs next. Each has a challenge plugin of its own,
  * installed and turned on as an admin would and named in the settings, every setting at its default as a
  * value it can change, alerts recorded, a log in memory, and callers named by bearer token with the
  * permissions the test gives them. Addresses, email addresses and events are its own.
@@ -67,6 +68,9 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     /** The test's challenge plugin, as installed. */
     protected InstalledPlugin $challengePlugin;
 
+    /** The folder the test's challenge plugins are placed in. */
+    protected string $pluginRoot;
+
     /** The first hour the run's tests are set in. */
     private static ?CarbonImmutable $firstHour = null;
 
@@ -81,7 +85,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     {
         parent::setUp();
         self::$firstHour ??= CarbonImmutable::now()->utc()->addYear()->startOfHour();
-        $this->travelTo(self::$firstHour->addHours(3 * self::$hoursTaken++)->addMinutes(5));
+        $this->travelTo(self::$firstHour->addHours(4 * self::$hoursTaken++)->addMinutes(5));
 
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
@@ -101,11 +105,18 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
         TestChallengePlugin::$refusing = false;
         TestChallengePlugin::$lastAddress = null;
 
+        $this->pluginRoot = sys_get_temp_dir().'/checkoutGuardPlugins-'.$this->ids->next()->value;
         $this->challengePlugin = $this->placeChallengePlugin();
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_PLUGIN, $this->challengePlugin->id->value);
         $this->asAdmin(fn (): null => $this->app->make(CheckoutPauses::class)->resume());
-        // A decline in the minute of a resume does not count toward a new pause, so the test starts after it.
         $this->travel(2)->minutes();
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->asAdmin(fn (): null => $this->app->make(CheckoutPauses::class)->resume());
+        parent::tearDown();
     }
 
     /**
@@ -143,14 +154,26 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
      * @param  ?string  $email  The email address typed; null for none.
      * @param  ?string  $address  The address; null for one of the test's own.
      * @param  ?string  $eventId  The event; null for none.
+     * @param  ?string  $linkId  The link it came through; null for none.
      */
-    protected function checkoutAttempt(?string $email = null, ?string $address = null, ?string $eventId = null): CheckoutAttempt
+    protected function checkoutAttempt(?string $email = null, ?string $address = null, ?string $eventId = null, ?string $linkId = null): CheckoutAttempt
     {
-        return new CheckoutAttempt($address ?? $this->ownAddress(), $email, null, $eventId);
+        return new CheckoutAttempt($address ?? $this->ownAddress(), $email, $linkId, $eventId);
     }
 
     /**
-     * Note some declines, each outside any transaction.
+     * A signed-in payer's attempt to pay their own invoice, from an address of the test's own.
+     *
+     * @param  PublicId  $payerId  The payer.
+     * @param  ?string  $address  The address; null for one of the test's own.
+     */
+    protected function payerAttempt(PublicId $payerId, ?string $address = null): CheckoutAttempt
+    {
+        return new CheckoutAttempt($address ?? $this->ownAddress(), payerPersonId: $payerId->value);
+    }
+
+    /**
+     * Note some declines, each outside any transaction and each under an attempt id of its own.
      *
      * @param  int  $count  How many.
      * @param  \Closure(int): CheckoutAttempt  $attempt  The attempt of each, by its number from 0.
@@ -159,8 +182,20 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     protected function decline(int $count, \Closure $attempt, ?\Closure $fingerprint = null): void
     {
         for ($i = 0; $i < $count; $i++) {
-            $this->guard()->noteOutcome($attempt($i), $fingerprint === null ? null : $fingerprint($i), false);
+            $this->guard()->noteOutcome($this->ids->next()->value, $attempt($i), $fingerprint === null ? null : $fingerprint($i), false);
         }
+    }
+
+    /**
+     * An IPv6 /64 no other test of the run uses, in the range kept for documentation, as the start of an
+     * address: its four groups and the colon after them, so four more groups, or `:1`, make one of its
+     * addresses.
+     */
+    protected function ownIpv6Prefix(): string
+    {
+        $n = self::$addresses++;
+
+        return sprintf('2001:db8:%x:%x:', intdiv($n, 65536), $n % 65536);
     }
 
     /**
@@ -229,11 +264,12 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     }
 
     /**
-     * Install the test's challenge plugin in a folder of its own and put it in use as an admin would.
+     * Install a challenge plugin in the test's own folder and put it in use as an admin would; the
+     * registry reads that folder alone, so the plugins in use are the test's own.
      */
-    private function placeChallengePlugin(): InstalledPlugin
+    protected function placeChallengePlugin(): InstalledPlugin
     {
-        $root = sys_get_temp_dir().'/checkoutGuardPlugins-'.$this->ids->next()->value;
+        $root = $this->pluginRoot;
         $name = 'Challenge'.$this->ids->next()->value;
         mkdir($root.'/'.$name, 0o700, true);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([

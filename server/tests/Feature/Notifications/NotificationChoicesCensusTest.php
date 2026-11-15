@@ -61,7 +61,7 @@ final class NotificationChoicesCensusTest extends NotificationChoicesTestCase
 
         $choice = static fn (string $key): NotificationPreference => (new NotificationPreference)->newQuery()->where('person_id', $kept->id)->where('notification_key', $key)->firstOrFail();
         $this->assertSame('chatDirectMessage', $choice($shared->key)->channels, 'The kept person\'s own choice stands.');
-        $this->assertFalse($choice($only->key)->wanted, 'The merged person\'s other choice moved.');
+        $this->assertFalse($choice($only->key)->isWanted(), 'The merged person\'s other choice moved.');
         $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $merged->id)->count());
         $consent = static fn (TextConsent $given): TextConsent => (new TextConsent)->newQuery()->whereKey($given->id)->where('person_id', $kept->id)->firstOrFail();
         $this->assertSame(2, (new TextConsent)->newQuery()->where('person_id', $kept->id)->count(), 'Every consent stays, as evidence.');

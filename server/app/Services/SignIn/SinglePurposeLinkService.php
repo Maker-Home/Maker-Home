@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\SignIn\ExchangedLink;
+use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
@@ -30,7 +32,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): the one place a link is made and
- * exchanged, and the one reader of what a link's token was issued for.
+ * exchanged, the one reader of what a link's token was issued for, and the one decider of whether a link
+ * still works.
  *
  * A link is issued for one record of its kind's subject, which the record's own part finds
  * ({@see LinkSubjects}) and says still stands ({@see SinglePurposeLinkKinds}), and goes to the person or
@@ -39,14 +42,22 @@ use Psr\Log\LoggerInterface;
  * its own, by the worker that sends the message, which puts the secret into the notification's secret
  * parameter and nowhere else (R42).
  *
+ * A link works while it has not run out, the person it went to is neither merged away nor suspended, and
+ * its record is found, still goes to the person or the address the link was sent to, and stands
+ * ({@see works()}). That one answer is asked when a secret is exchanged and whenever a link's session is
+ * asked whether it is live, so a token stops the moment its record stops standing or changes hands. Once
+ * means one completed act and never one opening: a kind that works once is used up because its owner
+ * answers that the record no longer stands from the act's own transaction on, so a mail scanner that
+ * opens the link first spends nothing. Each exchange is recorded all the same, which is how a screen says
+ * a link was opened (PAY-26).
+ *
  * Exchanging a secret takes the link's row lock, so two exchanges of one link are one after the other,
- * and works only while the link has not run out, has not been exchanged before where its kind works
- * once, and its record stands. It then makes a sign-in session of the kind `link` for the person or the
+ * and both are given a token. It makes a sign-in session of the kind `link` for the person or the
  * address the link went to, records the exchange, and issues on that session a token that carries the
- * kind's scope alone, as a personal token is issued. The session lives a setting from then, never past
- * the link's own end, and ends sooner when it sits idle (R33). Any secret that does not work is one
- * answer, `linkRefused`, in the same words, whichever reason it is. No secret, and no token, is written
- * to the log or to any record.
+ * kind's scope alone, as a personal token is issued. The session lives to the earliest of a setting from
+ * then, the link's own end and the signed token's own end, and ends sooner when it sits idle (R33). Any
+ * secret that does not work is one answer, `linkRefused`, in the same words, whichever reason it is. No
+ * secret, and no token, is written to the log or to any record.
  */
 final readonly class SinglePurposeLinkService implements SinglePurposeLinks
 {
@@ -59,13 +70,14 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     /**
      * @param  ConnectionInterface  $database  The transaction a link is made in.
      * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  How long each kind lives, whether it works once, and its token's life.
+     * @param  SettingsReader  $settings  How long each kind lives, and its token's life.
      * @param  RandomSource  $random  The secrets.
      * @param  LinkSubjects  $subjects  Finds the record a link is for.
      * @param  SinglePurposeLinkKinds  $kinds  Whether that record still stands.
      * @param  SignInSessions  $sessions  Stamps and checks the session an exchange makes.
      * @param  ClientService  $clients  The client a link's token is issued through.
      * @param  Suspensions  $suspensions  Whether the person a link went to is suspended.
+     * @param  PersonRecords  $people  The person kept where the record's person was merged into another.
      * @param  LoggerInterface  $log  Notes each link made and exchanged, by its id.
      */
     public function __construct(
@@ -78,6 +90,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
         private SignInSessions $sessions,
         private ClientService $clients,
         private Suspensions $suspensions,
+        private PersonRecords $people,
         private LoggerInterface $log,
     ) {}
 
@@ -125,8 +138,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      * @param  string  $secret  The secret, as it arrived.
      * @param  string  $callerAddress  The caller's address, which the session records it was made from.
      * @return ExchangedLink|Refusal A refusal with code `linkRefused` for a secret that names no link, or a
-     *                               link that has run out, was exchanged before and works once, or whose
-     *                               record no longer stands, or whose person can no longer be reached.
+     *                               link that does not work now ({@see works()}).
      */
     public function exchange(#[\SensitiveParameter] string $secret, string $callerAddress): ExchangedLink|Refusal
     {
@@ -136,7 +148,8 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
                 return self::refused();
             }
             $this->clients->personalAccessClient();
-            $tokenEnd = $this->now()->addSeconds($this->settings->integer(SinglePurposeLinkSettings::TOKEN_SECONDS));
+            $now = $this->now();
+            $tokenEnd = $now->addSeconds($this->settings->integer(SinglePurposeLinkSettings::TOKEN_SECONDS));
             $session = new SignInSession([
                 'person_id' => $link->person_id,
                 'address' => $link->address,
@@ -157,10 +170,17 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
             $exchange = new LinkExchange(['single_purpose_link_id' => $link->id, 'sign_in_session_id' => $session->id]);
             $exchange->save();
             $this->sessions->touch($session);
-            $token = $session->createToken($link->kind->value, [$link->kind->scope()->value])->accessToken;
+            $issued = $session->createToken($link->kind->value, [$link->kind->scope()->value]);
+            $token = $issued->accessToken;
+            // The token is signed through the personal access grant, whose own life may be the shortest.
+            $signedEnd = $now->addSeconds((int) $issued->expiresIn);
+            if ($session->expires_at === null || $signedEnd->lessThan($session->expires_at)) {
+                $session->expires_at = $signedEnd;
+                $session->save();
+            }
             $this->log->info('Single-purpose link exchanged', ['linkId' => $link->public_id, 'kind' => $link->kind->value, 'signInSessionId' => $session->public_id]);
 
-            return new ExchangedLink($token, $session->expires_at ?? $tokenEnd, $link->kind, $link->subject, $session);
+            return new ExchangedLink($token, $session->expires_at ?? $signedEnd, $link->kind, $link->subject, $session);
         });
     }
 
@@ -191,6 +211,38 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
+     * Whether the link a link's session was exchanged from still works ({@see works()}): asked whenever the
+     * session is asked whether it is live, so its tokens stop the moment the link would be refused at an
+     * exchange. False for a session that no link was exchanged for.
+     *
+     * @param  SignInSession  $session  A link's session.
+     */
+    public function stillWorks(SignInSession $session): bool
+    {
+        $link = $this->linkOf($session);
+
+        return $link !== null && $this->works($link);
+    }
+
+    /**
+     * The public id of the link a session was made by exchanging; null for a session no link was
+     * exchanged for, or one that is not there.
+     *
+     * @param  PublicId  $signInSessionId  The session's public id.
+     */
+    #[\Override]
+    public function linkIdOf(PublicId $signInSessionId): ?PublicId
+    {
+        $publicId = SinglePurposeLink::query()
+            ->whereIn('id', LinkExchange::query()->select('single_purpose_link_id')->whereIn('sign_in_session_id', SignInSession::query()->select('id')->where('public_id', $signInSessionId->value)->where('kind', SignInSessionKind::Link->value)))
+            ->value('public_id');
+
+        $linkId = is_string($publicId) ? PublicId::fromText($publicId) : null;
+
+        return $linkId instanceof PublicId ? $linkId : null;
+    }
+
+    /**
      * When the last link of a kind for a record was exchanged, which is how a screen says a link was
      * opened (PAY-26); null where none was.
      *
@@ -217,29 +269,51 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
-     * Whether a link works now: it has not run out, it was not exchanged before where its kind works once,
-     * the person it went to, where it went to one, is neither merged away nor suspended, and its record is
-     * still found and stands.
+     * Whether a link works now, the one answer at an exchange and at every use of its token: it has not
+     * run out; the person it went to, where it went to one, is neither merged away nor suspended; and its
+     * record is still found, still goes to whom the link was sent, and stands. A record goes to the person
+     * the link was sent to where its part names that person, or a person since merged into them, and to
+     * the address the link was sent to where its part names that same address and no person. A link that
+     * works once stops here because its record no longer stands once its act is done.
      *
-     * @param  SinglePurposeLink  $link  The link, locked.
+     * @param  SinglePurposeLink  $link  The link.
      */
     private function works(SinglePurposeLink $link): bool
     {
         if (! $link->expires_at->greaterThan($this->now())) {
             return false;
         }
-        if ($this->settings->boolean(SinglePurposeLinkSettings::worksOnce($link->kind)) && LinkExchange::query()->where('single_purpose_link_id', $link->id)->exists()) {
-            return false;
-        }
         // The person it went to may since have been merged away or suspended: a session for them would not live.
+        $person = null;
         if ($link->person_id !== null) {
             $person = Person::query()->whereKey($link->person_id)->first();
             if ($person === null || $person->isMerged() || $this->suspensions->isSuspended($person)) {
                 return false;
             }
         }
+        $subject = $this->subjects->find($link->kind->subject(), $link->subject);
 
-        return $this->subjects->find($link->kind->subject(), $link->subject) !== null && $this->kinds->stands($link->kind, $link->subject);
+        return $subject !== null && $this->goesTo($subject, $link, $person) && $this->kinds->stands($link->kind, $link->subject);
+    }
+
+    /**
+     * Whether a record, as its part finds it now, still goes to whom a link for it was sent.
+     *
+     * @param  LinkSubject  $subject  The record and whom it goes to now.
+     * @param  SinglePurposeLink  $link  The link.
+     * @param  ?Person  $person  The person the link was sent to, as it stands; null for a link to an address.
+     */
+    private function goesTo(LinkSubject $subject, SinglePurposeLink $link, ?Person $person): bool
+    {
+        if ($person === null) {
+            return $subject->person === null && $subject->address === $link->address;
+        }
+        if ($subject->person === null) {
+            return false;
+        }
+        $named = $subject->person->public_id;
+
+        return ($this->people->keptFor([$named])[$named] ?? $named) === $person->public_id;
     }
 
     /**

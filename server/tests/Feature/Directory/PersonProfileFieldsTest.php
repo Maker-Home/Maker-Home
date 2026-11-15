@@ -28,7 +28,8 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $set = $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $pronouns->key, 'value' => 'they']]], $as)->assertStatus(200);
 
         $this->assertSame(['personId', 'nameFields', 'profileFields'], array_keys((array) $set->json()), 'A person does not see the class admins keep for their own work.');
-        $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding')->assertJsonPath('profileFields.0.shownInDirectory', false);
+        $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding');
+        $this->assertSame(['fieldKey', 'name', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
         $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], (array) DB::table('audit_entries')->where('record_kind', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole());
 
@@ -100,6 +101,20 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $this->assertSame(['personId', 'nameFields'], array_keys((array) $read->json()));
         $read->assertJsonPath('nameFields.0.value', 'she');
         $this->callOperation('GET', $this->personPath($payer, 'profileFields'), headers: $asMinor)->assertStatus(404);
+    }
+
+    public function test_a_roles_read_of_another_persons_values_is_one_sensitive_read_and_a_persons_read_of_their_own_is_none(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewProfile, Permission::MembersPersonViewAdmin]);
+        $person = $this->people->person();
+        $this->setValue($person, $this->field(ProfileFieldVisibility::Admin, inDirectory: false), 'An admin note');
+        [, $own] = $this->signedIn(person: $person);
+        $reads = static fn (): int => DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readPersonProfileFields')->count();
+
+        $this->callOperation('GET', $this->personPath($person, 'profileFields'), headers: $admin)->assertStatus(200)->assertJsonPath('adminFields.0.value', 'An admin note');
+        $this->assertSame(1, $reads());
+        $this->callOperation('GET', $this->personPath($person, 'profileFields'), headers: $own)->assertStatus(200);
+        $this->assertSame(1, $reads(), 'A person reading their own values is no sensitive read.');
     }
 
     public function test_a_personal_token_reads_and_sets_its_persons_own_values(): void

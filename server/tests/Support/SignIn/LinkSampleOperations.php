@@ -14,13 +14,12 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Support\Facades\Route;
-use Tests\Support\SignIn\LinkOperations\EndOwnLinkSession;
 use Tests\Support\SignIn\LinkOperations\ReadLinkSubject;
 
 /**
- * Stand-ins for the operations later parts give the links' scopes, registered as a route file declares
+ * A stand-in for the operations later parts give the links' scopes, registered as a route file declares
  * them: one that a pay link's and a subscriptions link's token may call for a person in its path, through
- * a permission the relationship `scopeSubject` gives, and a public one that writes a record.
+ * a permission the relationship `scopeSubject` gives.
  */
 final class LinkSampleOperations
 {
@@ -35,12 +34,6 @@ final class LinkSampleOperations
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckFreshProof::using(FreshProof::None),
                 CheckScope::using(TokenScope::PayLink, TokenScope::SubscriptionsLink),
-            ]);
-            Route::delete('/linkSessions/current', EndOwnLinkSession::class)->middleware([
-                CheckPermission::public(),
-                RateLimit::using(RateLimitClass::PublicWriting),
-                CheckFreshProof::using(FreshProof::None),
-                CheckScope::none(),
             ]);
         });
     }

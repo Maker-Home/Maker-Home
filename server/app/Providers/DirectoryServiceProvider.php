@@ -15,8 +15,11 @@ use App\Services\People\ProfileFields;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Directory\DirectorySettings;
 use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -25,7 +28,8 @@ use Illuminate\Support\ServiceProvider;
  * photo kept through the stored files, a person's choices for the member directory, and the one answer to
  * what the directory shows of whom.
  *
- * It declares the photo's file purpose, resolves and declares the path parameter `profileFieldKey`,
+ * It declares the photo's file purpose and the search's limit, a setting of its own, resolves and
+ * declares the path parameter `profileFieldKey`,
  * registers its holder of references to people for a merge, and names a field's value as a record of a
  * person's fields in the trail. The directory itself is reached through a permission every person in good
  * standing or grace holds and no key or personal token can, which the permission function answers.
@@ -44,10 +48,17 @@ final class DirectoryServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the photo's purpose, the path parameter, the holder and the record's person fields.
+     * Declare the photo's purpose, the search's limit, the path parameter, the holder and the record's
+     * person fields.
      */
     public function boot(): void
     {
+        $settings = $this->app->make(SettingDeclarations::class);
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (DirectorySettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+            $checks->add($declaration->name, SettingChecks::atLeast(1));
+        }
         $this->app->make(FilePurposes::class)->declare(PersonPhotos::purpose());
 
         $this->app->make(PathRecords::class)->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));

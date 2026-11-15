@@ -43,6 +43,17 @@ final readonly class MembersInGoodStanding implements PeopleSet
     }
 
     /**
+     * The set names no record, so it is chosen with none.
+     *
+     * @param  ?string  $recordId  The record id sent; none is taken.
+     */
+    #[\Override]
+    public function choosable(?string $recordId): bool
+    {
+        return $recordId === null;
+    }
+
+    /**
      * Everyone whose standing is good now.
      *
      * @param  ?string  $recordId  Always null: the set names no record.

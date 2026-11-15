@@ -4,32 +4,56 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Directory;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
+use App\Services\Audit\SensitiveReads;
 use App\Services\People\PersonPhotos;
+use App\Support\Api\Caller;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
+use Illuminate\Http\Request;
 
 /**
  * Read a person's photo, as the file (docs/design.md MEM-13, SEC-17, SEC-62): an attachment that nothing
- * along the way may keep. Whoever may see the person's name reads it. A person the caller may not see is
- * not found, and so is a photo that is not there.
+ * along the way may keep. The photo is part of the person's profile, so it is given to whoever sees that
+ * class of the person: the person, a guardian, and the roles that see contact details. Anyone else, a
+ * household's payer or another adult on the account among them, is answered not found, exactly as a
+ * person the caller may not see and a photo that is not there; the API layer decides it from what the
+ * photo's purpose declares. A key's pull of a photo is recorded as an export of one person, and a role's
+ * read of another person's photo as a sensitive read (AUD-2).
  */
 final readonly class ReadPersonPhoto
 {
     /**
      * @param  PersonPhotos  $photos  Gives the photo.
+     * @param  SensitiveReads  $readings  Whether the reading is recorded, and records it.
+     * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.
      */
-    public function __construct(private PersonPhotos $photos) {}
+    public function __construct(
+        private PersonPhotos $photos,
+        private SensitiveReads $readings,
+        private PermissionAnswer $permissions,
+    ) {}
 
     /**
      * The photo.
      *
+     * @param  Request  $request  The request, which carries the caller.
      * @param  Person  $personId  The person the path names.
-     * @return StoredFileDownload|Refusal A refusal with code `notFound` where the person has no photo;
-     *                                    `unavailable` when it cannot be given now.
+     * @return StoredFileDownload|Refusal A refusal with code `notFound` where the person has no photo, or
+     *                                    the caller does not see their profile; `unavailable` when it
+     *                                    cannot be given now.
      */
-    public function __invoke(Person $personId): StoredFileDownload|Refusal
+    public function __invoke(Request $request, Person $personId): StoredFileDownload|Refusal
     {
-        return $this->photos->download($personId);
+        $download = $this->photos->download($personId);
+        if ($download instanceof StoredFileDownload) {
+            $caller = Caller::of($request);
+            $shown = in_array(VisibilityClass::Profile, $this->permissions->visibleClasses($caller, $personId->publicId()), true) ? [VisibilityClass::Profile] : [];
+            $this->readings->record($caller, $personId, $shown);
+        }
+
+        return $download;
     }
 }

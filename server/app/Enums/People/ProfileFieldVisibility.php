@@ -35,6 +35,31 @@ enum ProfileFieldVisibility: string
     }
 
     /**
+     * Whether a value of this class is seen by someone a value of the other class is not: a name's value
+     * is seen wherever the name is, a profile's by the person and their guardian too, and an admin's only
+     * by the roles that see what admins record. So a change from the other to this would open values
+     * already written to readers the people who wrote them never chose.
+     *
+     * @param  self  $other  The class it would change from.
+     */
+    public function isWiderThan(self $other): bool
+    {
+        return $this->breadth() > $other->breadth();
+    }
+
+    /**
+     * How widely a value of this class is seen, from the narrowest up.
+     */
+    private function breadth(): int
+    {
+        return match ($this) {
+            self::Admin => 0,
+            self::Profile => 1,
+            self::Name => 2,
+        };
+    }
+
+    /**
      * Whether a member may choose to show a value of a field of this class in the directory: a value
      * admins keep for their own work is never shown there.
      */

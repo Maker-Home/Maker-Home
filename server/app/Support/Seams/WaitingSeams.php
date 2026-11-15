@@ -20,19 +20,24 @@ use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\TextNotice;
 use App\Enums\Pricing\ClaimingOrderKind;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\SignIn\LinkSubjects;
 
 /**
  * What still waits for the part that fulfils it: each seam still answered by its default
  * ({@see SeamDefault}), each default made that still answers behind a class that wraps it, each kind of
  * line the schedule bills that no source answers, each reason a renewal is held that no hold is
- * registered for, each kind of link nobody owns, each kind of order that claims discount codes no part
- * answers for, each queue of the catalogue no part declares, and each kind of record a holding can be
- * limited to that no part answers for. It is
+ * registered for, each kind of link nobody owns, each kind of link whose records no part finds, each
+ * kind of order that claims discount codes no part answers for, each queue of the catalogue no part
+ * declares, each kind of record a holding can be limited to that no part answers for, and each notice
+ * of the phase in hand that may go by text and that no notification declares with the text channel. It is
  * given every seam as the container binds it, so what it reads is what every caller is handed; and since
  * every seam is resolved before it is made, every default made by then is in the record it reads. `mh
  * seams waiting` prints it and fails while anything is listed.
@@ -52,6 +57,14 @@ final readonly class WaitingSeams
     public const bool PHASE_WHOLE = false;
 
     /**
+     * The notices of the phase in hand that go by text (MSG-9, R170): each must be declared with the text
+     * channel by the part that sends it. The other notices that may go by text belong to a later phase.
+     *
+     * @var list<TextNotice>
+     */
+    private const array TEXT_NOTICES_OF_PHASE = [TextNotice::PaymentProblem];
+
+    /**
      * @param  CheckoutGuard  $checkoutGuard  The checkout guard as bound.
      * @param  SinglePurposeLinks  $links  Single-purpose links as bound.
      * @param  PriceQuotes  $prices  The price quote as bound.
@@ -69,6 +82,8 @@ final readonly class WaitingSeams
      * @param  QueueDeclarations  $queues  The queues the parts declared.
      * @param  ClaimingOrders  $claimingOrders  Who answers whether each kind of order that claims codes is live.
      * @param  HoldingLimitRecords  $limitRecords  Who answers for each kind of record a holding can be limited to.
+     * @param  LinkSubjects  $linkSubjects  Who finds the records of each kind of link.
+     * @param  NotificationCatalogue  $notifications  The notifications the parts declared.
      * @param  SeamDefaultsMade  $made  Every default made so far.
      * @param  bool  $whole  Whether the phase is declared whole: the tree's {@see self::PHASE_WHOLE}, which
      *                       only a test of what follows from it gives otherwise.
@@ -91,6 +106,8 @@ final readonly class WaitingSeams
         private QueueDeclarations $queues,
         private ClaimingOrders $claimingOrders,
         private HoldingLimitRecords $limitRecords,
+        private LinkSubjects $linkSubjects,
+        private NotificationCatalogue $notifications,
         private SeamDefaultsMade $made,
         private bool $whole = self::PHASE_WHOLE,
     ) {}
@@ -154,6 +171,11 @@ final readonly class WaitingSeams
                 $waiting[] = "No part owns the kind of link {$kind->value}, so a link of it works for no record.";
             }
         }
+        foreach (SinglePurposeLinkKind::cases() as $kind) {
+            if (! $this->linkSubjects->isAdded($kind->subject())) {
+                $waiting[] = "No part finds the records of the kind of link {$kind->value}, so no link of it is sent.";
+            }
+        }
         foreach (ClaimingOrderKind::cases() as $kind) {
             if (! $this->claimingOrders->isRegistered($kind)) {
                 $waiting[] = "No part answers whether an order of the kind {$kind->value} is live, so a claim of a discount code it holds counts until it is released.";
@@ -167,6 +189,11 @@ final readonly class WaitingSeams
         foreach (HoldingLimitKind::cases() as $kind) {
             if (! $this->limitRecords->isOwned($kind)) {
                 $waiting[] = "No part answers for the records of the kind {$kind->value}, so no holding can be limited to one.";
+            }
+        }
+        foreach (self::TEXT_NOTICES_OF_PHASE as $notice) {
+            if ($this->notifications->find($notice->value)?->uses(Channel::Text) !== true) {
+                $waiting[] = "No notification declares {$notice->value} with the text channel, so it is never sent a text.";
             }
         }
 

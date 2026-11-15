@@ -98,16 +98,22 @@ final readonly class CheckoutChallenges
     /**
      * What is wrong with a value of the setting that names the challenge plugin, as it is saved.
      *
+     * An empty value means the one challenge plugin in use, so while more than one is in use it names
+     * none, and the challenge's number would close public checkout for everybody: that is a problem too.
+     * With none in use there is no plugin to name, and the empty value is no problem of this setting's.
+     *
      * @param  string  $value  The value.
-     * @return ?string Null when it names a challenge plugin in use, or is empty.
+     * @return ?string Null when it names a challenge plugin in use, or is empty while at most one is.
      */
     public function settingProblem(string $value): ?string
     {
         $named = trim($value);
+        $inUse = $this->registry->ofCapability(Capability::ChallengeInterface);
         if ($named === '') {
-            return null;
+            return count($inUse) <= 1 ? null
+                : 'More than one challenge plugin is in use and the setting names none, so no checkout could be asked a challenge and public checkout would close once one is asked; name the one to ask through.';
         }
-        foreach ($this->registry->ofCapability(Capability::ChallengeInterface) as $plugin) {
+        foreach ($inUse as $plugin) {
             if ($plugin->id->value === $named) {
                 return null;
             }

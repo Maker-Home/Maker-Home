@@ -6,11 +6,10 @@ namespace App\Http\Controllers\Api\Reports;
 
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Reports\SavedViews;
-use App\Support\Refusal;
 
 /**
- * Remove one of the caller's saved views (docs/design.md REP-3). A view a schedule sends stays until the
- * schedule is removed.
+ * Remove one of the caller's saved views (docs/design.md REP-3). A schedule made from it goes on sending
+ * the copy of its parameters and group it holds.
  */
 final readonly class RemoveSavedView
 {
@@ -23,12 +22,11 @@ final readonly class RemoveSavedView
      * Remove it.
      *
      * @param  SavedViewRecord  $savedViewId  The view the path names.
-     * @return Refusal|null Nothing; `stillDependedOn` while a schedule sends it.
      */
-    public function __invoke(SavedViewRecord $savedViewId): ?Refusal
+    public function __invoke(SavedViewRecord $savedViewId): null
     {
-        $removed = $this->views->remove($savedViewId);
+        $this->views->remove($savedViewId);
 
-        return $removed === true ? null : $removed;
+        return null;
     }
 }

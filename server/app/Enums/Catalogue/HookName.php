@@ -188,6 +188,20 @@ enum HookName: string
      */
     case EventCanceled = 'event.canceled';
 
+    // The reports part.
+
+    /**
+     * A report's rows left the system and were recorded as an export (REP-7): ids and counts alone, and
+     * whether it was a person's download of personal data, of which the board is told (D127).
+     */
+    case ReportExported = 'report.exported';
+
+    /**
+     * A report schedule was made (REP-5): ids alone, and whether it sends a report that holds personal
+     * data to the holders of a role, of which the board is told (D127).
+     */
+    case ReportScheduleCreated = 'reportSchedule.created';
+
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -251,6 +265,9 @@ enum HookName: string
             self::EventPublished,
             self::EventChanged,
             self::EventCanceled => HookArea::Events,
+            // The reports part: what leaves the system is a matter of its security.
+            self::ReportExported,
+            self::ReportScheduleCreated => HookArea::SignInAndSecurity,
         };
     }
 }

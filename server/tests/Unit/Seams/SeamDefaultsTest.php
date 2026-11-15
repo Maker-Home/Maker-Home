@@ -92,7 +92,7 @@ final class SeamDefaultsTest extends TestCase
 
         $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($public, null));
         $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($signedIn, null), 'Nothing is open until the guard is bound, a payer of their own invoice included.');
-        $guard->noteOutcome($public, 'sampleFingerprint', true);
+        $guard->noteOutcome('sampleAttempt', $public, 'sampleFingerprint', true);
         $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($public, 'sampleAnswer'), 'It notes nothing, and no answer opens it.');
     }
 
@@ -103,7 +103,7 @@ final class SeamDefaultsTest extends TestCase
         $signedIn = new CheckoutAttempt('203.0.113.9', payerPersonId: 'samplePayer');
 
         $this->assertTrue($guard->mayStart($public, null));
-        $guard->noteOutcome($public, 'sampleFingerprint', false);
+        $guard->noteOutcome('sampleAttempt', $public, 'sampleFingerprint', false);
         $guard->askForChallenge('sampleAnswer');
         $this->assertRefused(RefusalCode::ChallengeNeeded, $guard->mayStart($public, null));
         $this->assertTrue($guard->mayStart($public, 'sampleAnswer'));
@@ -113,7 +113,9 @@ final class SeamDefaultsTest extends TestCase
         $this->assertTrue($guard->mayStart($signedIn, null), 'A signed-in payer paying their own invoice is not paused.');
 
         $this->assertCount(6, $guard->attempts);
-        $this->assertSame([['attempt' => $public, 'methodFingerprint' => 'sampleFingerprint', 'paid' => false]], $guard->outcomes);
+        $this->assertSame([['attemptId' => 'sampleAttempt', 'attempt' => $public, 'methodFingerprint' => 'sampleFingerprint', 'paid' => false]], $guard->outcomes);
+        $guard->holdOverLimit();
+        $this->assertRefused(RefusalCode::OverLimit, $guard->mayStart($signedIn, null), 'Held at its own number, a signed-in payer is refused too.');
     }
 
     public function test_a_checkout_attempt_is_counted_by_an_address(): void

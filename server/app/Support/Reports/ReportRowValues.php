@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
+use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
 /**
@@ -16,11 +17,16 @@ final readonly class ReportRowValues
 {
     /**
      * @param  ?PublicId  $personId  Whom the row is about; null for a row about nobody.
-     * @param  array<string, string|int|bool|null>  $cells  Each column's value, by its key; a column not
-     *                                                      given is empty.
+     * @param  array<string, string|int|bool|Money|null>  $cells  Each column's value, by its key; a
+     *                                                            column not given is empty, and a
+     *                                                            column of money holds an amount
+     *                                                            with its currency.
+     * @param  ?int  $groupCount  For a row of a group, how many rows are in it; null for a row that is
+     *                            not a group.
      */
     public function __construct(
         public ?PublicId $personId,
         public array $cells,
+        public ?int $groupCount = null,
     ) {}
 }

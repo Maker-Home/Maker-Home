@@ -63,6 +63,19 @@ final readonly class DeclaredDefaultSettings implements SettingsReader
     }
 
     /**
+     * A whole-number setting's default: nothing is stored, so it is what is stored now as well.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When it is not a whole number.
+     */
+    #[\Override]
+    public function storedInteger(string $name): int
+    {
+        return $this->integer($name);
+    }
+
+    /**
      * A whole-number setting's default.
      *
      * @param  string  $name  The setting's name.

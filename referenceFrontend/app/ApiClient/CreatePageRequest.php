@@ -13,7 +13,7 @@ final readonly class CreatePageRequest
      * The fields, as the contract names them.
      *
      * @param  string  $title  What the page is called, one line.
-     * @param  string  $body  The page's text: plain text with marks (headings, lists, emphasis, links, and a picture or a file named by its id), which a client draws as markup of its own; everything else, markup included, is kept and shown as the text it is. A tab and a line's end are the only control characters taken, and every line's end is kept as a line feed.
+     * @param  string  $body  The page's text: plain text with a fixed set of marks, which a client draws as markup of its own. A line that begins with one to three # and a space is a heading. A line that begins with "- " is an item of a list. *text* is emphasis. [text](address) is a link. [text](file:<pageFileId>) is a file of the page, and the same with ! before it, ![text](file:<pageFileId>), is a picture. A client shows everything else exactly as it was typed, markup included, and never as markup of its own; it makes a link only of an address that begins http:, https: or mailto:, and draws a file or a picture only for an id among the page's own files. No control character is taken but a tab and the end of a line, which is kept as a line feed; nor are the two line separators or the characters that override, embed or isolate the direction of text, though the two marks that set its direction are. A body may be empty, for a page that is a title and its files.
      * @param  CreatePageRequestAudience|null  $audience  Who the page is shown to: a set of people, or null for everyone, who read it at its public address.
      */
     public function __construct(

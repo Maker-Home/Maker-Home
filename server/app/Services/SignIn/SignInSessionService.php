@@ -221,7 +221,9 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * Whether a session is live now.
+     * Whether a session is live now: within every limit of its kind's rule, its person still reachable,
+     * and, last, what its kind says it was issued for still standing, which for a link's session is
+     * whether its link still works.
      *
      * @param  SignInSession  $session  The session.
      */
@@ -244,7 +246,7 @@ final readonly class SignInSessionService implements SignInSessions
             return false;
         }
         if ($session->person_id === null) {
-            return $session->address !== null;
+            return $session->address !== null && $rule->stillStands($session);
         }
         $person = $session->relationLoaded('person') ? $session->person : Person::query()->whereKey($session->person_id)->first();
         if (! $person instanceof Person || $person->isMerged() || $this->suspensions->isSuspended($person)) {
@@ -265,7 +267,7 @@ final readonly class SignInSessionService implements SignInSessions
         }
         $session->setRelation('person', $person);
 
-        return true;
+        return $rule->stillStands($session);
     }
 
     /**

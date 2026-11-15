@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Support\Memberships\Money;
 use App\Support\Reports\ReportView;
 
 /**
  * A run's result as the caller may see it (docs/design.md REP-7, REP-9): only the rows of people the
  * caller may be given, and of nobody, each person's field shown only where the caller sees its class on
- * them, grouped where the run asked; the totals over those rows alone; and the totals of the period just
- * before, where they were asked.
+ * them, grouped where the run asked, each group with how many rows it holds; the counts added up over
+ * those rows alone, and each money column's total in each currency, as its report gives it, where it is
+ * over no row the caller is not given; and the same totals of the period just before, where asked.
  */
 final readonly class ReportResult
 {
@@ -18,7 +20,9 @@ final readonly class ReportResult
      * @param  list<ReportColumnDefinition>  $columns  The report's columns.
      * @param  list<ReportRow>  $rows  The rows.
      * @param  int  $rowCount  How many rows.
-     * @param  list<ReportCell>  $totals  Each column that is added up, with its sum.
+     * @param  list<ReportCell>  $totals  Each column of counts that is added up, with its sum; then each
+     *                                    money column's total, one cell for each currency, where the
+     *                                    caller is given every row it is over.
      * @param  ?list<ReportCell>  $previousTotals  The same over the period before; null where not asked.
      * @param  bool  $truncated  Whether the run found more rows than one run keeps, so some are not here.
      */
@@ -42,32 +46,39 @@ final readonly class ReportResult
         foreach ($view->rows as $row) {
             $cells = [];
             foreach ($view->columns as $column) {
-                $cells[] = new ReportCell($column->key, $row->cells[$column->key] ?? null);
+                $value = $row->cells[$column->key] ?? null;
+                $cells[] = $value instanceof Money ? new ReportCell($column->key, $value->amount, $value->currency) : new ReportCell($column->key, $value);
             }
-            $rows[] = new ReportRow($row->personId, $cells);
+            $rows[] = new ReportRow($row->personId, $cells, $row->groupCount);
         }
 
         return new self(
             Report::columns($view->columns),
             $rows,
             count($rows),
-            self::totals($view->totals),
-            $view->previousTotals === null ? null : self::totals($view->previousTotals),
+            self::totals($view->totals, $view->moneyTotals),
+            $view->previousTotals === null ? null : self::totals($view->previousTotals, $view->previousMoneyTotals ?? []),
             $view->truncated,
         );
     }
 
     /**
-     * Totals as cells.
+     * Totals as cells: the counts, then each money column's amounts, one for each currency.
      *
-     * @param  array<string, int>  $totals  By column.
+     * @param  array<string, int>  $totals  The counts, by column.
+     * @param  array<string, list<Money>>  $money  The money totals, by column.
      * @return list<ReportCell>
      */
-    private static function totals(array $totals): array
+    private static function totals(array $totals, array $money): array
     {
         $cells = [];
         foreach ($totals as $column => $sum) {
             $cells[] = new ReportCell($column, $sum);
+        }
+        foreach ($money as $column => $amounts) {
+            foreach ($amounts as $amount) {
+                $cells[] = new ReportCell($column, $amount->amount, $amount->currency);
+            }
         }
 
         return $cells;

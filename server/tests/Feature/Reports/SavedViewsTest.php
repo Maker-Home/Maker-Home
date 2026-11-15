@@ -52,4 +52,24 @@ final class SavedViewsTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Twice'], $key())->assertStatus(409)->assertJsonPath('error.code', 'savedViewNameTaken');
         $this->assertSame(1, $this->stored(SavedView::class)->where('person_id', $person->id)->where('name', 'Twice')->count());
     }
+
+    public function test_a_saved_view_is_for_a_person_only_so_no_key_holds_it_and_one_who_holds_everything_reaches_only_their_own(): void
+    {
+        [, $owner] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Not for a key'], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsSavedViewOwn]);
+        [, $everything] = $this->signedIn(Permission::cases());
+
+        $this->assertTrue(Permission::ReportsSavedViewOwn->personOnly());
+        $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'permissions' => [Permission::ReportsSavedViewOwn->value],
+        ], $admin)->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission');
+
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews', null, $everything)->assertStatus(200)->json('items'), 'Holding every permission reaches no other person\'s views.');
+        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(404);
+        $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $everything)->assertStatus(404);
+        $this->assertTrue($this->stored(SavedView::class)->where('public_id', $viewId)->where('name', 'Not for a key')->exists());
+    }
 }

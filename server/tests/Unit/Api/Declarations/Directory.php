@@ -81,6 +81,7 @@ final class Directory
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
+            'rateLimitTarget' => 'caller',
         ],
         'readDirectoryListing' => [
             'permission' => 'members.directory.own',
@@ -102,6 +103,7 @@ final class Directory
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['unavailable'],
+            'rateLimitTarget' => 'caller',
         ],
         'readPersonPhoto' => [
             'permission' => 'members.person.view',
@@ -155,7 +157,7 @@ final class Directory
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
-            'rateLimitTarget' => 'caller',
+            'rateLimitTarget' => 'caller:directorySearchesPerMinute',
         ],
         'setPersonProfileFields' => [
             'permission' => 'members.person.update',

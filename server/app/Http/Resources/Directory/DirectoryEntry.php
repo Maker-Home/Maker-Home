@@ -8,7 +8,7 @@ use App\Support\Directory\ShownEntry;
 use App\Support\PublicId;
 
 /**
- * One person as the member directory shows them (docs/design.md DIR-1 to DIR-4, D187): their name and
+ * One person as the member directory shows them (docs/design.md DIR-1 to DIR-4): their name and
  * what they chose to show of the rest, and nothing else. What it holds is decided by the person's own
  * choices, read in one place, and not by the caller's roles: it is given only to a member in good
  * standing or grace, of a person listed and in good standing or grace, and of a person not known to be an

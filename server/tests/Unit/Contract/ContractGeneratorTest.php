@@ -4,19 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
+use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Relationship;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\RateLimit;
 use App\Services\Contract\CatalogueBlock;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\TypeSchemas;
+use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
+use Illuminate\Support\Facades\Route as Routes;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
+use Tests\Unit\Contract\Samples\Sketches\ReadSketchKind;
 
 /**
  * The generator writes each operation from what its route, form request and resource classes declare,
@@ -104,7 +113,9 @@ final class ContractGeneratorTest extends TestCase
         $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->personOnly()))));
-        $this->assertCount(24, $personOnly);
+        $this->assertCount(26, $personOnly);
+        $this->assertTrue(Permission::MembersLinkTokenEnd->personOnly(), 'Only a link\'s token ends its own session, never a key alone.');
+        $this->assertTrue(Permission::ReportsSavedViewOwn->personOnly(), 'A saved view is one person\'s own, so no key reaches every person\'s views.');
         $this->assertTrue(Permission::SystemAddressBlock->personOnly());
         $this->assertTrue(Permission::MembersAgreementSign->personOnly(), 'A signature is a person\'s own act.');
         $this->assertTrue(Permission::MoneyPaymentRefund->personOnly(), 'A refund is on PRM-14\'s own list.');
@@ -291,6 +302,23 @@ final class ContractGeneratorTest extends TestCase
         $this->expectException(ContractError::class);
         $this->expectExceptionMessage('listSketches (GET /api/v1/sketches): its tag sketches is not one of the contract frame\'s tags');
         $this->app->make(ContractGenerator::class)->generate($routes, new ContractFrame, everyWebhook: false);
+    }
+
+    public function test_two_paths_equal_but_for_a_parameters_name_are_not_written(): void
+    {
+        $routes = SampleSketches::register($this->app);
+        Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
+            $routes[] = Routes::put('/sketches/{sketchKind}', ReadSketchKind::class)->middleware([
+                CheckPermission::public(),
+                RateLimit::using(RateLimitClass::PublicReading),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::none(),
+            ]);
+        });
+
+        $this->expectException(ContractError::class);
+        $this->expectExceptionMessage("(PUT /api/v1/sketches/{sketchKind}): its path /api/v1/sketches/{sketchKind} is the path /api/v1/sketches/{sketchId} but for a parameter's name");
+        $this->app->make(ContractGenerator::class)->generate($routes, SampleSketches::frame(), everyWebhook: false);
     }
 
     /**

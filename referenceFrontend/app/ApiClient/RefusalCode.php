@@ -93,6 +93,7 @@ enum RefusalCode: string
     case UnitHeld = 'unitHeld';
     case ServiceNotNumbered = 'serviceNotNumbered';
     case SavedViewNameTaken = 'savedViewNameTaken';
+    case RunTruncated = 'runTruncated';
     case NotInGoodStanding = 'notInGoodStanding';
     case HouseholdFull = 'householdFull';
     case PlanChangeWaiting = 'planChangeWaiting';
@@ -100,6 +101,7 @@ enum RefusalCode: string
     case AudienceExcludes = 'audienceExcludes';
     case FileRefused = 'fileRefused';
     case PageRetired = 'pageRetired';
+    case PageChangedSince = 'pageChangedSince';
     case ChannelNeeded = 'channelNeeded';
     case ConsentNeeded = 'consentNeeded';
     case PhoneNotConfirmed = 'phoneNotConfirmed';

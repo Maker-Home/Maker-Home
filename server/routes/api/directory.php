@@ -38,6 +38,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Support\Directory\DirectorySettings;
 use Illuminate\Support\Facades\Route;
 
 $manage = [
@@ -119,7 +120,8 @@ Route::put('/people/{personId}/directoryListing', [ChangeDirectoryListing::class
     CheckScope::using(...$personal),
 ]);
 
-// Each search is counted against the person searching too, so one member cannot harvest the directory (DIR-2).
-Route::get('/directoryListings', [SearchDirectory::class, '__invoke'])->middleware([...$directory, CountTarget::caller()]);
-Route::get('/directoryListings/{personId}', [ReadDirectoryEntry::class, '__invoke'])->middleware($directory);
-Route::get('/directoryListings/{personId}/photo', [ReadDirectoryPhoto::class, '__invoke'])->middleware([...$directory, DeclareRefusals::using(RefusalCode::Unavailable)]);
+// Each search is counted against the person searching too, by a setting of its own, so one member cannot
+// harvest the directory (DIR-2); each read of an entry or a photo is counted against them by the class's.
+Route::get('/directoryListings', [SearchDirectory::class, '__invoke'])->middleware([...$directory, CountTarget::caller(DirectorySettings::SEARCHES_PER_MINUTE)]);
+Route::get('/directoryListings/{personId}', [ReadDirectoryEntry::class, '__invoke'])->middleware([...$directory, CountTarget::caller()]);
+Route::get('/directoryListings/{personId}/photo', [ReadDirectoryPhoto::class, '__invoke'])->middleware([...$directory, CountTarget::caller(), DeclareRefusals::using(RefusalCode::Unavailable)]);

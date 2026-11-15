@@ -67,7 +67,8 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
      * The registry with the sign-in part's own kinds: a browser's session, which lives while it is used
      * and up to its greatest age and carries everything; a personal token's, which lives to its end and
      * carries its own scope; and a link's, which lives to its end and while it is used, carries its link's
-     * kind's scope and was issued for its link's record.
+     * kind's scope, was issued for its link's record, and lives only while its link still works, so its
+     * tokens stop the moment the link would be refused at an exchange.
      */
     private function signInKinds(): SignInSessionKinds
     {
@@ -93,6 +94,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
             null,
             false,
             fn (SignInSession $session): ?Model => $this->app->make(SinglePurposeLinkService::class)->subjectOf($session),
+            fn (SignInSession $session): bool => $this->app->make(SinglePurposeLinkService::class)->stillWorks($session),
         ));
 
         return $kinds;

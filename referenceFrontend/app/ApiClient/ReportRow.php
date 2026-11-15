@@ -16,10 +16,12 @@ final readonly class ReportRow
      *
      * @param  string|null  $personId  The person it is about; null for a row about nobody, such as a group.
      * @param  list<ReportCell>  $cells  A cell for each column, in the columns' order.
+     * @param  int|null  $groupCount  For a row of a group, how many of the rows the caller is given are in it; null for a row that is not a group.
      */
     public function __construct(
         public ?string $personId,
         public array $cells,
+        public ?int $groupCount,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class ReportRow
         return new self(
             personId: (Decode::field($data, 'personId')) === null ? null : Decode::asString(Decode::field($data, 'personId')),
             cells: array_map(static fn (mixed $item): ReportCell => ReportCell::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'cells'))),
+            groupCount: (Decode::field($data, 'groupCount')) === null ? null : Decode::asInt(Decode::field($data, 'groupCount')),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class ReportRow
         $fields = [];
         $fields['personId'] = $this->personId;
         $fields['cells'] = array_map(static fn (ReportCell $item): array => $item->toArray(), $this->cells);
+        $fields['groupCount'] = $this->groupCount;
 
         return $fields;
     }

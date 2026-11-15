@@ -22,15 +22,26 @@ use App\Support\Notifications\SequenceStepChannels;
  * The one decider of which channels a notification may use for one recipient, in the order they are
  * tried (docs/design.md NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, SEC-14, R79, R80).
  *
- * From the catalogue's channels, or, for a step of a sequence being sent, the step's own channels of
- * them ({@see SequenceStepChannels}): a notice that goes everywhere takes them all, whatever the person
- * chose; any other takes the person's choice, and one that may not be switched off takes its own when
- * they chose none or none they chose works, so at least one stays on. A notice to one address of the
- * person's goes by email, whatever they chose. A notification a person may switch off and did is sent
- * on none, and neither is one past the day's cap. Of what is left, a channel is kept only where the
- * recipient has an address on it that works for this notice ({@see works()}). A text works only for the
- * notices D94 names ({@see TextNotice}), only in the decent hours ({@see TextHours}), and only to a
- * number the person confirmed and consented to texts at, which is the only text address they have.
+ * The channels are the catalogue's, or, for a step of a sequence being sent, the step's own of them
+ * ({@see SequenceStepChannels}). A channel is used only where the recipient has an address on it that
+ * works for this notice ({@see works()}). A text works only for the notices D94 names
+ * ({@see TextNotice}), only in the decent hours ({@see TextHours}), and only to a number the person
+ * confirmed and consented to texts at, which is the only text address they have.
+ *
+ * A notice that goes everywhere takes every channel, whatever the person chose, and a notice to one
+ * address of the person's goes by email. Any other follows the person's choice (NTF-3), read for each
+ * step. It is sent on the channels they chose that the step names. A notice they may switch off goes on
+ * those alone and never falls back; switched off, or past the day's cap, it goes on none. A notice they
+ * may not switch off is never silent while the system can reach them (NTF-6): where the step names none
+ * of the channels they chose that work, it goes on the first chosen one that works, but a text goes only
+ * in a step that names text (D94); only where no channel they chose works does it fall back, to the
+ * step's own channels and then to the notification's others not yet tried, and a text again only in a
+ * step that names it. The same order is followed after a channel fails at hand-over: the next channel
+ * tried is the next in that order ({@see allowed()}). So nobody is sent on a channel against their choice
+ * while a channel they chose works.
+ *
+ * Outside a sequence the step is the notification itself, so a chosen channel is tried first and the
+ * notification's own follow it.
  */
 final readonly class ChannelChoice
 {
@@ -56,7 +67,9 @@ final readonly class ChannelChoice
     ) {}
 
     /**
-     * The channels it may use for this recipient, in the order they are tried.
+     * The channels it may use for this recipient, in the order they are tried: the first is sent on, and
+     * each next one is tried when the one before it fails at hand-over. In a step being sent from one of
+     * the channels it goes on together ({@see SequenceStepChannels::during()}), that channel comes first.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  NotificationTarget  $target  The recipient.
@@ -66,29 +79,31 @@ final readonly class ChannelChoice
      */
     public function allowed(NotificationEntry $entry, NotificationTarget $target, ?string $origin = null): array
     {
-        $recipient = $target->recipient;
-        $person = $recipient->person;
-        $works = fn (Channel $channel): bool => $this->works($entry, $channel, $recipient, $origin);
-        $own = array_values(array_filter($this->stepChannels->of($origin) ?? $entry->channels, $entry->uses(...)));
-        $isOwn = static fn (Channel $channel): bool => in_array($channel, $own, true);
-        if ($person === null || $entry->everywhere) {
-            $candidates = $own;
-        } elseif ($recipient->email !== null) {
-            $candidates = $isOwn(Channel::Email) ? [Channel::Email] : [];
-        } else {
-            if ($entry->canBeTurnedOff && ! $this->preferences->wants($person, $entry)) {
-                return [];
-            }
-            $candidates = array_values(array_filter($this->preferences->channels($person, $entry), $isOwn));
-            if (! $entry->canBeTurnedOff && array_filter($candidates, $works) === []) {
-                $candidates = $own;
-            }
-            if ($candidates !== [] && $entry->canBeTurnedOff && $this->overCap($person)) {
-                return [];
-            }
+        $order = $this->plan($entry, $target, $origin)['order'];
+        $start = $this->stepChannels->startOf($origin);
+        if ($start === null || ! in_array($start, $order, true)) {
+            return $order;
         }
 
-        return array_values(array_filter($candidates, $works));
+        return [$start, ...array_values(array_filter($order, static fn (Channel $channel): bool => $channel !== $start))];
+    }
+
+    /**
+     * The channels a step of a sequence goes on together for this recipient, each sent on its own and
+     * falling back in the order {@see allowed()} gives (PAY-23): every channel the person chose that the
+     * step names; where none of those works, for a notice that may not be switched off, the first chosen
+     * one that works, or failing that every channel of the step's own that works, or failing that the
+     * first of the notification's others. A notice that goes everywhere, or to one address, or to no
+     * person, goes together on every channel it may use.
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  NotificationTarget  $target  The recipient.
+     * @param  ?string  $origin  The step's origin.
+     * @return list<Channel>
+     */
+    public function sentTogether(NotificationEntry $entry, NotificationTarget $target, ?string $origin = null): array
+    {
+        return $this->plan($entry, $target, $origin)['together'];
     }
 
     /**
@@ -165,6 +180,67 @@ final readonly class ChannelChoice
         }
 
         return $reached;
+    }
+
+    /**
+     * What {@see allowed()} and {@see sentTogether()} answer: the channels a step goes on together, and the
+     * order every channel is tried in.
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  NotificationTarget  $target  The recipient.
+     * @param  ?string  $origin  What caused it.
+     * @return array{together: list<Channel>, order: list<Channel>}
+     */
+    private function plan(NotificationEntry $entry, NotificationTarget $target, ?string $origin): array
+    {
+        $recipient = $target->recipient;
+        $person = $recipient->person;
+        $named = $this->stepChannels->of($origin);
+        $step = $named === null ? $entry->channels : array_values(array_filter($named, $entry->uses(...)));
+        $working = [];
+        foreach ($entry->channels as $channel) {
+            $working[$channel->value] = $this->works($entry, $channel, $recipient, $origin);
+        }
+        $works = static fn (Channel $channel): bool => $working[$channel->value] ?? false;
+        $inStep = static fn (Channel $channel): bool => in_array($channel, $step, true);
+        if ($person === null || $entry->everywhere || $recipient->email !== null) {
+            $channels = $person !== null && ! $entry->everywhere ? array_values(array_filter([Channel::Email], $inStep)) : $step;
+            $channels = array_values(array_filter($channels, $works));
+
+            return ['together' => $channels, 'order' => $channels];
+        }
+        if ($entry->canBeTurnedOff && ! $this->preferences->wants($person, $entry)) {
+            return ['together' => [], 'order' => []];
+        }
+        $chosen = $this->preferences->channels($person, $entry);
+        $chosenInStep = array_values(array_filter($chosen, $inStep));
+        $sent = array_values(array_filter($chosenInStep, $works));
+        if ($entry->canBeTurnedOff) {
+            if ($chosenInStep !== [] && $this->overCap($person)) {
+                return ['together' => [], 'order' => []];
+            }
+
+            return ['together' => $sent, 'order' => $sent];
+        }
+        // A text goes only in a step that names it (D94).
+        $textAllowed = static fn (Channel $channel): bool => $channel !== Channel::Text || $inStep(Channel::Text);
+        $chosenElsewhere = array_values(array_filter($chosen, static fn (Channel $channel): bool => ! $inStep($channel) && $textAllowed($channel) && $works($channel)));
+        $stepOwn = array_values(array_filter($step, $works));
+        $others = array_values(array_filter($entry->channels, static fn (Channel $channel): bool => ! $inStep($channel) && $textAllowed($channel) && $works($channel)));
+        $order = [];
+        foreach ([...$sent, ...$chosenElsewhere, ...$stepOwn, ...$others] as $channel) {
+            if (! in_array($channel, $order, true)) {
+                $order[] = $channel;
+            }
+        }
+        $together = match (true) {
+            $sent !== [] => $sent,
+            $chosenElsewhere !== [] => [$chosenElsewhere[0]],
+            $stepOwn !== [] => $stepOwn,
+            default => array_slice($others, 0, 1),
+        };
+
+        return ['together' => $together, 'order' => $order];
     }
 
     /**
