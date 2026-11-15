@@ -21,7 +21,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-7 | A renewal fails and is never fixed | System, admins |
 | W-8 | A card is about to expire, or a member changes how they pay | Member |
 | W-9 | Changing plan | Member |
-| W-10 | Pausing and resuming | Member |
+| W-10 | Withdrawn: a membership cannot be paused | |
 | W-11 | Canceling and leaving | Member, admins |
 | W-12 | A lapsed member comes back | Former member |
 | W-13 | Admins assign a membership without charge | Admins |
@@ -275,13 +275,8 @@ A renewal that has already failed is W-6: the card entered from its link is save
 **Goes wrong:** the charge for moving up is declined (the plan stays as it was and the member is told why); a change between monthly and yearly is asked for a day that is not the billing day (refused, with the next billing day named, PAY-44).
 **Needs:** MEM-7, MEM-3, PAY-38 to PAY-44, SVC-11.
 
-### W-10 Pausing and resuming
-**Who:** a member. **Starts when:** they ask to pause, where the plan allows.
-1. The member picks the period and confirms. They are shown that access stops and what happens to their storage.
-2. No charges are made while paused. Readers refuse with `membershipPaused`.
-3. On the resume date, or when the member asks, billing restarts.
-
-**Needs:** MEM-8, MEM-6.
+### W-10 Withdrawn
+A membership cannot be paused (`design.md` D241).
 
 ### W-11 Canceling and leaving
 **Who:** a member, then admins. **Starts when:** the member cancels in the portal.
@@ -569,7 +564,7 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 3. An admin opens the person and makes a printed code for them, with a label that the admin types and a fresh proof (W-108).
 4. The code is shown once, as text and as a QR image. The admin prints it or hands it over. The server keeps its fingerprint alone.
 5. The person holds the code to the reader. The reader sends what it scanned, in one request.
-6. The one decider answers from the person's standing. Good standing and grace allow. A suspended person is refused. So are a pending, a lapsed and a paused membership, and a person with no membership, each with a reason of its own. An admin role lets nobody in yet.
+6. The one decider answers from the person's standing. Good standing and grace allow. A suspended person is refused. So are a pending and a lapsed membership, and a person with no membership, each with a reason of its own. An admin role lets nobody in yet.
 7. The reader shows the server's two lines. On an allowed answer it switches its latch for the time in its own settings, and no session is opened. In grace the second line says that a payment is overdue.
 8. Each check for a scan is recorded: who asked, the person if known, the kind of credential if known, the moment, the answer and the reason. What was scanned is never kept.
 9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.

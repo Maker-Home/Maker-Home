@@ -36,7 +36,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 |
-| Change plan, pause, cancel from the portal | Launch | WA | MEM-7 to MEM-9 |
+| Change plan and cancel from the portal | Launch | WA | MEM-7, MEM-9 |
 | Suspend a person at once | Launch | Hand | MEM-10 |
 | Sponsored and volunteer memberships | Launch | WA | MEM-11 |
 | Duplicate warning and merge | Launch | WA | MEM-14 |
