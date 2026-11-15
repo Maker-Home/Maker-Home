@@ -174,7 +174,7 @@ The last column gives the requirement, decision, section or question in `design.
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 |
 | A QR code in the confirmation that grants limited access on the day: named doors and devices, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
-| A person who is not a member registers and pays with a name and an email address, with no account to make first. Registering puts them on record, and they can set up a sign-in afterwards | Launch | Asked | EVT-4, EVT-5, D214 |
+| A person who is not a member registers and pays with a name and an email address, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 |
 | An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4, D215 |
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12, D216 |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 |
