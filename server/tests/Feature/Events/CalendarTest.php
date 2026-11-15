@@ -197,6 +197,9 @@ final class CalendarTest extends EventsTestCase
 
     public function test_asked_for_what_is_coming_the_list_leaves_out_what_is_over_and_keeps_a_series_still_under_way(): void
     {
+        // The day's events are made before the first of them starts and read at noon, both moments of the
+        // test's own clock, whatever the hour the run happens at.
+        $this->travelTo($this->at(0, 5));
         $category = $this->ground->category();
         $morning = $this->events->event('This morning', [$category], self::elsewhere(), $this->at(0, 8), ['registration' => EventRegistration::None], minutes: 120);
         $evening = $this->events->event('This evening', [$category], self::elsewhere(), $this->at(0, 20), ['registration' => EventRegistration::None], minutes: 60);
@@ -207,6 +210,7 @@ final class CalendarTest extends EventsTestCase
         $this->assertEqualsCanonicalizing([$morning->public_id, $evening->public_id, $series->public_id], $this->listed($today), 'A month or a week shows the whole of its days.');
         $this->assertEqualsCanonicalizing([$evening->public_id, $series->public_id], $this->listed($today.'&coming=true'), 'What is over is not coming.');
         $this->assertEqualsCanonicalizing([$morning->public_id, $evening->public_id, $series->public_id], $this->listed($today.'&coming=false'));
+        $this->travelBack();
     }
 
     public function test_a_span_that_ends_before_it_starts_or_lasts_past_92_days_is_refused(): void

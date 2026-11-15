@@ -26,6 +26,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReportResultsTest extends ReportsTestCase
 {
+    /** How many people in good standing and in grace the people list's test adds, half of each. */
+    private const int MORE_PEOPLE = 40;
+
+    /**
+     * The most statements the people list may grow by as those people and one suspended are added: under
+     * what two batches cost, and far under one read for each of the forty-one.
+     */
+    private const int MOST_GROWTH = 25;
+
     public function test_a_run_over_the_limit_keeps_the_limit_says_it_was_cut_and_is_not_exported(): void
     {
         $this->storage();
@@ -151,7 +160,7 @@ final class ReportResultsTest extends ReportsTestCase
         $this->fixture->inGoodStanding();
         $this->fixture->lapsed();
         $before = $this->queriesOf(static fn (): array => $definition->rows(new ReportQuery($days->today(), $days->today(), $days->now()), 10_000));
-        foreach (range(1, 4) as $ignored) {
+        foreach (range(1, self::MORE_PEOPLE / 2) as $ignored) {
             $this->fixture->inGoodStanding();
             $this->fixture->inGrace();
         }
@@ -164,8 +173,9 @@ final class ReportResultsTest extends ReportsTestCase
         });
 
         $this->assertSame($roll, count($rows));
-        // Nine more people may at most begin one more batch of the roll's, never a read for each.
-        $this->assertLessThan(9, $after - $before, 'Nine more people on the roll take no read of their own.');
+        // Forty-one more people may begin at most one more batch of the roll's, wherever the run's roll
+        // stands against a batch's size; a read for each of them would cost more than forty.
+        $this->assertLessThan(self::MOST_GROWTH, $after - $before, 'Forty-one more people on the roll take no read of their own.');
         $standings = $this->app->make(MembershipStandings::class);
         foreach ($rows as $row) {
             $person = $this->stored(Person::class)->where('public_id', $row->personId?->value)->firstOrFail();
