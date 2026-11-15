@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PaymentReports;
+
+use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PluginState;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Models\Ledger\Refund;
+use App\Models\PaymentReports\RefundOrder;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\PaymentReports\RefundWorker;
+use App\Support\Payments\PaymentsSettings;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The refund's worker and its settling (docs/design.md PAY-10, PAY-16, PAY-50; decision 20 of the plan): a
+ * refund whose outcome is not known stays sending and is sent again under the same key once the setting's
+ * time has passed, and the money goes back once; one pending is sent again until it settles; one the
+ * company refuses fails and frees what it held; one stuck past the age is reported at error on each run and
+ * settled by hand by an admin, once for one key, audited under the admin; a settling rolled back leaves no
+ * ledger row, no job and no hook; and a plugin with a refund under way is not switched off.
+ */
+final class RefundWorkerTest extends PaymentReportsTestCase
+{
+    public function test_an_outcome_not_known_stays_sending_and_is_sent_again_under_the_same_key_giving_back_once(): void
+    {
+        $paid = $this->paid([1800]);
+        $this->company->actsWithoutAnswering = ['refund'];
+        $order = $this->confirmed($paid['payment'], 1800);
+
+        $this->work();
+        $this->assertSame(PaymentReportsRefundState::Sending, $this->fresh($order)->state, 'Never failed by a guess.');
+        $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+        $this->settleRefunds();
+        $this->work();
+        $this->assertSame(PaymentReportsRefundState::Sending, $this->fresh($order)->state, 'A refund sent only now is left to the call that sent it.');
+
+        $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
+        $this->settleRefunds();
+        $this->work();
+
+        $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
+        $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'The company gave it back once, under the one key.');
+        $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+        $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->where('state', '!=', PaymentReportsRefundState::Succeeded->value)->count(), 'No second refund was made.');
+    }
+
+    public function test_a_pending_refund_is_sent_again_until_it_settles(): void
+    {
+        $paid = $this->paid([1800], refunds: 'pending');
+        $order = $this->confirmed($paid['payment'], 600);
+
+        $this->work();
+        $this->assertSame(PaymentReportsRefundState::Pending, $this->fresh($order)->state);
+        $this->settleRefunds();
+        $this->work();
+        $this->assertSame(PaymentReportsRefundState::Pending, $this->fresh($order)->state);
+        $this->company->settleRefund($order->public_id, new \DateTimeImmutable);
+        $this->settleRefunds();
+        $this->work();
+
+        $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
+        $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+    }
+
+    public function test_a_refund_the_company_refuses_fails_and_frees_what_it_held(): void
+    {
+        $paid = $this->paid([1800], refunds: PaymentFailureReason::NeverWorks->value);
+        $order = $this->confirmed($paid['payment'], 1800);
+
+        $this->work();
+
+        $failed = $this->fresh($order);
+        $this->assertSame([PaymentReportsRefundState::Failed, PaymentFailureReason::NeverWorks], [$failed->state, $failed->failure_reason]);
+        $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+        $this->assertNotInstanceOf(Refusal::class, $this->orders()->order($paid['payment'], $this->ledgerRows->money(1800), null, 'Again.', $this->admin()[0]), 'What it held is free.');
+    }
+
+    public function test_a_stuck_refund_is_reported_on_each_run_and_an_admin_settles_it_by_hand_once(): void
+    {
+        $paid = $this->paid([1800], refunds: 'pending');
+        $order = $this->confirmed($paid['payment'], 700);
+        $this->work();
+        [$admin, $as] = $this->admin();
+        $this->proofs->given = true;
+        $body = ['outcome' => 'givenBack', 'companyReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)];
+
+        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
+        $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+        $log = $this->recordedLog();
+        $this->forgetWorkers();
+        $this->settleRefunds();
+        $this->settleRefunds();
+        $this->assertSame(2, count(array_filter($log->entries(), static fn (array $record): bool => $record['level'] === 'error' && ($record['context']['refundOrderId'] ?? null) === $order->public_id)));
+        DB::table('jobs')->where('queue', $this->queue)->delete();
+
+        [$admin, $as] = $this->admin();
+        $this->proofs->given = true;
+        $headers = [...$as, ...$this->key()];
+        $this->callOperation('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
+        $this->callOperation('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
+        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
+
+        $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+        $settled = $this->fresh($order);
+        $this->assertSame(['fake-re-found-by-hand', RefundWorker::BY_HAND_DETAIL], [$settled->company_reference, $settled->detail]);
+        $entry = DB::table('audit_entries')->where('record_public_id', $order->public_id)->orderByDesc('id')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame([$admin->public_id, 'settleRefundByHand'], [$entry->actor_person_id, $entry->operation_id]);
+    }
+
+    public function test_a_stuck_refund_not_given_back_fails_and_a_settling_rolled_back_leaves_nothing(): void
+    {
+        $paid = $this->paid([1800], refunds: 'pending');
+        $order = $this->confirmed($paid['payment'], 700);
+        $this->work();
+        $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+        $hooks = DB::table('hook_outbox')->count();
+        $jobs = $this->waiting();
+
+        foreach ([['fake-re-rolled-back', $this->ledgerRows->day(0)], [null, null]] as [$reference, $day]) {
+            try {
+                DB::transaction(function () use ($order, $reference, $day): void {
+                    $settled = $this->app->make(RefundWorker::class)->settleByHand($order, $reference, $day);
+                    $this->assertInstanceOf(RefundOrder::class, $settled);
+                    $this->assertTrue($settled->state->isSettled());
+
+                    throw new \RuntimeException('The operation failed after the refund was settled.');
+                });
+            } catch (\RuntimeException) {
+            }
+        }
+        $this->assertSame(PaymentReportsRefundState::Pending, $this->fresh($order)->state);
+        $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+        $this->assertSame([$hooks, $jobs], [DB::table('hook_outbox')->count(), $this->waiting()]);
+
+        [, $as] = $this->admin();
+        $this->proofs->given = true;
+        $this->callOperation('POST', $this->handPath($order), ['outcome' => 'notGivenBack'], [...$as, ...$this->key()])->assertStatus(200)
+            ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
+        $this->callOperation('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
+        $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+    }
+
+    public function test_a_plugin_with_a_refund_under_way_is_not_switched_off(): void
+    {
+        $paid = $this->paid([1800], refunds: 'pending');
+        $this->payments->savedMethod($this->people->person(), $paid['plugin'], $this->fakeMethod());
+        $this->confirmed($paid['payment'], 500);
+        $this->work();
+        $administration = $this->app->make(PluginAdministration::class);
+
+        $off = DB::transaction(fn (): mixed => $administration->changeState($this->installed($paid['plugin']->name()), PluginState::Off));
+
+        $this->assertInstanceOf(Refusal::class, $off);
+        $this->assertStringContainsString('refunds not yet settled', $off->devMessage.' '.$off->message);
+    }
+
+    /**
+     * The path that settles a refund by hand.
+     *
+     * @param  RefundOrder  $order  The order.
+     */
+    private function handPath(RefundOrder $order): string
+    {
+        return '/api/v1/refundOrders/'.$order->public_id.'/handSettlements';
+    }
+}

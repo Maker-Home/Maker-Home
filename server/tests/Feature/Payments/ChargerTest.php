@@ -283,7 +283,7 @@ final class ChargerTest extends PaymentsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ServiceTerm, static fn (): PaidLineHandler => new class implements PaidLineHandler
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ClassSeat, static fn (): PaidLineHandler => new class implements PaidLineHandler
         {
             /**
              * Throw, as a handler with a defect would.
@@ -298,7 +298,7 @@ final class ChargerTest extends PaymentsTestCase
                 throw new \RuntimeException('The handler failed.');
             }
         });
-        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800], InvoiceLineKind::ServiceTerm));
+        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800], InvoiceLineKind::ClassSeat));
 
         $this->work();
 

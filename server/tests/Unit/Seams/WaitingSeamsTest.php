@@ -239,6 +239,19 @@ final class WaitingSeamsTest extends TestCase
         $this->assertNotContains('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting, 'The checkout guard part fulfils the checkout guard.');
         $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinks is still answered by its default, App\Support\Seams\RefusingSinglePurposeLinks.', $waiting, 'The links part fulfils the single-purpose links.');
         $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting, 'The links part fulfils the subjects of a scope.');
+        $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCases is still answered by its default, App\Support\Seams\RefusingRecoveryCases.', $waiting, 'The recovery part fulfils the cases of failed payments.');
+        $this->assertNotContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
+        $this->assertNotContains('The seam App\Contracts\Services\UnitOccupancy is still answered by its default, App\Support\Services\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
+        foreach (['membershipTerm' => 'The billing part', 'serviceTerm' => 'The holdings part'] as $kind => $part) {
+            $this->assertNotContains("No source of things to bill answers the kind of line {$kind}, so the schedule never bills it.", $waiting, "{$part} is the source of {$kind}.");
+        }
+        foreach (['payOverdue' => 'The recovery part', 'confirmSubscription' => 'The mailing lists part', 'manageSubscriptions' => 'The mailing lists part'] as $kind => $part) {
+            $this->assertNotContains("No part owns the kind of link {$kind}, so a link of it works for no record.", $waiting, "{$part} owns the links of {$kind}.");
+            $this->assertNotContains("No part finds the records of the kind of link {$kind}, so no link of it is sent.", $waiting, "{$part} finds the records of the links of {$kind}.");
+        }
+        $this->assertNotContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting, 'The recovery part declares its payment problem with the text channel.');
+        $this->assertNotContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting, 'The payment reports part declares the queue of disputes.');
+        $this->assertNotContains('No part answers for the records of the kind mailingList, so no holding can be limited to one.', $waiting, 'The mailing lists part answers for its lists.');
     }
 
     public function test_a_tree_that_declares_its_phase_whole_has_nothing_waiting(): void

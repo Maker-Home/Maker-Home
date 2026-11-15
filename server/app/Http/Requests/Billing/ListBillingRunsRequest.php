@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Billing;
+
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PagedRequest;
+use App\Support\Contract\Describes;
+
+#[Describes('The first day whose runs are listed, `Y-m-d` in the organization\'s time zone.', field: 'from')]
+#[Describes('The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.', field: 'to', checkedBeyondRules: true)]
+final class ListBillingRunsRequest extends ApiRequest
+{
+    use BillingDayBounds;
+    use PagedRequest;
+
+    /**
+     * The two days, then the page.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [...$this->dayRules(), ...$this->pageRules()];
+    }
+}

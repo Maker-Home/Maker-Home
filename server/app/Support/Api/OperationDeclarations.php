@@ -16,6 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\RateLimitTargetKind;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
+use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -106,6 +107,7 @@ final readonly class OperationDeclarations
      */
     public const array PUBLIC_LINK_SECRETS = [
         ExchangeSinglePurposeLink::class,
+        UnsubscribeOneClick::class,
     ];
 
     /** How a controller's folder begins when every operation in it is first-party only. */

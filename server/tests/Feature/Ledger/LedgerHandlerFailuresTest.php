@@ -24,8 +24,8 @@ final class LedgerHandlerFailuresTest extends LedgerTestCase
 {
     public function test_a_void_of_part_whose_handler_throws_stores_nothing_and_throws(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
-        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding00000000ha');
+        $handler = $this->handlerOf(InvoiceLineKind::ClassSeat);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::ClassSeat, forId: 'SampleHolding00000000ha');
         [$line] = $this->linesOf($invoice);
         $this->ledgerRows->pay($invoice, 3000);
         $handler->throws = true;
@@ -43,12 +43,12 @@ final class LedgerHandlerFailuresTest extends LedgerTestCase
 
     public function test_a_line_priced_at_nothing_whose_handler_throws_raises_nothing_and_throws(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
+        $handler = $this->handlerOf(InvoiceLineKind::ClassSeat);
         $handler->throws = true;
         $payer = $this->people->person();
 
         try {
-            $this->ledgerRows->invoice($payer, [0], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding00000000hb');
+            $this->ledgerRows->invoice($payer, [0], kind: InvoiceLineKind::ClassSeat, forId: 'SampleHolding00000000hb');
             $this->fail('The failure is thrown: nothing was received to keep.');
         } catch (PaidLineHandlerFailed) {
         }
@@ -58,11 +58,11 @@ final class LedgerHandlerFailuresTest extends LedgerTestCase
 
     public function test_an_invoice_whose_handler_throws_keeps_its_line_that_gives_back_whole_as_credit(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
+        $handler = $this->handlerOf(InvoiceLineKind::ClassSeat);
         $handler->throws = true;
         $payer = $this->people->person();
 
-        $invoice = $this->ledgerRows->invoice($payer, [-1200, 1000], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding00000000hc');
+        $invoice = $this->ledgerRows->invoice($payer, [-1200, 1000], kind: InvoiceLineKind::ClassSeat, forId: 'SampleHolding00000000hc');
 
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame([1000, 1200], [$reader->view($invoice)->owed(), $reader->balance($payer)->inCredit->amount], 'The 1200 is not spent on the 1000: it is all credit, and the 1000 is owed.');
@@ -72,10 +72,10 @@ final class LedgerHandlerFailuresTest extends LedgerTestCase
 
     public function test_credit_spent_on_a_line_whose_handler_throws_is_left_unspent(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
+        $handler = $this->handlerOf(InvoiceLineKind::ClassSeat);
         $payer = $this->people->person();
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.'));
-        $invoice = $this->ledgerRows->invoice($payer, [1000], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding00000000hd');
+        $invoice = $this->ledgerRows->invoice($payer, [1000], kind: InvoiceLineKind::ClassSeat, forId: 'SampleHolding00000000hd');
         $handler->throws = true;
 
         $this->assertSame(0, $this->ledger()->spendCredit($invoice));

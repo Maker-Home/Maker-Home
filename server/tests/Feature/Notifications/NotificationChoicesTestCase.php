@@ -109,14 +109,15 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
     }
 
     /**
-     * Declare the notification of a payment problem, the one D94 notice phase 2 sends by text, as the part
-     * that sends it would: by email, a direct chat message or a text, never switched off.
+     * Declare a notice D94 lets go by text, as the part that sends it would: by email, a direct chat
+     * message or a text, never switched off. It is the waitlist's, which no part of this phase declares,
+     * since the recovery part declares the payment problem itself.
      *
      * @param  list<Channel>  $channels  Its channels, in their order.
      * @param  ?class-string<NotificationReason>  $reason  Its reason check.
-     * @param  string  $key  Its key; the D94 notice's unless a test names another.
+     * @param  string  $key  Its key; a D94 notice's unless a test names another.
      */
-    protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::PaymentProblem->value): NotificationEntry
+    protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::WaitlistPlace->value): NotificationEntry
     {
         $entry = new NotificationEntry(
             key: $key,

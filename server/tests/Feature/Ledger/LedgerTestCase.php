@@ -62,6 +62,10 @@ abstract class LedgerTestCase extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The ledger is tested by itself: a part's own handler of a kind of line, such as the membership's
+        // term, is set aside, and a test registers its recording one with handlerOf().
+        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->app->forgetInstance(Ledger::class);
         $this->app->forgetInstance(HookAnnouncer::class);
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
         $this->quotes = new FakePriceQuotes;

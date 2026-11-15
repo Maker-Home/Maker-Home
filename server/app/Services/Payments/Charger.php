@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeOrder;
+use App\Support\Payments\EntryChargeOrder;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -41,6 +42,11 @@ use Psr\Log\LoggerInterface;
  * twice. Every order takes the payer's lock for its transaction, and reads the payer's row under a shared
  * lock, as the ledger's writes do, so an order and a merge of its payer never overlap: one that meets a
  * merge waits for it and is refused (MEM-14).
+ *
+ * An order is of one of two kinds: of the payer's saved method ({@see chargeSavedMethod()}), or with what
+ * a payer's entry gave at a checkout ({@see chargeEntry()}), which names no saved method and takes the id
+ * the checkout was begun under, so the worker completes that checkout at its plugin. Both keep the same
+ * guards.
  */
 final readonly class Charger
 {
@@ -86,36 +92,14 @@ final readonly class Charger
      */
     public function chargeSavedMethod(ChargeOrder $order): Charge|Refusal
     {
-        if ($this->database->transactionLevel() === 0) {
-            throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
-        }
-        $payer = $order->payer;
-        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), 10.0)) {
-            throw new \RuntimeException('Another order of this payer\'s charges took too long.');
-        }
-        $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();
-        if ($standing === null || $standing->merged_into_person_id !== null) {
-            return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The payer was merged into another person while the charge was on its way (MEM-14).');
-        }
-        if ($order->originKey !== null) {
-            $before = Charge::query()->where('origin_key', $order->originKey)->first();
-            if ($before !== null) {
-                if ($before->person_id !== $payer->id) {
-                    throw new \LogicException('An origin key names a charge of another payer.');
-                }
-
-                return $before;
-            }
+        $before = $this->guardPayer($order->payer, $order->originKey);
+        if ($before !== null) {
+            return $before;
         }
         $currency = $this->ledger->currency();
-        foreach ($order->lines as $line) {
-            $invoiceCurrency = $this->currencyOf($line, $payer->id);
-            if ($invoiceCurrency !== $currency) {
-                return new Refusal(RefusalCode::CurrencyRefused, 'This invoice is not in the currency the organization charges in, so it is not charged here.', "An invoice in {$invoiceCurrency} is never charged while the organization charges in {$currency} (PAY-5).");
-            }
-            if ($this->isBilledElsewhere($line)) {
-                return new Refusal(RefusalCode::InChargeElsewhere, 'This is billed by another system, so it is not charged here.', 'A line for something another system bills is never charged here (MIG-14).');
-            }
+        $refused = $this->refusalOfLines($order->lines, $order->payer, $currency);
+        if ($refused !== null) {
+            return $refused;
         }
         $open = $this->openChargeOf($order->lines);
         if ($open !== null) {
@@ -132,7 +116,7 @@ final readonly class Charger
         if ($parts === []) {
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay.', 'Every line of the order owes nothing.');
         }
-        $method = $this->methods->savedFor($payer);
+        $method = $this->methods->savedFor($order->payer);
         if ($method === null) {
             return new Refusal(RefusalCode::NoSavedMethod, 'There is no saved payment method to charge.', 'The payer has no saved method (PAY-3).');
         }
@@ -141,8 +125,8 @@ final readonly class Charger
             return new Refusal(RefusalCode::PluginNotOffered, 'The saved payment method cannot be charged now.', 'The saved method\'s plugin is not installed, does not fit, or charges nothing in its state (INT-15).');
         }
 
-        $charge = new Charge([
-            'person_id' => $payer->id,
+        return $this->order(new Charge([
+            'person_id' => $order->payer->id,
             'plugin_id' => $method->plugin_id,
             'payment_method_id' => $method->id,
             'origin' => $order->origin,
@@ -154,15 +138,69 @@ final readonly class Charger
             'payer_present' => $order->payerPresent,
             'ordered_by_person_id' => $order->orderedBy?->id,
             'ordered_at' => $this->clock->now(),
-        ]);
-        $charge->save();
-        foreach ($parts as $position => [$line, $amount]) {
-            (new ChargeLine(['charge_id' => $charge->id, 'invoice_line_id' => $line->id, 'position' => $position, 'amount' => $amount]))->save();
-        }
-        $this->jobs->dispatch((new CarryOutCharge($charge->public_id))->onQueue($this->queue->name));
-        $this->log->info('Charge ordered', ['chargeId' => $charge->public_id, 'origin' => $order->origin->value, 'amount' => $charge->amount, 'lines' => count($parts)]);
+        ]), $parts);
+    }
 
-        return $charge;
+    /**
+     * Order a charge with what a payer's entry gave at a checkout, carried out afterwards by the worker
+     * through the checkout's plugin (PAY-2, PAY-24): the charge takes the id the checkout was begun under,
+     * and charges each line the part fixed when it was begun, so it is for the amount the plugin was begun
+     * with. It keeps every guard of an order of a saved method: the payer's lock, a payer merged away, the
+     * currency, a line billed elsewhere, and a charge not yet settled that already pays a line, which it
+     * answers. The payer is always there, so an order never sent is dropped past its life.
+     *
+     * @param  EntryChargeOrder  $order  The order.
+     * @return Charge|Refusal A refusal with code `currencyRefused`, `inChargeElsewhere` or `notFound` as
+     *                        for an order of a saved method; `nothingOwed` where a line owes less than its
+     *                        part now; `pluginNotOffered` where the checkout's plugin takes no new
+     *                        payment now. An order made before answers its charge; one of a line another
+     *                        open charge pays answers that charge.
+     *
+     * @throws \LogicException Outside a transaction, or for a line that is not on an invoice the payer pays.
+     */
+    public function chargeEntry(EntryChargeOrder $order): Charge|Refusal
+    {
+        $before = $this->guardPayer($order->payer, $order->originKey);
+        if ($before !== null) {
+            return $before;
+        }
+        $lines = array_map(static fn (array $part): InvoiceLine => $part[0], $order->parts);
+        $currency = $this->ledger->currency();
+        $refused = $this->refusalOfLines($lines, $order->payer, $currency);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $open = $this->openChargeOf($lines);
+        if ($open !== null) {
+            return $open;
+        }
+        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        foreach ($order->parts as [$line, $amount]) {
+            if (! isset($figures[$line->id]) || $figures[$line->id]->owed() < $amount) {
+                return new Refusal(RefusalCode::NothingOwed, 'What is owed has changed since this payment was begun. Start it again.', 'A line owes less now than the part of it the checkout was begun for.');
+            }
+        }
+        $plugin = $order->plugin;
+        if ($plugin->recordId === null || $plugin->fits() !== true || ! PluginWork::New->allowedIn($plugin->state)) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is not installed, does not fit, or takes no new payment in its state (INT-15).');
+        }
+        $charge = new Charge([
+            'person_id' => $order->payer->id,
+            'plugin_id' => $plugin->recordId,
+            'payment_method_id' => null,
+            'origin' => $order->origin,
+            'origin_key' => $order->originKey,
+            'state' => PaymentsChargeState::Ordered,
+            'amount' => array_sum(array_map(static fn (array $part): int => $part[1], $order->parts)),
+            'currency' => $currency,
+            'description' => $order->description,
+            'payer_present' => true,
+            'ordered_by_person_id' => $order->orderedBy?->id,
+            'ordered_at' => $this->clock->now(),
+        ]);
+        $charge->public_id = $order->reference;
+
+        return $this->order($charge, $order->parts);
     }
 
     /**
@@ -177,6 +215,83 @@ final readonly class Charger
         $invoice = Invoice::query()->whereKey($line->invoice_id)->first();
 
         return $this->billedElsewhere->bills($line) || ($invoice !== null && $this->ledger->billedAtSource($invoice));
+    }
+
+    /**
+     * Take the payer's lock for the transaction and read the payer's row under a shared lock, and answer
+     * an order made before under the same origin key.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  ?string  $originKey  The order's origin key; null for none.
+     * @return Charge|Refusal|null The charge ordered before; a refusal with code `notFound` for a payer
+     *                             merged away; null to go on.
+     *
+     * @throws \LogicException Outside a transaction, or for an origin key of another payer's charge.
+     */
+    private function guardPayer(Person $payer, ?string $originKey): Charge|Refusal|null
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
+        }
+        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), 10.0)) {
+            throw new \RuntimeException('Another order of this payer\'s charges took too long.');
+        }
+        $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();
+        if ($standing === null || $standing->merged_into_person_id !== null) {
+            return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The payer was merged into another person while the charge was on its way (MEM-14).');
+        }
+        if ($originKey === null) {
+            return null;
+        }
+        $before = Charge::query()->where('origin_key', $originKey)->first();
+        if ($before !== null && $before->person_id !== $payer->id) {
+            throw new \LogicException('An origin key names a charge of another payer.');
+        }
+
+        return $before;
+    }
+
+    /**
+     * The refusal of lines that are never charged here: of an invoice in another currency than the
+     * organization charges in now, or billed elsewhere; none for lines that may be charged.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  Person  $payer  The payer.
+     * @param  string  $currency  The organization's currency now.
+     *
+     * @throws \LogicException For a line that is not on an invoice the payer pays.
+     */
+    private function refusalOfLines(array $lines, Person $payer, string $currency): ?Refusal
+    {
+        foreach ($lines as $line) {
+            $invoiceCurrency = $this->currencyOf($line, $payer->id);
+            if ($invoiceCurrency !== $currency) {
+                return new Refusal(RefusalCode::CurrencyRefused, 'This invoice is not in the currency the organization charges in, so it is not charged here.', "An invoice in {$invoiceCurrency} is never charged while the organization charges in {$currency} (PAY-5).");
+            }
+            if ($this->isBilledElsewhere($line)) {
+                return new Refusal(RefusalCode::InChargeElsewhere, 'This is billed by another system, so it is not charged here.', 'A line for something another system bills is never charged here (MIG-14).');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Save a charge with its lines and push the job that carries it out.
+     *
+     * @param  Charge  $charge  The charge, not yet saved.
+     * @param  list<array{0: InvoiceLine, 1: int}>  $parts  Each line it pays with the part of it.
+     */
+    private function order(Charge $charge, array $parts): Charge
+    {
+        $charge->save();
+        foreach ($parts as $position => [$line, $amount]) {
+            (new ChargeLine(['charge_id' => $charge->id, 'invoice_line_id' => $line->id, 'position' => $position, 'amount' => $amount]))->save();
+        }
+        $this->jobs->dispatch((new CarryOutCharge($charge->public_id))->onQueue($this->queue->name));
+        $this->log->info('Charge ordered', ['chargeId' => $charge->public_id, 'origin' => $charge->origin->value, 'amount' => $charge->amount, 'lines' => count($parts)]);
+
+        return $charge;
     }
 
     /**

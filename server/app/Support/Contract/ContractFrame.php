@@ -218,6 +218,7 @@ TEXT;
         'frontendSecurity' => 'A person\'s own password and sign-in address, read and changed on a first-party frontend (API-13, SEC-20).',
         'frontendAuthenticators' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).',
         'frontendPasskeys' => 'A person\'s own passkeys and security keys, each of the address it was made at, on a first-party frontend (API-13, SEC-2).',
+        'frontendClaims' => 'A claim\'s link opened and pressed on a first-party frontend, and a claim\'s link asked to an address of the person\'s own (API-13, MIG-4, SEC-32).',
         'people' => 'The people on record, their households and guardians (design section 7).',
         'memberships' => 'Plans, memberships, paid-through dates and standing, as records (MEM-3, MEM-6, MEM-11).',
         'roles' => 'Permissions, roles and who holds them (design section 13.3).',

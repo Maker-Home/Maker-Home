@@ -83,6 +83,9 @@ final class RefusalCodes
         'chargeNotStuck' => 409,
         'refundTooLarge' => 422,
         'partRefundNotOffered' => 422,
+        'refundOrderLapsed' => 422,
+        'refundNotStuck' => 409,
+        'notRefundableHere' => 422,
         'linkRefused' => 401,
         'versionNotCurrent' => 409,
         'guardianNeeded' => 422,
@@ -93,6 +96,8 @@ final class RefusalCodes
         'unitNumberTaken' => 409,
         'unitHeld' => 409,
         'serviceNotNumbered' => 422,
+        'unitNotHeld' => 409,
+        'holdingStillRuns' => 409,
         'savedViewNameTaken' => 409,
         'runTruncated' => 422,
         'notInGoodStanding' => 422,
@@ -125,6 +130,8 @@ final class RefusalCodes
         // The ledger part.
         'notEnoughCredit' => 422,
         'payoutOrderLapsed' => 422,
+        // The recovery part.
+        'caseNotOpen' => 409,
         // The API layer.
         'idempotencyKeyNeeded' => 400,
         // The incoming webhooks part.
@@ -141,5 +148,8 @@ final class RefusalCodes
         'settingsNeeded' => 422,
         // The job queue part.
         'notRunnable' => 422,
+        // The claims part.
+        'claimNeedsOwnAddress' => 422,
+        'claimInvitationRefused' => 409,
     ];
 }

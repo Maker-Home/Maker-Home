@@ -259,6 +259,15 @@ enum RefusalCode: string
     /** The payment plugin cannot refund part of this payment, only the whole of it (PAY-10). */
     case PartRefundNotOffered = 'partRefundNotOffered';
 
+    /** The refund was ordered too long ago to be confirmed, and is ordered again (PAY-10, SEC-59). */
+    case RefundOrderLapsed = 'refundOrderLapsed';
+
+    /** The refund is still being settled by the system, so it is not settled by hand (PAY-10, PAY-16). */
+    case RefundNotStuck = 'refundNotStuck';
+
+    /** The payment was not taken through a payment plugin here, so it is not given back through one (PAY-10, PAY-50). */
+    case NotRefundableHere = 'notRefundableHere';
+
     // The sign-in part.
 
     /** The link is unknown, used or run out, or what it was for no longer stands (SEC-32). */
@@ -294,6 +303,12 @@ enum RefusalCode: string
 
     /** The service hands out no numbered units, so it has none to add (SVC-1). */
     case ServiceNotNumbered = 'serviceNotNumbered';
+
+    /** No holding holds the unit, so it is free already and there is nothing to find empty (SVC-8). */
+    case UnitNotHeld = 'unitNotHeld';
+
+    /** The unit's holding is active or in grace, so the unit is found empty only once it has ended or expired (SVC-8). */
+    case HoldingStillRuns = 'holdingStillRuns';
 
     // The reports part.
 
@@ -425,6 +440,14 @@ enum RefusalCode: string
      */
     case PayoutOrderLapsed = 'payoutOrderLapsed';
 
+    // The recovery part.
+
+    /**
+     * The payment problem is no longer open: it was paid, an admin closed it, or what it was for ended. It
+     * is not tried again, held or closed (PAY-22).
+     */
+    case CaseNotOpen = 'caseNotOpen';
+
     // The API layer.
 
     /**
@@ -494,6 +517,20 @@ enum RefusalCode: string
      * fail again, or its queue is one no worker takes, so it would wait for good (R370). It stays failed.
      */
     case NotRunnable = 'notRunnable';
+    // The claims part.
+
+    /**
+     * The link cannot set up a sign-in with the address it was sent to (MIG-4, W-72). Why is not said:
+     * the person gives an email address of their own, and a new link goes to it.
+     */
+    case ClaimNeedsOwnAddress = 'claimNeedsOwnAddress';
+
+    /**
+     * No invitation to claim may go to the person now (MIG-4, W-72): they sign in already, hold a link
+     * that still works or one on its way, have no address on file, may not sign in, or have not been
+     * seen for too long. The words say which, and what to do.
+     */
+    case ClaimInvitationRefused = 'claimInvitationRefused';
 
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
@@ -575,7 +612,10 @@ enum RefusalCode: string
             self::PluginNotOffered => RefusalKind::Rule,
             // The payment reports part.
             self::RefundTooLarge,
-            self::PartRefundNotOffered => RefusalKind::Rule,
+            self::PartRefundNotOffered,
+            self::RefundOrderLapsed,
+            self::NotRefundableHere => RefusalKind::Rule,
+            self::RefundNotStuck => RefusalKind::Conflict,
             // The sign-in part.
             self::LinkRefused => RefusalKind::NoCredential,
             // The agreements part.
@@ -587,7 +627,9 @@ enum RefusalCode: string
             self::NoUnitFree,
             self::OfferRanOut,
             self::UnitNumberTaken,
-            self::UnitHeld => RefusalKind::Conflict,
+            self::UnitHeld,
+            self::UnitNotHeld,
+            self::HoldingStillRuns => RefusalKind::Conflict,
             self::ServiceNotNumbered => RefusalKind::Rule,
             // The reports part.
             self::SavedViewNameTaken => RefusalKind::Conflict,
@@ -629,6 +671,8 @@ enum RefusalCode: string
             // The ledger part.
             self::NotEnoughCredit,
             self::PayoutOrderLapsed => RefusalKind::Rule,
+            // The recovery part.
+            self::CaseNotOpen => RefusalKind::Conflict,
             // The API layer.
             self::IdempotencyKeyNeeded => RefusalKind::Malformed,
             // The incoming webhooks part.
@@ -645,6 +689,9 @@ enum RefusalCode: string
             self::SettingsNeeded => RefusalKind::Rule,
             // The job queue part.
             self::NotRunnable => RefusalKind::Rule,
+            // The claims part.
+            self::ClaimNeedsOwnAddress => RefusalKind::Rule,
+            self::ClaimInvitationRefused => RefusalKind::Conflict,
         };
     }
 }

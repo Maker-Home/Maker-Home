@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Billing;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Models\Billing\InvoiceRenewal;
+use App\Models\Payments\Charge;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The billing tag's operations through the whole API layer (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27,
+ * D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): a payer reads their own account and nobody else's; the renewals expected and the runs name a
+ * payer only to a caller who may be given them; an admin bills an account now with a recent proof, under
+ * their own name, once for a key; a key that may run billing is still refused, since it cannot hold
+ * the permission to charge a saved method; a membership is set to renew by invoice and back; an undeclared
+ * field is refused; and no answer may be stored.
+ */
+final class BillingOperationsTest extends BillingTestCase
+{
+    public function test_a_payer_reads_their_own_account_and_no_one_else_s(): void
+    {
+        $today = $this->billingToday();
+        [$payer, $as] = $this->signedIn(person: $this->payer());
+        $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 30));
+        [, $other] = $this->signedIn();
+
+        $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('personId', $payer->public_id)
+            ->assertJsonPath('billingDay', MembershipTermDays::monthBefore($today))
+            ->assertJsonPath('things.0.forId', $membership->public_id)
+            ->assertJsonPath('things.0.paidThrough', MembershipTermDays::after($today, 30))
+            ->assertJsonPath('things.0.nextDueOn', MembershipTermDays::after($today, 31))
+            ->assertJsonPath('things.0.renewsByInvoice', false)
+            ->assertJsonPath('nextCharge.dueOn', MembershipTermDays::after($today, 31))
+            ->assertJsonPath('savedMethod.lastFour', '4242')
+            ->assertJsonPath('inCredit.amount', 0);
+        $this->assertGreaterThan(0, $response->json('nextCharge.total.amount'));
+
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/account', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?full=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_the_renewals_expected_name_a_payer_only_to_a_caller_who_may_be_given_them(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $due = MembershipTermDays::after($today, 3);
+        $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2));
+        [, $named] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView]);
+        [, $unnamed] = $this->signedIn([Permission::MoneyBillingView]);
+        [, $member] = $this->signedIn();
+        $query = '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, 10);
+
+        $items = $this->callOperation('GET', $query, headers: $named)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
+        $this->assertIsArray($items);
+        $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
+        $this->assertCount(1, $mine);
+        $this->assertSame([$due, $payer->public_id, 2500], [$mine[0]['dueOn'], $mine[0]['payerPersonId'], $mine[0]['listTotal']['amount']]);
+
+        $items = $this->callOperation('GET', $query, headers: $unnamed)->assertStatus(200)->json('items');
+        $this->assertIsArray($items);
+        $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
+        $this->assertNull($mine[0]['payerPersonId']);
+
+        $this->callOperation('GET', $query, headers: $member)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, -1), headers: $named)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, 92), headers: $named)->assertStatus(400);
+        $this->callOperation('GET', $query.'&payer=1', headers: $named)->assertStatus(400);
+    }
+
+    public function test_an_admin_bills_an_account_now_under_their_own_name_once_for_a_key_and_reads_the_run(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
+        [$admin, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MoneyBillingView, Permission::MembersPersonView]);
+        $headers = [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value];
+
+        $response = $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('outcome', 'charged')->assertJsonPath('chargeState', 'ordered');
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $headers)->assertStatus(202)->assertJsonPath('chargeId', $response->json('chargeId'));
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(202)->assertJsonPath('chargeId', $response->json('chargeId'));
+
+        $charge = $this->stored(Charge::class)->where('public_id', $response->json('chargeId'))->sole();
+        $this->assertSame([$admin->id, false], [$charge->ordered_by_person_id, $charge->payer_present]);
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+        $this->assertContains(['recent', 'chargeAccountNow'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->proofs->asked));
+
+        $this->work();
+        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&to='.$today, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
+        $this->assertIsArray($rows);
+        $mine = array_values(array_filter($rows, static fn (array $row): bool => $row['chargeId'] === $charge->public_id));
+        $this->assertSame([$payer->public_id, 'charged', 'succeeded'], [$mine[0]['payerPersonId'], $mine[0]['outcome'], $mine[0]['chargeState']]);
+        [, $unnamed] = $this->signedIn([Permission::MoneyBillingView]);
+        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&to='.$today, headers: $unnamed)->assertStatus(200)->json('items');
+        $this->assertIsArray($rows);
+        $mine = array_values(array_filter($rows, static fn (array $row): bool => $row['chargeId'] === $charge->public_id));
+        $this->assertNull($mine[0]['payerPersonId']);
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(202)->assertJsonPath('chargeId', $charge->public_id)->assertJsonPath('chargeState', 'succeeded');
+        $this->travel(1)->days();
+        [, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+    }
+
+    public function test_billing_an_account_now_asks_the_permission_to_charge_a_saved_method_which_no_key_holds(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
+        [, $keys] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyBillingRun, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+
+        $this->assertTrue(Permission::MoneyInvoicePay->personOnly());
+        $this->assertFalse(Permission::MoneyBillingRun->personOnly(), 'A key may hold the permission to run billing, and is still refused the charge.');
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyBillingRun->value, Permission::MembersPersonView->value]], $keys);
+        $this->assertSame(201, $key->getStatusCode(), (string) $key->getContent());
+        $key = $key->json('key');
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
+
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+        $this->assertCount(0, $this->renewals($payer), 'Nothing was invoiced.');
+    }
+
+    public function test_billing_an_account_now_needs_a_key_a_recent_proof_and_a_payer_the_caller_may_be_given(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
+        [, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        [, $blind] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay]);
+        $this->freshKeyForEachWrite = false;
+
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, [...$blind, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/dueCharges', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->proofs->given = false;
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+        $this->assertCount(0, $this->renewals($payer));
+    }
+
+    public function test_an_admin_sets_a_membership_to_renew_by_invoice_and_back(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 3));
+        [, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $member] = $this->signedIn(person: $payer);
+        $path = '/api/v1/memberships/'.$membership->public_id.'/renewalByInvoice';
+
+        $this->callOperation('PUT', $path, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('renewsByInvoice', true)->assertJsonPath('membershipId', $membership->public_id);
+        $this->callOperation('PUT', $path, headers: $as)->assertStatus(200)->assertJsonPath('renewsByInvoice', true);
+        $this->assertSame(1, $this->stored(InvoiceRenewal::class)->where('membership_id', $membership->id)->count(), 'Setting it again changes nothing.');
+        [, $reader] = $this->signedIn(person: $payer);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $reader)->assertStatus(200)->assertJsonPath('things.0.renewsByInvoice', true);
+
+        $this->callOperation('PUT', $path, headers: $member)->assertStatus(403);
+        $this->callOperation('PUT', $path, ['renewsByInvoice' => false], $as)->assertStatus(400);
+        $this->callOperation('PUT', '/api/v1/memberships/'.$this->unknownId()->value.'/renewalByInvoice', headers: $as)->assertStatus(404);
+        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('renewsByInvoice', false);
+        $this->assertSame([true, false], array_map(static fn (InvoiceRenewal $row): bool => $row->renews_by_invoice, $this->stored(InvoiceRenewal::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all()));
+        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$membership->public_id.'%')->count());
+    }
+
+    public function test_a_personal_token_reads_its_own_account(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 30));
+        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $token)->assertStatus(200)->assertJsonPath('personId', $payer->public_id);
+    }
+}

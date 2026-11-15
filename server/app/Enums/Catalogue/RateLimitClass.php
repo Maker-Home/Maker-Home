@@ -36,7 +36,7 @@ enum RateLimitClass: string
      */
     case SignInStep = 'signInStep';
 
-    /** Public payment forms, counted together (SEC-12). No operation in this file uses it. */
+    /** Public payment forms, counted together by the address (SEC-12): starting, completing and trying a checkout again. */
     case Checkout = 'checkout';
 
     /**

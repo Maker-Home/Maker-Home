@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\MailingLists;
+
+use App\Enums\MailingLists\ListSubscriptionWay;
+use App\Enums\MailingLists\ListUnsubscribeWay;
+use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
+use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
+use App\Services\MailingLists\SubscriptionAnswers;
+use App\Services\MailingLists\SubscriptionChoices;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+
+/**
+ * Choose what an address is sent (docs/design.md MSG-5, SEC-32, R56): the press on the page a link to
+ * manage an address's subscriptions opens, with the token that link was exchanged for, which may name no
+ * person. The lists named are chosen and every other list shown is left, or the address leaves every list,
+ * a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would
+ * change nothing writes nothing. A list the import source is in charge of is not changed here.
+ */
+final readonly class ChangeAddressSubscriptions
+{
+    /**
+     * @param  SubscriptionAnswers  $answers  The address and its lists.
+     * @param  SubscriptionChoices  $choices  Makes the choices.
+     */
+    public function __construct(
+        private SubscriptionAnswers $answers,
+        private SubscriptionChoices $choices,
+    ) {}
+
+    /**
+     * Choose.
+     *
+     * @param  ChangeAddressSubscriptionsRequest  $request  The choices.
+     * @return MailingListAddressSubscriptions|Refusal What the address is sent after; a refusal with code
+     *                                                 `notFound` where the token was issued for no
+     *                                                 address, `unknownReference` naming `subscribed` for
+     *                                                 a list not shown to it, and `inChargeElsewhere` for
+     *                                                 a change of a list the import source is in charge of.
+     */
+    public function __invoke(ChangeAddressSubscriptionsRequest $request): MailingListAddressSubscriptions|Refusal
+    {
+        $address = $this->answers->addressOfToken(Caller::of($request));
+        if ($address === null) {
+            return StandardRefusals::notFound();
+        }
+        $choices = $this->choices->choose($address, $request->subscribed(), $request->everyListLeft(), ListSubscriptionWay::Link, ListUnsubscribeWay::Link);
+
+        return $choices instanceof Refusal ? $choices : $this->answers->forAddress($address, $choices);
+    }
+}

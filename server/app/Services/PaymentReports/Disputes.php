@@ -1,0 +1,225 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\PaymentReports;
+
+use App\Contracts\HookAnnouncer;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\PaymentReports\PaymentReportsDisputeEvent;
+use App\Http\Resources\PaymentReports\PaymentReportsDisputeNote;
+use App\Models\Ledger\Payment;
+use App\Models\PaymentReports\Dispute;
+use App\Models\PaymentReports\DisputeEvent;
+use App\Models\PaymentReports\DisputeNote;
+use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
+use App\Support\PaymentReports\DisputeView;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The disputes payment companies report (docs/design.md PAY-11, INT-16): each recorded once, the first
+ * time any report of it arrives, announced as `payment.disputed`, and in the treasurer's queue while it is
+ * opened and not decided. Every report of where it stands is kept, once, and the newest by the payment
+ * company's own time is where it stands, so a late report never undoes a newer one. Nothing is done to the
+ * member: no standing, no membership and no ledger row changes. Admins note what they did.
+ */
+final readonly class Disputes
+{
+    /** The status of a dispute's newest report, as SQL over the row `disputes`. */
+    private const string STATUS_SQL = '(select e.status from dispute_events e where e.dispute_id = disputes.id order by e.happened_at desc, e.id desc limit 1)';
+
+    /**
+     * @param  HookAnnouncer  $hooks  Announces a dispute opened.
+     * @param  CursorPager  $pager  Pages the list.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private HookAnnouncer $hooks,
+        private CursorPager $pager,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * A dispute by its public id; null for none.
+     *
+     * @param  string  $publicId  Its public id.
+     */
+    public function find(string $publicId): ?Dispute
+    {
+        return Dispute::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * Record one report of a dispute of a charge: the dispute the first time, announced, and the report
+     * where it is not kept already. Called in the incoming call's transaction.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin whose company reported it, with a record.
+     * @param  Charge  $charge  The charge it disputes.
+     * @param  string  $companyReference  The company's own id for the dispute.
+     * @param  PaymentDisputeStatus  $status  Where the report says it stands.
+     * @param  \DateTimeImmutable  $at  When it came to stand so, by the company.
+     * @param  ?Money  $amount  The amount it names.
+     */
+    public function record(InstalledPlugin $plugin, Charge $charge, string $companyReference, PaymentDisputeStatus $status, \DateTimeImmutable $at, ?Money $amount): Dispute
+    {
+        $dispute = Dispute::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $companyReference)->lockForUpdate()->first();
+        if ($dispute === null) {
+            $dispute = new Dispute(['plugin_id' => $plugin->recordId, 'company_reference' => $companyReference, 'charge_id' => $charge->id, 'person_id' => $charge->person_id]);
+            $dispute->save();
+            $payer = Person::query()->whereKey($charge->person_id)->value('public_id');
+            $this->hooks->announce(HookName::PaymentDisputed, [
+                'disputeId' => $dispute->public_id,
+                'chargeId' => $charge->public_id,
+                'paymentId' => $this->paymentOf($dispute)?->public_id,
+                'personId' => is_string($payer) ? $payer : null,
+            ]);
+            $this->log->info('A payment was disputed', ['disputeId' => $dispute->public_id, 'chargeId' => $charge->public_id]);
+        }
+        $moment = $at->format('Y-m-d H:i:s.uP');
+        $kept = DisputeEvent::query()->where('dispute_id', $dispute->id)->where('status', $status->value)->where('happened_at', $moment)->exists();
+        if (! $kept) {
+            (new DisputeEvent(['dispute_id' => $dispute->id, 'status' => $status, 'happened_at' => $at, 'amount' => $amount?->amount, 'currency' => $amount?->currency]))->save();
+            $this->log->info('A dispute\'s report was recorded', ['disputeId' => $dispute->public_id, 'status' => $status->value]);
+        }
+
+        return $dispute;
+    }
+
+    /**
+     * A dispute as it is read: with its payer, its charge and payment, where it stands, its reports and its
+     * notes.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     */
+    public function view(Dispute $dispute): DisputeView
+    {
+        $events = array_map(static fn (DisputeEvent $event): PaymentReportsDisputeEvent => new PaymentReportsDisputeEvent($event->status, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency)), $this->eventsOf($dispute));
+        $notes = [];
+        foreach ($this->notesOf($dispute) as $note) {
+            $by = Person::query()->whereKey($note->written_by_person_id)->first()?->publicId();
+            $notes[] = new PaymentReportsDisputeNote($note->publicId(), $note->words, $note->created_at, $by);
+        }
+
+        return new DisputeView($dispute, $this->payerOf($dispute), $this->chargeOf($dispute)->publicId(), $this->paymentOf($dispute)?->publicId(), $this->statusOf($dispute), $events, $notes);
+    }
+
+    /**
+     * Note a dispute (PAY-11).
+     *
+     * @param  Dispute  $dispute  The dispute.
+     * @param  string  $words  The note.
+     * @param  Person  $by  The admin who writes it.
+     */
+    public function note(Dispute $dispute, string $words, Person $by): DisputeNote
+    {
+        $note = new DisputeNote(['dispute_id' => $dispute->id, 'written_by_person_id' => $by->id, 'words' => $words]);
+        $note->save();
+
+        return $note;
+    }
+
+    /**
+     * Every report of a dispute, the oldest first by the company's own time.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     * @return list<DisputeEvent>
+     */
+    public function eventsOf(Dispute $dispute): array
+    {
+        return array_values(DisputeEvent::query()->where('dispute_id', $dispute->id)->orderBy('happened_at')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Every note of a dispute, the oldest first.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     * @return list<DisputeNote>
+     */
+    public function notesOf(Dispute $dispute): array
+    {
+        return array_values(DisputeNote::query()->where('dispute_id', $dispute->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Where a dispute stands: its newest report by the company's own time.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     */
+    public function statusOf(Dispute $dispute): PaymentDisputeStatus
+    {
+        $events = $this->eventsOf($dispute);
+        $newest = $events[count($events) - 1] ?? null;
+
+        return $newest === null ? PaymentDisputeStatus::Opened : $newest->status;
+    }
+
+    /**
+     * The charge a dispute is about.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     */
+    public function chargeOf(Dispute $dispute): Charge
+    {
+        return Charge::query()->whereKey($dispute->charge_id)->firstOrFail();
+    }
+
+    /**
+     * The payment its charge made on the ledger; null where none was recorded.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     */
+    public function paymentOf(Dispute $dispute): ?Payment
+    {
+        $charge = Charge::query()->whereKey($dispute->charge_id)->value('public_id');
+
+        return is_string($charge) ? Payment::query()->where('reference', $charge)->first() : null;
+    }
+
+    /**
+     * The payer of a dispute: its charge's.
+     *
+     * @param  Dispute  $dispute  The dispute.
+     */
+    public function payerOf(Dispute $dispute): Person
+    {
+        return Person::query()->whereKey($dispute->personKey())->firstOrFail();
+    }
+
+    /**
+     * One page of the disputes, the newest first, every one or only those opened and not decided.
+     *
+     * @param  bool  $openOnly  Whether to list only those opened and not decided.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<Dispute>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(bool $openOnly, PageRequest $page): Page|Refusal
+    {
+        $query = $openOnly ? $this->open() : Dispute::query();
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderByDesc('id');
+
+        /** @var Page<Dispute>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The disputes opened and not decided: those whose newest report says opened.
+     *
+     * @return Builder<Dispute>
+     */
+    public function open(): Builder
+    {
+        return Dispute::query()->whereRaw(self::STATUS_SQL.' = ?', [PaymentDisputeStatus::Opened->value]);
+    }
+}

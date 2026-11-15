@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Recovery;
+
+use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryOpening;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCause;
+use App\Http\Requests\Recovery\StartMethodRequestsRequest;
+use App\Jobs\Notifications\SendDueSequenceSteps;
+use App\Jobs\Recovery\AnnounceRecoveryMoments;
+use App\Jobs\Recovery\RetryFailedCharges;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Models\Recovery\RecoveryCase;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Recovery\RecoveryReader;
+use App\Services\Recovery\RecoveryRetries;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\TextSettings;
+use App\Support\Payments\ChargeFollowUps;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Payments\PaymentsTestCase;
+use Tests\Support\FakeActorContext;
+
+/**
+ * The base of the recovery part's integration and operation tests, on the payments part's base: real
+ * people, ledger rows, charges carried out by the worker against the fake payment company, real cases,
+ * sequences and links, and a notifier that keeps what it was handed. The clock starts at noon, in the
+ * decent hours for a text, and is moved by whole days.
+ */
+abstract class RecoveryTestCase extends PaymentsTestCase
+{
+    /** The frontend's address the messages lead to. */
+    protected const string FRONTEND = 'https://frontend.example.org';
+
+    protected InstalledPlugin $plugin;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The payments part's base sets every part's follow-up of a charge aside; this one puts the
+        // retry's back, the one under test.
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::RecoveryRetry, function (Charge $charge): void {
+            $this->app->make(RecoveryRetries::class)->followUp($charge);
+        });
+        $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
+        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(TextSettings::DECENT_FROM, 0);
+        $this->settings->set(TextSettings::DECENT_UNTIL, 24);
+        $this->plugin = $this->fakePlugin();
+    }
+
+    /**
+     * Call an operation, forgetting the recovery part's form request after it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        $this->app->forgetInstance(StartMethodRequestsRequest::class);
+
+        return $response;
+    }
+
+    /**
+     * An invoice of one thing for a payer whose saved method's charges end as a word chooses, charged and
+     * carried out, so its charge has its outcome.
+     *
+     * @param  Person  $payer  The payer, who is given the method.
+     * @param  string  $word  How the charge ends: a reason of failure, or `succeeded`.
+     * @param  InvoiceLineKind  $kind  The kind of the thing's line.
+     * @param  ?string  $forId  The thing; a new id when null.
+     * @param  int  $amount  The line's price, in minor units.
+     * @return array{invoice: Invoice, charge: Charge, forId: string}
+     */
+    protected function chargedInvoice(Person $payer, string $word = 'tryAgainLater', InvoiceLineKind $kind = InvoiceLineKind::ServiceTerm, ?string $forId = null, int $amount = 2500): array
+    {
+        $this->savedFake($payer, $this->plugin, $word);
+        $forId ??= $this->unknownId()->value;
+        $invoice = $this->ledgerRows->invoice($payer, [$amount], $kind, forId: $forId);
+        $charge = $this->payments->charge($invoice);
+        $this->work();
+
+        return ['invoice' => $invoice, 'charge' => $charge->refresh(), 'forId' => $forId];
+    }
+
+    /**
+     * A case opened, as the follow-up of a failed charge opens one, for every line of an invoice.
+     *
+     * @param  Invoice  $invoice  The invoice whose lines failed.
+     * @param  ?Charge  $charge  The charge that failed; null for a payer with no saved method.
+     * @param  ?RecoveryCause  $cause  Why; the charge's reason, or no saved method, when null.
+     */
+    protected function openCase(Invoice $invoice, ?Charge $charge, ?RecoveryCause $cause = null): RecoveryCase
+    {
+        $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
+        $this->assertNotSame([], $lines);
+        $cause ??= $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
+        $payer = $this->app->make(LedgerReader::class)->view($invoice)->payer;
+        $opening = new RecoveryOpening($lines[0]->kind, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
+        $caseId = $this->opened($opening);
+        $this->assertIsString($caseId);
+        $case = $this->app->make(RecoveryReader::class)->find($caseId);
+        $this->assertInstanceOf(RecoveryCase::class, $case);
+
+        return $case;
+    }
+
+    /**
+     * What opening a case answers, in a transaction as a follow-up runs.
+     *
+     * @param  RecoveryOpening  $opening  What it is for.
+     */
+    protected function opened(RecoveryOpening $opening): string|Refusal
+    {
+        return DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening));
+    }
+
+    /**
+     * Where a case stands now.
+     *
+     * @param  RecoveryCase  $case  The case.
+     */
+    protected function standing(RecoveryCase $case): RecoveryCaseStanding
+    {
+        return $this->app->make(RecoveryReader::class)->standing($case);
+    }
+
+    /**
+     * Run the job that sends the steps of sequences, as the scheduler does.
+     */
+    protected function runSteps(): void
+    {
+        $this->actors->actingAs(FakeActorContext::job(SendDueSequenceSteps::key()), fn (): mixed => $this->app->call([new SendDueSequenceSteps, 'handle']));
+    }
+
+    /**
+     * Run the job that orders the retries due, as the scheduler does, and carry out what it ordered.
+     */
+    protected function runRetries(): void
+    {
+        $this->actors->actingAs(FakeActorContext::job(RetryFailedCharges::key()), fn (): mixed => $this->app->call([new RetryFailedCharges, 'handle']));
+        $this->work();
+    }
+
+    /**
+     * Run the job that announces the moments of cases, as the scheduler does.
+     */
+    protected function runMoments(): void
+    {
+        $this->actors->actingAs(FakeActorContext::job(AnnounceRecoveryMoments::key()), fn (): mixed => $this->app->call([new AnnounceRecoveryMoments, 'handle']));
+    }
+
+    /**
+     * The messages of one notice handed to a person, one for each channel, in order.
+     *
+     * @param  string  $key  The notice's key.
+     * @param  Person  $person  The person.
+     * @return list<NotificationTarget>
+     */
+    protected function sentTo(string $key, Person $person): array
+    {
+        $found = [];
+        foreach ($this->notifier->sent as $sent) {
+            if ($sent['key'] === $key && $sent['target']->recipient->person?->id === $person->id) {
+                $found[] = $sent['target'];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * How many hooks of one name the outbox holds about one case.
+     *
+     * @param  HookName  $name  The hook.
+     * @param  string  $caseId  The case's public id.
+     */
+    protected function hooksOfCase(HookName $name, string $caseId): int
+    {
+        return $this->hooksAbout($name->value, 'recoveryCaseId', $caseId);
+    }
+
+    /**
+     * The charges of a case, the oldest first.
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @return list<Charge>
+     */
+    protected function chargesOf(RecoveryCase $case): array
+    {
+        return $this->app->make(RecoveryReader::class)->chargesOf($case);
+    }
+
+    /**
+     * The states of a case's charges, the oldest first.
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @return list<PaymentsChargeState>
+     */
+    protected function chargeStates(RecoveryCase $case): array
+    {
+        return array_map(static fn (Charge $charge): PaymentsChargeState => $charge->state, $this->chargesOf($case));
+    }
+}

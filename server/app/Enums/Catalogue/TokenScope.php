@@ -22,8 +22,8 @@ enum TokenScope: string
     // The sign-in part: the scopes of a single-purpose link's token and of a hand-over's (SEC-32, SEC-33).
 
     /**
-     * A link that pays what is overdue on one case of a failed payment, and reads that case's invoices and
-     * no other invoice of its payer.
+     * A link that pays what is overdue on one case of a failed payment, and reads that case and its invoices
+     * and no other invoice of its payer.
      */
     case PayLink = 'payLink';
 

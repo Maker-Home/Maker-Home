@@ -32,6 +32,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
+use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\PaymentsQueue;
 use Database\Fixtures\PaymentsFixture;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +75,9 @@ abstract class PaymentsTestCase extends LedgerTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The charger is tested by itself: a part's own follow-up of an origin, such as the renewal's, is set
+        // aside, and a test registers its recording one.
+        $this->app->instance(ChargeFollowUps::class, new ChargeFollowUps);
         $this->company = new FakePaymentCompany;
         $this->app->instance(FakePaymentCompany::class, $this->company);
         $this->script = new PluginScript;

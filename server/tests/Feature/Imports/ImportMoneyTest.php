@@ -170,6 +170,9 @@ final class ImportMoneyTest extends ImportsTestCase
     {
         $source = $this->moneySource();
         $handler = new RecordingPaidLineHandler;
+        // The billing part's own handler of a membership's term is set aside for the recording one.
+        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->app->forgetInstance(Ledger::class);
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
         $plan = $this->memberships->plan(1);
         $this->mapPlans($source, ['level' => $plan]);

@@ -83,7 +83,12 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
     {
         $kept = $this->people->person(42);
         $merged = $this->people->person(42);
-        // The record stands apart from the person a link for it went to, as a case does from its payer.
+        // The record stands apart from the person a link for it went to, as a case does from its payer. The
+        // recovery part registers its own cases at boot; the test's stand-in takes their place.
+        $this->app->instance(LinkSubjects::class, new LinkSubjects);
+        $this->app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $this->app->forgetInstance(SinglePurposeLinkService::class);
+        $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $kept->public_id ? new LinkSubject($kept, $merged) : null);
         $this->app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, static fn (string $id): bool => true);
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $kept->public_id);

@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
@@ -26,6 +27,11 @@ final class QuotePriceWithLinkTokenTest extends PricingTestCase
         $code = $this->pricing->shareCode(forPersonId: $member->public_id);
         $body = ['kind' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code];
         $people = $this->app->make(PersonRecords::class);
+        // The recovery part registers its own cases at boot; the test's stand-in, a case that is its person, takes their place.
+        $this->app->instance(LinkSubjects::class, new LinkSubjects);
+        $this->app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $this->app->forgetInstance(SinglePurposeLinkService::class);
+        $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => ($person = $people->find($id)) === null ? null : new LinkSubject($person, $person));
         $this->app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, static fn (string $id): bool => true);
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $member->public_id);

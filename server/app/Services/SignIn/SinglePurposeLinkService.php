@@ -185,6 +185,27 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
+     * The public id of the record a link of a kind is for, found by the link's secret where the link works
+     * now, and nothing exchanged: for the one request that acts on a link's secret with no page and no
+     * press, a mail application's one-click unsubscribe (MSG-5, SEC-32). It takes the link's row lock, as
+     * an exchange does, and makes no session, records no exchange and issues no token, so the link is used
+     * up by nothing here. No secret is logged.
+     *
+     * @param  SinglePurposeLinkKind  $kind  The kind the request takes.
+     * @param  string  $secret  The secret, as it arrived.
+     * @return ?string Null for a secret that names no link of the kind, or one that does not work now, as
+     *                 an exchange would refuse it.
+     */
+    public function recordOfSecret(SinglePurposeLinkKind $kind, #[\SensitiveParameter] string $secret): ?string
+    {
+        return $this->database->transaction(function () use ($kind, $secret): ?string {
+            $link = SinglePurposeLink::query()->where('fingerprint', self::fingerprint($secret))->where('kind', $kind->value)->lockForUpdate()->first();
+
+            return $link === null || ! $this->works($link) ? null : $link->subject;
+        });
+    }
+
+    /**
      * The link a link's session was made by exchanging; null for a session of any other kind.
      *
      * @param  SignInSession  $session  The session.

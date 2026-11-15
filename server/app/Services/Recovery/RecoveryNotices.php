@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Recovery;
+
+use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\TextNotice;
+use App\Enums\Notifications\Timing;
+use App\Enums\Recovery\RecoveryCause;
+use App\Enums\Recovery\RecoveryMethodRequestReason;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationSequence;
+use App\Support\Notifications\SequenceStep;
+use App\Support\Notifications\Wording;
+
+/**
+ * The notices and the sequences of recovery (docs/design.md PAY-21, PAY-23, PAY-24, PAY-28, PAY-29,
+ * PAY-49, MSG-2, MSG-9, NTF-4, decision 34): what the part declares to the notifications part, and the
+ * words a notice is filled with that depend on why a payment failed.
+ *
+ * A case's sequence widens as it goes: on the day it opens an email, then on day 3 and day 7 the same
+ * problem again on every channel the member has, a text among them where they agreed to texts. Only the
+ * payment problem may go by text (D94). Every message about a case carries the case's own link, made as
+ * the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
+ * ends goes to every person on the plan, the payer with the link and the others without; the come-back
+ * after a lapse and a request to save a method lead to the portal, where the person signs in (R178). Each
+ * notice is about the person's own money, so none may be switched off (NTF-3), and each names the check
+ * that its reason still holds, since each is sent later than what caused it.
+ */
+final readonly class RecoveryNotices
+{
+    /** The first notice of a case: the payment did not go through. */
+    public const string PAYMENT_FAILED = 'recovery.paymentFailed';
+
+    /** A later step of a case: the payment is still due. The one notice of the part that may go by text. */
+    public const string PAYMENT_PROBLEM = TextNotice::PaymentProblem->value;
+
+    /** The final notice to the payer before a membership's grace ends. */
+    public const string FINAL_NOTICE = 'recovery.finalNotice';
+
+    /** The final notice to the other people on a plan before its grace ends (PAY-28). */
+    public const string FINAL_NOTICE_HOUSEHOLD = 'recovery.finalNoticeHousehold';
+
+    /** A step of the come-back after a membership lapsed (PAY-29). */
+    public const string COME_BACK = 'recovery.comeBack';
+
+    /** A step of a request to save a payment method with nothing owed (PAY-49). */
+    public const string METHOD_REQUESTED = 'recovery.methodRequested';
+
+    /** The sequence of a membership's dues. */
+    public const string DUES = 'recovery.dues';
+
+    /** The sequence of an extra service (PAY-30). */
+    public const string SERVICE = 'recovery.service';
+
+    /** The sequence of a recurring donation. */
+    public const string DONATION = 'recovery.donation';
+
+    /** The sequence of a subscription the payment company runs itself, whose payment is late (PAY-58). */
+    public const string LEGACY_SUBSCRIPTION = 'recovery.legacySubscription';
+
+    /** The sequence of the come-back after a lapse (PAY-29). */
+    public const string COME_BACK_SEQUENCE = 'recovery.comeBackSeries';
+
+    /** The sequence of a request to save a method (PAY-49). */
+    public const string METHOD_REQUEST = 'recovery.methodRequest';
+
+    /** The path of the frontend's page a case's link opens, its secret in the query. */
+    public const string LINK_PATH = '/pay';
+
+    /** The name of the link's secret in that page's query. */
+    public const string LINK_QUERY = 'link';
+
+    /** The path of the portal's page where a person saves a method. */
+    public const string SAVE_METHOD_PATH = '/portal/payments';
+
+    /** The path of the portal's page where a person comes back. */
+    public const string COME_BACK_PATH = '/portal/membership';
+
+    /** The made-up values a preview and a test send are filled with. */
+    private const array SAMPLES = [
+        'name' => 'Sample Person',
+        'organization' => 'Organization name',
+        'amount' => '25.00 USD',
+        'what' => 'Monthly membership',
+        'whatToDo' => 'We will try again in a few days, or you can pay now.',
+        'endsOn' => 'the day access ends',
+        'why' => 'The way you pay is moving to a new payment company.',
+        'address' => 'the portal\'s address',
+        'caseId' => 'Kq7mZx2NvR9tLb4WpY8sHd',
+        'requestId' => 'Kq7mZx2NvR9tLb4WpY8sHd',
+        'payLink' => 'https://frontend.example.org/pay?link=sample',
+    ];
+
+    /**
+     * Every notice of the part, as the catalogue of notifications holds them.
+     *
+     * @return list<NotificationEntry>
+     */
+    public static function entries(): array
+    {
+        return [
+            self::entry(self::PAYMENT_FAILED, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
+                'A payment to {organization} did not go through',
+                'Hello {name}. Your payment of {amount} for {what} did not go through. {whatToDo} You can pay it here: {payLink}',
+                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', true),
+            self::entry(self::PAYMENT_PROBLEM, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], RecoveryCaseStillOpen::class,
+                'Your payment to {organization} is still due',
+                'Hello {name}. Your payment of {amount} for {what} is still due. {whatToDo} You can pay it here: {payLink}',
+                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', true),
+            self::entry(self::FINAL_NOTICE, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
+                'Access with {organization} ends on {endsOn}',
+                'Hello {name}. Your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. You can pay it here: {payLink}',
+                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', true),
+            self::entry(self::FINAL_NOTICE_HOUSEHOLD, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
+                'Access with {organization} ends on {endsOn}',
+                'Hello {name}. A payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid. The person who pays for it has been told how to pay.',
+                '{organization}: a payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid.', false),
+            self::entry(self::COME_BACK, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryComeBackStillOpen::class,
+                'Come back to {organization}',
+                'Hello {name}. Your {what} has ended. You are welcome back at any time, and certifications that have not run out still count. You can come back here: {address}',
+                '{organization}: your {what} has ended, and you are welcome back at any time: {address}', false),
+            self::entry(self::METHOD_REQUESTED, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], MethodRequestStillWaiting::class,
+                'Please save a payment method with {organization}',
+                'Hello {name}. {why} Nothing is owed now. Please sign in and save a payment method here: {address}',
+                '{organization}: {why} Please sign in and save a payment method: {address}', false),
+        ];
+    }
+
+    /**
+     * Every sequence of the part, with its default steps (decision 34). The receivers of a case's
+     * sequences issue the case's link as each step is sent.
+     *
+     * @return list<NotificationSequence>
+     */
+    public static function sequences(): array
+    {
+        $caseSteps = [
+            new SequenceStep(0, self::PAYMENT_FAILED, [Channel::Email]),
+            new SequenceStep(3, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage, Channel::Text]),
+            new SequenceStep(7, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage, Channel::Text]),
+        ];
+
+        return [
+            new NotificationSequence(self::DUES, RecoveryCaseReceivers::class, $caseSteps),
+            new NotificationSequence(self::SERVICE, RecoveryCaseReceivers::class, $caseSteps),
+            new NotificationSequence(self::DONATION, RecoveryCaseReceivers::class, [
+                new SequenceStep(0, self::PAYMENT_FAILED, [Channel::Email]),
+                new SequenceStep(3, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage]),
+            ]),
+            new NotificationSequence(self::LEGACY_SUBSCRIPTION, RecoveryCaseReceivers::class, $caseSteps),
+            new NotificationSequence(self::COME_BACK_SEQUENCE, RecoveryCaseReceivers::class, [
+                new SequenceStep(0, self::COME_BACK, [Channel::Email]),
+                new SequenceStep(14, self::COME_BACK, [Channel::Email, Channel::ChatDirectMessage]),
+                new SequenceStep(45, self::COME_BACK, [Channel::Email, Channel::ChatDirectMessage]),
+            ]),
+            new NotificationSequence(self::METHOD_REQUEST, MethodRequestReceivers::class, [
+                new SequenceStep(0, self::METHOD_REQUESTED, [Channel::Email]),
+                new SequenceStep(3, self::METHOD_REQUESTED, [Channel::Email, Channel::ChatDirectMessage]),
+                new SequenceStep(7, self::METHOD_REQUESTED, [Channel::Email, Channel::ChatDirectMessage]),
+            ]),
+        ];
+    }
+
+    /**
+     * The sequence a case for a thing of one kind runs: a service's, a donation's, or a membership's dues
+     * for any other kind, since a renewal bills nothing else.
+     *
+     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     */
+    public static function sequenceOf(InvoiceLineKind $kind): string
+    {
+        return match ($kind) {
+            InvoiceLineKind::ServiceTerm => self::SERVICE,
+            InvoiceLineKind::Donation => self::DONATION,
+            default => self::DUES,
+        };
+    }
+
+    /**
+     * Whether a sequence is about a case and carries its link.
+     *
+     * @param  string  $sequenceKey  The sequence's key.
+     */
+    public static function carriesLink(string $sequenceKey): bool
+    {
+        return in_array($sequenceKey, [self::DUES, self::SERVICE, self::DONATION, self::LEGACY_SUBSCRIPTION], true);
+    }
+
+    /**
+     * What the member is asked to do, by why the payment failed (PAY-21, R183): a failure that may work
+     * later is tried again; a method that will never work, and one the payer must act on, are not, and the
+     * member is told to pay another way at once.
+     *
+     * @param  RecoveryCause  $cause  The cause the case opened with.
+     * @param  ?PaymentFailureReason  $latest  Why the latest of its charges failed, where one did.
+     */
+    public static function whatToDo(RecoveryCause $cause, ?PaymentFailureReason $latest): string
+    {
+        $now = $latest === null ? $cause : RecoveryCause::ofFailure($latest);
+
+        return match ($now) {
+            RecoveryCause::TryAgainLater, RecoveryCause::CompanyFault => 'We will try it again in a few days, or you can pay it now.',
+            RecoveryCause::NeverWorks => 'The payment method on file cannot be charged, so please pay with another one. It becomes your saved method for later payments.',
+            RecoveryCause::PayerMustAct => 'Your bank or card needs you to act before it can be charged, so please pay now, with the same method once you have acted, or with another one.',
+            RecoveryCause::NoSavedMethod => 'There is no payment method on file, so please pay now. The method you use becomes your saved method for later payments.',
+        };
+    }
+
+    /**
+     * Why a person is asked to save a method, in plain words.
+     *
+     * @param  RecoveryMethodRequestReason  $reason  The reason.
+     */
+    public static function why(RecoveryMethodRequestReason $reason): string
+    {
+        return match ($reason) {
+            RecoveryMethodRequestReason::PluginClosing => 'The way payments are taken is moving to a new payment company, and the payment method you have on file stays with the old one.',
+            RecoveryMethodRequestReason::CardNotTakenOver => 'The card you paid with before could not be brought over to the new member system.',
+            RecoveryMethodRequestReason::LegacySubscriber => 'You pay by a subscription the payment company runs, and you are invited to move to a saved payment method here.',
+        };
+    }
+
+    /**
+     * One notice, about the person's own money, that may not be switched off.
+     *
+     * @param  string  $key  Its key.
+     * @param  Audience  $audience  Who it tells.
+     * @param  list<Channel>  $channels  Its channels.
+     * @param  class-string<RecoveryCaseStillOpen|RecoveryComeBackStillOpen|MethodRequestStillWaiting>  $reason  The check that its reason still holds.
+     * @param  string  $subject  Its email's subject.
+     * @param  string  $long  Its long words.
+     * @param  string  $short  Its short words.
+     * @param  bool  $carriesLink  Whether it carries the case's link, a secret parameter.
+     */
+    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, bool $carriesLink): NotificationEntry
+    {
+        $named = [];
+        preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$long.' '.$short, $named);
+        $kept = $reason === MethodRequestStillWaiting::class ? 'requestId' : 'caseId';
+        $samples = array_intersect_key(self::SAMPLES, array_flip([...$named[1], $kept]));
+
+        return new NotificationEntry(
+            key: $key,
+            hook: null,
+            receivers: null,
+            audience: $audience,
+            channels: $channels,
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long($subject, $long), Wording::short($short)],
+            samples: $samples,
+            secretParameters: $carriesLink ? ['payLink'] : [],
+            reason: $reason,
+            typedParameters: ['name' => 'there'],
+        );
+    }
+}

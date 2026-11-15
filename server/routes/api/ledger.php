@@ -61,7 +61,8 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
     CheckPermission::using(Permission::MoneyInvoiceView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    // A case's link reads an invoice of its own case and no other of the payer's (SEC-32, R338).
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
 ]);
 Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyInvoiceAdjust),

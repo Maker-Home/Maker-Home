@@ -155,7 +155,7 @@ final class SequencesTest extends NotificationChoicesTestCase
     {
         $this->transport(['carriesEmail', 'carriesText']);
         $this->declareTextNotice(reason: ScriptedReason::class);
-        $sequence = new NotificationSequence('test.textedSequence', ScriptedSequenceReceivers::class, [new SequenceStep(0, 'recovery.paymentProblem', [Channel::Text, Channel::Email])]);
+        $sequence = new NotificationSequence('test.textedSequence', ScriptedSequenceReceivers::class, [new SequenceStep(0, 'events.waitlistPlace', [Channel::Text, Channel::Email])]);
         $this->declareSequence($sequence);
         $subject = $this->ids->next();
         $person = $this->knownPerson();

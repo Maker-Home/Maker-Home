@@ -39,7 +39,9 @@ use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PaymentPluginWords;
 use App\Services\Integrations\PluginLog;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\PaymentReports\PaymentReportTaker;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\PaymentFields;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\Memberships\Money;
@@ -84,20 +86,21 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->app->instance(FakePaymentCompany::class, $this->company);
     }
 
-    public function test_the_application_boots_with_both_report_seams_at_their_refusing_defaults_and_hands_them_to_no_plugin(): void
+    public function test_the_application_boots_with_the_payment_reports_taker_bound_and_the_subscription_seam_at_its_refusing_default(): void
     {
         $payments = $this->app->make(PaymentReports::class);
         $subscriptions = $this->app->make(SubscriptionReports::class);
         $plugin = $this->enable($this->placePayments());
         $at = new \DateTimeImmutable('@1800000000');
 
-        $this->assertInstanceOf(RefusingPaymentReports::class, $payments);
+        // The payment reports part binds its taker in place of the refusing default (P2-29).
+        $this->assertInstanceOf(PaymentReportTaker::class, $payments);
         $this->assertInstanceOf(RefusingSubscriptionReports::class, $subscriptions);
-        $refusedPayment = $payments->record($plugin, new PaymentReport(PaymentReportKind::MethodRemoved, 'tok-removed', $at));
+        DB::transaction(static fn (): true => $payments->record($plugin, new PaymentReport(PaymentReportKind::MethodRemoved, 'tok-removed', $at)));
+        $this->assertSame(0, DB::table('unmatched_payment_reports')->where('company_reference', 'tok-removed')->count(), 'A report of a method kept nowhere is taken, let go and never kept.');
         $refusedSubscription = $subscriptions->record($plugin, new SubscriptionReport(SubscriptionReportKind::Ended, 'subscription-1', $at));
-        $this->assertInstanceOf(Refusal::class, $refusedPayment);
         $this->assertInstanceOf(Refusal::class, $refusedSubscription);
-        $this->assertSame([RefusalCode::Unavailable, RefusalCode::Unavailable], [$refusedPayment->code, $refusedSubscription->code]);
+        $this->assertSame(RefusalCode::Unavailable, $refusedSubscription->code);
         $taker = $this->plugin($this->placePayments(['services' => [ClockInterface::class, PaymentReports::class]]));
         $this->assertStringContainsString('a part of this server that a plugin may not have', (string) $taker->unfit, 'A plugin answers its reports, and is never handed the core\'s taker of them.');
         $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($taker);
@@ -622,6 +625,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
     public function test_a_report_the_core_cannot_take_leaves_its_call_failed_and_holding_its_record(): void
     {
+        $this->app->instance(PaymentReports::class, new RefusingPaymentReports);
         $plugin = $this->enable($this->placePayments());
         $charge = new PaymentCharge('unreported-charge', 'fake-ch-unreported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-unreported', $charge);
@@ -714,13 +718,19 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     }
 
     /**
-     * A reference of the test's own, of the shape of the system's own ids.
+     * A reference of the test's own, of the shape of the system's own ids. Random hex now and then reads as
+     * a card's number, which no reference may hold, so one that does is drawn again; the reference and the
+     * key made from it are both references.
      *
      * @param  string  $stem  What it is for.
      */
     private function reference(string $stem): string
     {
-        return $stem.'-'.bin2hex(random_bytes(8));
+        do {
+            $reference = $stem.'-'.bin2hex(random_bytes(8));
+        } while (! PaymentFields::isReference($reference) || ! PaymentFields::isReference('key-'.$reference));
+
+        return $reference;
     }
 
     /**

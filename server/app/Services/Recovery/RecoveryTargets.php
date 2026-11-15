@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Recovery;
+
+use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Models\People\Person;
+use App\Models\Recovery\RecoveryCase;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Recovery\RecoveryCaseView;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Who a message about a case goes to, and with what values (docs/design.md PAY-23, PAY-24, PAY-28,
+ * PAY-29, SEC-32, R42): the payer, with what is owed, for what, what to do, and the case's own link,
+ * which is made here, as the message is sent, by the worker that sends it. The link's secret goes into
+ * the message's secret parameter and nowhere else: never a job's payload, a hook, the log or the
+ * message's record. A case whose link cannot be made is told nothing.
+ */
+final readonly class RecoveryTargets
+{
+    /**
+     * @param  RecoveryReader  $reader  The case as it stands.
+     * @param  SinglePurposeLinks  $links  Makes the case's link.
+     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private RecoveryReader $reader,
+        private SinglePurposeLinks $links,
+        private SettingsReader $settings,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * The payer of a case, with the case's link made now; null where the link is refused, as it is for a
+     * case that no longer stands.
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @param  array<string, string>  $more  More plain values.
+     */
+    public function payerWithLink(RecoveryCase $case, array $more = []): ?NotificationTarget
+    {
+        $secret = $this->links->issue(SinglePurposeLinkKind::PayOverdue, $case->public_id);
+        if ($secret instanceof Refusal) {
+            $this->log->warning('A case\'s link could not be made, so its message is not sent', ['recoveryCaseId' => $case->public_id, 'code' => $secret->code->value]);
+
+            return null;
+        }
+        $view = $this->reader->view($case);
+        $address = $this->frontend().RecoveryNotices::LINK_PATH.'?'.http_build_query([RecoveryNotices::LINK_QUERY => $secret]);
+
+        return new NotificationTarget(Recipient::person($view->payer), [...$this->values($view, $view->payer), ...$more], ['payLink' => $address]);
+    }
+
+    /**
+     * One person told of a case with no link: a person on the plan who is not its payer, or the payer
+     * asked to come back.
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @param  Person  $person  The person.
+     * @param  array<string, string>  $more  More plain values.
+     */
+    public function withoutLink(RecoveryCase $case, Person $person, array $more = []): NotificationTarget
+    {
+        return new NotificationTarget(Recipient::person($person), [...$this->values($this->reader->view($case), $person), ...$more]);
+    }
+
+    /**
+     * The frontend's address, with no slash at its end.
+     */
+    public function frontend(): string
+    {
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+    }
+
+    /**
+     * The plain values every message about a case is filled with.
+     *
+     * @param  RecoveryCaseView  $view  The case.
+     * @param  Person  $person  Who it goes to.
+     * @return array<string, string>
+     */
+    private function values(RecoveryCaseView $view, Person $person): array
+    {
+        $what = $view->lines === [] ? 'your payment' : $view->lines[0]->line->words;
+
+        return [
+            'name' => $person->name,
+            'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
+            'amount' => LedgerAmounts::words(new Money($view->owed(), $view->currency)),
+            'what' => $what,
+            'whatToDo' => RecoveryNotices::whatToDo($view->case->cause, $this->reader->latestFailure($view->charges)),
+            'caseId' => $view->case->public_id,
+        ];
+    }
+}

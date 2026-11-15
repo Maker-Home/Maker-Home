@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Models\Billing\AccountBillingDay;
+use App\Models\Billing\InvoiceRenewal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
@@ -17,12 +18,13 @@ use Tests\TestCase;
 final class BillingCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['billing_days'];
+    private const array TABLES = ['billing_days', 'invoice_renewals'];
 
     public function test_every_billing_model_declares_every_column_and_reference(): void
     {
         $this->assertContains(AccountBillingDay::class, AuditedModelCensus::applicationModels());
-        $this->assertSame([], AuditedModelCensus::findings([AccountBillingDay::class]));
+        $this->assertContains(InvoiceRenewal::class, AuditedModelCensus::applicationModels());
+        $this->assertSame([], AuditedModelCensus::findings([AccountBillingDay::class, InvoiceRenewal::class]));
     }
 
     public function test_no_billing_table_has_a_default_or_a_foreign_key_that_acts(): void

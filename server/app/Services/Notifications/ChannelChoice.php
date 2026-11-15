@@ -29,7 +29,9 @@ use App\Support\Notifications\SequenceStepChannels;
  * confirmed and consented to texts at, which is the only text address they have.
  *
  * A notice that goes everywhere takes every channel, whatever the person chose, and a notice to one
- * address of the person's goes by email. Any other follows the person's choice (NTF-3), read for each
+ * address of the person's goes by email. A notice to an email address alone, that is no person's, goes
+ * by email or not at all, as that address's day's cap and the do-not-send list allow, and falls back to
+ * nothing. Any other follows the person's choice (NTF-3), read for each
  * step. It is sent on the channels they chose that the step names. A notice they may switch off goes on
  * those alone and never falls back; switched off, or past the day's cap, it goes on none. A notice they
  * may not switch off is never silent while the system can reach them (NTF-6): where the step names none
@@ -204,6 +206,11 @@ final readonly class ChannelChoice
         }
         $works = static fn (Channel $channel): bool => $working[$channel->value] ?? false;
         $inStep = static fn (Channel $channel): bool => in_array($channel, $step, true);
+        if ($recipient->isAddressAlone()) {
+            $channels = $inStep(Channel::Email) && $works(Channel::Email) ? [Channel::Email] : [];
+
+            return ['together' => $channels, 'order' => $channels];
+        }
         if ($person === null || $entry->everywhere || $recipient->email !== null) {
             $channels = $person !== null && ! $entry->everywhere ? array_values(array_filter([Channel::Email], $inStep)) : $step;
             $channels = array_values(array_filter($channels, $works));

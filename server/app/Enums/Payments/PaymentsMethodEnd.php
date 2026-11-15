@@ -32,4 +32,7 @@ enum PaymentsMethodEnd: string
 
     /** Its payer was merged into a person who has a saved method of their own (MEM-14). */
     case Merged = 'merged';
+
+    /** Its payment company reported that it removed it there, so nothing is left to remove (PAY-9). */
+    case RemovedAtCompany = 'removedAtCompany';
 }

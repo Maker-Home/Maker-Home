@@ -118,6 +118,10 @@ final class EveryRecordTest extends ApiTestCase
                 continue;
             }
             $declared = $operations->read($route);
+            if (! in_array(TokenScope::Everything, $declared->scopes, true)) {
+                // A list only a link's token calls, such as an address's subscriptions, is held to its one subject by its own part's tests.
+                continue;
+            }
             $signedIn = $actors->actingAs(FakeActorContext::person(), static fn (): array => $callers->signedIn());
             $headers = $signedIn['headers'];
             // Each list has a record of its caller's to answer: the pages for a set have one made above, and the caller has a saved view.

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListPathResolver;
+use App\Services\MailingLists\SubscriptionLinks;
+use App\Support\Api\PathRecords;
+use App\Support\MailingLists\MailingListNotices;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\SignIn\LinkSubject;
+use App\Support\SignIn\LinkSubjects;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The mailing lists part (docs/design.md MSG-3, MSG-5, MSG-11, MIG-25, SEC-14): lists, computed and
+ * subscribed, the addresses messages go to, sign-ups and their confirming, subscriptions and the
+ * unsubscribes kept for ever.
+ *
+ * It resolves the path parameter `mailingListId`; finds the records of its two kinds of single-purpose
+ * link, the request a link that confirms a sign-up is for and the address a link that manages
+ * subscriptions is for, each going to its address alone, and answers whether each still stands; answers
+ * which records a holding may be limited to as a mailing list; and declares its notice, the email that
+ * asks for a sign-up to be confirmed. Its operations are in `routes/api/mailingLists.php`; the recipients a
+ * blast goes to are answered by `MailingListRecipients`.
+ */
+final class MailingListsServiceProvider extends ServiceProvider
+{
+    /**
+     * Declare the path parameter, the links' records, the limit's records and the notice.
+     */
+    public function boot(): void
+    {
+        $this->app->make(PathRecords::class)->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
+
+        $subjects = $this->app->make(LinkSubjects::class);
+        $subjects->add(SinglePurposeLinkSubject::SubscriptionRequest, fn (string $id): ?LinkSubject => $this->app->make(SubscriptionLinks::class)->requestSubject($id));
+        $subjects->add(SinglePurposeLinkSubject::MessageAddress, fn (string $id): ?LinkSubject => $this->app->make(SubscriptionLinks::class)->addressSubject($id));
+        $kinds = $this->app->make(SinglePurposeLinkKinds::class);
+        $kinds->own(SinglePurposeLinkKind::ConfirmSubscription, fn (string $id): bool => $this->app->make(SubscriptionLinks::class)->requestStands($id));
+        $kinds->own(SinglePurposeLinkKind::ManageSubscriptions, fn (string $id): bool => $this->app->make(SubscriptionLinks::class)->addressStands($id));
+
+        $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitKind::MailingList, fn (string $id): bool => $this->app->make(MailingListBook::class)->find($id) !== null);
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (MailingListNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+    }
+}

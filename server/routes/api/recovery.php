@@ -1,0 +1,61 @@
+<?php
+
+/*
+ * The operations of the recovery tag (docs/design.md PAY-21 to PAY-24, PAY-49, SEC-32): a case of a failed
+ * payment, read by its payer or through the link its messages carry; the cases a person pays for; and the
+ * requests that people save a payment method while nothing is owed, listed and made. Loaded under /api/v1
+ * in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Recovery\ListMethodRequests;
+use App\Http\Controllers\Api\Recovery\ListPersonRecoveryCases;
+use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
+use App\Http\Controllers\Api\Recovery\StartMethodRequests;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    // The page a case's link opens reads the case with the link's token, held to that case (SEC-32).
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+]);
+// A person whose name and money the caller may not see is answered not found, as an id that names nobody (R129).
+Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyRecoveryView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::get('/methodRequests', [ListMethodRequests::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/methodRequests', [StartMethodRequests::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    KeepIdempotency::class,
+    // A repeat sent without a key would ask the same people again, under a new request each.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(202),
+]);

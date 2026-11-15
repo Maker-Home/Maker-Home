@@ -132,7 +132,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 
         $this->assertSame([0, 0], [$exit, $plainExit], $output.$plainOutput);
         $registered = static fn (string $id): mixed => json_decode((string) DB::table('oauth_clients')->where('public_id', $id)->value('redirect_uris'), true);
-        $this->assertSame([$host.'/signIn/return', $host.'/freshProof/return'], $registered($this->printed('Client id', $output)));
+        $this->assertSame([$host.'/signIn/return', $host.'/freshProof/return', $host.'/checkout/return', $host.'/checkout/cancel'], $registered($this->printed('Client id', $output)));
         $this->assertSame([$host.'/back'], $registered($this->printed('Client id', $plainOutput)), 'A client that is not a frontend gets what it was given.');
     }
 

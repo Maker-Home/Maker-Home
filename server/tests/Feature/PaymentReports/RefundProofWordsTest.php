@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PaymentReports;
+
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\Permission;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\People\Person;
+use App\Models\SignIn\Client;
+use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignInPages\FreshProofWords;
+
+/**
+ * The words the fresh proof's page gives an order to give money back (docs/design.md SEC-59, SEC-10,
+ * R129): the amount and the person, read from the order as stored, for an admin who may refund it and see
+ * the payer's name and money, and the order's id alone for anyone else, as for an id that names nothing.
+ */
+final class RefundProofWordsTest extends PaymentReportsTestCase
+{
+    public function test_an_admin_who_may_refund_and_see_the_payer_is_shown_the_amount_and_the_person(): void
+    {
+        $made = $this->callers->signedIn();
+        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->give($made['person'], [Permission::MoneyPaymentRefund, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $order = $this->order();
+
+        $this->assertSame(['A refund of 7.50 USD to Refund Payer'], $this->app->make(FreshProofWords::class)->records($this->proofFor($made, $order->public_id)));
+    }
+
+    public function test_one_who_may_not_refund_or_not_see_the_payer_is_shown_the_order_by_its_id_as_for_a_made_up_one(): void
+    {
+        $order = $this->order();
+        $madeUp = $this->unknownId()->value;
+        foreach ([[Permission::MoneyPaymentRefund, Permission::MoneyAccountView], [Permission::MoneyAccountView, Permission::MembersPersonView], []] as $held) {
+            $made = $this->callers->signedIn();
+            if ($held !== []) {
+                $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+                $this->give($made['person'], $held);
+            }
+            $words = $this->app->make(FreshProofWords::class);
+
+            $this->assertSame([$order->public_id], $words->records($this->proofFor($made, $order->public_id)));
+            $this->assertSame([$madeUp], $words->records($this->proofFor($made, $madeUp)));
+        }
+    }
+
+    /**
+     * An order to give 7.50 back of a payment.
+     */
+    private function order(): RefundOrder
+    {
+        return $this->ordered($this->paid([1800])['payment'], 750);
+    }
+
+    /**
+     * The proof a signed-in person asks for, to confirm one refund order.
+     *
+     * @param  array{person: Person, session: SignInSession, client: Client, secret: string, token: string, refreshToken: string, headers: array<string, string>}  $made  The person signed in.
+     * @param  string  $orderId  The order's id, or one that names no order.
+     */
+    private function proofFor(array $made, string $orderId): FreshProof
+    {
+        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+            'operationId' => 'confirmRefundOrder',
+            'pathParameters' => ['refundOrderId' => $orderId],
+            'returnAddress' => $made['client']->redirect_uris[0],
+            'state' => 'state-of-the-sample-client',
+        ], $made['headers'])->assertStatus(201);
+
+        return $this->stored(FreshProof::class)->where('public_id', $asked->json('id'))->sole();
+    }
+}

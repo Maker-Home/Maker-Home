@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\PaymentReports;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PaymentReports\RefundOrderView;
+use App\Support\PublicId;
+
+/**
+ * An order to give money of a payment back, as the API gives it (docs/design.md PAY-10, SEC-59): the
+ * payment, the amount and what goes back of each line, why, and where it stands, from waiting for its
+ * confirmation, or lapsed once it waited too long, worked out when it is read, to given back or failed at
+ * the payment company. Every field is the payer's money (D187), and who ordered and who confirmed it are
+ * the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a caller who
+ * may see both (R129).
+ */
+final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The order's id.
+     * @param  PersonSummary  $payer  The person the money goes back to, named whole.
+     * @param  PublicId  $paymentId  The payment it gives back of.
+     * @param  Money  $amount  What goes back in all, tax included.
+     * @param  list<PaymentReportsRefundLine>  $lines  What goes back of each line, in order.
+     * @param  string  $reason  Why.
+     * @param  PaymentReportsRefundState  $state  Where it stands now.
+     * @param  \DateTimeInterface  $orderedAt  When it was ordered.
+     * @param  ?\DateTimeInterface  $confirmedAt  When it was confirmed; null while it waits.
+     * @param  ?\DateTimeInterface  $settledAt  When it came to stand where it does for good; null while it does not.
+     * @param  ?string  $givenBackOn  The day the money went back, in the organization's time zone; null unless it did.
+     * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
+     * @param  ?PublicId  $refundId  The refund on the ledger; null unless the money went back.
+     * @param  ?PublicId  $orderedByPersonId  The admin who ordered it.
+     * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $paymentId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reason,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentReportsRefundState $state,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $settledAt,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $givenBackOn,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PaymentFailureReason $failureReason,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $refundId,
+        #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
+    ) {}
+
+    /**
+     * The answer for an order, as read.
+     *
+     * @param  RefundOrderView  $view  The order with its people, its lines and where it stands.
+     */
+    public static function of(RefundOrderView $view): self
+    {
+        $order = $view->order;
+        $lines = array_map(static fn (array $line): PaymentReportsRefundLine => new PaymentReportsRefundLine($line['lineId'], new Money($line['amount'], $order->currency)), $view->lines);
+
+        return new self(
+            $order->publicId(),
+            PersonSummary::of($view->payer),
+            $view->paymentId,
+            new Money($order->amount, $order->currency),
+            $lines,
+            $order->reason,
+            $view->state,
+            $order->ordered_at,
+            $order->confirmed_at,
+            $order->settled_at,
+            $order->given_back_on,
+            $order->failure_reason,
+            $view->refundId,
+            $view->orderedBy,
+            $view->confirmedBy,
+        );
+    }
+
+    /**
+     * The person the money goes back to.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->payer->id;
+    }
+}

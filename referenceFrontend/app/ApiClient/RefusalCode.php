@@ -82,6 +82,9 @@ enum RefusalCode: string
     case ChargeNotStuck = 'chargeNotStuck';
     case RefundTooLarge = 'refundTooLarge';
     case PartRefundNotOffered = 'partRefundNotOffered';
+    case RefundOrderLapsed = 'refundOrderLapsed';
+    case RefundNotStuck = 'refundNotStuck';
+    case NotRefundableHere = 'notRefundableHere';
     case LinkRefused = 'linkRefused';
     case VersionNotCurrent = 'versionNotCurrent';
     case GuardianNeeded = 'guardianNeeded';
@@ -92,6 +95,8 @@ enum RefusalCode: string
     case UnitNumberTaken = 'unitNumberTaken';
     case UnitHeld = 'unitHeld';
     case ServiceNotNumbered = 'serviceNotNumbered';
+    case UnitNotHeld = 'unitNotHeld';
+    case HoldingStillRuns = 'holdingStillRuns';
     case SavedViewNameTaken = 'savedViewNameTaken';
     case RunTruncated = 'runTruncated';
     case NotInGoodStanding = 'notInGoodStanding';
@@ -122,6 +127,7 @@ enum RefusalCode: string
     case SignInNeeded = 'signInNeeded';
     case NotEnoughCredit = 'notEnoughCredit';
     case PayoutOrderLapsed = 'payoutOrderLapsed';
+    case CaseNotOpen = 'caseNotOpen';
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
     case CallNotKept = 'callNotKept';
     case PluginSwitchedOff = 'pluginSwitchedOff';
@@ -133,4 +139,6 @@ enum RefusalCode: string
     case PrivateNotPublished = 'privateNotPublished';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
+    case ClaimNeedsOwnAddress = 'claimNeedsOwnAddress';
+    case ClaimInvitationRefused = 'claimInvitationRefused';
 }

@@ -122,6 +122,33 @@ final class PluginFolders
     }
 
     /**
+     * The text of a file in a plugin's own folder, from the first root that holds the plugin, as a
+     * payment plugin's checkout script is served (docs/design.md SEC-18, decision 23 of the plan); null
+     * where there is no such file. The name is a bare file name, so nothing outside the folder is read.
+     *
+     * @param  string  $plugin  The plugin's folder name, as its manifest names it.
+     * @param  string  $file  The file's name, with no folder.
+     */
+    public function fileText(string $plugin, string $file): ?string
+    {
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\z/', $file) !== 1 || str_contains($file, '..') || preg_match('/^[A-Za-z0-9_-]+\z/', $plugin) !== 1) {
+            return null;
+        }
+        foreach ($this->roots as $root) {
+            $folder = rtrim($root, '/').'/'.$plugin;
+            if (! is_file($folder.'/manifest.json')) {
+                continue;
+            }
+            $path = $folder.'/'.$file;
+            $text = is_file($path) ? file_get_contents($path) : false;
+
+            return $text === false ? null : $text;
+        }
+
+        return null;
+    }
+
+    /**
      * Forget the folders read, so the next question reads them again: a plugin placed while this
      * process runs is then found, as INT-2 asks with no restart.
      */

@@ -49,9 +49,11 @@ use Psr\Clock\ClockInterface;
  *
  * Using a link that was sent to an address takes that address off the do-not-send list, in the same
  * transaction (MSG-6, R79): the address has shown that it receives and that its owner wants the mail. A
- * confirming link was sent to the address it confirms; an undo's link to the address the change
- * replaced; a sign-in, reset or proof link to the person's sign-in address. A set-up link is printed for
- * an admin and sent to no address.
+ * confirming link was sent to the address it confirms, and a claim's link to the address it sets up the
+ * sign-in with; an undo's link to the address the change replaced; a sign-in, reset or proof link to the
+ * person's sign-in address. A set-up link the command line prints is sent to no address, and one sent by
+ * email goes to the sign-in address it sets a password for, which the person signs in with from then
+ * on, so its use takes nothing off the list.
  */
 final readonly class SignInLinks
 {
@@ -89,7 +91,8 @@ final readonly class SignInLinks
      * @param  Person  $person  Whom it signs in, proves or asks to confirm.
      * @param  LinkKind  $kind  What it does.
      * @param  ?FreshProof  $proof  The proof a fresh proof's link gives.
-     * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages.
+     * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages,
+     *                               or the address a claim's link sets up the sign-in with.
      * @param  ?SignInAddressCheck  $check  The ID check of a change made for another person.
      * @param  ?SignInSession  $session  The sign-in session a person asked for their own change in, or
      *                                   asked a security proof's link in.
@@ -103,8 +106,8 @@ final readonly class SignInLinks
         if (($kind === LinkKind::FreshProof) !== ($proof !== null)) {
             throw new \InvalidArgumentException('A fresh proof\'s link names its proof, and only that kind does.');
         }
-        if (in_array($kind, [LinkKind::SignInAddress, LinkKind::MessageAddress], true) !== ($newAddress !== null) || ($kind !== LinkKind::SignInAddress && $check !== null)) {
-            throw new \InvalidArgumentException('A confirming link names the address it confirms, and only a sign-in address\'s names an ID check.');
+        if (in_array($kind, [LinkKind::SignInAddress, LinkKind::MessageAddress, LinkKind::Claim], true) !== ($newAddress !== null) || ($kind !== LinkKind::SignInAddress && $check !== null)) {
+            throw new \InvalidArgumentException('A confirming link or a claim\'s names the address it is for, and only a sign-in address\'s names an ID check.');
         }
         if (($kind === LinkKind::SecurityProof) !== ($securityChange !== null) || ($kind === LinkKind::SecurityProof && $session === null)
             || ($session !== null && ! in_array($kind, [LinkKind::SignInAddress, LinkKind::SecurityProof], true))) {
@@ -362,7 +365,8 @@ final readonly class SignInLinks
     }
 
     /**
-     * The address a link was sent to; null for a set-up link, which is sent to none.
+     * The address a link was sent to; null for a set-up link, which the command line prints and is sent
+     * to no address, or which goes to the sign-in address it sets a password for.
      *
      * @param  SignInLink  $link  The link.
      */
@@ -371,7 +375,7 @@ final readonly class SignInLinks
         if ($link->kind === LinkKind::SetUp) {
             return null;
         }
-        if ($link->kind === LinkKind::SignInAddress || $link->kind === LinkKind::MessageAddress) {
+        if (in_array($link->kind, [LinkKind::SignInAddress, LinkKind::MessageAddress, LinkKind::Claim], true)) {
             return $link->new_address;
         }
         if ($link->kind === LinkKind::UndoSignInAddress) {

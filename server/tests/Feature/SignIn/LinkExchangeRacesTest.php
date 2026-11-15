@@ -29,6 +29,11 @@ final class LinkExchangeRacesTest extends SignInTestCase
     public function test_two_exchanges_of_one_link_at_once_both_give_a_token_and_are_both_recorded(): void
     {
         $person = $this->people->person();
+        // The recovery part registers its own cases at boot; the test's stand-in, a case that is its person, takes their place.
+        $this->app->instance(LinkSubjects::class, new LinkSubjects);
+        $this->app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $this->app->forgetInstance(SinglePurposeLinkService::class);
+        $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $person->public_id ? new LinkSubject($person, $person) : null);
         $this->app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, static fn (string $id): bool => true);
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $person->public_id);

@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Integrations\Capability;
+use App\Jobs\PaymentReports\MatchKeptPaymentReports;
+use App\Jobs\PaymentReports\SettlePendingRefunds;
+use App\Services\Integrations\PluginDependents;
+use App\Services\PaymentReports\DisputePathResolver;
+use App\Services\PaymentReports\Disputes;
+use App\Services\PaymentReports\DisputesQueue;
+use App\Services\PaymentReports\KeptPaymentReports;
+use App\Services\PaymentReports\PaymentReportsReferenceHolder;
+use App\Services\PaymentReports\PaymentReportTaker;
+use App\Services\PaymentReports\RefundOrderPathResolver;
+use App\Services\PaymentReports\RefundOrders;
+use App\Services\PaymentReports\RefundProofWords;
+use App\Services\PaymentReports\RefundSettling;
+use App\Services\PaymentReports\RefundWorker;
+use App\Services\SignInPages\FreshProofWords;
+use App\Support\Api\Caller;
+use App\Support\Api\PathRecords;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\PaymentReports\PaymentReportsSettings;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The payment reports part (docs/design.md PAY-10, PAY-11, PAY-20, PAY-50, INT-16, SEC-59): refunds,
+ * ordered and confirmed and carried out by a worker on the queue of calls to a payment company, as a charge
+ * is; what payment plugins report, taken inside each incoming call's transaction; and the disputes.
+ *
+ * It binds its taker of reports in place of the stand-in that takes none ({@see PaymentReports}); declares
+ * how long a refund order can be confirmed in; resolves `refundOrderId` and `disputeId`; declares the
+ * treasurer's queue of disputes; gives the fresh proof's page the words of a refund order, its amount and
+ * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10); keeps a plugin
+ * with a refund under way from being switched off; moves a merged admin's references; and schedules the
+ * jobs that settle refunds waiting on a plugin and take kept reports again.
+ */
+final class PaymentReportsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's services, and its taker of payment reports.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(KeptPaymentReports::class);
+        $this->app->singleton(RefundOrders::class);
+        $this->app->singleton(RefundWorker::class);
+        $this->app->singleton(RefundSettling::class);
+        $this->app->singleton(Disputes::class);
+        $this->app->singleton(PaymentReportTaker::class);
+        $this->app->singleton(PaymentReports::class, PaymentReportTaker::class);
+    }
+
+    /**
+     * Declare the settings, the path parameters, the queue, the words of a proof, the dependents, the
+     * holder of references to people, and the jobs' schedule.
+     */
+    public function boot(): void
+    {
+        foreach (PaymentReportsSettings::declarations() as $declaration) {
+            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
+        }
+
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('refundOrderId', fn (): PathRecordResolver => $this->app->make(RefundOrderPathResolver::class));
+        $paths->register('disputeId', fn (): PathRecordResolver => $this->app->make(DisputePathResolver::class));
+
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Disputes, 'Disputes', [QueueKey::Disputes->startingRole()], fn (): QueueReader => $this->app->make(DisputesQueue::class)));
+
+        $this->app->afterResolving(FreshProofWords::class, function (FreshProofWords $words): void {
+            $words->describe('refundOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(RefundProofWords::class)->words($orderId, $caller));
+        });
+
+        // A plugin with a refund confirmed and not yet settled is not switched off under it (PAY-50, R150).
+        $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
+            if ($plugin->manifest->capability !== Capability::PaymentInterface) {
+                return null;
+            }
+            $refunds = $this->app->make(RefundSettling::class)->waitingAt($plugin);
+
+            return $refunds === 0 ? null : "It has {$refunds} refunds not yet settled; keep it until they are settled, and switch it off then.";
+        });
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PaymentReportsReferenceHolder::class));
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(SettlePendingRefunds::class)->everyTenMinutes();
+            $schedule->job(MatchKeptPaymentReports::class)->everyTenMinutes();
+        });
+    }
+}

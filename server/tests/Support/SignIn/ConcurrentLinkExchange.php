@@ -66,6 +66,10 @@ final class ConcurrentLinkExchange
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $people = $app->make(PersonRecords::class);
+        // The recovery part registers its own cases at boot; the stand-in takes their place.
+        $app->instance(LinkSubjects::class, new LinkSubjects);
+        $app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $app->forgetInstance(SinglePurposeLinkService::class);
         $app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static function (string $id) use ($people): ?LinkSubject {
             $person = $people->find($id);
 

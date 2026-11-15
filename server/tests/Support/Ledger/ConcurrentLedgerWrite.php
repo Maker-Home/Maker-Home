@@ -91,6 +91,8 @@ final class ConcurrentLedgerWrite
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $handler = new RecordingPaidLineHandler;
+        // The billing part's own handler of a membership's term is set aside for the recording one.
+        $app->instance(PaidLineHandlers::class, new PaidLineHandlers);
         $app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
         $ledger = $app->make(Ledger::class);
         $reader = $app->make(LedgerReader::class);

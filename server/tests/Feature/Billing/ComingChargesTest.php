@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Billing;
+
+use App\Contracts\Memberships\Memberships;
+use App\Enums\Memberships\MembershipWriter;
+use App\Enums\Memberships\PlanTerm;
+use App\Enums\Payments\PaymentsMethodEnd;
+use App\Jobs\Billing\AnnounceComingCharges;
+use App\Jobs\Billing\ChargeDueAccounts;
+use App\Jobs\Billing\SendBillingNotice;
+use App\Services\Billing\BillingNotices;
+use App\Services\Billing\ComingCharges;
+use App\Services\Payments\PaymentMethods;
+use App\Support\Billing\BillingSettings;
+use App\Support\Billing\CardExpiringReason;
+use App\Support\Billing\RenewalComingReason;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Scheduling\SchedulableJobs;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+
+/**
+ * What is told ahead of a renewal (docs/design.md PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
+ * saved card that runs out before a renewal, each once for that renewal however often the job runs, each
+ * with its reason checked when it is sent; a monthly renewal is not told. And the billing part's two jobs
+ * are schedulable, on their schedules.
+ */
+final class ComingChargesTest extends BillingTestCase
+{
+    public function test_a_yearly_renewal_coming_is_told_once_and_a_monthly_one_is_not(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $yearly = $this->paidMembership($payer, $this->planOf(PlanTerm::Yearly, 30000), CarbonImmutable::parse($today)->subYear()->addDays(10)->format('Y-m-d'), MembershipTermDays::after($today, 9));
+        $monthlyPayer = $this->payer();
+        $monthly = $this->paidMembership($monthlyPayer, $this->planOf(), MembershipTermDays::monthBefore(MembershipTermDays::after($today, 10)), MembershipTermDays::after($today, 9));
+
+        $this->announce();
+        $this->announce();
+
+        $this->assertSame([[BillingNotices::RENEWAL_COMING, $yearly->public_id, MembershipTermDays::after($today, 10)]], $this->noticesFor([$yearly->public_id, $monthly->public_id]));
+        $this->runNotices([$yearly->public_id]);
+        $sent = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === BillingNotices::RENEWAL_COMING));
+        $this->assertCount(1, $sent);
+        $this->assertSame(['300.00 USD', MembershipTermDays::after($today, 10)], [$sent[0]['target']->parameters['amount'], $sent[0]['target']->parameters['renewsOn']]);
+        $this->assertSame($payer->id, $sent[0]['target']->recipient->person?->id);
+    }
+
+    public function test_a_renewal_told_and_then_paid_for_meanwhile_no_longer_holds_its_reason(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $membership = $this->paidMembership($payer, $this->planOf(PlanTerm::Yearly, 30000), CarbonImmutable::parse($today)->subYear()->addDays(10)->format('Y-m-d'), MembershipTermDays::after($today, 9));
+        $reason = $this->app->make(RenewalComingReason::class);
+        $entry = $this->app->make(NotificationCatalogue::class)->find(BillingNotices::RENEWAL_COMING);
+        $this->assertNotNull($entry);
+        $target = new NotificationTarget(Recipient::person($payer), ['subjectId' => $membership->public_id, 'renewsOn' => MembershipTermDays::after($today, 10)]);
+
+        $this->assertTrue($reason->stillHolds($entry, $target));
+        $this->app->make(Memberships::class)->recordPeriod($membership, MembershipTermDays::after($today, 10), MembershipTermDays::after($today, 400), MembershipWriter::Payment);
+        $this->assertFalse($reason->stillHolds($entry, $target));
+    }
+
+    public function test_a_saved_card_that_runs_out_before_a_renewal_is_announced_and_told_once(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer(null);
+        $runsOut = CarbonImmutable::parse($today);
+        $method = $this->payments->savedMethod($payer, $this->plugin, $this->fakeMethod('succeeded', (int) $runsOut->format('Y'), (int) $runsOut->format('n')));
+        $due = MembershipTermDays::after($today, 20);
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, 25);
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+        $later = $this->payer(null);
+        $this->payments->savedMethod($later, $this->plugin, $this->fakeMethod('succeeded'));
+        $this->paidMembership($later, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+
+        $this->announce();
+        $this->announce();
+
+        $this->assertSame(1, $this->hooksAbout('paymentMethod.expiring', 'paymentMethodId', $method->public_id));
+        $this->assertSame([[BillingNotices::CARD_EXPIRING, $method->public_id, $due]], $this->noticesFor([$method->public_id]));
+        $this->assertSame(1, DB::table('coming_charge_announcements')->where('subject_id', $method->public_id)->count());
+        $this->assertSame(0, DB::table('coming_charge_announcements')->whereIn('subject_id', [$this->app->make(PaymentMethods::class)->savedFor($later)?->public_id])->count(), 'A card that lasts past the renewal is not told.');
+
+        $reason = $this->app->make(CardExpiringReason::class);
+        $entry = $this->app->make(NotificationCatalogue::class)->find(BillingNotices::CARD_EXPIRING);
+        $this->assertNotNull($entry);
+        $target = new NotificationTarget(Recipient::person($payer), ['subjectId' => $method->public_id, 'renewsOn' => $due]);
+        $this->assertTrue($reason->stillHolds($entry, $target));
+        DB::transaction(function () use ($method): void {
+            $this->app->make(PaymentMethods::class)->end($method, PaymentsMethodEnd::Removed);
+        });
+        $this->assertFalse($reason->stillHolds($entry, $target), 'A card no longer saved tells nothing.');
+    }
+
+    public function test_the_billing_jobs_are_schedulable_hourly_and_daily(): void
+    {
+        $jobs = $this->app->make(SchedulableJobs::class)->all();
+        $this->assertContains(ChargeDueAccounts::class, $jobs);
+        $this->assertContains(AnnounceComingCharges::class, $jobs);
+        $expressions = [];
+        foreach ($this->app->make(Schedule::class)->events() as $event) {
+            if (in_array($event->description, [ChargeDueAccounts::key(), AnnounceComingCharges::key()], true)) {
+                $expressions[$event->description] = $event->expression;
+            }
+        }
+        $this->assertSame([ChargeDueAccounts::key() => '0 * * * *', AnnounceComingCharges::key() => '0 0 * * *'], $expressions);
+        $this->assertSame([[], []], [ChargeDueAccounts::parameters(), AnnounceComingCharges::parameters()]);
+    }
+
+    /**
+     * Run the daily announcer, as the scheduler does.
+     */
+    private function announce(): void
+    {
+        $this->actors->actingAs(FakeActorContext::job('scheduledJob:billing.announceComingCharges'), fn (): array => $this->app->make(ComingCharges::class)->announce());
+    }
+
+    /**
+     * The billing notices waiting on the job queue about some subjects, in the order they were pushed.
+     *
+     * @param  list<string>  $subjectIds  The subjects' public ids.
+     * @return list<array{0: string, 1: string, 2: string}> Each notice's key, subject and day.
+     */
+    private function noticesFor(array $subjectIds): array
+    {
+        $found = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%SendBillingNotice%')->orderBy('id')->get(['payload']) as $row) {
+            $command = unserialize((string) (json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? ''), ['allowed_classes' => [SendBillingNotice::class]]);
+            if ($command instanceof SendBillingNotice && in_array($command->subjectId, $subjectIds, true)) {
+                $found[] = [$command->notice, $command->subjectId, $command->renewsOn];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Work the billing notices waiting about some subjects, as the worker would.
+     *
+     * @param  list<string>  $subjectIds  The subjects' public ids.
+     */
+    private function runNotices(array $subjectIds): void
+    {
+        foreach (DB::table('jobs')->where('payload', 'like', '%SendBillingNotice%')->orderBy('id')->get(['id', 'payload']) as $row) {
+            $command = unserialize((string) (json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? ''), ['allowed_classes' => [SendBillingNotice::class]]);
+            if ($command instanceof SendBillingNotice && in_array($command->subjectId, $subjectIds, true)) {
+                DB::table('jobs')->where('id', $row->id)->delete();
+                $command->handle($this->app->make(BillingNotices::class));
+            }
+        }
+    }
+}

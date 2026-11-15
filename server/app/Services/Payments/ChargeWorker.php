@@ -6,12 +6,16 @@ namespace App\Services\Payments;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentOutcomeUnknown;
+use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PluginWork;
@@ -23,6 +27,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
+use App\Services\Checkouts\CheckoutEntries;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
@@ -77,6 +82,15 @@ use Psr\Log\LoggerInterface;
  * A charge left in `sending` or `pending` past the setting's age since it was sent is stuck: the settling
  * job reports it at error on each run, and an admin settles it by hand ({@see settleByHand()}) from what
  * the payment company's own records show.
+ *
+ * A charge ordered with what a payer's entry gave at a checkout names no saved method: it is sent by
+ * completing its checkout at the checkout's plugin, with the entry kept for it ({@see CheckoutEntries}),
+ * under the same reference and a key made from it, and settled by reading it with that completion, so a
+ * completion asked twice charges once. Its plugin is asked as for new work. Where the checkout saves the
+ * method entered, a charge that succeeded saves it as the payer's saved method, or in place of the saved
+ * one, in the transaction that records the payment; a method the plugin saved and that cannot be saved
+ * here is said at warning, and never undoes the payment. The entry is cleared in the transaction that
+ * settles the charge, whatever its outcome.
  */
 final readonly class ChargeWorker
 {
@@ -105,6 +119,7 @@ final readonly class ChargeWorker
      * @param  LedgerReader  $reader  What each line still owes.
      * @param  HookAnnouncer  $hooks  Announces a failed charge.
      * @param  ChargeFollowUps  $followUps  Told each outcome.
+     * @param  CheckoutEntries  $entries  The entry a charge with a payer's entry is completed with, and what its checkout saves.
      * @param  Dispatcher  $jobs  Pushes an order put back.
      * @param  PaymentsQueue  $queue  The queue it goes on.
      * @param  SettingsReader  $settings  The life of an order made with the payer there, and the other times.
@@ -122,6 +137,7 @@ final readonly class ChargeWorker
         private LedgerReader $reader,
         private HookAnnouncer $hooks,
         private ChargeFollowUps $followUps,
+        private CheckoutEntries $entries,
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
         private SettingsReader $settings,
@@ -258,7 +274,7 @@ final readonly class ChargeWorker
 
             return;
         }
-        $payments = $this->plugin($charge, PluginWork::Ongoing);
+        $payments = $this->plugin($charge, self::sendingWork($charge));
         if ($payments === null) {
             return;
         }
@@ -282,7 +298,36 @@ final readonly class ChargeWorker
         if (! $sending) {
             return;
         }
-        $this->record($charge, $payments->chargeSavedMethod($this->request($charge)), $putBacks);
+        $this->sendTo($charge, $payments, $putBacks);
+    }
+
+    /**
+     * Ask the plugin for a charge committed as sending: charge its saved method, or complete its checkout
+     * with the payer's entry, and record the answer.
+     *
+     * @param  Charge  $charge  The charge, in sending.
+     * @param  GuardedPaymentPlugin  $payments  Its plugin, guarded.
+     * @param  int  $putBacks  How many times in a row it was put back before.
+     */
+    private function sendTo(Charge $charge, GuardedPaymentPlugin $payments, int $putBacks): void
+    {
+        if ($charge->payment_method_id !== null) {
+            $this->record($charge, $payments->chargeSavedMethod($this->request($charge)), $putBacks);
+
+            return;
+        }
+        $completion = $this->completion($charge);
+        if ($completion === null) {
+            return;
+        }
+        $answer = $payments->completeCheckout($completion);
+        if ($answer instanceof PaymentCheckoutOutcome) {
+            $made = $answer->charge;
+            $this->record($charge, $made ?? new PaymentOutcomeUnknown('paymentInterface.completeCheckout'), $putBacks, $answer->savedMethod);
+
+            return;
+        }
+        $this->record($charge, $answer, $putBacks);
     }
 
     /**
@@ -298,7 +343,11 @@ final readonly class ChargeWorker
         if ($payments === null) {
             return;
         }
-        $read = $payments->settleCharge($this->request($charge));
+        $asked = $charge->payment_method_id !== null ? $this->request($charge) : $this->completion($charge);
+        if ($asked === null) {
+            return;
+        }
+        $read = $payments->settleCharge($asked);
         if ($read instanceof Refusal) {
             $this->log->warning('A charge could not be read at its payment company now, and is left as it was', ['chargeId' => $charge->public_id, 'state' => $charge->state->value, 'code' => $read->code->value]);
 
@@ -325,7 +374,7 @@ final readonly class ChargeWorker
      */
     private function sendAgain(Charge $charge): void
     {
-        $again = $this->plugin($charge, PluginWork::Ongoing);
+        $again = $this->plugin($charge, self::sendingWork($charge));
         if ($again === null) {
             return;
         }
@@ -347,7 +396,7 @@ final readonly class ChargeWorker
             return true;
         });
         if ($sending) {
-            $this->record($charge, $again->chargeSavedMethod($this->request($charge)), 0);
+            $this->sendTo($charge, $again, 0);
         }
     }
 
@@ -358,9 +407,11 @@ final readonly class ChargeWorker
      */
     private function reasonNotToSend(Charge $charge): ?PaymentsDropReason
     {
-        $method = $this->methods->byKey($charge->payment_method_id);
-        if ($method === null || $method->ended_at !== null) {
-            return PaymentsDropReason::MethodEnded;
+        if ($charge->payment_method_id !== null) {
+            $method = $this->methods->byKey($charge->payment_method_id);
+            if ($method === null || $method->ended_at !== null) {
+                return PaymentsDropReason::MethodEnded;
+            }
         }
         $parts = $this->parts($charge);
         foreach ($parts as [, $line]) {
@@ -384,15 +435,16 @@ final readonly class ChargeWorker
      * @param  Charge  $charge  The charge.
      * @param  PaymentCharge|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
      * @param  int  $putBacks  How many times in a row it was put back before this call.
+     * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
      */
-    private function record(Charge $charge, PaymentCharge|PaymentOutcomeUnknown|Refusal $answer, int $putBacks): void
+    private function record(Charge $charge, PaymentCharge|PaymentOutcomeUnknown|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
     {
         if ($answer instanceof PaymentOutcomeUnknown) {
             $this->log->warning('A charge\'s outcome is not known, and it is left to be settled by reading it', ['chargeId' => $charge->public_id, 'action' => $answer->action]);
 
             return;
         }
-        $this->database->transaction(function () use ($charge, $answer, $putBacks): void {
+        $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved): void {
             $this->lockPayerRow($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state->isSettled()) {
@@ -404,7 +456,7 @@ final readonly class ChargeWorker
                 return;
             }
             match ($answer->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer),
+                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer, $saved),
                 PaymentOutcome::Pending => $this->pending($fresh, $answer),
                 PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, $answer->detail),
             };
@@ -454,10 +506,11 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.
+     * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved; null for none.
      *
      * @throws \LogicException When the ledger refuses the payment, which it does only for another currency.
      */
-    private function succeeded(Charge $charge, PaymentCharge $answer): void
+    private function succeeded(Charge $charge, PaymentCharge $answer, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
     {
         $parts = $this->parts($charge);
         $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
@@ -483,6 +536,10 @@ final readonly class ChargeWorker
         }
         $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'settled_at' => $this->clock->now()]);
         $charge->save();
+        $this->entries->clearForCharge($charge);
+        if ($saved !== null) {
+            $this->saveEntered($charge, $payer, $saved);
+        }
         try {
             $this->database->transaction(function () use ($charge): void {
                 $this->followUps->tell($charge);
@@ -517,6 +574,7 @@ final readonly class ChargeWorker
     {
         $charge->fill(['state' => PaymentsChargeState::Failed, 'failure_reason' => $reason, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
         $charge->save();
+        $this->entries->clearForCharge($charge);
         $payer = Person::query()->whereKey($charge->person_id)->value('public_id');
         $this->hooks->announce(HookName::PaymentFailed, ['chargeId' => $charge->public_id, 'personId' => is_string($payer) ? $payer : null, 'reason' => $reason->value]);
         $this->followUps->tell($charge);
@@ -533,8 +591,69 @@ final readonly class ChargeWorker
     {
         $charge->fill(['state' => PaymentsChargeState::Dropped, 'detail' => $why->value, 'settled_at' => $this->clock->now()]);
         $charge->save();
+        $this->entries->clearForCharge($charge);
         $this->followUps->tell($charge);
         $this->log->info('Charge dropped unsent', ['chargeId' => $charge->public_id, 'reason' => $why->value]);
+    }
+
+    /**
+     * Save the method a checkout's completion saved at the payment company, as its checkout asks: as the
+     * payer's saved method, or in place of the saved one, under a savepoint, so a save refused or one that
+     * throws never undoes the payment received.
+     *
+     * @param  Charge  $charge  The charge, succeeded.
+     * @param  Person  $payer  Whose method it is: the person the payment was recorded for.
+     * @param  PaymentSavedMethod  $saved  The method the plugin saved.
+     */
+    private function saveEntered(Charge $charge, Person $payer, #[\SensitiveParameter] PaymentSavedMethod $saved): void
+    {
+        $saving = $this->entries->methodSavingOf($charge);
+        $plugin = $this->methods->installedPlugin($charge->plugin_id);
+        if (! $saving->saves() || $plugin === null) {
+            $this->log->warning('A method a checkout\'s plugin saved is not kept, since its checkout saves none', ['chargeId' => $charge->public_id]);
+
+            return;
+        }
+        try {
+            $made = $saving === CheckoutMethodSaving::Replace ? $this->methods->replace($payer, $plugin, $saved) : $this->methods->save($payer, $plugin, $saved);
+        } catch (\Throwable $thrown) {
+            $this->log->error('The method a checkout entered could not be saved after its charge succeeded; the payment is kept', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class]);
+
+            return;
+        }
+        if ($made instanceof Refusal) {
+            $this->log->warning('The method a checkout entered was not saved', ['chargeId' => $charge->public_id, 'code' => $made->code->value]);
+
+            return;
+        }
+        $this->log->info('The method a checkout entered is saved', ['chargeId' => $charge->public_id, 'paymentMethodId' => $made->public_id]);
+    }
+
+    /**
+     * The completion a charge with a payer's entry is sent and settled with; null, said at error, where
+     * its entry is gone, which leaves the charge as it is for an admin.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private function completion(Charge $charge): ?PaymentCheckoutCompletion
+    {
+        $completion = $this->entries->completionOfCharge($charge);
+        if ($completion === null) {
+            $this->log->error('A charge with a payer\'s entry has no entry to complete its checkout with, and waits', ['chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+        }
+
+        return $completion;
+    }
+
+    /**
+     * What a charge's plugin is asked for when it is sent: a saved method's charge is ongoing work, and a
+     * checkout's completion is new.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private static function sendingWork(Charge $charge): PluginWork
+    {
+        return $charge->payment_method_id === null ? PluginWork::New : PluginWork::Ongoing;
     }
 
     /**
@@ -596,7 +715,7 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge.
      *
-     * @throws \LogicException For a charge with no saved method, which this worker does not carry out.
+     * @throws \LogicException For a charge with no saved method, which is sent by its checkout's completion.
      */
     private function request(Charge $charge): PaymentChargeRequest
     {

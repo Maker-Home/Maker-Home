@@ -78,6 +78,18 @@ final readonly class SignInPagesAddresses
     /** The page an emailed link for a fresh proof opens. */
     public const string FRESH_PROOF_LINK = '/signIn/freshProofLink';
 
+    /** The page a claim's link opens, where the sign-in is set up and nothing of the record is shown (MIG-4). */
+    public const string CLAIM = '/signIn/claim';
+
+    /** The page where a person whose claim's link cannot set up a sign-in gives an address of their own (W-72). */
+    public const string CLAIM_ADDRESS = '/signIn/claimAddress';
+
+    /** The page that says a claim's link was sent to the address given, if it can be. */
+    public const string CLAIM_LINK_SENT = '/signIn/claimLinkSent';
+
+    /** The page a claim ends on: the sign-in is set, and it links to the portal. */
+    public const string CLAIMED = '/signIn/claimed';
+
     /** Where a sign-in or reset link asked through a first-party frontend lands, on that frontend's origin. */
     public const string FRONTEND_LINK = '/signIn/link';
 

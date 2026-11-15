@@ -4,23 +4,51 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Jobs\Billing\AnnounceComingCharges;
+use App\Jobs\Billing\ChargeDueAccounts;
+use App\Models\Payments\Charge;
 use App\Services\Billing\BillingDays;
+use App\Services\Billing\BillingNotices;
+use App\Services\Billing\BillingRunRows;
+use App\Services\Billing\BillingSchedule;
+use App\Services\Billing\MembershipDueItems;
+use App\Services\Billing\MembershipTermPaid;
+use App\Services\Billing\RenewalCases;
+use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Scheduling\ScheduledJobEvents;
+use App\Support\Billing\BillingSettings;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Seams\DueItemSources;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The billing part (docs/design.md PAY-33, PAY-29, PAY-38, PAY-43): each account's billing day, read
- * and written by {@see BillingDays} alone. The arithmetic every billing package reads, a billing day's
- * rule, a term and proration, is pure and under `App\Support\Billing`, so it needs no binding.
+ * The billing part (docs/design.md PAY-6 to PAY-8, PAY-13, PAY-20, PAY-29, PAY-32, PAY-33, PAY-38,
+ * PAY-43, MIG-27): each account's billing day, read and written by {@see BillingDays} alone, and the
+ * billing schedule, the one decider of what is due and when ({@see BillingSchedule}). The arithmetic
+ * every billing package reads, a billing day's rule, a term and proration, is pure and under
+ * `App\Support\Billing`, so it needs no binding.
  *
- * It binds the service and registers it as the part's holder of references to people, so a merge moves
- * a person's billing days to the person kept (MEM-14).
+ * It binds the billing day's service, and registers: the memberships as the source of `membershipTerm`;
+ * the handler of a membership's term paid in full, the one writer of its paid span; the follow-up of a
+ * renewal's charge, which opens a case for each thing on a charge that failed; the two notices ahead of
+ * a renewal; its settings; the holders of references to people, so a merge moves a person's billing days
+ * and run rows to the person kept (MEM-14); and its two jobs, the hourly run that bills each account due
+ * and the daily one that tells what is coming.
  */
 final class BillingServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's service.
+     * Bind the part's services.
      */
     #[\Override]
     public function register(): void
@@ -29,10 +57,40 @@ final class BillingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's holder of references to people.
+     * Register the source, the handler, the follow-up, the notices, the settings, the holders of
+     * references to people, and the jobs with their schedule.
      */
     public function boot(): void
     {
-        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(BillingDays::class));
+        $people = $this->app->make(PersonReferenceHolders::class);
+        $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingDays::class));
+        $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingRunRows::class));
+
+        $settings = $this->app->make(SettingDeclarations::class);
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (BillingSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+            $checks->add($declaration->name, $declaration->name === BillingSettings::CHARGE_FROM_HOUR ? SettingChecks::between(0, 23) : SettingChecks::atLeast(1));
+        }
+
+        $this->app->make(DueItemSources::class)->add('memberships', [InvoiceLineKind::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, fn (): PaidLineHandler => $this->app->make(MembershipTermPaid::class));
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Renewal, function (Charge $charge): void {
+            $this->app->make(RenewalCases::class)->told($charge);
+        });
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (BillingNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+
+        $jobs = $this->app->make(SchedulableJobs::class);
+        $jobs->register(ChargeDueAccounts::class);
+        $jobs->register(AnnounceComingCharges::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(ChargeDueAccounts::class)->name(ChargeDueAccounts::key())->hourly();
+            $schedule->job(AnnounceComingCharges::class)->name(AnnounceComingCharges::key())->daily()
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
+        });
     }
 }

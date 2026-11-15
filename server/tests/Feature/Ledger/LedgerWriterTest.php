@@ -140,9 +140,9 @@ final class LedgerWriterTest extends LedgerTestCase
 
     public function test_a_handler_that_throws_leaves_the_payment_as_credit_awaiting_a_decision(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
+        $handler = $this->handlerOf(InvoiceLineKind::ClassSeat);
         $handler->throws = true;
-        $invoice = $this->ledgerRows->invoice(amounts: [900], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding000000000a');
+        $invoice = $this->ledgerRows->invoice(amounts: [900], kind: InvoiceLineKind::ClassSeat, forId: 'SampleHolding000000000a');
 
         $payment = $this->ledgerRows->pay($invoice);
 
@@ -479,9 +479,9 @@ final class LedgerWriterTest extends LedgerTestCase
 
     public function test_an_amount_waived_whose_handler_throws_writes_nothing(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::ServiceTerm);
+        $handler = $this->handlerOf(InvoiceLineKind::ClassSeat);
         $handler->throws = true;
-        $invoice = $this->ledgerRows->invoice(amounts: [900], kind: InvoiceLineKind::ServiceTerm, forId: 'SampleHolding000000000c');
+        $invoice = $this->ledgerRows->invoice(amounts: [900], kind: InvoiceLineKind::ClassSeat, forId: 'SampleHolding000000000c');
         [$line] = $this->linesOf($invoice);
 
         try {

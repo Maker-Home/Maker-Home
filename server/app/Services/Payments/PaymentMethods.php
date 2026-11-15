@@ -356,6 +356,45 @@ final readonly class PaymentMethods
     }
 
     /**
+     * Take what a payment company reported it did to a method it keeps (PAY-20, INT-16): one it updated by
+     * itself, such as an expired card it renewed, has the hints it gave now; one it removed is ended, and no
+     * removal is ordered, since nothing is left there to remove. The token is matched among the methods the
+     * plugin keeps, saved or waiting, and read for nothing else. A method ended already is left as it is.
+     * Called in the incoming call's transaction.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin whose company reported it.
+     * @param  string  $token  The method's token, as the report names it.
+     * @param  ?PaymentSavedMethod  $now  The method as it now is, for one updated; null for one removed.
+     * @return ?PaymentMethod The method as it now stands; null where the plugin keeps none with that token.
+     */
+    public function changedAtCompany(InstalledPlugin $plugin, #[\SensitiveParameter] string $token, #[\SensitiveParameter] ?PaymentSavedMethod $now): ?PaymentMethod
+    {
+        $method = $this->keptByToken($plugin)[$token] ?? null;
+        if ($method === null) {
+            return null;
+        }
+
+        return $this->database->transaction(function () use ($method, $now): PaymentMethod {
+            $this->lockKey($method->person_id);
+            $fresh = PaymentMethod::query()->whereKey($method->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->ended_at !== null) {
+                return $fresh;
+            }
+            if ($now === null) {
+                $this->end($fresh, PaymentsMethodEnd::RemovedAtCompany);
+                $this->log->info('A payment method was removed at its payment company', ['paymentMethodId' => $fresh->public_id]);
+
+                return $fresh;
+            }
+            $fresh->fill(['kind' => $now->kind, 'brand' => $now->brand, 'last_four' => $now->lastFour, 'expiry_month' => $now->expiryMonth, 'expiry_year' => $now->expiryYear]);
+            $fresh->save();
+            $this->log->info('A payment method was updated at its payment company', ['paymentMethodId' => $fresh->public_id]);
+
+            return $fresh;
+        });
+    }
+
+    /**
      * How many methods a plugin's payment company keeps that are saved or waiting, for whether it may be switched off.
      *
      * @param  InstalledPlugin  $plugin  The plugin.

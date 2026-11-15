@@ -74,6 +74,11 @@ final class SinglePurposeLinksTest extends SignInTestCase
     {
         parent::setUp();
         $people = $this->app->make(PersonRecords::class);
+        // The parts that own these kinds register their own; a person stands in for each record here.
+        $this->app->instance(LinkSubjects::class, new LinkSubjects);
+        $this->app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $this->app->forgetInstance(SinglePurposeLinkService::class);
+        $this->app->forgetInstance(SinglePurposeLinks::class);
         $subjects = $this->app->make(LinkSubjects::class);
         $kinds = $this->app->make(SinglePurposeLinkKinds::class);
         foreach ([SinglePurposeLinkSubject::RecoveryCase, SinglePurposeLinkSubject::SubscriptionRequest] as $subject) {
@@ -476,6 +481,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
+        $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $person = $this->people->person();
 

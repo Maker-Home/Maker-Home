@@ -136,7 +136,7 @@ final class Ledger
             'permission' => 'money.invoice.view',
             'rateLimitClass' => 'signedInMember',
             'freshProof' => 'none',
-            'scopes' => ['everything', 'personalToken'],
+            'scopes' => ['everything', 'payLink', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
             'pathPersonClasses' => ['money', 'name'],

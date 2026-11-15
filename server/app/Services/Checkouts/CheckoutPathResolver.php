@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Checkouts;
+
+use App\Contracts\PathRecordResolver;
+use App\Models\Checkouts\Checkout;
+
+/**
+ * Resolves `checkoutId` in a path to its checkout (docs/design.md SEC-10). A checkout is read only with
+ * its secret too, which its operation checks, so an id that names none and an id sent with the wrong
+ * secret are one answer.
+ */
+final readonly class CheckoutPathResolver implements PathRecordResolver
+{
+    /**
+     * The checkout an id names.
+     *
+     * @param  string  $value  The path segment.
+     * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
+     */
+    #[\Override]
+    public function resolve(string $value, array $resolvedBefore): ?Checkout
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? Checkout::query()->where('public_id', $value)->first() : null;
+    }
+}

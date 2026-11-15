@@ -33,7 +33,10 @@ use Psr\Log\LoggerInterface;
  * address; a confirming link goes to the address it confirms, a sign-in address or one for messages,
  * and nowhere else; an undo's link goes
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
- * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link.
+ * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link. A set-up link
+ * goes to the sign-in address it sets a first password for (MEM-4, W-4); a claim's link goes to the
+ * address it sets up the sign-in with, the address on file or one the person gave of their own (MIG-4,
+ * W-72). Both live for days, so their messages say days.
  *
  * A sign-in, reset or proof link asked through a first-party frontend lands on that frontend, at the
  * address it is given ({@see SignInPagesAddresses::landedAt()}): a proof's at the frontend's path for a
@@ -204,6 +207,42 @@ final readonly class LinkMessages
     }
 
     /**
+     * Send a person a set-up link, with which they choose a first password, to their sign-in address
+     * (MEM-4, W-4). A person with no sign-in address is sent nothing, and that is logged.
+     *
+     * @param  Person  $person  The person, who may sign in.
+     */
+    public function sendSetUp(Person $person): void
+    {
+        $address = $this->signInAddresses->of($person)?->value;
+        if ($address === null) {
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkKind' => LinkKind::SetUp->value]);
+
+            return;
+        }
+        $issued = $this->links->issue($person, LinkKind::SetUp);
+        $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkKind::SetUp, $issued);
+    }
+
+    /**
+     * Send a person the link that claims their record, to the address it sets up the sign-in with
+     * (MIG-4, W-72). It goes even where another person signs in with that address by now, as the first
+     * of two who share an address on file does once they have claimed: its press then asks the person
+     * for an address of their own, and says nothing of why.
+     *
+     * @param  Person  $person  The person, who has no sign-in yet.
+     * @param  string  $address  The address the link goes to and sets up the sign-in with.
+     * @return IssuedLink The link sent.
+     */
+    public function sendClaim(Person $person, string $address): IssuedLink
+    {
+        $issued = $this->links->issue($person, LinkKind::Claim, newAddress: $address);
+        $this->deliverForDays(SignInPagesNotices::CLAIM_LINK, Recipient::personAt($person, $address), $person, LinkKind::Claim, $issued);
+
+        return $issued;
+    }
+
+    /**
      * Make a link of a kind and send it to the person's sign-in address.
      *
      * @param  Person  $person  The person.
@@ -222,6 +261,26 @@ final readonly class LinkMessages
         }
         $issued = $this->links->issue($person, $kind, $proof);
         $this->deliver($key, Recipient::personAt($person, $address), $person, $kind, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
+    }
+
+    /**
+     * Hand the message of a link that lives for days to the notifications part.
+     *
+     * @param  string  $key  The notice.
+     * @param  Recipient  $recipient  Where it goes.
+     * @param  Person  $person  Whom it is about.
+     * @param  LinkKind  $kind  The link's kind.
+     * @param  IssuedLink  $issued  The link, whose public id makes a repeat a repeat.
+     */
+    private function deliverForDays(string $key, Recipient $recipient, Person $person, LinkKind $kind, IssuedLink $issued): void
+    {
+        $days = (string) max(1, intdiv($this->settings->integer($kind->lifetimeSetting()), 86_400));
+        $this->notifier->send($key, new NotificationTarget(
+            $recipient,
+            ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
+            ['link' => $issued->address],
+        ), $issued->link->public_id);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => $kind->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**

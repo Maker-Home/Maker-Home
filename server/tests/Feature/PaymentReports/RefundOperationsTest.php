@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PaymentReports;
+
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundLine;
+use App\Models\PaymentReports\RefundOrder;
+use App\Services\Ledger\Ledger;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Api\Caller;
+use App\Support\PaymentReports\PaymentReportsSettings;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Api\HidingPermissionAnswer;
+
+/**
+ * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer (docs/design.md PAY-10,
+ * PAY-50, PAY-69, SEC-10, SEC-59, API-4): an order moves nothing; its confirmation, with a fresh proof for
+ * that order alone, sends it to the payment company that took the payment, once for one key, and the money
+ * goes back once, with its tax; a refund larger than what is left, held refunds counted, is refused; part of
+ * a payment needs the plugin's ability; a payment no plugin took here is refused; an order nobody confirms
+ * lapses by the setting; a member, a key, a hidden payer, an undeclared field and a missing key are
+ * refused; and no answer may be stored.
+ */
+final class RefundOperationsTest extends PaymentReportsTestCase
+{
+    public function test_an_order_moves_nothing_and_its_confirmation_gives_the_money_back_once_with_its_tax(): void
+    {
+        $paid = $this->paid([1000, 500], [0 => [['Sales tax', 70000, 70]]]);
+        [$admin, $as] = $this->admin();
+
+        $ordered = $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1070, 'currency' => self::CURRENCY], 'reason' => 'The class was cancelled.'], [...$as, ...$this->key()])
+            ->assertStatus(201)->assertJsonPath('state', 'awaitingConfirmation')->assertJsonPath('payer.name', 'Refund Payer')
+            ->assertJsonPath('lines.0.amount.amount', 1070)->assertJsonPath('orderedByPersonId', $admin->public_id)->assertHeader('Cache-Control', 'no-store');
+        $orderId = (string) $ordered->json('id');
+        $this->assertSame([], $this->company->givenBack, 'Nothing moves at the order.');
+        $this->assertSame(0, $this->waiting());
+
+        $headers = [...$as, ...$this->key()];
+        $this->callOperation('POST', $this->confirmPath($orderId), null, $headers)->assertStatus(202)->assertJsonPath('state', 'ordered')->assertJsonPath('confirmedByPersonId', $admin->public_id);
+        $this->callOperation('POST', $this->confirmPath($orderId), null, $headers)->assertStatus(202)->assertJsonPath('state', 'ordered');
+        $this->callOperation('POST', $this->confirmPath($orderId), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->work();
+
+        $this->callOperation('GET', '/api/v1/refundOrders/'.$orderId, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')
+            ->assertJsonPath('givenBackOn', $this->ledgerRows->day(0))->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([$orderId => 1], $this->company->givenBack, 'The company gave the money back once.');
+        $refund = $this->stored(Refund::class)->where('reference', $orderId)->sole();
+        $this->assertSame([$paid['payment']->id, $admin->id], [$refund->payment_id, $refund->made_by_person_id]);
+        $lines = $this->stored(RefundLine::class)->where('refund_id', $refund->id)->orderBy('id')->get();
+        $this->assertSame([[70, true], [1000, false]], $lines->map(static fn (RefundLine $line): array => [$line->amount, $line->invoice_line_tax_id !== null])->sort()->values()->all(), 'The tax goes back with the amount it belonged to.');
+        $this->assertSame(1, $this->hooksAbout('payment.refunded', 'paymentId', $paid['payment']->public_id));
+    }
+
+    public function test_a_refund_larger_than_what_is_left_is_refused_counting_one_under_way(): void
+    {
+        $paid = $this->paid([1800]);
+        [, $as] = $this->admin();
+        $body = fn (int $amount): array => ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'reason' => 'Too much.'];
+
+        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(1801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->confirmed($paid['payment'], 1000);
+        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $waiting = $this->ordered($paid['payment'], 800);
+        $this->work();
+        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(201);
+        $this->callOperation('POST', $this->confirmPath($waiting->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperation('POST', $this->orderPath($paid['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->work();
+
+        $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $paid['payment']->id))->sum('amount'));
+    }
+
+    public function test_a_line_named_takes_what_goes_back_from_it_and_one_the_payment_did_not_pay_is_refused(): void
+    {
+        $paid = $this->paid([1000, 800]);
+        [, $as] = $this->admin();
+        $lines = $this->linesOf($paid['invoice']);
+
+        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[1]->public_id, 'amount' => 300]]], [...$as, ...$this->key()])
+            ->assertStatus(201)->assertJsonPath('lines', [['lineId' => $lines[1]->public_id, 'amount' => ['amount' => 300, 'currency' => self::CURRENCY]]]);
+        $other = $this->linesOf($this->ledgerRows->invoice($paid['payer'], [100]))[0];
+        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $other->public_id, 'amount' => 100]]], [...$as, ...$this->key()])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[0]->public_id, 'amount' => 200]]], [...$as, ...$this->key()])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines']]]);
+        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => 'EUR'], 'reason' => 'A part.'], [...$as, ...$this->key()])
+            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+    }
+
+    public function test_part_of_a_payment_needs_the_plugins_ability_and_the_whole_does_not(): void
+    {
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsInPart));
+        $paid = $this->paid([1800], manifest: ['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
+        [, $as] = $this->admin();
+
+        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'reason' => 'Half.'], [...$as, ...$this->key()])
+            ->assertStatus(422)->assertJsonPath('error.code', 'partRefundNotOffered');
+        $this->callOperation('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'reason' => 'All.'], [...$as, ...$this->key()])->assertStatus(201);
+    }
+
+    public function test_a_payment_recorded_by_hand_or_without_its_charge_is_not_refunded_through_a_plugin(): void
+    {
+        [$admin, $as] = $this->admin();
+        $payer = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [1200]);
+        $byHand = $this->app->make(Ledger::class)->recordOutsidePayment($invoice, $this->ledgerRows->money(1200), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, $admin);
+        $this->assertInstanceOf(Payment::class, $byHand);
+        $noCharge = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [500]));
+
+        foreach ([$byHand, $noCharge] as $payment) {
+            $this->callOperation('POST', $this->orderPath($payment), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'], [...$as, ...$this->key()])
+                ->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
+        }
+        $this->assertSame(0, $this->stored(RefundOrder::class)->whereIn('payment_id', [$byHand->id, $noCharge->id])->count());
+    }
+
+    public function test_an_order_nobody_confirms_lapses_by_the_setting_and_is_never_confirmed(): void
+    {
+        $paid = $this->paid([1800]);
+        $order = $this->ordered($paid['payment'], 500);
+        $days = PaymentReportsSettings::DEFAULT_REFUND_ORDER_DAYS;
+
+        $this->travelTo($order->ordered_at->addDays($days));
+        [, $as] = $this->admin();
+        $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'awaitingConfirmation');
+        $this->travelTo($order->ordered_at->addDays($days)->addSecond());
+        [, $as] = $this->admin();
+        $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'lapsed');
+        $this->callOperation('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundOrderLapsed');
+
+        $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state, 'Nothing is stored of its lapsing.');
+        $this->assertSame(0, $this->waiting());
+    }
+
+    public function test_a_proof_given_for_one_order_does_not_confirm_another(): void
+    {
+        $paid = $this->paid([1800]);
+        $first = $this->ordered($paid['payment'], 500);
+        $second = $this->ordered($paid['payment'], 600);
+        [, $as] = $this->admin();
+        $this->app->instance(FreshProofVerifier::class, new class($first->public_id) implements FreshProofVerifier
+        {
+            /**
+             * @param  string  $givenFor  The one order a proof was given for.
+             */
+            public function __construct(private readonly string $givenFor) {}
+
+            /**
+             * A proof only of confirming the one order.
+             *
+             * @param  Caller  $caller  Who is calling.
+             * @param  FreshProof  $asked  What is asked for.
+             * @param  string  $operationId  The operation.
+             * @param  list<string>  $recordIds  The ids in the path.
+             */
+            #[\Override]
+            public function hasProof(Caller $caller, FreshProof $asked, string $operationId, array $recordIds): bool
+            {
+                return $asked === FreshProof::Each && $operationId === 'confirmRefundOrder' && $recordIds === [$this->givenFor];
+            }
+
+            /**
+             * The claim holds.
+             */
+            #[\Override]
+            public function claim(): bool
+            {
+                return true;
+            }
+        });
+
+        $this->callOperation('POST', $this->confirmPath($second->public_id), null, [...$as, ...$this->key()])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', $this->confirmPath($first->public_id), null, [...$as, ...$this->key()])->assertStatus(202);
+
+        $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($second)->state);
+        $this->assertSame(PaymentReportsRefundState::Ordered, $this->fresh($first)->state);
+    }
+
+    public function test_a_confirmation_rolled_back_leaves_no_job_and_no_change(): void
+    {
+        $paid = $this->paid([1800]);
+        [$admin] = $this->admin();
+        $order = $this->ordered($paid['payment'], 500, $admin);
+
+        try {
+            DB::transaction(function () use ($order, $admin): void {
+                $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, $admin));
+
+                throw new \RuntimeException('The operation failed after the refund was confirmed.');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state);
+        $this->assertSame(0, $this->waiting());
+        $this->work();
+        $this->assertSame([], $this->company->givenBack);
+    }
+
+    public function test_a_member_a_key_an_unknown_payment_an_undeclared_field_and_a_missing_key_are_refused(): void
+    {
+        $paid = $this->paid([1800]);
+        [, $own] = $this->signedIn(person: $paid['payer']);
+        [, $as] = $this->admin();
+        $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
+
+        $this->callOperation('POST', $this->orderPath($paid['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
+        $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperation('POST', $this->orderPath($paid['payment']), [...$body, 'state' => 'succeeded'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->freshKeyForEachWrite = false;
+        $this->callOperation('POST', $this->orderPath($paid['payment']), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+
+        $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count());
+        $this->assertTrue(Permission::MoneyPaymentRefund->personOnly(), 'No key is given it.');
+    }
+
+    public function test_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void
+    {
+        [, $as] = $this->admin();
+        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+            $paid = $this->paid([1800]);
+            $order = $this->ordered($paid['payment'], 100);
+            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
+            $hiding->hide($paid['payer']->publicId(), $class);
+            $this->app->instance(PermissionAnswer::class, $hiding);
+            $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
+
+            $read = $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as);
+            $unknownRead = $this->callOperation('GET', '/api/v1/refundOrders/'.$this->unknownId()->value, headers: $as);
+            $orderIt = $this->callOperation('POST', $this->orderPath($paid['payment']), $body, [...$as, ...$this->key()]);
+            $unknownOrder = $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
+            $confirm = $this->callOperation('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()]);
+            $unknownConfirm = $this->callOperation('POST', $this->confirmPath($this->unknownId()->value), null, [...$as, ...$this->key()]);
+
+            $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
+            $this->assertSame($unknownOrder->assertStatus(404)->getContent(), $orderIt->getContent(), $class->value);
+            $this->assertSame($unknownConfirm->assertStatus(404)->getContent(), $confirm->getContent(), $class->value);
+            $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state);
+            $this->app->forgetInstance(PermissionAnswer::class);
+        }
+    }
+
+    /**
+     * The path that orders a refund of a payment.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    private function orderPath(Payment $payment): string
+    {
+        return '/api/v1/payments/'.$payment->public_id.'/refundOrders';
+    }
+
+    /**
+     * The path that confirms an order.
+     *
+     * @param  string  $orderId  The order's id.
+     */
+    private function confirmPath(string $orderId): string
+    {
+        return '/api/v1/refundOrders/'.$orderId.'/confirmations';
+    }
+}

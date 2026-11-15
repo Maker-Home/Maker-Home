@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\MailingLists;
+
+use App\Support\PublicId;
+
+/**
+ * One address a mailing list is sent to now (docs/design.md MSG-3): the address, and the person on record
+ * it is for where the list's set gave it and the caller may be given that person.
+ */
+final readonly class MailingListMember
+{
+    /**
+     * @param  string  $address  The email address, in lower case.
+     * @param  ?PublicId  $personId  The person a computed list gave it for; null for a subscription, which is kept by its address alone.
+     */
+    public function __construct(
+        public string $address,
+        public ?PublicId $personId,
+    ) {}
+}

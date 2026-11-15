@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\MailingLists;
+
+use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\Permission;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\HoldingLimitRecords;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+
+/**
+ * The admins' operations on mailing lists (docs/design.md MSG-3, MIG-25, SEC-10): a list is made once under
+ * one key, with its set checked; read with its size now and who is in charge of it; a list in the import
+ * source's charge is read-only here until it is taken into this system's charge, once and for good, and
+ * never handed back; a retired list is changed no more; its members show a person only to a caller who
+ * may be given that person; and the sets a computed list may be are listed.
+ */
+final class MailingListOperationsTest extends MailingListsTestCase
+{
+    public function test_a_list_is_made_once_under_one_key_and_answered_as_declared(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListManage, Permission::MessagesListView]);
+        $body = ['name' => 'Newsletter '.$this->unknownId()->value, 'kind' => 'subscribed', 'openToPublic' => true];
+        $headers = [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value];
+
+        $this->callOperation('POST', '/api/v1/mailingLists', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $first = $this->callOperation('POST', '/api/v1/mailingLists', $body, $headers)->assertStatus(201);
+        $second = $this->callOperation('POST', '/api/v1/mailingLists', $body, $headers)->assertStatus(201);
+
+        $this->assertSame($first->json('id'), $second->json('id'));
+        $this->assertSame(['id', 'name', 'description', 'kind', 'peopleSet', 'openToPublic', 'inCharge', 'size', 'createdAt', 'retiredAt'], array_keys((array) $first->json()));
+        $first->assertJsonPath('inCharge', 'system')->assertJsonPath('size', 0)->assertJsonPath('description', '')->assertJsonPath('peopleSet', null);
+        $this->assertSame(1, DB::table('mailing_lists')->where('name', $body['name'])->count());
+        $this->assertSame('no-store', $first->headers->get('Cache-Control'));
+    }
+
+    public function test_a_computed_list_names_a_set_on_record_and_only_its_own_fields(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListManage]);
+        $plan = $this->fixture->plan();
+        $made = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/mailingLists', $body, [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value]);
+        $before = DB::table('mailing_lists')->count();
+
+        $made(['name' => 'Members', 'kind' => 'computed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $made(['name' => 'Members', 'kind' => 'subscribed', 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $made(['name' => 'Members', 'kind' => 'computed', 'peopleSet' => ['set' => 'onPlan']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $made(['name' => 'Members', 'kind' => 'computed', 'peopleSet' => ['set' => 'goodStanding'], 'openToPublic' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['openToPublic']]]);
+        $made(['name' => 'Members', 'kind' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $made(['name' => 'Members', 'kind' => 'computed', 'size' => 3, 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
+        $made(['name' => "Bell \x07", 'kind' => 'subscribed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->assertSame($before, DB::table('mailing_lists')->count());
+
+        $made(['name' => 'On the plan', 'kind' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $plan->public_id]])->assertStatus(201)
+            ->assertJsonPath('peopleSet', ['set' => 'onPlan', 'recordId' => $plan->public_id])->assertJsonPath('kind', 'computed');
+    }
+
+    public function test_a_list_shows_its_size_now_and_lists_need_their_permission(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListView]);
+        [, $nobody] = $this->signedIn();
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $this->lists->subscribedTo($list);
+
+        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id, headers: $as)->assertStatus(200)->assertJsonPath('size', 2)->assertJsonPath('id', $list->public_id);
+        $this->assertContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/mailingLists?limit=200', headers: $as)->assertStatus(200)->json('items'), 'id'));
+        $this->callOperation('GET', '/api/v1/mailingLists/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id)->assertStatus(401);
+    }
+
+    public function test_a_list_taken_into_this_system_s_charge_is_not_handed_back(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListManage]);
+        $imported = $this->lists->inSourceCharge();
+        $path = '/api/v1/mailingLists/'.$imported->public_id;
+
+        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PATCH', $path, ['inCharge' => 'system', 'name' => 'Renamed'], $as)->assertStatus(200)
+            ->assertJsonPath('inCharge', 'system')->assertJsonPath('name', 'Renamed');
+        $this->callOperation('PATCH', $path, ['inCharge' => 'source'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inCharge']]]);
+
+        $this->assertSame('system', DB::table('mailing_lists')->where('id', $imported->id)->value('in_charge'));
+        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400);
+    }
+
+    public function test_a_retired_list_is_changed_no_more_and_not_brought_back(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListManage]);
+        $list = $this->lists->subscribed();
+        $path = '/api/v1/mailingLists/'.$list->public_id;
+
+        $this->callOperation('PATCH', $path, ['retired' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
+        $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperation('PATCH', $path, ['retired' => true], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['description' => 'Later'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
+        $this->assertNotNull(DB::table('mailing_lists')->where('id', $list->id)->value('retired_at'));
+        $this->assertNotContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/publicMailingLists?limit=200')->json('items'), 'id'));
+    }
+
+    public function test_a_list_s_members_show_a_person_only_to_a_caller_who_may_be_given_them(): void
+    {
+        [$member, $address] = $this->knownMember();
+        $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $subscribedList = $this->lists->subscribed();
+        $subscribed = $this->lists->subscribedTo($subscribedList);
+        [, $seesPeople] = $this->signedIn([Permission::MessagesListViewMembers, Permission::MembersPersonView]);
+        [, $seesNobody] = $this->signedIn([Permission::MessagesListViewMembers]);
+
+        $all = $this->members($list->public_id, $seesPeople);
+        $this->assertSame($member->public_id, $all[$address] ?? null);
+        $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
+        $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
+        [, $viewer] = $this->signedIn([Permission::MessagesListView]);
+        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_the_members_are_paged_by_address(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListViewMembers]);
+        $list = $this->lists->subscribed();
+        $addresses = [];
+        foreach (range(1, 3) as $count) {
+            $addresses[] = $this->lists->subscribedTo($list)->address;
+        }
+        sort($addresses);
+
+        $first = $this->callOperation('GET', "/api/v1/mailingLists/{$list->public_id}/members?limit=2", headers: $as)->assertStatus(200);
+        $second = $this->callOperation('GET', "/api/v1/mailingLists/{$list->public_id}/members?limit=2&cursor=".urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+
+        $this->assertSame($addresses, [...array_column((array) $first->json('items'), 'address'), ...array_column((array) $second->json('items'), 'address')]);
+        $this->assertNull($second->json('nextCursor'));
+        $this->callOperation('GET', "/api/v1/mailingLists/{$list->public_id}/members?cursor=made-up", headers: $as)->assertStatus(400);
+    }
+
+    public function test_the_sets_a_computed_list_may_be_are_listed(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesListView]);
+
+        $sets = $this->callOperation('GET', '/api/v1/peopleSets', headers: $as)->assertStatus(200)->json('items');
+
+        $this->assertSame(array_map(static fn (PeopleSetKey $key): string => $key->value, PeopleSetKey::cases()), array_column((array) $sets, 'set'));
+        $this->assertSame(['set' => 'onPlan', 'namesRecord' => true, 'words' => 'members on one plan'], ((array) $sets)[2]);
+    }
+
+    public function test_a_holding_can_be_limited_to_a_list_that_is_there(): void
+    {
+        $list = $this->lists->subscribed();
+        $records = $this->app->make(HoldingLimitRecords::class);
+
+        $this->assertTrue($records->exists(new HoldingLimit(HoldingLimitKind::MailingList, $list->public_id)));
+        $this->assertFalse($records->exists(new HoldingLimit(HoldingLimitKind::MailingList, $this->unknownId()->value)));
+        $this->assertTrue($list->isUnderLimits([new HoldingLimit(HoldingLimitKind::MailingList, $list->public_id)]));
+        $this->assertFalse($list->isUnderLimits([new HoldingLimit(HoldingLimitKind::MailingList, $this->lists->subscribed()->public_id)]));
+    }
+
+    /**
+     * The members of a list a caller is given, by address, each with the person's id or null.
+     *
+     * @param  string  $listId  The list's public id.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return array<string, ?string>
+     */
+    private function members(string $listId, array $as): array
+    {
+        $members = [];
+        foreach ((array) $this->callOperation('GET', "/api/v1/mailingLists/{$listId}/members?limit=200", headers: $as)->assertStatus(200)->json('items') as $item) {
+            $members[(string) $item['address']] = $item['personId'];
+        }
+
+        return $members;
+    }
+}

@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PaymentReports;
+
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentReportKind;
+use App\Models\PaymentReports\Dispute;
+use App\Models\PaymentReports\DisputeNote;
+use App\Models\People\Person;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Memberships\Money;
+use Tests\Support\Api\HidingPermissionAnswer;
+
+/**
+ * listDisputes, readDispute and addDisputeNote through the whole API layer (docs/design.md PAY-11, SEC-10,
+ * R129, API-4): an admin lists the disputes, every one or only those open, and reads one with every report
+ * and its notes; a note is written once for one key and names its admin; a list is refused to a caller who
+ * may not see every payer, and a payer the caller may not be given is answered as an unknown id; a member,
+ * an undeclared field and a missing key are refused; and no answer may be stored.
+ */
+final class DisputeOperationsTest extends PaymentReportsTestCase
+{
+    public function test_an_admin_lists_and_reads_disputes_and_notes_one_once_for_one_key(): void
+    {
+        [$open, $payer] = $this->dispute();
+        [$decided] = $this->dispute(PaymentDisputeStatus::Lost);
+        [$admin, $as] = $this->disputeAdmin();
+
+        $all = (array) $this->callOperation('GET', '/api/v1/disputes', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
+        $ids = array_map(static fn (array $item): mixed => $item['id'], $all);
+        $this->assertContains($open->public_id, $ids);
+        $this->assertContains($decided->public_id, $ids);
+        $openIds = array_map(static fn (array $item): mixed => $item['id'], (array) $this->callOperation('GET', '/api/v1/disputes?open=true', headers: $as)->assertStatus(200)->json('items'));
+        $this->assertContains($open->public_id, $openIds);
+        $this->assertNotContains($decided->public_id, $openIds);
+        $this->callOperation('GET', '/api/v1/disputes?undeclared=1', headers: $as)->assertStatus(400);
+
+        $this->callOperation('GET', '/api/v1/disputes/'.$open->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('status', 'opened')->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => 'Refund Payer'])
+            ->assertJsonPath('events.0.status', 'opened')->assertJsonPath('events.0.amount.amount', 1800)->assertJsonPath('notes', []);
+
+        $headers = [...$as, ...$this->key()];
+        $body = ['words' => 'Sent the sign-in sheet to the payment company.'];
+        $this->callOperation('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201)
+            ->assertJsonPath('notes.0.words', $body['words'])->assertJsonPath('notes.0.writtenByPersonId', $admin->public_id);
+        $this->callOperation('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201);
+        $this->assertSame(1, $this->stored(DisputeNote::class)->where('dispute_id', $open->id)->count(), 'A second press writes no second note.');
+    }
+
+    public function test_a_member_an_undeclared_field_and_a_missing_key_are_refused(): void
+    {
+        [$dispute, $payer] = $this->dispute();
+        [, $own] = $this->signedIn(person: $payer);
+        [, $as] = $this->disputeAdmin();
+
+        $this->callOperation('GET', '/api/v1/disputes', headers: $own)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $own)->assertStatus(403)->assertJsonPath('error.permission', 'money.dispute.view');
+        $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Mine.'], [...$own, ...$this->key()])->assertStatus(403);
+        $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.', 'status' => 'won'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->freshKeyForEachWrite = false;
+        $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+
+        $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
+    }
+
+    public function test_a_list_is_refused_to_one_who_may_not_see_every_payer_and_a_hidden_payer_is_an_unknown_id(): void
+    {
+        [, $noNames] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeWork, Permission::MoneyAccountView]);
+        $this->callOperation('GET', '/api/v1/disputes', headers: $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+
+        [, $as] = $this->disputeAdmin();
+        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+            [$dispute, $payer] = $this->dispute();
+            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
+            $hiding->hide($payer->publicId(), $class);
+            $this->app->instance(PermissionAnswer::class, $hiding);
+
+            $read = $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $as);
+            $unknownRead = $this->callOperation('GET', '/api/v1/disputes/'.$this->unknownId()->value, headers: $as);
+            $note = $this->callOperation('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
+            $unknownNote = $this->callOperation('POST', '/api/v1/disputes/'.$this->unknownId()->value.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
+
+            $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
+            $this->assertSame($unknownNote->assertStatus(404)->getContent(), $note->getContent(), $class->value);
+            $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
+            $this->app->forgetInstance(PermissionAnswer::class);
+        }
+    }
+
+    /**
+     * A dispute of a payment a fake plugin took, as its company reported it.
+     *
+     * @param  PaymentDisputeStatus  $status  Where it stands.
+     * @return array{0: Dispute, 1: Person}
+     */
+    private function dispute(PaymentDisputeStatus $status = PaymentDisputeStatus::Opened): array
+    {
+        $paid = $this->paid([1800]);
+        $reference = 'fake-dp-'.bin2hex(random_bytes(6));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportKind::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status));
+
+        return [$this->stored(Dispute::class)->where('company_reference', $reference)->sole(), $paid['payer']];
+    }
+
+    /**
+     * An admin who may read and note disputes and be given every payer, and the admins named beside one.
+     *
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function disputeAdmin(): array
+    {
+        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeWork, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonViewAdmin]);
+    }
+}

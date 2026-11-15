@@ -18,7 +18,9 @@ use App\Support\Notifications\Recipient;
  * person's account at the first transport in use that carries chat; to a shared place, the place at its
  * transport; by text, the number the person may be texted at now, which they confirmed and consented to
  * texts at ({@see TextConsents}), by the transport texts go by; to one number named, by text and by no
- * other channel, that number, not known to be the person's, since the text confirms it. An email address is known to be the person's when it is one of their contact points that
+ * other channel, that number, not known to be the person's, since the text confirms it. An email address
+ * alone, that is no person's, goes by email and nothing else, and is never known to be anyone's (SEC-14).
+ * An email address is known to be the person's when it is one of their contact points that
  * was confirmed or that they sign in with; any other, an address named that is no longer on file among
  * them, is not (R80). It is the one decider of that, for the address a chat account is matched by too.
  * Whether the address is on the do-not-send list is not asked here.
@@ -54,7 +56,7 @@ final readonly class Destinations
             return $place === null || $plugin?->recordId === null ? null : new Destination(null, $place->place, $plugin->recordId);
         }
         if ($person === null) {
-            return null;
+            return $recipient->isAddressAlone() && $channel === Channel::Email ? new Destination((string) $recipient->email, null, null, false) : null;
         }
         if ($recipient->phone !== null) {
             // A text to one number named goes there alone, and nobody has confirmed it yet.
