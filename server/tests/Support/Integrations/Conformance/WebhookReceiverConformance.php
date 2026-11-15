@@ -39,7 +39,10 @@ use PHPUnit\Framework\TestCase;
  * when this attempt was sent. Judging its age by that time would refuse the sender's own late retries
  * and lose what they report. What stops a replay on this path is the sender's id: a second arrival of the
  * same event is the same call, which the system takes once. At the door the age rule stands: a signed
- * call is signed when it is sent, so one signed long before it arrived is a replay and is refused.
+ * call is signed when it is sent, so one signed long before it arrived is a replay and is refused, unless
+ * its sender signs no time into a call ({@see signsNoTime()}): such a call has no age rule either, the old
+ * call is proven, and every call proven is named by its sender's id, which alone stops a recorded call
+ * being worked twice.
  *
  * The subclass says, as the receiver's manifest says, whether the receiver asks back at all
  * ({@see asksBack()}), and one that does gives the calls it asks back for, so no case of asking back is
@@ -99,7 +102,8 @@ abstract class WebhookReceiverConformance extends TestCase
     /**
      * A genuine call whose proof was made long before it arrives: one captured and sent again later. For a
      * receiver that proves by asking back, a call its sender confirms, about an event made long before
-     * the call arrives, as the sender's own late retry is.
+     * the call arrives, as the sender's own late retry is. For one whose sender signs no time, a call
+     * signed as any is and arriving long after it was sent.
      *
      * @param  string  $record  The record's key.
      * @param  string  $callId  An id of the call's own.
@@ -189,6 +193,16 @@ abstract class WebhookReceiverConformance extends TestCase
      * sender back, for a sender that signs nothing, so the door answers ask back for every call.
      */
     abstract protected function provesByAskingBack(): bool;
+
+    /**
+     * Whether its sender signs a call and signs no time into it, so the receiver proves it at the door
+     * with no age rule, and names every call it proves by the sender's own id, which is what stops a
+     * recorded call from being worked twice (R205). False unless a receiver says so.
+     */
+    protected function signsNoTime(): bool
+    {
+        return false;
+    }
 
     /**
      * What processing has done so far, as something to compare: its effect on the core's services.
@@ -369,6 +383,9 @@ abstract class WebhookReceiverConformance extends TestCase
         if ($this->provesByAskingBack()) {
             $this->assertTrue($this->namesItsCalls(), 'A receiver that proves by asking back names every call it proves.');
         }
+        if ($this->signsNoTime()) {
+            $this->assertTrue($this->namesItsCalls(), 'A receiver whose sender signs no time names every call it proves.');
+        }
         if (! $this->namesItsCalls()) {
             $this->assertSame([null, null, null], [$first->senderCallId, $again->senderCallId, $another->senderCallId], 'A receiver that reads no sender\'s id names no call.');
 
@@ -396,10 +413,29 @@ abstract class WebhookReceiverConformance extends TestCase
 
             return;
         }
+        if ($this->signsNoTime()) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
         $proof = $this->proofOf($this->receiver(), $this->staleCall('record-1', 'call-5', new \DateTimeImmutable('@1800000000')));
 
         $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
         $this->assertNotSame('', (string) $proof->reason);
+    }
+
+    public function test_a_call_of_a_sender_that_signs_no_time_signed_long_before_it_arrives_is_proven_and_named(): void
+    {
+        if (! $this->signsNoTime() || $this->provesByAskingBack()) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        $proof = $this->proofOf($this->receiver(), $this->staleCall('record-1', 'call-5', new \DateTimeImmutable('@1800000000')));
+
+        $this->assertSame([CallProofVerdict::Proven, 'record-1'], [$proof->verdict, $proof->recordKey], 'A sender that signs no time has no age rule: a call signed long before it arrives is proven.');
+        $this->assertNotNull($proof->senderCallId, 'With no age rule, a call is named by its sender\'s id, since nothing else stops a recorded call being worked twice.');
     }
 
     public function test_a_genuine_call_asked_back_long_after_its_event_was_made_is_still_proven(): void

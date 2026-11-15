@@ -108,7 +108,8 @@ final readonly class ChannelChoice
 
     /**
      * Whether the recipient has an address on the channel that works for this notice. A text works only
-     * for a notice D94 names and only in the decent hours. An address on the
+     * for a notice {@see TextNotice} names, and only in the decent hours unless the person asked for it,
+     * as they ask for the code that confirms their number. An address on the
      * do-not-send list works only for a link the person asked for on the sign-in pages, and, when it was
      * listed for a complaint, for a notice that goes everywhere; one listed for failing gets nothing else
      * (MSG-6, R79). An email address not known to be the person's works until it has had the day's
@@ -123,7 +124,7 @@ final readonly class ChannelChoice
      */
     public function works(NotificationEntry $entry, Channel $channel, Recipient $recipient, ?string $origin = null): bool
     {
-        if ($channel === Channel::Text && (! TextNotice::allows($entry->key) || ! $this->textHours->decentNow())) {
+        if ($channel === Channel::Text && (! TextNotice::allows($entry->key) || (! $entry->askedFor && ! $this->textHours->decentNow()))) {
             return false;
         }
         $destination = $this->destinations->for($channel, $recipient);

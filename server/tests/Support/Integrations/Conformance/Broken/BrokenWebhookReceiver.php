@@ -22,6 +22,10 @@ use App\Support\Refusal;
  * for a sender out of reach and answers `unavailable` for one that answers 503. The body is JSON naming
  * its record (`record`), its own id (`id`) and when its event was made (`at`, in seconds since the epoch),
  * which asking back has no rule about.
+ *
+ * Made to prove at the door, it stands for a receiver whose sender signs every call with that signature
+ * and signs no time into it: a call whose signature verifies is proven there, whenever it arrives, and
+ * named by its id; any other is refused; nothing is asked back.
  */
 final class BrokenWebhookReceiver implements WebhookReceiver
 {
@@ -51,8 +55,13 @@ final class BrokenWebhookReceiver implements WebhookReceiver
 
     /**
      * @param  ?BrokenReceiverFlaw  $flaw  How it is broken; null for not at all.
+     * @param  bool  $atTheDoor  Whether its sender signs every call and signs no time into it, so it
+     *                           proves each at the door by its signature alone and names it by its id.
      */
-    public function __construct(private readonly ?BrokenReceiverFlaw $flaw = null) {}
+    public function __construct(
+        private readonly ?BrokenReceiverFlaw $flaw = null,
+        private readonly bool $atTheDoor = false,
+    ) {}
 
     /**
      * Note a call its sender sent, as the sender would confirm it.
@@ -82,6 +91,13 @@ final class BrokenWebhookReceiver implements WebhookReceiver
         }
         $signature = $call->header(self::SIGNATURE);
         $signed = $signature !== null && hash_equals(hash_hmac('sha256', $call->body, self::SECRET), $signature);
+        if ($this->atTheDoor) {
+            if (! $signed) {
+                return CallProof::refused('The call\'s signature does not verify.');
+            }
+
+            return CallProof::proven($record, null, $this->flaw === BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall ? null : self::field($call, 'id'));
+        }
 
         return CallProof::askBack($record, match ($this->flaw) {
             BrokenReceiverFlaw::SaysSigned => true,

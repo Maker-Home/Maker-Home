@@ -207,6 +207,28 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
     }
 
+    public function test_a_text_the_company_refuses_because_the_number_opted_out_there_withdraws_the_consent_from_inside_the_send(): void
+    {
+        $this->transport(['carriesEmail', 'carriesText']);
+        $entry = $this->declareTextNotice([Channel::Text, Channel::Email]);
+        $person = $this->knownPerson();
+        $consent = $this->consent($person, $this->phone($person, '+1 555 010 4479'));
+        $this->outbox->optedOut = ['+15550104479'];
+
+        $this->sendTo($entry, $person);
+        $first = $this->channelStates($person);
+        $this->sendTo($entry, $person);
+
+        $ended = (new TextConsent)->newQuery()->whereKey($consent->id)->firstOrFail();
+        $this->assertSame(NotificationTextConsentEnding::StopReply, $ended->ending, 'The stop taken in the send was kept.');
+        $this->assertNotNull($ended->withdrawn_at);
+        $this->assertNull($this->app->make(TextConsentBook::class)->standing($person));
+        $this->assertSame([['text', 'failed'], ['email', 'sent']], $first, 'The text failed and the notice went by its next channel.');
+        $this->assertSame([['email', $this->emailOf($person)]], array_slice($this->carried(), 0, 1));
+        $texts = array_filter($this->channelStates($person), static fn (array $state): bool => $state[0] === 'text');
+        $this->assertCount(1, $texts, 'The next notice tried no text.');
+    }
+
     public function test_no_text_is_sent_outside_the_decent_hours(): void
     {
         $this->transport(['carriesEmail', 'carriesText']);

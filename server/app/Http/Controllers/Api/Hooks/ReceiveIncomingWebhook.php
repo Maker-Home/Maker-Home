@@ -19,8 +19,9 @@ use Psr\Clock\ClockInterface;
  * address it calls, which only a plugin that receives calls, fits and is not off has. The plugin
  * proves the call; the server stores it, answers at once, and processes it from the webhook queue. The
  * answer has no body, but for a proven call whose plugin declares that it answers so and gave a short
- * text for its sender to read, such as the answer to an address check, which is sent as plain text, a few
- * printable characters at most ({@see CallAnswer::MAX_LENGTH}). It is public: the call carries no
+ * text for its sender to read, such as the answer to an address check, which is sent as plain text, or a
+ * short XML document where its sender reads one, a few printable characters at most
+ * ({@see CallAnswer::MAX_LENGTH}). It is public: the call carries no
  * credential of this API, only the plugin's own proof.
  *
  * The door proves every call first, and stores a proven call whatever its address's count, since a

@@ -17,7 +17,9 @@ use Tests\Support\Integrations\Conformance\Broken\BrokenReceiverSuite;
  * sender, how it names a call, what it says of a signature, how it answers while its sender is down,
  * what its reasons and its sender's ids hold, whether it judges a call's age when asked back and how it
  * makes processing safe to repeat; and for a subclass that hides its asking back. Each fails for the rule
- * it breaks, by the words of that rule's assertion, and not by some other rule it happens to meet.
+ * it breaks, by the words of that rule's assertion, and not by some other rule it happens to meet. The
+ * same holds for a receiver whose sender signs no time, proven at the door with no age rule and naming
+ * every call.
  */
 final class WebhookReceiverConformanceFailsBrokenReceiversTest extends TestCase
 {
@@ -27,6 +29,7 @@ final class WebhookReceiverConformanceFailsBrokenReceiversTest extends TestCase
         'test_a_call_its_sender_sends_again_is_named_by_the_same_sender_s_id_and_another_call_by_another',
         'test_a_forged_call_is_refused_with_a_reason',
         'test_a_genuine_call_signed_long_before_it_arrives_is_refused_with_a_reason',
+        'test_a_call_of_a_sender_that_signs_no_time_signed_long_before_it_arrives_is_proven_and_named',
         'test_a_genuine_call_asked_back_long_after_its_event_was_made_is_still_proven',
         'test_a_genuine_call_whose_body_was_changed_is_refused_with_a_reason',
         'test_processing_a_call_twice_has_no_further_effect',
@@ -75,6 +78,8 @@ final class WebhookReceiverConformanceFailsBrokenReceiversTest extends TestCase
             'a sender\'s id holding a card' => [BrokenReceiverFlaw::SenderIdHoldsACard, $proofs, 'holds what could be a card\'s number, and it outlives the call\'s body'],
             'no call given to be asked back' => [BrokenReceiverFlaw::GivesNoCallToAskBack, $manifest, 'gives a call to be asked back, so the cases of asking back are run for it'],
             'no asking back declared' => [BrokenReceiverFlaw::DeclaresNoAskingBack, $manifest, 'has a manifest that says it asks back'],
+            'signing no time, named by no sender\'s id' => [BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall, 'test_a_call_of_a_sender_that_signs_no_time_signed_long_before_it_arrives_is_proven_and_named', 'a call is named by its sender\'s id, since nothing else stops'],
+            'signing no time, said to name no call' => [BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall, 'test_a_call_its_sender_sends_again_is_named_by_the_same_sender_s_id_and_another_call_by_another', 'A receiver whose sender signs no time names every call it proves.'],
         ];
     }
 
@@ -89,6 +94,15 @@ final class WebhookReceiverConformanceFailsBrokenReceiversTest extends TestCase
         sort($cases);
         sort($listed);
         $this->assertSame($listed, $cases, 'Every case of the suite is run here.');
+    }
+
+    public function test_every_case_passes_for_the_faithful_receiver_whose_sender_signs_no_time(): void
+    {
+        foreach (self::CASES as $case) {
+            BrokenReceiverSuite::with($case, null, true)->{$case}();
+        }
+
+        $this->addToAssertionCount(1);
     }
 
     /**

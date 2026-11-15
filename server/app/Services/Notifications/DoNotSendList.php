@@ -14,7 +14,8 @@ use Illuminate\Database\Query\Expression;
 /**
  * The do-not-send list (docs/design.md MSG-6, R79): one row an address, ignoring case, holding the first
  * reason it was listed for. Only a delivery report puts an address on it, and only a used link of the
- * sign-in pages takes it off; both write through the audit path.
+ * sign-in pages, or a code typed back that was texted to a number, takes it off; both write through the
+ * audit path.
  */
 final readonly class DoNotSendList implements DoNotSend
 {
@@ -91,6 +92,35 @@ final readonly class DoNotSendList implements DoNotSend
         if ($this->database->transactionLevel() < 1) {
             throw new \LogicException('An address is taken off the do-not-send list inside the transaction that uses the link.');
         }
+
+        return $this->lift($address);
+    }
+
+    /**
+     * Take a phone number off the list, because the code texted to it was typed back.
+     *
+     * @param  string  $number  The number, in full form.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    #[\Override]
+    public function liftForConfirmedNumber(string $number): bool
+    {
+        if ($this->database->transactionLevel() < 1) {
+            throw new \LogicException('A number is taken off the do-not-send list inside the transaction that confirms it.');
+        }
+
+        return $this->lift($number);
+    }
+
+    /**
+     * Remove the row of an address, ignoring case, under a lock.
+     *
+     * @param  string  $address  The address.
+     * @return bool Whether it was on the list.
+     */
+    private function lift(string $address): bool
+    {
         $listed = DoNotSendAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->lockForUpdate()->first();
         $listed?->delete();
 

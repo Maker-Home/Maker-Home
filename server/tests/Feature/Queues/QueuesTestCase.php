@@ -261,7 +261,7 @@ abstract class QueuesTestCase extends ApiTestCase
     protected function transport(array $abilities = ['carriesChat', 'toSharedPlace']): InstalledPlugin
     {
         $name = $this->folders->place([
-            'class' => RecordingTransport::class,
+            ...RecordingTransport::placedWith($abilities),
             'abilities' => $abilities,
             'settings' => [],
             'webhook' => null,

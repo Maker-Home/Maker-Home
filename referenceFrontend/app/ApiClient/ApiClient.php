@@ -2232,6 +2232,52 @@ final readonly class ApiClient
     }
 
     /**
+     * Text a code to a person's phone number for messages, to confirm that it is theirs.
+     *
+     * `POST /api/v1/people/{personId}/phoneConfirmations`, permission messages.textConsent.give.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginPhoneConfirmation(string $personId, ?string $idempotencyKey = null): NotificationPhoneConfirmation|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/phoneConfirmations', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationPhoneConfirmation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Answer the code texted to a person's phone number.
+     *
+     * `POST /api/v1/people/{personId}/phoneConfirmations/answers`, first-party only, with the frontend's marked key, permission messages.textConsent.give.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  AnswerPhoneConfirmationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function answerPhoneConfirmation(string $personId, #[\SensitiveParameter] AnswerPhoneConfirmationRequest $body): NotificationPhoneConfirmation|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/phoneConfirmations/answers', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationPhoneConfirmation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a person's consent to texts.
      *
      * `GET /api/v1/people/{personId}/textConsent`, permission messages.preference.view.

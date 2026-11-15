@@ -26,6 +26,9 @@ final class TransportOutbox
     /** @var array<string, int> For each address, how many more times every transport cannot take a message to it now. */
     public array $unavailable = [];
 
+    /** @var list<string> The numbers that opted out at the outside system: a text to one is taken there as a stop, through the core's replies, and refused (MSG-9). */
+    public array $optedOut = [];
+
     /** @var list<string> The addresses for which every transport throws, as an outside system's client can. */
     public array $throwing = [];
 

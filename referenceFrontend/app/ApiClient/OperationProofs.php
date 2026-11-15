@@ -112,6 +112,8 @@ final class OperationProofs
         'listPersonMessages' => FreshProof::None,
         'listPersonNotificationPreferences' => FreshProof::None,
         'changePersonNotificationPreference' => FreshProof::None,
+        'beginPhoneConfirmation' => FreshProof::None,
+        'answerPhoneConfirmation' => FreshProof::None,
         'readPersonTextConsent' => FreshProof::None,
         'giveTextConsent' => FreshProof::None,
         'withdrawTextConsent' => FreshProof::None,

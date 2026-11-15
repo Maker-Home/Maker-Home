@@ -10,7 +10,7 @@ use App\Enums\Integrations\CallProofVerdict;
  * What a receiver found when it proved a call (docs/design.md SEC-26, PAY-54), and the record the call
  * is about: the key its calls are ordered and held by. The key is the plugin's own, such as the id of
  * a subscription at the outside system; a call that is about no one record names itself. A proven call
- * may carry the short text the door answers it with ({@see CallAnswer}); every other is answered with no
+ * may carry the short answer the door answers it with ({@see CallAnswer}); every other is answered with no
  * body. A proven call may also carry the sender's own id for it, such as an event's id, read from the
  * proven call where its sender gives one: a call that arrives again with that id, the sender's retry or a
  * recorded call played again inside its window, is answered as taken and is neither stored nor worked
@@ -70,12 +70,15 @@ final readonly class CallProof
      *                               usual answer, with no body.
      * @param  ?string  $senderCallId  The sender's own id for the call, the same each time it sends that
      *                                 call, read from the proven call; null where the sender gives none.
+     * @param  string  $answerType  The type the answer is sent as, one of {@see CallAnswer::TYPES}: plain
+     *                              text unless the sender reads another.
      *
-     * @throws PluginNonsense When the text is not such a text, or the id is empty or too long.
+     * @throws PluginNonsense When the text is not such a text, its type is not one of the list, or the id
+     *                        is empty or too long.
      */
-    public static function proven(string $recordKey, ?string $answerText = null, ?string $senderCallId = null): self
+    public static function proven(string $recordKey, ?string $answerText = null, ?string $senderCallId = null, string $answerType = CallAnswer::CONTENT_TYPE): self
     {
-        return new self(CallProofVerdict::Proven, $recordKey, null, $answerText === null ? null : new CallAnswer($answerText), $senderCallId);
+        return new self(CallProofVerdict::Proven, $recordKey, null, $answerText === null ? null : new CallAnswer($answerText, $answerType), $senderCallId);
     }
 
     /**

@@ -345,6 +345,15 @@ enum RefusalCode: string
     /** The wording of the consent to texts was changed since it was shown: show the current wording and ask again (MSG-9). */
     case ConsentWordingChanged = 'consentWordingChanged';
 
+    /** The person has no phone number for messages on record, so there is nothing to confirm: add one first (SEC-14). */
+    case NoPhoneOnRecord = 'noPhoneOnRecord';
+
+    /** The code typed is not the code texted to the number. The code stands until it runs out or has had five wrong answers (SEC-14). */
+    case PhoneCodeWrong = 'phoneCodeWrong';
+
+    /** No code stands for the number on record: none was asked, it ran out, it had five wrong answers, it was used, or the number changed since it was sent. Ask for a new one (SEC-14). */
+    case PhoneCodeRanOut = 'phoneCodeRanOut';
+
     // The blasts part.
 
     /** The blast was sent already, so it is no longer changed (MSG-4). */
@@ -596,8 +605,11 @@ enum RefusalCode: string
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,
-            self::PhoneNotConfirmed => RefusalKind::Rule,
-            self::ConsentWordingChanged => RefusalKind::Conflict,
+            self::PhoneNotConfirmed,
+            self::NoPhoneOnRecord,
+            self::PhoneCodeWrong => RefusalKind::Rule,
+            self::ConsentWordingChanged,
+            self::PhoneCodeRanOut => RefusalKind::Conflict,
             // The blasts part.
             self::AlreadySent => RefusalKind::Conflict,
             // The permissions part.

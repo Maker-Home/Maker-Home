@@ -28,6 +28,16 @@ final class CallAnswerTest extends TestCase
         $this->assertNull(CallProof::refused('Not genuine.')->answer);
     }
 
+    public function test_a_short_xml_document_is_taken_as_xml_and_any_other_type_is_nonsense(): void
+    {
+        $answer = CallProof::proven('record', '<?xml version="1.0" encoding="UTF-8"?><Response></Response>', null, CallAnswer::XML_TYPE)->answer;
+
+        $this->assertInstanceOf(CallAnswer::class, $answer);
+        $this->assertSame('text/xml; charset=utf-8', $answer->contentType);
+        $this->expectException(PluginNonsense::class);
+        CallProof::proven('record', '<p>Hello</p>', null, 'text/html');
+    }
+
     /**
      * @return array<string, array{0: string}>
      */

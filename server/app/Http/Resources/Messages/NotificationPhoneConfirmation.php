@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Messages;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Notifications\PhoneConfirmationState;
+use App\Support\PublicId;
+
+/**
+ * Where confirming a person's phone number stands, as the API gives it (docs/design.md SEC-14, MSG-9):
+ * their number for messages in full form, as texts go to it; whether it is confirmed as theirs and texts
+ * reach it; and when the code just asked for stops working. Never the code.
+ */
+final readonly class NotificationPhoneConfirmation implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $personId  Whose number it is; not a field.
+     * @param  string  $phone  The number, in full form: a plus, the country code and the digits.
+     * @param  bool  $confirmed  Whether the number is confirmed as the person's and is not on the list of
+     *                           numbers that stopped working. Once it is, consent to texts may be given at it.
+     * @param  ?\DateTimeInterface  $codeEndsAt  When the code texted at this call's asking stops working;
+     *                                           null when no code was asked, because the number is confirmed already.
+     */
+    public function __construct(
+        private PublicId $personId,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $phone,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $confirmed,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?\DateTimeInterface $codeEndsAt,
+    ) {}
+
+    /**
+     * The answer for where it stands.
+     *
+     * @param  PublicId  $personId  Whose number it is.
+     * @param  PhoneConfirmationState  $state  Where it stands.
+     */
+    public static function of(PublicId $personId, PhoneConfirmationState $state): self
+    {
+        return new self($personId, $state->phone, $state->confirmed, $state->codeEndsAt);
+    }
+
+    /**
+     * The person whose number it is.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
+}

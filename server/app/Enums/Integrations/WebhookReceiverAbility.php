@@ -19,8 +19,9 @@ enum WebhookReceiverAbility: string implements PluginAbility
     case AsksBack = 'asksBack';
 
     /**
-     * It answers a call it has proven with a short plain text, for an outside system that checks an
-     * address by what it answers, as a chat product does when its address is saved.
+     * It answers a call it has proven with a short plain text, or a short XML document, for an outside
+     * system that checks an address by what it answers, as a chat product does when its address is
+     * saved, or that reads such a document in answer, as a text service does.
      */
     case AnswersWithText = 'answersWithText';
 }

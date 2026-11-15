@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\MessageTransportInterface;
@@ -25,7 +26,8 @@ use Psr\Clock\ClockInterface;
  * where it carries one the sender's id for it (`senderId`), which a proven call names; one
  * that says `"unsigned": true` and carries no signature is to be asked back, and asking back proves it
  * unless it says `"genuine": false`, naming it by its sender's id where it carries one, else by its `id`; one that is signed and says `"askBack": true` is to be asked back,
- * its signature having verified. Processing keeps the call's id in the script and in its own store,
+ * its signature having verified. A proven call that carries `answer` is answered with it, as XML where
+ * it says `"answerAsXml": true` and as plain text otherwise. Processing keeps the call's id in the script and in its own store,
  * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
  * reach a caller who proved nothing.
  */
@@ -117,8 +119,9 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Webhoo
         }
         $answer = is_array($data) && is_string($data['answer'] ?? null) ? $data['answer'] : null;
         $senderCallId = is_array($data) && is_string($data['senderId'] ?? null) ? $data['senderId'] : null;
+        $answerType = is_array($data) && ($data['answerAsXml'] ?? false) === true ? CallAnswer::XML_TYPE : CallAnswer::CONTENT_TYPE;
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer, $senderCallId);
+        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer, $senderCallId, $answerType);
     }
 
     /**

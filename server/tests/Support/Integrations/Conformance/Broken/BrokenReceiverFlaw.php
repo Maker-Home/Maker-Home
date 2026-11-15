@@ -58,4 +58,10 @@ enum BrokenReceiverFlaw: string
 
     /** The subclass says the receiver's manifest does not declare asking back, though it proves by asking back. */
     case DeclaresNoAskingBack = 'declaresNoAskingBack';
+
+    /**
+     * Its sender signs a call and signs no time into it, so it proves at the door with no age rule, and it
+     * names no call it proves.
+     */
+    case SignsNoTimeAndNamesNoCall = 'signsNoTimeAndNamesNoCall';
 }

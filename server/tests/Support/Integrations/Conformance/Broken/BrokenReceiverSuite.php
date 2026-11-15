@@ -12,6 +12,8 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
  * The webhook receiver's conformance suite run against {@see BrokenWebhookReceiver}, with one flaw or
  * none, so a test can run each case and see it pass for the faithful receiver and fail for a broken one.
  * It is not a test of its own: nothing collects it, and the test that uses it names each case it runs.
+ * Asked to, or for the flaw of a receiver whose sender signs no time, it runs against the receiver made to
+ * prove at the door: every call its sender sends is signed and carries no time, and nothing is asked back.
  */
 final class BrokenReceiverSuite extends WebhookReceiverConformance
 {
@@ -21,16 +23,22 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     /** How the receiver is broken; null for not at all. */
     private ?BrokenReceiverFlaw $flaw = null;
 
+    /** Whether the receiver proves at the door, its sender signing no time. */
+    private bool $atTheDoor = false;
+
     /**
      * The suite against a receiver broken in one way, or not at all.
      *
      * @param  non-empty-string  $case  The case to be run.
      * @param  ?BrokenReceiverFlaw  $flaw  The flaw.
+     * @param  bool  $atTheDoor  Whether the receiver proves at the door, its sender signing no time; so
+     *                           always for the flaw of such a receiver.
      */
-    public static function with(string $case, ?BrokenReceiverFlaw $flaw): self
+    public static function with(string $case, ?BrokenReceiverFlaw $flaw, bool $atTheDoor = false): self
     {
         $suite = new self($case);
         $suite->flaw = $flaw;
+        $suite->atTheDoor = $atTheDoor || $flaw === BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall;
 
         return $suite;
     }
@@ -41,7 +49,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     #[\Override]
     protected function receiver(): WebhookReceiver
     {
-        return $this->current ??= new BrokenWebhookReceiver($this->flaw);
+        return $this->current ??= new BrokenWebhookReceiver($this->flaw, $this->atTheDoor);
     }
 
     /**
@@ -99,20 +107,21 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * A call its sender never sent, which it does not confirm.
+     * A call its sender never sent, which it does not confirm; none at the door, which asks nobody.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
-        return $this->forgedCall($record, $callId, $at);
+        return $this->atTheDoor ? null : $this->forgedCall($record, $callId, $at);
     }
 
     /**
-     * Every call carries no proof; none at all where the subclass is broken so.
+     * Every call carries no proof; none at the door, where every call is signed, nor where the subclass is
+     * broken so.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
@@ -121,11 +130,12 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     #[\Override]
     protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
-        return $this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack ? null : $this->genuineCall($record, $callId, $at);
+        return $this->atTheDoor || $this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack ? null : $this->genuineCall($record, $callId, $at);
     }
 
     /**
-     * A call its sender sent and signed; none where the subclass is broken so.
+     * A call its sender sent and signed, to be asked back; none at the door, nor where the subclass is
+     * broken so.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
@@ -134,7 +144,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     #[\Override]
     protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
-        if ($this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack) {
+        if ($this->atTheDoor || $this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack) {
             return null;
         }
         $call = $this->genuineCall($record, $callId, $at);
@@ -143,27 +153,32 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * A call its sender sent, with a signature that is not the HMAC of its body.
+     * A call its sender sent, with a signature that is not the HMAC of its body; none at the door, which
+     * refuses such a call there.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
+        if ($this->atTheDoor) {
+            return null;
+        }
         $call = $this->genuineCall($record, $callId, $at);
 
         return new IncomingCall($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, 'a-guessed-secret')], $at);
     }
 
     /**
-     * Its receiver asks back, as its manifest would say; where the subclass is broken so, it says it does not.
+     * Its receiver asks back, as its manifest would say, but at the door, which asks nobody; where the
+     * subclass is broken so, it says it does not.
      */
     #[\Override]
     protected function asksBack(): bool
     {
-        return $this->flaw !== BrokenReceiverFlaw::DeclaresNoAskingBack;
+        return ! $this->atTheDoor && $this->flaw !== BrokenReceiverFlaw::DeclaresNoAskingBack;
     }
 
     /**
@@ -180,15 +195,19 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * A call its sender sent that names an address of another host.
+     * A call its sender sent that names an address of another host; none at the door, which asks nobody.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
+        if ($this->atTheDoor) {
+            return null;
+        }
+
         return $this->sent(['record' => $record, 'id' => $callId, 'confirmAt' => 'https://elsewhere.example.test/confirm'], $at);
     }
 
@@ -207,14 +226,14 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * Its sender is asked at one host.
+     * Its sender is asked at one host; at the door, at none.
      *
      * @return list<string>
      */
     #[\Override]
     protected function senderHosts(): array
     {
-        return [BrokenWebhookReceiver::SENDER_HOST];
+        return $this->atTheDoor ? [] : [BrokenWebhookReceiver::SENDER_HOST];
     }
 
     /**
@@ -240,21 +259,30 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * It names every call it proves.
+     * It names every call it proves, but for the flaw that names none.
      */
     #[\Override]
     protected function namesItsCalls(): bool
     {
-        return true;
+        return $this->flaw !== BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall;
     }
 
     /**
-     * Every call is proven by asking its sender back.
+     * Every call is proven by asking its sender back, but at the door.
      */
     #[\Override]
     protected function provesByAskingBack(): bool
     {
-        return true;
+        return ! $this->atTheDoor;
+    }
+
+    /**
+     * The receiver that proves at the door stands for one whose sender signs no time.
+     */
+    #[\Override]
+    protected function signsNoTime(): bool
+    {
+        return $this->atTheDoor;
     }
 
     /**
@@ -283,6 +311,6 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
         $this->assertInstanceOf(BrokenWebhookReceiver::class, $receiver);
         $receiver->sends($data['id'], $body);
 
-        return new IncomingCall($body, 'application/json', [], $at);
+        return new IncomingCall($body, 'application/json', $this->atTheDoor ? [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $body, BrokenWebhookReceiver::SECRET)] : [], $at);
     }
 }

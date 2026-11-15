@@ -455,10 +455,11 @@ final readonly class OperationDescriber
         }
         $responses = [$status => $success];
         if ($opaque) {
+            $schema = ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => CallAnswer::MAX_LENGTH, 'pattern' => CallAnswer::PATTERN]];
             $responses[200] = [
-                'description' => 'The plugin\'s own answer to a call it proved, for its outside system to read; a call that is not proven is never answered so.',
+                'description' => 'The plugin\'s own answer to a call it proved, for its outside system to read, as plain text or as a short XML document; a call that is not proven is never answered so.',
                 'headers' => $headers,
-                'content' => ['text/plain' => ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => CallAnswer::MAX_LENGTH, 'pattern' => CallAnswer::PATTERN]]],
+                'content' => ['text/plain' => $schema, 'text/xml' => $schema],
             ];
         }
 

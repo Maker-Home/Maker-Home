@@ -94,6 +94,20 @@ interface PersonRecords
     public function confirmEmail(Person $person, string $address): bool;
 
     /**
+     * Mark the phone number a person's messages go to as confirmed, once its owner has shown they receive at
+     * it: by typing back the code texted there (SEC-14, MSG-9). The import of consent to texts calls it
+     * too, for a number it brought with a consent.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $number  The number as it is on record, as written, which the code was sent to.
+     * @return bool Whether it is the number their messages go to now, confirmed; false when the number was
+     *              changed since, so nothing was confirmed.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function confirmPhone(Person $person, string $number): bool;
+
+    /**
      * Correct or remove a person's date of birth: called only by the operation that requires a role,
      * because the age band follows from it and an age line is a limit nobody lifts for themselves
      * (AGE-1, PRM-10).

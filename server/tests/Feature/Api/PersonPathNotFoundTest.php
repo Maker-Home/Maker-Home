@@ -40,6 +40,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * An operation about the person its path names answers a caller who may not see what its answer needs
@@ -432,11 +433,25 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             'changeDirectoryListing' => ['PUT', '/directoryListing', ['listed' => true, 'showPhoto' => true, 'showEmail' => true, 'shownFields' => []]],
             'changePersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
             'giveTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
+            'beginPhoneConfirmation' => ['POST', '/phoneConfirmations', null],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $this->assertAnsweredAsForNobody($operation, $method, $self, $tail, $body, $as, $self);
         }
         $this->assertSame(0, DB::table('directory_listings')->where('person_id', $self->id)->count(), 'The person was not listed.');
+    }
+
+    public function test_answering_a_phone_code_through_a_frontend_answers_a_person_whose_own_fields_are_hidden_as_an_unknown_id_and_leaves_nothing(): void
+    {
+        $this->app->make('config')->set('session.driver', 'database');
+        $frontends = $this->app->make(MarkedFrontends::class);
+        $frontend = $frontends->make();
+        $signedIn = $this->callers->signedIn($this->people->withSignIn());
+        $self = $signedIn['person'];
+        $as = $frontend->headers($frontends->signedInHandle($frontend, $signedIn['session']), $signedIn['headers']);
+        $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
+
+        $this->assertAnsweredAsForNobody('answerPhoneConfirmation', 'POST', $self, '/phoneConfirmations/answers', ['code' => '123456'], $as, $self);
     }
 
     public function test_a_merge_with_a_sign_in_into_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_merges_nothing(): void
@@ -651,7 +666,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     private function rowCounts(): array
     {
         $counts = [];
-        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries', 'profile_field_values', 'stored_files', 'directory_listings', 'notification_preferences', 'text_consents'] as $table) {
+        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries', 'profile_field_values', 'stored_files', 'directory_listings', 'notification_preferences', 'text_consents', 'phone_confirmation_codes'] as $table) {
             $counts[$table] = DB::table($table)->count();
         }
 

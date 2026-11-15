@@ -195,7 +195,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     protected function transport(array $abilities = ['carriesEmail'], PluginState $state = PluginState::InUse): InstalledPlugin
     {
         $name = $this->folders->place([
-            'class' => RecordingTransport::class,
+            ...RecordingTransport::placedWith($abilities),
             'abilities' => $abilities,
             'settings' => [],
             'webhook' => null,

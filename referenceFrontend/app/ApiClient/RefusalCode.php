@@ -106,6 +106,9 @@ enum RefusalCode: string
     case ConsentNeeded = 'consentNeeded';
     case PhoneNotConfirmed = 'phoneNotConfirmed';
     case ConsentWordingChanged = 'consentWordingChanged';
+    case NoPhoneOnRecord = 'noPhoneOnRecord';
+    case PhoneCodeWrong = 'phoneCodeWrong';
+    case PhoneCodeRanOut = 'phoneCodeRanOut';
     case AlreadySent = 'alreadySent';
     case LimitNotAllowed = 'limitNotAllowed';
     case HandOverEnded = 'handOverEnded';

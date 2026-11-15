@@ -54,6 +54,7 @@ enum WorkingTable: string
 
     // The notifications part.
     case NotificationStepSends = 'notification_step_sends';
+    case PhoneConfirmationCodes = 'phone_confirmation_codes';
 
     // The checkout guard part.
     case CheckoutAttemptCounts = 'checkout_attempt_counts';
@@ -138,6 +139,7 @@ enum WorkingTable: string
             self::ImportComparisonRows => 'The lines of an import run\'s comparison with its source, purged with their run (MIG-3, R88).',
             // The notifications part.
             self::NotificationStepSends => 'The claim that a step of a sequence was sent for its reason, so each step is sent once (NTF-4).',
+            self::PhoneConfirmationCodes => 'The code standing for a person\'s phone number, as keyed fingerprints of the number and the code, with when it ends, its wrong answers and its use; the confirmation itself is on the person\'s record (SEC-14).',
             // The checkout guard part.
             self::CheckoutAttemptCounts => 'The counts of checkout attempts and how each ended, by source and window, which the guard reads (SEC-12).',
             self::CheckoutGuardClaims => 'The claim that a checkout\'s outcome was counted, or a change of checkout alerted, so each is done once (SEC-12).',

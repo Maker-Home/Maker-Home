@@ -22,11 +22,16 @@ use Psr\Clock\ClockInterface;
  * idempotency key included, so a test that counts what was carried sees a message handed over twice. It
  * refuses the addresses the test names, as an outside system refuses a recipient; it cannot take a
  * message now to an address the test says is unavailable, for as many tries as the test says, and throws
- * for an address the test names, so the plugin guard sees a fault. Where its manifest declares that it
- * finds accounts, it finds those the test names by their email address.
+ * for an address the test names, so the plugin guard sees a fault. A message to an address the test says
+ * opted out at the outside system is refused; the transport that carries text
+ * ({@see RecordingTextTransport}) also takes it as a stop, from inside the send. Where its manifest
+ * declares that it finds accounts, it finds those the test names by their email address.
  */
-final readonly class RecordingTransport implements MessageTransportInterface
+readonly class RecordingTransport implements MessageTransportInterface
 {
+    /** The core services its constructor takes, which every manifest that places it names. */
+    public const array SERVICES = [ClockInterface::class];
+
     /**
      * @param  PluginContext  $context  Its name and its settings.
      * @param  TransportOutbox  $outbox  Where it keeps what it carried.
@@ -34,9 +39,24 @@ final readonly class RecordingTransport implements MessageTransportInterface
      */
     public function __construct(
         private PluginContext $context,
-        private TransportOutbox $outbox,
+        protected TransportOutbox $outbox,
         private ClockInterface $clock,
     ) {}
+
+    /**
+     * The class that a placement with these abilities is made of, and the core services its manifest
+     * names: the transport that carries text where the abilities say it does, since only such a
+     * transport is given the core's taker of replies.
+     *
+     * @param  list<string>  $abilities  What the placement declares it carries.
+     * @return array{class: class-string<self>, services: list<class-string>}
+     */
+    public static function placedWith(array $abilities): array
+    {
+        return in_array('carriesText', $abilities, true)
+            ? ['class' => RecordingTextTransport::class, 'services' => RecordingTextTransport::SERVICES]
+            : ['class' => self::class, 'services' => self::SERVICES];
+    }
 
     /**
      * It always passes.
@@ -61,6 +81,9 @@ final readonly class RecordingTransport implements MessageTransportInterface
         $to = (string) ($message->to->address ?? $message->to->place);
         if (in_array($to, $this->outbox->refused, true)) {
             return new Refusal(RefusalCode::NoWorkingChannel, 'That address does not take messages.', 'The recording transport refuses this address.');
+        }
+        if (in_array($to, $this->outbox->optedOut, true)) {
+            return $this->optedOut($to);
         }
         if (in_array($to, $this->outbox->throwing, true)) {
             throw new \RuntimeException('The recording transport failed for this address.');
@@ -95,5 +118,15 @@ final readonly class RecordingTransport implements MessageTransportInterface
         $found = $this->outbox->accounts[mb_strtolower($emailAddress)] ?? null;
 
         return is_array($found) ? null : $found;
+    }
+
+    /**
+     * The answer to a message to an address that opted out at the outside system: refused.
+     *
+     * @param  string  $to  The address.
+     */
+    protected function optedOut(string $to): Refusal
+    {
+        return new Refusal(RefusalCode::NoWorkingChannel, 'That number opted out of texts.', 'The recording transport says the address opted out at the outside system.');
     }
 }

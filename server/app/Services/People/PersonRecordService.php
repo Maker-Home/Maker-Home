@@ -28,7 +28,8 @@ use Psr\Clock\ClockInterface;
  * is also where messages go when the person says so; a point that is the sign-in address is never
  * removed here, only no longer used for messages. Changing an address in place clears its confirmation
  * and its reason for not working, which belonged to the old address. An address typed here is
- * confirmed when its owner presses the link the sign-in pages send it; one an import brought counts as
+ * confirmed when its owner presses the link the sign-in pages send it, and a phone number when its owner
+ * types back the code texted to it; one an import brought counts as
  * confirmed as it is written. Every change first takes the
  * person's row under a lock and reads it again: a person merged into another is not written to
  * ({@see RecordGone}), two changes of one person's points take turns, so neither breaks the
@@ -201,6 +202,32 @@ final readonly class PersonRecordService implements PersonRecords
             $this->standing->hold($person);
             $point = $this->messagePoint($person, ContactPointKind::Email);
             if ($point === null || mb_strtolower($point->value) !== mb_strtolower($address)) {
+                return false;
+            }
+            if ($point->confirmed_at === null) {
+                $point->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();
+                $point->save();
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Mark the phone number a person's messages go to as confirmed.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $number  The number as it is on record, compared exactly.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function confirmPhone(Person $person, string $number): bool
+    {
+        return $this->database->transaction(function () use ($person, $number): bool {
+            $this->standing->hold($person);
+            $point = $this->messagePoint($person, ContactPointKind::Phone);
+            if ($point === null || $point->value !== $number) {
                 return false;
             }
             if ($point->confirmed_at === null) {

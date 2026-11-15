@@ -3,8 +3,8 @@
 /*
  * The operations of the messages tag (docs/design.md section 14, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
  * catalogue of notifications with its wording, previews and test sends, the record of a person's
- * messages, a person's chat accounts, what a person chose for each notification, and their consent to
- * texts. Loaded under /api/v1 in the api group.
+ * messages, a person's chat accounts, what a person chose for each notification, their consent to
+ * texts, and confirming their phone number by a texted code (SEC-14). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -14,6 +14,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Messages\AnswerPhoneConfirmation;
+use App\Http\Controllers\Api\Messages\BeginPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
 use App\Http\Controllers\Api\Messages\ChangePersonNotificationPreference;
 use App\Http\Controllers\Api\Messages\GiveTextConsent;
@@ -32,8 +34,11 @@ use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -131,4 +136,27 @@ Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// Confirming a person's phone number by a code texted to it, which the person asks for and types back
+// themself (SEC-14). The answer carries the code, a secret, so only a first-party frontend calls it, and it
+// counts the answer before it checks it, outside any transaction.
+Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MessagesTextConsentGive),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
+    CountTarget::pathRecord('personId'),
+    KeepIdempotency::class,
+    DeclareRefusals::using(RefusalCode::NoPhoneOnRecord, RefusalCode::NoWorkingChannel),
+    AnswerStatus::using(202),
+]);
+Route::post('/people/{personId}/phoneConfirmations/answers', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MessagesTextConsentGive),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
+    CountTarget::pathRecord('personId'),
+    FirstPartyOnly::class,
+    KeepsOwnTransactions::class,
+    DeclareRefusals::using(RefusalCode::PhoneCodeWrong, RefusalCode::PhoneCodeRanOut),
 ]);

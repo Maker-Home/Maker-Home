@@ -10,8 +10,9 @@ use App\Enums\People\NotWorkingReason;
  * The do-not-send list (docs/design.md MSG-6, R79): the addresses a transport reported as failing for
  * good or whose owner complained. It is the one fact for whether the system sends to an address by
  * itself, and a person's record shows the contact point as not working by asking it. An address leaves
- * it in one way: its owner uses a link the sign-in pages sent to it at their asking, which shows that it
- * receives and that its owner wants the mail. No operation and no admin takes one off.
+ * it in two ways, each of which shows that it receives and that its owner wants what is sent there: its
+ * owner uses a link the sign-in pages sent to it at their asking, or, for a phone number, types back the
+ * code texted to it at their asking. No operation and no admin takes one off by itself.
  */
 interface DoNotSend
 {
@@ -40,4 +41,16 @@ interface DoNotSend
      * @throws \LogicException When no transaction is open.
      */
     public function liftForUsedLink(string $address): bool;
+
+    /**
+     * Take a phone number off the list, because the code texted to it at its owner's asking was typed back
+     * (MSG-6, MSG-9). Inside the caller's transaction, through the audit path, with somebody known to be
+     * acting.
+     *
+     * @param  string  $number  The number the code was sent to, in full form.
+     * @return bool Whether it was on the list.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function liftForConfirmedNumber(string $number): bool;
 }

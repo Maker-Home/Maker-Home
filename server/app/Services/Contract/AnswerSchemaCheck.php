@@ -61,7 +61,7 @@ final readonly class AnswerSchemaCheck
             if (! is_array($response)) {
                 return ["{$label} answered {$status}, which it does not declare"];
             }
-            $text = $response['content']['text/plain']['schema'] ?? null;
+            $text = $response['content']['text/plain']['schema'] ?? $response['content']['text/xml']['schema'] ?? null;
             if (is_array($text)) {
                 // A plugin's own short text, checked as the text it is.
                 /** @var array<string, mixed> $text */
