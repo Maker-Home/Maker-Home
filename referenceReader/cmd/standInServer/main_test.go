@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-func TestTheSceneFlagStartsInThatScene(t *testing.T) {
-	run, err := read([]string{"-scene", "laserOutOfService", "-pages", ":8080"})
+func TestItStartsAtTheFrontDoorWithNoDemonstration(t *testing.T) {
+	run, err := read([]string{"-pages", ":8080"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -15,13 +15,13 @@ func TestTheSceneFlagStartsInThatScene(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if playing := stand.Playing(); playing.Name != "laserOutOfService" || playing.OutOfService == "" || !playing.Device {
-		t.Fatalf("it plays %+v", playing)
+	if named, _ := stand.Demonstrating(); stand.Playing().Name != "frontDoor" || named != "" {
+		t.Fatalf("it plays %s and names %q", stand.Playing().Name, named)
 	}
 }
 
-func TestTheOtherFlagsStillSayWhatIsPlayedWithNoScene(t *testing.T) {
-	run, err := read([]string{"-plays", "device", "-ending", "onOnly", "-seconds", "60", "-outOfService", "Lens cracked"})
+func TestTheDemonstrationFlagStartsInThatDemonstration(t *testing.T) {
+	run, err := read([]string{"-demonstration", "laserFree"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,22 +29,22 @@ func TestTheOtherFlagsStillSayWhatIsPlayedWithNoScene(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	playing := stand.Playing()
-	if playing.Name != "started" || !playing.Device || playing.OnAndOff || playing.Seconds != 60 || playing.OutOfService != "Lens cracked" || playing.Screen.Layout != "device" {
-		t.Fatalf("it plays %+v", playing)
+	if named, ends := stand.Demonstrating(); named != "laserFree" || ends.IsZero() {
+		t.Fatalf("it names %q until %v", named, ends)
 	}
 }
 
-func TestASceneAndAFlagThatSaysWhatIsPlayedAreRefusedTogether(t *testing.T) {
-	_, err := read([]string{"-scene", "frontDoor", "-plays", "device", "-class"})
-	if err == nil || !strings.Contains(err.Error(), "leave out -class -plays") {
+func TestAnUnknownDemonstrationIsRefusedPlainly(t *testing.T) {
+	_, err := read([]string{"-demonstration", "backDoor"})
+	if err == nil || !strings.Contains(err.Error(), `there is no demonstration "backDoor": the demonstrations are frontDoor, laserFree`) {
 		t.Fatalf("answered %v", err)
 	}
 }
 
-func TestAnUnknownSceneIsRefusedPlainly(t *testing.T) {
-	_, err := read([]string{"-scene", "backDoor"})
-	if err == nil || !strings.Contains(err.Error(), `there is no scene "backDoor": the scenes are frontDoor, laserFree`) {
-		t.Fatalf("answered %v", err)
+func TestTheFlagsThatDescribedAScenePieceByPieceAreGone(t *testing.T) {
+	for _, gone := range []string{"-scene", "-plays", "-ending", "-seconds", "-class", "-layout", "-value", "-noScreen", "-outOfService", "-refuseCaller", "-expectedEvery"} {
+		if _, err := read([]string{gone, "x"}); err == nil {
+			t.Errorf("%s is still taken", gone)
+		}
 	}
 }

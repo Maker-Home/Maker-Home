@@ -28,13 +28,25 @@ type Answer struct {
 // and is empty where the server sends none. MayCheck says the key holds the permission to make the
 // access check now. Every is how often the server expects to hear from the reader, and zero where it
 // does not say.
+//
+// Demonstration is the name of the demonstration the server tells the reader to play, and empty for
+// none. A demonstration whose name could not be read is NameUnreadable, which no demonstration has, so
+// the reader plays none and checks nothing. DemonstrationEnds is when the server says it ends, and
+// zero where it did not say or could not be read.
 type Guarded struct {
 	InService bool
 	Why       string
 	Screen    plugins.Screen
 	MayCheck  bool
 	Every     time.Duration
+
+	Demonstration     string
+	DemonstrationEnds time.Time
 }
+
+// NameUnreadable is the name of a demonstration the server named in a form the reader cannot read. A
+// name is letters and digits only, so no demonstration is called this.
+const NameUnreadable = "(unreadable)"
 
 // Checker is the one caller of the server, with the reader's key.
 type Checker interface {

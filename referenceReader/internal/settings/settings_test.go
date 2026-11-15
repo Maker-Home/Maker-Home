@@ -96,3 +96,14 @@ func TestEveryOutputIsOptional(t *testing.T) {
 		t.Fatalf("settings %+v", s)
 	}
 }
+
+func TestNoSettingStartsADemonstration(t *testing.T) {
+	for _, text := range []string{
+		`{"server": "https://members.example.org", "demonstration": "frontDoor", "inputs": [{"kind": "typedLines"}], "latch": {"kind": "standIn"}}`,
+		`{"server": "https://members.example.org", "inputs": [{"kind": "typedLines"}], "latch": {"kind": "standIn"}, "outputs": [{"kind": "screen", "demonstration": true, "panel": {"kind": "file", "path": "/tmp/x.png"}}]}`,
+	} {
+		if _, err := Read(write(t, text)); err == nil || !strings.Contains(err.Error(), "demonstration") {
+			t.Fatalf("a setting naming a demonstration answered %v", err)
+		}
+	}
+}

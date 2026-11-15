@@ -14,7 +14,7 @@ func TestEverySceneIsComplete(t *testing.T) {
 		if scene.Screen != nil && scene.Screen.Values[0] != (Value{Name: "heading", Text: SceneHeading}) {
 			t.Errorf("%s's screen does not begin with the scenes' heading", scene.Name)
 		}
-		if scene.Refuses != "" && words[scene.Refuses][0] == "" {
+		if scene.Refuses != "" && said(scene.Refuses)[0] == "" {
 			t.Errorf("%s refuses with %s, which has no words", scene.Name, scene.Refuses)
 		}
 	}
@@ -46,7 +46,7 @@ func TestEveryCardIsScannedInASceneThereIs(t *testing.T) {
 		}
 	}
 	for _, reason := range reasons {
-		said := words[reason]
+		said := said(reason)
 		if said[0] == "" || said[1] == "" || utf8.RuneCountInString(said[0]) > 20 || utf8.RuneCountInString(said[1]) > 20 || labels[reason] == "" {
 			t.Errorf("%s has no words of at most 20 characters, or no label: %q", reason, said)
 		}

@@ -1,5 +1,7 @@
 package standin
 
+import "makerhome/referenceReader/internal/demonstration"
+
 //go:generate go run ../../cmd/demoCards -out ../../demoCards.pdf
 
 // Card is one thing a presenter scans, with what the reader's screen then says. The card page and the
@@ -15,7 +17,9 @@ type Card struct {
 	// Does is what scanning it does, where its label does not say it all.
 	Does string
 	// Scene is the scene the card is scanned in for its two lines and its picture, and After a card
-	// scanned just before it, such as a member already at a machine.
+	// scanned just before it, such as a member already at a machine. Where the scene is also a
+	// demonstration, a reader playing that demonstration shows the same two lines, except for a scene
+	// card, which a demonstration answers with demonstration.Chosen.
 	Scene string
 	After string
 	// Line1 and Line2 are what the reader's screen then says, in Scene.
@@ -69,10 +73,16 @@ var labels = map[string]string{
 	"ruleDenied":           "A rule says no",
 }
 
+// said is the script's two lines for a reason.
+func said(reason string) [2]string {
+	lines, _ := demonstration.Words(reason)
+	return lines
+}
+
 // Cards is every card, in order: one for each scene, then the people, then the refusals.
 func Cards() []Card {
 	var cards []Card
-	for _, scene := range scenes {
+	for _, scene := range scenes() {
 		cards = append(cards, Card{
 			Scan: SceneCard + scene.Name, Label: scene.Title, Group: GroupScenes, Does: scene.Shows,
 			Scene: "frontDoor", Line1: scene.Title, Line2: SceneChanged,
@@ -88,14 +98,14 @@ func Cards() []Card {
 		Card{Scan: "overdue", Label: "A member behind on dues", Group: GroupPeople, Scene: "frontDoor", Line1: "Sam R.", Line2: "Payment overdue",
 			Does: "Let in at a door, with a word about the payment."},
 		Card{Scan: "refuse", Label: labels["certificationMissing"], Group: GroupServer, Scene: "frontDoor",
-			Line1: words["certificationMissing"][0], Line2: words["certificationMissing"][1]},
+			Line1: said("certificationMissing")[0], Line2: said("certificationMissing")[1]},
 	)
 	for _, reason := range reasons {
 		if reason == "certificationMissing" {
 			continue
 		}
 		cards = append(cards, Card{Scan: "refuse-" + reason, Label: labels[reason], Group: GroupServer, Scene: "frontDoor",
-			Line1: words[reason][0], Line2: words[reason][1]})
+			Line1: said(reason)[0], Line2: said(reason)[1]})
 	}
 	does := "The server gives only its reason, and the reader words it."
 	cards = append(cards,

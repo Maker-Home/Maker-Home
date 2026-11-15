@@ -101,24 +101,17 @@ The server notices a reader that goes quiet, but not one that's running with a f
 
 ## On the bench
 
-`standInServer` answers in the member system's place. It answers the access check and the key's state field for field as the real server's first slice does, and plays what the server doesn't have yet: devices with sessions, classes, out of service, updates, health reports and setting up with a code. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
+`standInServer` answers in the member system's place. It answers the access check and the key's state field for field as the real server's first slice does, and plays what the server doesn't have yet: devices with sessions, classes, out of service, demonstrations, updates, health reports and setting up with a code. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
 
 | Flag | What it does |
 |---|---|
-| `-scene frontDoor` | Starts in a named scene (see below), in place of the flags that say what's played: `-plays`, `-ending`, `-seconds`, `-class`, `-layout`, `-value`, `-noScreen`, `-outOfService`, `-refuseCaller` and `-expectedEvery` |
-| `-plays door` | A door, opened for 5 seconds. The default |
-| `-plays device` | A machine with sessions, 300 seconds unless `-seconds` says otherwise |
-| `-ending onOnly` | For a device: scanning again extends the session. The default, `onAndOff`, ends it |
-| `-class` | Sends the `classInSession` waiting screen |
-| `-layout name -value name=text` | Sends any layout and values, each one line |
-| `-noScreen` | Sends an empty screen, so the reader shows its own settings' words |
-| `-outOfService "reason"` | Starts out of service |
-| `-releases folder -offers 0.4.0` | Serves releases from a folder, one folder for each version with its `program` and `statement`, and tells every reader to run that version |
 | `-pages :8080 -setUpLink http://192.0.2.1:8080` | Serves the bench pages on a plain port, including the presenter's page at `/bench`, and puts that address in the link a reader shows with its code |
-| `-refuseCaller code` | Refuses every call as the server refuses a caller: `permissionMissing`, `addressBlocked` or `overLimit` |
-| `-expectedEvery 120` | Says the server expects to hear from the reader every 120 seconds |
+| `-demonstration frontDoor` | Starts by telling the reader to play that demonstration, for two hours |
+| `-releases folder -offers 0.4.0` | Serves releases from a folder, one folder for each version with its `program` and `statement`, and tells every reader to run that version |
 
-What you scan decides the answer. `refuse` is refused as not certified, `refuse-membershipLapsed` (or any other reason in the design) is refused with the stand-in's words for it, and `bare-membershipLapsed` is refused with no words, so the reader shows its own. `overdue` is allowed at a door with "Payment overdue", and `allow` is allowed even in a scene that refuses everyone else. `caller-overLimit` (or `caller-permissionMissing`, `caller-addressBlocked`, `caller-malformed`, `caller-requestTooLarge`) gets that one refusal of the caller, so you can see what the reader does with it. `scene:laserFree` plays that scene. Anything else is allowed, or refused where the scene says so. At a device, another person's scan while a session is open is refused as in use. `sudo systemctl kill -s USR1 makerhome-standin` puts it out of service, and doing it again brings it back.
+The stand-in plays scenes and names demonstrations, which are different things. A scene is the stand-in acting as a real server for one place, such as the front door or the laser cutter. The reader asks it about every scan and switches its relay on the answer, so scenes are how you check the reader's real behaviour at a bench. It starts in `frontDoor`. A demonstration is the server telling the reader to act: the reader plays it by itself, asks nothing, and never switches its relay. The real server will do that too, and the stand-in plays its part.
+
+Outside a demonstration, what you scan decides the answer. `refuse` is refused as not certified, `refuse-membershipLapsed` (or any other reason in the design) is refused with the stand-in's words for it, and `bare-membershipLapsed` is refused with no words, so the reader shows its own. `overdue` is allowed at a door with "Payment overdue", and `allow` is allowed even in a scene that refuses everyone else. `caller-overLimit` (or `caller-permissionMissing`, `caller-addressBlocked`, `caller-malformed`, `caller-requestTooLarge`) gets that one refusal of the caller, so you can see what the reader does with it. `scene:laserFree` plays that scene. Anything else is allowed, or refused where the scene says so. At a device, another person's scan while a session is open is refused as in use. `sudo systemctl kill -s USR1 makerhome-standin` puts it out of service, and doing it again brings it back.
 
 With `-pages`, three plain pages are open to anyone on the network: `/bench` is the presenter's page (see below), `/bench/readers` lists each reader the stand-in has heard from, its version and its health, and the codes waiting to be set up; `/setUp/{code}` is the page a phone opens from a reader's QR code, with one Approve button. A real server never lists waiting codes.
 
@@ -135,34 +128,32 @@ To try the reader with no hardware at all, use `typedLines` and the `standIn` la
 
 ## Giving a demonstration
 
-The reader has no demonstration mode, and won't get one. For a demonstration it runs against the stand-in server as it would against the real one, and the stand-in plays a scene: a door, a machine or a class, with sample words that read like a real place. The reader sends what it scans and does what the answer says.
+A demonstration is something the server tells the reader to do. An admin opens the server's page for the reader, picks a demonstration and starts it. Within a heartbeat the reader stops checking with the server and plays it by itself: it answers every card from the demonstration's script, never switches its relay, and every screen has a black band at the foot that says "Demonstration". Lights and the buzzer still go, so it looks and sounds real. When the admin ends it, or its time runs out (two hours unless the admin says otherwise, a day at most), the reader goes back to checking every scan, by itself.
 
-Put the scene and the pages in the stand-in's flags in `/etc/default/makerhome-standin`, then `sudo systemctl restart makerhome-standin`:
+With the stand-in it's the same, on its bench page:
 
-```sh
-STANDIN_FLAGS=-scene frontDoor -pages :8080 -setUpLink http://<the Pi's address>:8080
-```
+1. Put `-pages :8080 -setUpLink http://<the Pi's address>:8080` in the stand-in's flags in `/etc/default/makerhome-standin` and `sudo systemctl restart makerhome-standin`. Set `"showAnswers": true` in the screen's settings, or answers only show on the light and the buzzer.
+2. Open `http://<the Pi's address>:8080/bench` on a phone or laptop.
+3. Press a demonstration's button under Demonstrations. Within about ten seconds the reader's screen changes and gets the band.
+4. Scan cards from [`demoCards.pdf`](demoCards.pdf): `member`, then `member2` at the laser, `refuse`, and so on. Each card says what the screen should then show, and [`docs/screens`](docs/screens/README.md) has a picture of each.
+5. Press another demonstration to switch, or "End the demonstration" to finish.
 
-Set `"showAnswers": true` in the screen's settings. Without it the panel doesn't draw answers, so a scene card's confirmation and every refusal show only on the light and the buzzer.
+To start in one after a reboot, add `-demonstration frontDoor` to the flags.
 
-| Scene | What it shows |
+| Demonstration | What it shows |
 |---|---|
-| `frontDoor` | A door. The waiting screen has a QR code for the classes, and anyone scanned is let in |
-| `laserFree` | A laser cutter that's free. A scan opens a session until a set time, and scanning again or pressing Done ends it |
-| `laserNeedsClass` | The same machine for someone without the class: every scan is refused as not certified, except `allow` |
-| `printer` | A 3D printer whose session runs on: scanning again gives more time |
-| `classInSession` | The classroom door during Laser Basics |
-| `laserOutOfService` | The laser out of service, on the reader's own screen, with every scan refused |
-| `serverSilent` | A server that never answers: the reader says it can't reach the server and lets nobody in |
-| `ownWords` | A server that sends no waiting screen, so the reader shows its own settings' words |
+| `frontDoor` | Front door. The waiting screen has a QR code for the classes, and anyone scanned is let in |
+| `laserFree` | Laser cutter. A scan opens a session until a set time, and scanning again or pressing Done ends it |
+| `laserNeedsClass` | Laser, class needed. Every scan is refused as not certified, except `allow` |
+| `printer` | 3D printer. Scanning again gives more time |
+| `classInSession` | Class in session. The classroom door during Laser Basics |
+| `laserOutOfService` | Laser out of service. The reader's own out of service screen, with every scan refused |
 
-There are three ways to change the scene while it runs. `-scene` picks the first one. The page at `http://<the Pi's address>:8080/bench` lists the scenes with a button each and marks the one playing; it also marks the machine out of service with your own reason and back, and refuses the reader itself as blocked, too busy or not allowed to check. And a scene card: print [`demoCards.pdf`](demoCards.pdf), scan `scene:laserFree`, and the reader's screen says "Laser cutter, Scene now playing" straight away. The cards for every other answer are on the same page, each with what the screen should say, and [`docs/screens`](docs/screens/README.md) has a picture of each screen.
+Only the server picks the demonstration. A scene card scanned in one says "Chosen at the server, Change it there" and changes nothing. That's one rule to explain, and an admin's page always shows what the reader is really playing. If the server names a demonstration this reader doesn't have, the screen says "No such demonstration" with the band, and every scan is refused; it never quietly goes back to checking. If the server stops answering, the reader keeps playing for half a minute, then says it can't reach the server.
 
-A switch shows within about ten seconds. The reader doesn't ask again straight after an answer, so the new waiting screen arrives with its next heartbeat. Every scene tells the reader the server wants to hear from it every 20 seconds, so it asks every 10. Then the panel draws: every scene has the same heading, so the red bar stays as it is and the draw is the quick one, about two seconds. A scene that starts from flags (no `-scene`) leaves the heartbeat at the settings' 60 seconds until the first switch.
+The bench page also has the scenes, for checking the reader for real, and buttons for out of service and for refusing the reader itself. Each scene has a card too, and a scene card switches the stand-in's scene outside a demonstration.
 
-`serverSilent` holds each call until the reader gives up on it. A scene card still gets through, so scanning `scene:frontDoor` brings it back. Refusing the reader itself from the page is different: the reader sends no scans while it's refused, so only the page can stop it.
-
-To add a scene, add it to the list in [`internal/standin/scenes.go`](internal/standin/scenes.go). Its card, its button and its picture follow. Then make the card page and the pictures again:
+To add a demonstration, add it to the list in [`internal/demonstration/demonstration.go`](internal/demonstration/demonstration.go). Its scene, its card, its button and its pictures follow. A scene only a stand-in plays goes in [`internal/standin/scenes.go`](internal/standin/scenes.go). Then make the card page and the pictures again:
 
 ```sh
 go generate ./internal/standin
@@ -197,6 +188,8 @@ Each of these is a proposal of the reader's, and the real server has none of the
 - The version to run: `GET /api/v1/readers/release`, answered `{"version": "0.4.0"}`, or 204 for none. The files: `GET /api/v1/readers/releases/{version}/statement` and `.../program`, the program with a `Range` from where a cut download stopped. To confirm.
 - The statement's format, its Ed25519 signature, `backFrom` for going back, and where the release key's private half lives. To confirm.
 - Setting up with a code: `POST /api/v1/readers/enrolments` with `{"code": "K7QM3XWD", "proof": "<sha256 of the reader's secret, hex>"}`, answered 201 `{"link": "https://...", "seconds": 600}`; then `POST /api/v1/readers/enrolments/{code}/claim` with `{"secret": "..."}`, answered 202 while waiting, 200 `{"key": "..."}` once, and 404 for a code the server no longer holds or a secret that isn't the code's. Both are called with no key. To confirm.
+- The demonstration in the key's own state, as D240 and R576 set it: `"demonstration": {"name": "laserFree", "endsAt": "2030-01-02T15:04:05Z"}`, or null for none, the name of a layout's form. The reader treats anything there that isn't null as a demonstration, and a name it can't read as one it doesn't have. To confirm.
+- While a key is in a demonstration the server refuses every access check with the code `keyInDemonstration`. The stand-in answers it with 409. The code and the status are to confirm.
 - What the reader guards once it is set up with a code. The steward chooses it on the server, but the reader still takes its device from its settings. To confirm.
 
 ## Next

@@ -1,5 +1,5 @@
-// The card page: demoCards.pdf, a QR code for each card a presenter scans at a reader playing against
-// the stand-in server, grouped and labelled with what it does and what the reader's screen then says.
+// The card page: demoCards.pdf, a QR code for each card a presenter scans at a reader in a
+// demonstration or playing against the stand-in server, grouped and labelled with what it does and what the reader's screen then says.
 // The cards are internal/standin's, so the page follows them. Make it again after a change to them:
 //
 //	go generate ./internal/standin
@@ -36,16 +36,16 @@ func main() {
 }
 
 // introduction is the first page's words under its title.
-const introduction = "Scan these at a reader whose server is the stand-in server. Print on Letter paper at full size, and cut along the grey lines. " +
+const introduction = "Scan these at a reader in a demonstration, or at a reader whose server is the stand-in server. Print on Letter paper at full size, and cut along the grey lines. " +
 	"Under each code is what the reader's screen should then say. The screen draws an answer only where its settings have showAnswers set to true; " +
-	"elsewhere the light and the buzzer give the answer, and a scene still changes the waiting screen. " +
-	"The stand-in's bench page, at /bench on its -pages port, does the same as the scene cards, and more."
+	"elsewhere the light and the buzzer give the answer. " +
+	"In a demonstration the reader answers every card itself and unlocks nothing, and a scene card only says that the demonstration is chosen at the server."
 
 // about says what each group of cards is for.
 var about = map[string]string{
-	standin.GroupScenes:  "Scan one to change what the stand-in plays. The screen names the scene at once, and shows it within about 10 seconds.",
-	standin.GroupPeople:  "Ordinary badges. What each gets depends on the scene playing.",
-	standin.GroupServer:  "Each is refused with the server's own two lines, in any scene.",
+	standin.GroupScenes:  "For a bench: scan one to change what the stand-in server plays for real. The screen names the scene at once, and shows it within about 10 seconds. In a demonstration they change nothing.",
+	standin.GroupPeople:  "Ordinary badges. What each gets depends on the scene or demonstration playing.",
+	standin.GroupServer:  "Each is refused with the server's own two lines, everywhere.",
 	standin.GroupReader:  "The server sends only its reason, and the reader words it itself.",
 	standin.GroupCallers: "The server refuses the reader itself, rather than the person. Each clears by itself.",
 }

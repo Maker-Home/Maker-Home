@@ -392,3 +392,37 @@ func TestAKeyTheServerSendsForACodeMustBeAKey(t *testing.T) {
 		stand.Close()
 	}
 }
+
+func TestTheStateReadCarriesTheDemonstrationAndWhenItEnds(t *testing.T) {
+	ends := time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)
+	for body, want := range map[string]core.Guarded{
+		`{}`:                     {},
+		`{"demonstration":null}`: {},
+		`{"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}`: {Demonstration: "laserFree", DemonstrationEnds: ends},
+		`{"demonstration":{"name":"laserFree"}}`:                                 {Demonstration: "laserFree"},
+		`{"demonstration":{"name":"laserFree","endsAt":"soon"}}`:                 {Demonstration: "laserFree"},
+		`{"demonstration":{"name":"backDoor","endsAt":"2030-01-02T15:04:05Z"}}`:  {Demonstration: "backDoor", DemonstrationEnds: ends},
+		`{"demonstration":{"name":"laser free"}}`:                                {Demonstration: core.NameUnreadable},
+		`{"demonstration":{"name":42}}`:                                          {Demonstration: core.NameUnreadable},
+		`{"demonstration":{}}`:                                                   {Demonstration: core.NameUnreadable},
+		`{"demonstration":"laserFree"}`:                                          {Demonstration: core.NameUnreadable},
+		`{"demonstration":true}`:                                                 {Demonstration: core.NameUnreadable},
+	} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) })
+		guarded, err := client.State(context.Background())
+		if err != nil || guarded.Demonstration != want.Demonstration || !guarded.DemonstrationEnds.Equal(want.DemonstrationEnds) {
+			t.Fatalf("%s: guarded %+v, err %v", body, guarded, err)
+		}
+	}
+}
+
+func TestACheckRefusedForADemonstrationIsToldApart(t *testing.T) {
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusConflict)
+		_, _ = w.Write([]byte(`{"error":{"code":"keyInDemonstration"}}`))
+	})
+	_, err := client.Start(context.Background(), "member")
+	if !errors.Is(err, core.ErrInDemonstration) || errors.Is(err, core.ErrKeyRefused) {
+		t.Fatalf("answered %v", err)
+	}
+}

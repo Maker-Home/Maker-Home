@@ -93,6 +93,10 @@ type Status struct {
 	Code    string
 	Link    string
 	Address string
+	// Demonstration is set to the name of the demonstration the reader is playing, on every status it
+	// shows while it plays one. A screen marks it as a demonstration, and the log writes it as one and
+	// never as a real answer. It is empty otherwise.
+	Demonstration string
 }
 
 // CodeShower is an output that can show a one-time code, such as a screen. A reader with none keeps to

@@ -3,6 +3,7 @@ package screen
 import (
 	"bytes"
 	"image"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -138,6 +139,10 @@ func everyScreen() []plugins.Status {
 	for _, layout := range []string{"allowed", "refused", "message", "welcome", "notALayout"} {
 		statuses = append(statuses, plugins.Status{State: plugins.Refused, Line1: "Not allowed", Line2: "Ask a volunteer", Screen: plugins.NewScreen(layout, nil)})
 	}
+	for _, status := range slices.Clone(statuses) {
+		status.Demonstration = "frontDoor"
+		statuses = append(statuses, status)
+	}
 	return statuses
 }
 
@@ -228,6 +233,10 @@ func TestLongWordsAreFittedOrWrappedAndNeverOverlapOrRunOffInAnyLayout(t *testin
 			}
 			statuses = append(statuses, plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen(layout, values)})
 		}
+	}
+	for _, status := range slices.Clone(statuses) {
+		status.Demonstration = "frontDoor"
+		statuses = append(statuses, status)
 	}
 	for _, status := range statuses {
 		_, lines := render(image.Rect(0, 0, 400, 300), words, status, false)
@@ -451,5 +460,29 @@ func TestAnAnswerTheScreenDoesNotShowIsNoReturn(t *testing.T) {
 	_ = output.Show(plugins.Status{State: plugins.Unreachable, Line1: "Out of order"})
 	if strings.Join(panel.draws, " ") != "plain plain" {
 		t.Fatalf("the draws were %v", panel.draws)
+	}
+}
+
+func TestEveryScreenInADemonstrationCarriesTheMarkWhereNoTextReaches(t *testing.T) {
+	long := plugins.Status{State: plugins.Refused, Line1: strings.Repeat("Wide words everywhere ", 12), Line2: strings.Repeat("More wide words ", 12)}
+	for _, status := range append(everyScreen(), long) {
+		status.Demonstration = "laserFree"
+		_, lines := render(image.Rect(0, 0, 400, 300), words, status, false)
+		mark := lines[len(lines)-1]
+		if mark.text != "Demonstration" || mark.boundary.Min.Y < 270 {
+			t.Fatalf("%v %v: the mark is %q at %v", status.State, status.Screen, mark.text, mark.boundary)
+		}
+		for _, line := range lines[:len(lines)-1] {
+			if line.boundary.Max.Y > 270 {
+				t.Fatalf("%v %v: %q reaches the mark", status.State, status.Screen, line.text)
+			}
+		}
+		picture := Render(image.Rect(0, 0, 400, 300), words, status, false)
+		if picture.RGBAAt(2, 295) != black {
+			t.Fatalf("%v %v: the mark's band is not black", status.State, status.Screen)
+		}
+	}
+	if _, lines := render(image.Rect(0, 0, 60, 45), words, plugins.Status{State: plugins.Ready, Demonstration: "frontDoor"}, false); lines[len(lines)-1].text != "Demo" {
+		t.Fatalf("a narrow panel's mark is %q", lines[len(lines)-1].text)
 	}
 }

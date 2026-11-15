@@ -4,7 +4,7 @@ Work through this with the reader in front of you and the stand-in server runnin
 
 Follow along in a second window with `journalctl -u makerhome-reader -u makerhome-standin -u makerhome-update -f`. If a line doesn't hold, note what you saw and what the journal said. With `-pages :8080` in the stand-in's flags, `http://<the Pi's address>:8080/bench/readers` shows what the stand-in knows of the reader.
 
-The door, device and layout sections below use the stand-in's scenes, so nothing needs restarting between them. Change the scene by scanning its card from [`demoCards.pdf`](../demoCards.pdf), or with its button on `http://<the Pi's address>:8080/bench`. The screen says the scene's name at once, if the screen's settings have `showAnswers` set, and the new waiting screen follows within about ten seconds. The pictures in [`screens`](screens/README.md) show what each screen should look like.
+The door, device and layout sections below use the stand-in's scenes, where it acts as a real server and the relay switches for real, so nothing needs restarting between them. Change the scene by scanning its card from [`demoCards.pdf`](../demoCards.pdf), or with its button under "For a bench" on `http://<the Pi's address>:8080/bench`. The screen says the scene's name at once, if the screen's settings have `showAnswers` set, and the new waiting screen follows within about ten seconds. The pictures in [`screens`](screens/README.md) show what each screen should look like. Demonstrations have a section of their own at the end.
 
 ## Start-up
 
@@ -34,7 +34,7 @@ Scan `scene:laserFree`. Fit a `doneButton` input if you have a button wired.
 12. Scan `member`. The relay clicks on and stays on. The screen shows "Sam R., Laser cutter ready" and "Until" with the time it will end.
 13. Scan `member2`. The screen says "In use" for a few seconds, the relay stays on, and the session screen comes back.
 14. Press Done (or scan `member` again). The relay clicks off and the screen goes back to the device with "Free".
-15. A session that runs out by itself takes the stand-in's flags: set `-plays device -seconds 60` in place of `-scene` and restart the stand-in. Scan, wait a minute without pressing Done. The relay clicks off by itself and the device shows "Free". Put `-scene laserFree` back and restart it.
+15. Scan `scene:laserShort`, then `member`, and wait a minute without pressing Done. The relay clicks off by itself and the device shows "Free".
 16. Scan `scene:printer`, then `member`, and `member` again after a few seconds. The second line says "Session extended" and the relay stays on.
 17. Scan `scene:laserNeedsClass`, then `member`: "Not certified", and the relay stays off. Scan `allow`: a session opens.
 18. Scan `scene:laserOutOfService`. Within about ten seconds, with nobody scanning, the screen says "Out of service", "The lens is being cleaned", and that it clears by itself. Scanning is refused. Scan `scene:laserFree` and the device comes back. The page's "Mark out of service" button, or `sudo systemctl kill -s USR1 makerhome-standin`, does the same with a reason of your own.
@@ -53,3 +53,14 @@ These need the bench kit: the reader installed with `release.pub`, the stand-in'
 22. Offer a good release, and scan a code just before the reader checks. It waits until the relay has clicked off, then stops, and starts on the new version. The journal shows "a new program is in place and on trial", then within a minute "the new program came up healthy and is kept". The bench page shows the new version and no fault.
 23. Set the scanner's `path` in the settings to one that isn't there, and restart the reader. The screen says "Out of order, The scanner or a button is not answering", and `/bench/readers` shows `inputDown` for that input. Put the path back and restart: the fault is gone from the page.
 24. Move the key away and restart the reader, as in 3. The screen shows "Not set up" with a code. Scan the QR code with a phone on the same network, or open the link `/bench/readers` lists, and press Approve. Within ten seconds the reader shows its waiting screen, and `/var/lib/makerhome-reader/key` is there, mode 0400. Put the key back and remove the saved one: `sudo rm /var/lib/makerhome-reader/key`.
+
+## Demonstrations
+
+These use the Demonstrations buttons on `http://<the Pi's address>:8080/bench`. Keep an eye on the relay: it must not click once in this section.
+
+25. Scan `scene:laserFree`, then `member`, so a real session is open and the relay is on. Press "Laser cutter" under Demonstrations. Within about ten seconds the relay clicks off, the screen shows the laser "Free" with a black band at the foot saying "Demonstration", and the journal says "a demonstration begins".
+26. Scan `member`. The light and buzzer go as for a real session, and the screen shows "Sam R., Laser cutter ready" with the band and the time it ends. The relay stays off. Scan `member2`: "In use". Press Done: "Free" again. The journal has no `state=allowed` line for any of it.
+27. Scan `scene:frontDoor`. The screen says "Chosen at the server, Change it there", and the laser stays.
+28. Press "End the demonstration". Within about ten seconds the band is gone and the journal says "a demonstration has ended". Scan `member`: the relay clicks on, for real.
+29. Press "Front door" under Demonstrations, then `sudo systemctl stop makerhome-standin`. For about half a minute the screen keeps the band, then it says "Out of order, Cannot reach the server" with no band. Start the stand-in again: it no longer names a demonstration, so the reader comes back checking for real.
+30. Add `-demonstration printer` to the stand-in's flags and restart both services. The reader comes up in the printer demonstration, with the band. Take the flag out and restart the stand-in.

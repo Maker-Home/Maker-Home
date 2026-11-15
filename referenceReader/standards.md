@@ -37,11 +37,12 @@ How the reference reader is written, for the people who write it and the people 
 | `internal/accesscheck/` | The one caller of the server: the access check, the key's own state, the health report, the release's files and the one-time code |
 | `internal/release/` | What a signed release is: the statement, its signature, and the order of versions |
 | `internal/update/` | An update's two halves: the reader's, which fetches and checks, and root's, which checks again and swaps |
-| `internal/standin/` | What the stand-in server answers, which its program and the tests share: its scenes, the cards a presenter scans, and its bench pages |
+| `internal/demonstration/` | The named demonstrations and the script each plays, which the reader plays from and the stand-in's scenes are made of |
+| `internal/standin/` | What the stand-in server answers, which its program and the tests share: its scenes, the demonstration it names, the cards a presenter scans, and its bench pages |
 | `internal/endtoend/` | The test of the whole reader against the stand-in server, with no hardware |
 | `etc/` | The example settings file, the services that run the reader and the bench's stand-in on the Pi, the script that installs them, and the bench's script that swaps the reader between two servers |
 | `docs/` | The vendor manual for each piece of hardware, with its source and version, and the checklist for a bench |
-| `docs/screens/` | The gallery: a picture of the screen for every scene and every card, which a test draws again and compares |
+| `docs/screens/` | The gallery: a picture of the screen for every scene, every card and every demonstration, which a test draws again and compares |
 | `demoCards.pdf` | The page of cards, made by `cmd/demoCards` and never by hand |
 
 ## The loop and its parts
@@ -70,6 +71,7 @@ How the reference reader is written, for the people who write it and the people 
 
 ## The server's refusals
 - A 200 to the access check is a decision. Only a 200 whose `allowed` is true switches the latch on.
+- A refusal with the code `keyInDemonstration` is neither a fault nor a refused key. The reader asks its state at once, and enters the demonstration it finds.
 - The reader refuses an empty scan, or one over 512 characters, itself, and never sends it.
 - 401 is not set up. The latch stays off.
 - 403 `permissionMissing` is out of order: the reader may not ask now. It sends no check, and asks the key's own state until `access.check.start` is among `permissionsHeld` again. The key's state without that permission is the same.
@@ -143,9 +145,25 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - The server's answer is the only thing that switches the latch on. No setting, flag, build, input or plugin makes the reader allow. A latch plugin switches only when the loop tells it to.
 - During a session the server decides what a scan means. An allowed answer that names the open session with seconds keeps it on for that long from then. One with no seconds says the server has ended it, and the reader switches off and tells it nothing more. A refusal leaves the session as it was. An allowed answer for another session ends the first and tells the server.
 - The stand-in server is a separate program and is never part of the reader. At a bench the reader's real request goes to it.
-- A demonstration is a scene of the stand-in server, never a mode of the reader. A scene card is a credential like any other: the reader sends it, and the stand-in answers it with a refusal.
+- A scene is the stand-in acting as a real server for one place. A scene card is a credential like any other: the reader sends it, and the stand-in answers it with a refusal.
 - A scanned credential is sent as it was scanned, less the line ending. It is never changed, kept, logged or shown. What a person sees is the two lines the server sends back.
 - The latch is off when the reader starts, when it stops, and when anything fails. A server that cannot be reached is a refusal.
+
+## Demonstrations
+- A demonstration is the server telling the reader to act. Its state read names one, with when it ends. The reader then plays the named demonstration from `internal/demonstration`.
+- Only the server's state read starts a demonstration. No setting, flag, build or scanned code starts one.
+- Only the server chooses which demonstration plays. A scene card in a demonstration changes nothing, and says the demonstration is chosen at the server.
+- The latch is never switched on in a demonstration, whatever happens. A demonstration can only keep a door shut.
+- Entering a demonstration ends any session open with the server, as a session ending, and switches the latch off.
+- A scan in a demonstration is not sent to the server. The demonstration's script answers it. It is still never kept, logged or shown.
+- A session in a demonstration plays as a real one does, on the screen alone: its time, Done, and scanning again.
+- Every status the loop shows in a demonstration carries its name. A screen draws a black band at its foot that says "Demonstration", or "Demo" where the word does not fit. The layout draws above the band, so no text reaches it, and the band changes no red pixel.
+- A name the reader does not have, or cannot read, plays no demonstration. The reader shows "No such demonstration" with the band, keeps the latch off and refuses every scan. It never checks with the server under a name it does not know.
+- The heartbeat goes on in a demonstration. When the state read names none, the reader leaves it and asks the server for every scan again.
+- The reader leaves a demonstration by its own clock at the end time the server gave, and asks its state at once. An end time that has passed when the read arrives, or is more than 25 hours ahead, says the Pi's clock and the server's disagree. The reader then keeps to the server's reads to end it.
+- A refused key or a refused call ends a demonstration at once. A heartbeat with no answer leaves it playing for 30 seconds from the first one. Then the reader leaves it and shows the server as out of reach.
+- Lights and a buzzer show a demonstration's answers as they would real ones. The log says when a demonstration begins and ends and which, and writes its screens as a demonstration's, never as a state.
+- Faults, the health report and fetching an update go on in a demonstration. The reader does not stop for an update while one plays.
 
 ## What is kept on the Pi
 - One secret: the reader's key. It is in a file of its own, owned by the reader's user, mode 0400. It is never in the settings file, on the command line, in a log or in the repository.
@@ -178,5 +196,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with a code have tests against the stand-in. The swap is tested against a temporary folder.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.
 - Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.
-- Every scene and every card has a picture in `docs/screens`, drawn through the loop, the layouts and the file panel. A picture that differs from the one kept fails the test until it is made again with `REMAKE_SCREENS=1`.
+- Every card whose scene is also a demonstration is scanned at the whole reader in that demonstration, and shows its card's two lines, or for a scene card the lines that say the demonstration is chosen at the server.
+- Each rule under Demonstrations has a test, in the loop and against the stand-in.
+- Every scene, every card and every demonstration has a picture in `docs/screens`, drawn through the loop, the layouts and the file panel. A picture that differs from the one kept fails the test until it is made again with `REMAKE_SCREENS=1`.
 - `demoCards.pdf` is what `cmd/demoCards` makes from the cards, byte for byte, or a test fails.

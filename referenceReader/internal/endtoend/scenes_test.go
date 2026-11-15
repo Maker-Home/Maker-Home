@@ -112,7 +112,7 @@ func TestTheBenchPageSwitchesScenesAndService(t *testing.T) {
 			t.Fatalf("the page does not list %s", scene.Title)
 		}
 	}
-	if !strings.Contains(string(text), "Playing now: <strong>Front door</strong>") || !strings.Contains(string(text), "refuse-ageLimit") {
+	if !strings.Contains(string(text), "Playing for real: <strong>Front door</strong>") || !strings.Contains(string(text), "refuse-ageLimit") {
 		t.Fatal("the page does not say what is playing or list what to scan")
 	}
 

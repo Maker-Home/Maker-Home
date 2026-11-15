@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"makerhome/referenceReader/internal/core"
+	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/plugins"
 )
 
@@ -105,16 +106,47 @@ func (c *Client) End(ctx context.Context, sessionID string) error {
 }
 
 // keyState is the part of the key's own state the reader uses (GET /api/v1/integrationKeys/current):
-// the permissions the key holds, how often the server expects to hear from it, and the screen to show
-// while it waits. inService and outOfServiceReason are not in the server's first slice: a missing
-// inService counts as in service, and both are read where they come, as the stand-in sends them for a
-// device out of service.
+// the permissions the key holds, how often the server expects to hear from it, the screen to show
+// while it waits, and the demonstration it is in. inService and outOfServiceReason are not in the
+// server's first slice: a missing inService counts as in service, and both are read where they come,
+// as the stand-in sends them for a device out of service.
 type keyState struct {
-	PermissionsHeld      []string `json:"permissionsHeld"`
-	ExpectedEverySeconds *int     `json:"expectedEverySeconds"`
-	InService            *bool    `json:"inService"`
-	OutOfServiceReason   string   `json:"outOfServiceReason"`
-	Screen               *screen  `json:"screen"`
+	PermissionsHeld      []string        `json:"permissionsHeld"`
+	ExpectedEverySeconds *int            `json:"expectedEverySeconds"`
+	InService            *bool           `json:"inService"`
+	OutOfServiceReason   string          `json:"outOfServiceReason"`
+	Screen               *screen         `json:"screen"`
+	Demonstration        json.RawMessage `json:"demonstration"`
+}
+
+// demonstrationNamed reads the demonstration the key is in (docs/design.md D240): null or absent for
+// none, and otherwise {"name": "...", "endsAt": "<UTC, ISO 8601>"}. Nothing in it can fail the read.
+// Anything there that is not null is a demonstration, so a name that is missing, or not of a
+// demonstration's form, is NameUnreadable, which the reader plays as one it does not have and never
+// as real checking. An end time that cannot be read is none.
+func demonstrationNamed(raw json.RawMessage) (string, time.Time) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return "", time.Time{}
+	}
+	var sent struct {
+		Name   any `json:"name"`
+		EndsAt any `json:"endsAt"`
+	}
+	if json.Unmarshal(trimmed, &sent) != nil {
+		return core.NameUnreadable, time.Time{}
+	}
+	name, _ := sent.Name.(string)
+	if !demonstration.WellFormed(name) {
+		name = core.NameUnreadable
+	}
+	var ends time.Time
+	if text, ok := sent.EndsAt.(string); ok {
+		if parsed, err := time.Parse(time.RFC3339, text); err == nil {
+			ends = parsed
+		}
+	}
+	return name, ends
 }
 
 // CheckPermission is the permission a key must hold for the reader to make the access check.
@@ -184,6 +216,7 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	if state.Screen != nil && state.Screen.Layout != "" {
 		guarded.Screen = plugins.NewScreen(state.Screen.Layout, state.Screen.Values)
 	}
+	guarded.Demonstration, guarded.DemonstrationEnds = demonstrationNamed(state.Demonstration)
 	return guarded, nil
 }
 
@@ -229,6 +262,8 @@ func refused(response *http.Response) *StatusError {
 	switch {
 	case e.Status == http.StatusUnauthorized || e.Code == "noCredential":
 		e.kind = core.ErrKeyRefused
+	case e.Code == demonstration.RefusalCode:
+		e.kind = core.ErrInDemonstration
 	case e.Code == "permissionMissing":
 		e.kind = core.ErrMayNotAsk
 	case e.Code == "addressBlocked":

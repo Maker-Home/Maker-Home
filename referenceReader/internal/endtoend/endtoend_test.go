@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,6 +80,21 @@ type rig struct {
 	ready  chan struct{}
 	// stopsAs is the reason of the last status the reader shows as it stops.
 	stopsAs string
+	// everOn counts every time the loop switched the latch on.
+	everOn atomic.Int32
+}
+
+// watched is the rig's latch, counting every time it is switched on.
+type watched struct {
+	*latch.Latch
+	on *atomic.Int32
+}
+
+func (w watched) Set(on bool) error {
+	if on {
+		w.on.Add(1)
+	}
+	return w.Latch.Set(on)
 }
 
 func start(t *testing.T, o standin.Options, key, device string, more ...func(*rig, *core.Options)) *rig {
@@ -90,7 +106,7 @@ func start(t *testing.T, o standin.Options, key, device string, more ...func(*ri
 	r.typed = typed
 	log := slog.New(slog.DiscardHandler)
 	options := core.Options{
-		Latch: r.latch, Log: log, Address: func() string { return "192.0.2.1" },
+		Latch: watched{r.latch, &r.everOn}, Log: log, Address: func() string { return "192.0.2.1" },
 		Heartbeat: 150 * time.Millisecond, Misses: 2, RefusedFor: 300 * time.Millisecond, RepeatGuard: 100 * time.Millisecond,
 		KeyCheck: 100 * time.Millisecond, CallTimeout: 2 * time.Second, OpenFor: time.Second,
 		Connect: func() (core.Checker, error) {

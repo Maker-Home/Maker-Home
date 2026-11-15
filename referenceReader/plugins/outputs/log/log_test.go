@@ -27,3 +27,13 @@ func TestTheLogWritesTheStateAndReasonAndNeverWordsForAPerson(t *testing.T) {
 		t.Fatalf("the log did not write the state and reason: %s", text)
 	}
 }
+
+func TestInADemonstrationNoLineReadsAsARealAnswer(t *testing.T) {
+	var logged bytes.Buffer
+	output := Output{Log: slog.New(slog.NewTextHandler(&logged, nil))}
+	_ = output.Show(plugins.Status{State: plugins.Allowed, Line1: "Sam R.", Demonstration: "frontDoor"})
+	text := logged.String()
+	if strings.Contains(text, "state=") || strings.Contains(text, "Sam") || !strings.Contains(text, "demonstration=frontDoor") || !strings.Contains(text, "nothing switched") {
+		t.Fatalf("the log wrote %s", text)
+	}
+}
