@@ -2,12 +2,13 @@
 // for a bench with no member system. What it answers is internal/standin's. This program reads its
 // flags, makes its certificate and listens. It is never part of the reader and never guards anything.
 //
-// Sent the signal USR1, it marks what it plays out of service, and sent it again, back in service.
+// With -scene it starts playing a named scene, and with no -scene, what its other flags say. Sent the
+// signal USR1, it marks what it plays out of service, and sent it again, back in service.
 //
-// With -pages it also answers two bench pages on a plain port: the readers it has heard from, at
-// /bench/readers, and the page a phone opens from a reader's one-time code, at /setUp/{code}. A phone
-// does not trust the stand-in's own certificate, so these are the only things on a plain port, and
-// never the API.
+// With -pages it also answers the bench pages on a plain port: the presenter's page of scenes and
+// buttons, at /bench, the readers it has heard from, at /bench/readers, and the page a phone opens from
+// a reader's one-time code, at /setUp/{code}. A phone does not trust the stand-in's own certificate, so
+// these are the only things on a plain port, and never the API.
 package main
 
 import (
@@ -17,6 +18,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -48,36 +50,66 @@ func (v *values) Set(text string) error {
 	return nil
 }
 
-func main() {
-	listen := flag.String("listen", "127.0.0.1:8443", "the address to answer on")
-	folder := flag.String("folder", "standInServer", "where the stand-in's certificate is kept")
-	names := flag.String("names", "localhost,127.0.0.1", "the names and addresses the reader calls it by")
-	plays := flag.String("plays", "door", "what the stand-in plays: door, or device, which opens sessions")
-	ending := flag.String("ending", "onAndOff", "how a device's session ends: onAndOff, by scanning off or Done, or onOnly, where a scan extends it")
-	seconds := flag.Int("seconds", 0, "how long an allowed answer leaves the latch on: for a door 0, which leaves it to the reader's settings, as the server does, and for a device 300, when left out")
-	class := flag.Bool("class", false, "send the classInSession waiting screen")
-	layout := flag.String("layout", "", "send this layout as the waiting screen, with the -value flags as its values")
-	noScreen := flag.Bool("noScreen", false, "send no waiting screen, so the reader shows the words in its own settings")
-	outOfService := flag.String("outOfService", "", "start out of service, with this reason")
-	releases := flag.String("releases", "", "a folder of releases, one folder for each version holding its program and statement")
-	offers := flag.String("offers", "", "the version every reader is told to run, from -releases")
-	pages := flag.String("pages", "", "an address for the bench's pages on a plain port, such as :8080, for a phone")
-	setUpLink := flag.String("setUpLink", "", "the start of the link a reader shows with its one-time code, such as http://192.0.2.1:8080; the stand-in's own address when left out")
-	codeSeconds := flag.Int("codeSeconds", 600, "how long a one-time code is good for")
-	refuseCaller := flag.String("refuseCaller", "", "refuse every keyed call as the server refuses a caller: permissionMissing, addressBlocked or overLimit")
-	expectedEvery := flag.Int("expectedEvery", 0, "how often, in seconds, the key's state says the server expects to hear from it; 0 sends none")
-	var sent values
-	flag.Var(&sent, "value", "a value of the waiting screen, as name=text, one line; give it more than once")
-	flag.Parse()
-	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+// describes are the flags that say what is played, which -scene says instead.
+var describes = map[string]bool{
+	"plays": true, "ending": true, "seconds": true, "class": true, "layout": true, "value": true,
+	"noScreen": true, "outOfService": true, "refuseCaller": true, "expectedEvery": true,
+}
 
+// started is what the program runs with, read from its flags.
+type started struct {
+	options                       standin.Options
+	scene                         string
+	listen, folder, names, pages  string
+	plays, ending, screen, offers string
+}
+
+// read reads the flags and checks them. The error says in plain words what is wrong.
+func read(args []string) (started, error) {
+	flags := flag.NewFlagSet("standInServer", flag.ContinueOnError)
+	listen := flags.String("listen", "127.0.0.1:8443", "the address to answer on")
+	folder := flags.String("folder", "standInServer", "where the stand-in's certificate is kept")
+	names := flags.String("names", "localhost,127.0.0.1", "the names and addresses the reader calls it by")
+	plays := flags.String("plays", "door", "what the stand-in plays: door, or device, which opens sessions")
+	ending := flags.String("ending", "onAndOff", "how a device's session ends: onAndOff, by scanning off or Done, or onOnly, where a scan extends it")
+	seconds := flags.Int("seconds", 0, "how long an allowed answer leaves the latch on: for a door 0, which leaves it to the reader's settings, as the server does, and for a device 300, when left out")
+	class := flags.Bool("class", false, "send the classInSession waiting screen")
+	layout := flags.String("layout", "", "send this layout as the waiting screen, with the -value flags as its values")
+	noScreen := flags.Bool("noScreen", false, "send no waiting screen, so the reader shows the words in its own settings")
+	outOfService := flags.String("outOfService", "", "start out of service, with this reason")
+	releases := flags.String("releases", "", "a folder of releases, one folder for each version holding its program and statement")
+	offers := flags.String("offers", "", "the version every reader is told to run, from -releases")
+	pages := flags.String("pages", "", "an address for the bench's pages on a plain port, such as :8080, for a phone")
+	setUpLink := flags.String("setUpLink", "", "the start of the link a reader shows with its one-time code, such as http://192.0.2.1:8080; the stand-in's own address when left out")
+	codeSeconds := flags.Int("codeSeconds", 600, "how long a one-time code is good for")
+	refuseCaller := flags.String("refuseCaller", "", "refuse every keyed call as the server refuses a caller: permissionMissing, addressBlocked or overLimit")
+	expectedEvery := flags.Int("expectedEvery", 0, "how often, in seconds, the key's state says the server expects to hear from it; 0 sends none")
+	var sent values
+	flags.Var(&sent, "value", "a value of the waiting screen, as name=text, one line; give it more than once")
+	scene := flags.String("scene", "", "start playing this scene, which says all that -plays, -ending, -seconds, -class, -layout, -value, -noScreen, -outOfService, -refuseCaller and -expectedEvery would: "+strings.Join(standin.SceneNames(), ", "))
+	if err := flags.Parse(args); err != nil {
+		return started{}, err
+	}
+
+	if *scene != "" {
+		if _, err := standin.FindScene(*scene); err != nil {
+			return started{}, err
+		}
+		var both []string
+		flags.Visit(func(f *flag.Flag) {
+			if describes[f.Name] {
+				both = append(both, "-"+f.Name)
+			}
+		})
+		if len(both) > 0 {
+			return started{}, fmt.Errorf("-scene says what is played, so leave out %s, or leave out -scene", strings.Join(both, " "))
+		}
+	}
 	if *plays != "door" && *plays != "device" {
-		log.Error("the stand-in server could not start", "error", fmt.Sprintf("%q is not door or device", *plays))
-		os.Exit(2)
+		return started{}, fmt.Errorf("%q is not door or device", *plays)
 	}
 	if *ending != "onAndOff" && *ending != "onOnly" {
-		log.Error("the stand-in server could not start", "error", fmt.Sprintf("%q is not onAndOff or onOnly", *ending))
-		os.Exit(2)
+		return started{}, fmt.Errorf("%q is not onAndOff or onOnly", *ending)
 	}
 	screen := standin.Welcome()
 	switch {
@@ -91,33 +123,69 @@ func main() {
 		screen = standin.DeviceScreen()
 	}
 	if *refuseCaller != "" && *refuseCaller != "permissionMissing" && *refuseCaller != "addressBlocked" && *refuseCaller != "overLimit" {
-		log.Error("the stand-in server could not start", "error", fmt.Sprintf("%q is not permissionMissing, addressBlocked or overLimit", *refuseCaller))
-		os.Exit(2)
+		return started{}, fmt.Errorf("%q is not permissionMissing, addressBlocked or overLimit", *refuseCaller)
 	}
 	if *offers != "" && *releases == "" {
-		log.Error("the stand-in server could not start", "error", "-offers needs -releases, the folder its files are in")
-		os.Exit(2)
-	}
-	if *releases != "" {
-		if err := os.MkdirAll(*releases, 0o755); err != nil {
-			log.Error("the stand-in server could not start", "error", fmt.Errorf("making the folder of releases: %w", err))
-			os.Exit(1)
-		}
+		return started{}, fmt.Errorf("-offers needs -releases, the folder its files are in")
 	}
 	if *setUpLink == "" {
 		_, port, _ := net.SplitHostPort(*listen)
 		*setUpLink = "https://" + net.JoinHostPort(strings.Split(*names, ",")[0], port)
 	}
-	stand := standin.New(standin.Options{
-		Device: *plays == "device", OnAndOff: *ending == "onAndOff", Seconds: *seconds,
-		Screen: screen, OutOfService: *outOfService, Log: log,
-		Releases: *releases, Offers: *offers, SetUpLink: *setUpLink, CodeSeconds: *codeSeconds,
-		RefuseCaller: *refuseCaller, ExpectedEvery: *expectedEvery,
-	})
-	if *pages != "" {
-		plain := &http.Server{Addr: *pages, Handler: stand.PagesHandler(), ReadHeaderTimeout: 5 * time.Second}
+	layoutName := "none"
+	if screen != nil {
+		layoutName = screen.Layout
+	}
+	return started{
+		options: standin.Options{
+			Device: *plays == "device", OnAndOff: *ending == "onAndOff", Seconds: *seconds,
+			Screen: screen, OutOfService: *outOfService,
+			Releases: *releases, Offers: *offers, SetUpLink: *setUpLink, CodeSeconds: *codeSeconds,
+			RefuseCaller: *refuseCaller, ExpectedEvery: *expectedEvery,
+		},
+		scene: *scene, listen: *listen, folder: *folder, names: *names, pages: *pages,
+		plays: *plays, ending: *ending, screen: layoutName, offers: *offers,
+	}, nil
+}
+
+// serve makes the stand-in its flags describe, playing the scene they name.
+func (s started) serve(log *slog.Logger) (*standin.Server, error) {
+	s.options.Log = log
+	stand := standin.New(s.options)
+	if s.scene != "" {
+		if err := stand.Play(s.scene); err != nil {
+			return nil, err
+		}
+	}
+	return stand, nil
+}
+
+func main() {
+	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	run, err := read(os.Args[1:])
+	if errors.Is(err, flag.ErrHelp) {
+		os.Exit(0)
+	}
+	if err != nil {
+		log.Error("the stand-in server could not start", "error", err)
+		os.Exit(2)
+	}
+	if run.options.Releases != "" {
+		if err := os.MkdirAll(run.options.Releases, 0o755); err != nil {
+			log.Error("the stand-in server could not start", "error", fmt.Errorf("making the folder of releases: %w", err))
+			os.Exit(1)
+		}
+	}
+	stand, err := run.serve(log)
+	if err != nil {
+		log.Error("the stand-in server could not start", "error", err)
+		os.Exit(2)
+	}
+	listen, folder, names, pages, setUpLink := run.listen, run.folder, run.names, run.pages, run.options.SetUpLink
+	if pages != "" {
+		plain := &http.Server{Addr: pages, Handler: stand.PagesHandler(), ReadHeaderTimeout: 5 * time.Second}
 		go func() {
-			log.Info("the bench's pages are on a plain port, for a phone", "address", *pages, "readers", "/bench/readers", "setUp", *setUpLink+"/setUp/{code}")
+			log.Info("the bench's pages are on a plain port, for a phone", "address", pages, "scenes", "/bench", "readers", "/bench/readers", "setUp", setUpLink+"/setUp/{code}")
 			if err := plain.ListenAndServe(); err != nil {
 				log.Error("the bench's pages stopped", "error", err)
 			}
@@ -132,17 +200,18 @@ func main() {
 		}
 	}()
 
-	certificate, key, err := certificateIn(*folder, strings.Split(*names, ","))
+	certificate, key, err := certificateIn(folder, strings.Split(names, ","))
 	if err != nil {
 		log.Error("the stand-in server could not make its certificate", "error", err)
 		os.Exit(1)
 	}
-	server := &http.Server{Addr: *listen, Handler: stand.Handler(), ReadHeaderTimeout: 5 * time.Second}
-	layoutName := "none"
-	if screen != nil {
-		layoutName = screen.Layout
+	server := &http.Server{Addr: listen, Handler: stand.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	authority := filepath.Join(folder, "authority.pem")
+	if run.scene != "" {
+		log.Info("the stand-in server is answering", "address", listen, "scene", run.scene, "offers", run.offers, "authority", authority)
+	} else {
+		log.Info("the stand-in server is answering", "address", listen, "plays", run.plays, "ending", run.ending, "screen", run.screen, "offers", run.offers, "refuseCaller", run.options.RefuseCaller, "authority", authority)
 	}
-	log.Info("the stand-in server is answering", "address", *listen, "plays", *plays, "ending", *ending, "screen", layoutName, "offers", *offers, "refuseCaller", *refuseCaller, "authority", filepath.Join(*folder, "authority.pem"))
 	if err := server.ListenAndServeTLS(certificate, key); err != nil {
 		log.Error("the stand-in server stopped", "error", err)
 		os.Exit(1)

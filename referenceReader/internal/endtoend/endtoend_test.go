@@ -176,29 +176,19 @@ func TestADoorOpensForItsSecondsAndCloses(t *testing.T) {
 }
 
 func TestADoorRefusesWithTheServersWordsOrItsOwnAndNeverOpens(t *testing.T) {
-	r := start(t, standin.Options{Seconds: 1}, "benchKey", "")
+	r := inScene(t, "frontDoor")
 	r.waitForState(plugins.Ready)
-	for scanned, want := range map[string][2]string{
-		"refuse":                    {"Not certified", "Take Laser Basics"},
-		"refuse-ageLimit":           {"Age limit", "Members 18 and over"},
-		"refuse-membershipLapsed":   {"Dues not paid", "Pay to use this"},
-		"refuse-credentialUnknown":  {"Code not known", "Ask for a new one"},
-		"refuse-suspended":          {"Access suspended", "Ask an admin"},
-		"refuse-noMembership":       {"No membership", "Join to use this"},
-		"refuse-membershipPending":  {"Not a member yet", "Finish joining"},
-		"refuse-membershipPaused":   {"Membership paused", "Resume to use this"},
-		"bare-membershipLapsed":     {"Dues not paid", "Pay to use this"},
-		"bare-guardianRequired":     {"Guardian needed", "Come with your guardian"},
-		"bare-certificationMissing": {"Not certified", "Take the class for it first"},
-		"bare-somethingNew":         {"Not allowed", ""},
-	} {
-		r.scan(scanned)
-		refused := r.waitFor(scanned+" refused", func(s plugins.Status) bool { return s.State == plugins.Refused && s.Line1 == want[0] })
-		if refused.Line2 != want[1] || strings.Contains(refused.Line1+refused.Line2, scanned) {
-			t.Fatalf("%s showed %q, %q", scanned, refused.Line1, refused.Line2)
+	for _, card := range standin.Cards() {
+		if card.Group != standin.GroupServer && card.Group != standin.GroupReader {
+			continue
+		}
+		r.scan(card.Scan)
+		refused := r.waitFor(card.Scan+" refused", func(s plugins.Status) bool { return s.State == plugins.Refused && s.Line1 == card.Line1 })
+		if refused.Line2 != card.Line2 || strings.Contains(refused.Line1+refused.Line2, card.Scan) {
+			t.Fatalf("%s showed %q, %q", card.Scan, refused.Line1, refused.Line2)
 		}
 		if r.latch.IsOn() {
-			t.Fatalf("%s switched the latch on", scanned)
+			t.Fatalf("%s switched the latch on", card.Scan)
 		}
 		r.waitForState(plugins.Ready)
 	}
@@ -254,7 +244,8 @@ func device(t *testing.T, onAndOff bool, seconds int) *rig {
 }
 
 func TestADeviceSessionOpensAndDoneEndsItAndTheServerIsTold(t *testing.T) {
-	r := device(t, true, 60)
+	r := inScene(t, "laserFree")
+	r.waitForState(plugins.Ready)
 	r.scan("member-one")
 	session := r.waitForState(plugins.Allowed)
 	if !session.Session || session.Until.Before(time.Now().Add(50*time.Second)) || !r.latch.IsOn() {
@@ -307,7 +298,8 @@ func TestOnOnlyAScanExtendsTheSession(t *testing.T) {
 }
 
 func TestOnAndOffScanningAgainEndsTheSession(t *testing.T) {
-	r := device(t, true, 60)
+	r := inScene(t, "laserFree")
+	r.waitForState(plugins.Ready)
 	r.scan("member-one")
 	r.waitForState(plugins.Allowed)
 	time.Sleep(200 * time.Millisecond)
@@ -317,7 +309,8 @@ func TestOnAndOffScanningAgainEndsTheSession(t *testing.T) {
 }
 
 func TestOutOfServiceIsShownWithNobodyScanningAndClears(t *testing.T) {
-	r := device(t, true, 60)
+	r := inScene(t, "laserFree")
+	r.waitForState(plugins.Ready)
 	r.stand.SetOutOfService("The lens is cracked")
 	shown := r.waitForState(plugins.OutOfService)
 	if shown.Line2 != "The lens is cracked" || !shown.Screen.IsZero() {

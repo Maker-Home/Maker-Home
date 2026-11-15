@@ -105,6 +105,7 @@ The server notices a reader that goes quiet, but not one that's running with a f
 
 | Flag | What it does |
 |---|---|
+| `-scene frontDoor` | Starts in a named scene (see below), in place of the flags that say what's played: `-plays`, `-ending`, `-seconds`, `-class`, `-layout`, `-value`, `-noScreen`, `-outOfService`, `-refuseCaller` and `-expectedEvery` |
 | `-plays door` | A door, opened for 5 seconds. The default |
 | `-plays device` | A machine with sessions, 300 seconds unless `-seconds` says otherwise |
 | `-ending onOnly` | For a device: scanning again extends the session. The default, `onAndOff`, ends it |
@@ -113,13 +114,13 @@ The server notices a reader that goes quiet, but not one that's running with a f
 | `-noScreen` | Sends an empty screen, so the reader shows its own settings' words |
 | `-outOfService "reason"` | Starts out of service |
 | `-releases folder -offers 0.4.0` | Serves releases from a folder, one folder for each version with its `program` and `statement`, and tells every reader to run that version |
-| `-pages :8080 -setUpLink http://192.0.2.1:8080` | Serves the bench pages on a plain port, and puts that address in the link a reader shows with its code |
+| `-pages :8080 -setUpLink http://192.0.2.1:8080` | Serves the bench pages on a plain port, including the presenter's page at `/bench`, and puts that address in the link a reader shows with its code |
 | `-refuseCaller code` | Refuses every call as the server refuses a caller: `permissionMissing`, `addressBlocked` or `overLimit` |
 | `-expectedEvery 120` | Says the server expects to hear from the reader every 120 seconds |
 
-What you scan decides the answer. `refuse` is refused as not certified, `refuse-membershipLapsed` (or any other reason) is refused with the server's words for it, and `bare-membershipLapsed` is refused with no words, so the reader shows its own. Every reason of the server's first slice works this way: `credentialUnknown`, `suspended`, `noMembership`, `membershipPending`, `membershipLapsed` and `membershipPaused`. `overdue` is allowed with "Payment overdue". `caller-overLimit` (or `caller-permissionMissing`, `caller-addressBlocked`, `caller-malformed`) gets that one refusal of the caller, so you can see what the reader does with it. Anything else is allowed. At a device, another person's scan while a session is open is refused as in use. `sudo systemctl kill -s USR1 makerhome-standin` puts it out of service, and doing it again brings it back.
+What you scan decides the answer. `refuse` is refused as not certified, `refuse-membershipLapsed` (or any other reason in the design) is refused with the stand-in's words for it, and `bare-membershipLapsed` is refused with no words, so the reader shows its own. `overdue` is allowed at a door with "Payment overdue", and `allow` is allowed even in a scene that refuses everyone else. `caller-overLimit` (or `caller-permissionMissing`, `caller-addressBlocked`, `caller-malformed`, `caller-requestTooLarge`) gets that one refusal of the caller, so you can see what the reader does with it. `scene:laserFree` plays that scene. Anything else is allowed, or refused where the scene says so. At a device, another person's scan while a session is open is refused as in use. `sudo systemctl kill -s USR1 makerhome-standin` puts it out of service, and doing it again brings it back.
 
-With `-pages`, two plain pages are open to anyone on the network: `/bench/readers` lists each reader the stand-in has heard from, its version and its health, and the codes waiting to be set up; `/setUp/{code}` is the page a phone opens from a reader's QR code, with one Approve button. A real server never lists waiting codes.
+With `-pages`, three plain pages are open to anyone on the network: `/bench` is the presenter's page (see below), `/bench/readers` lists each reader the stand-in has heard from, its version and its health, and the codes waiting to be set up; `/setUp/{code}` is the page a phone opens from a reader's QR code, with one Approve button. A real server never lists waiting codes.
 
 A phone won't trust the stand-in's home-made certificate, so on its HTTPS port it shows "Your connection is not private" and needs several taps to get past. That's why the bench pages are on a plain port too. On that one the phone's browser shows "Not secure" in the address bar and opens the page anyway. Set `-setUpLink` to the Pi's own address and the `-pages` port, so the QR code points there. The API itself is never on the plain port. The real server does this on its own signed-in pages.
 
@@ -131,6 +132,57 @@ sudo update-ca-certificates
 ```
 
 To try the reader with no hardware at all, use `typedLines` and the `standIn` latch. [`docs/benchChecklist.md`](docs/benchChecklist.md) is the list to work through at a real door or machine, and has the demonstrations of updates, faults and setting up with a code.
+
+## Giving a demonstration
+
+The reader has no demonstration mode, and won't get one. For a demonstration it runs against the stand-in server as it would against the real one, and the stand-in plays a scene: a door, a machine or a class, with sample words that read like a real place. The reader sends what it scans and does what the answer says.
+
+Put the scene and the pages in the stand-in's flags in `/etc/default/makerhome-standin`, then `sudo systemctl restart makerhome-standin`:
+
+```sh
+STANDIN_FLAGS=-scene frontDoor -pages :8080 -setUpLink http://<the Pi's address>:8080
+```
+
+Set `"showAnswers": true` in the screen's settings. Without it the panel doesn't draw answers, so a scene card's confirmation and every refusal show only on the light and the buzzer.
+
+| Scene | What it shows |
+|---|---|
+| `frontDoor` | A door. The waiting screen has a QR code for the classes, and anyone scanned is let in |
+| `laserFree` | A laser cutter that's free. A scan opens a session until a set time, and scanning again or pressing Done ends it |
+| `laserNeedsClass` | The same machine for someone without the class: every scan is refused as not certified, except `allow` |
+| `printer` | A 3D printer whose session runs on: scanning again gives more time |
+| `classInSession` | The classroom door during Laser Basics |
+| `laserOutOfService` | The laser out of service, on the reader's own screen, with every scan refused |
+| `serverSilent` | A server that never answers: the reader says it can't reach the server and lets nobody in |
+| `ownWords` | A server that sends no waiting screen, so the reader shows its own settings' words |
+
+There are three ways to change the scene while it runs. `-scene` picks the first one. The page at `http://<the Pi's address>:8080/bench` lists the scenes with a button each and marks the one playing; it also marks the machine out of service with your own reason and back, and refuses the reader itself as blocked, too busy or not allowed to check. And a scene card: print [`demoCards.pdf`](demoCards.pdf), scan `scene:laserFree`, and the reader's screen says "Laser cutter, Scene now playing" straight away. The cards for every other answer are on the same page, each with what the screen should say, and [`docs/screens`](docs/screens/README.md) has a picture of each screen.
+
+A switch shows within about ten seconds. The reader doesn't ask again straight after an answer, so the new waiting screen arrives with its next heartbeat. Every scene tells the reader the server wants to hear from it every 20 seconds, so it asks every 10. Then the panel draws: every scene has the same heading, so the red bar stays as it is and the draw is the quick one, about two seconds. A scene that starts from flags (no `-scene`) leaves the heartbeat at the settings' 60 seconds until the first switch.
+
+`serverSilent` holds each call until the reader gives up on it. A scene card still gets through, so scanning `scene:frontDoor` brings it back. Refusing the reader itself from the page is different: the reader sends no scans while it's refused, so only the page can stop it.
+
+To add a scene, add it to the list in [`internal/standin/scenes.go`](internal/standin/scenes.go). Its card, its button and its picture follow. Then make the card page and the pictures again:
+
+```sh
+go generate ./internal/standin
+REMAKE_SCREENS=1 go test ./internal/endtoend -run TestTheGallery
+```
+
+### Switching the bench between servers
+
+[`etc/bench.sh`](etc/bench.sh) points a bench Pi's reader at the stand-in or at the real server. It keeps two pairs of settings and key under `/etc/makerhome-reader/bench`, readable by root only, puts one in place and restarts the reader. It never prints a key, and it refuses to do anything if a pair is missing a file. It's for a bench only.
+
+```sh
+sudo sh bench.sh save real       # once, while the reader works against the real server
+sudo sh bench.sh use standIn     # the stand-in
+sudo sh bench.sh use real        # and back
+sudo sh bench.sh show
+```
+
+The stand-in's pair is made by hand: its settings, with `"server": "https://localhost:8443"`, and a key go in `/etc/makerhome-reader/bench/standIn/` as `settings.json` and `key`. The stand-in takes any key but `revoked` and `notReader`.
+
+Before it switches it saves the settings and key in use back into their own pair, so a change to the settings made in between stays with that pair. A key a one-time code brought, in `/var/lib/makerhome-reader/key`, isn't part of either pair. The reader only uses it when `/etc/makerhome-reader/key` is missing or refused.
 
 ## Not settled in the design
 

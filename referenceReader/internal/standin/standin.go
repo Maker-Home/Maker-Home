@@ -5,20 +5,28 @@
 // class, out of service, updates, health reports and setting up with a one-time code. It is a small
 // test double, never part of the reader, and never guards anything.
 //
+// What it plays is a scene (scenes.go): one complete description of a door or a device, its waiting
+// screen and its service. It starts with the scene its options describe, and plays another when told
+// to by its program's flag, its bench page, or a scene card scanned at the reader.
+//
 // What it answers, by the scanned text:
+//   - "scene:<name>": plays that scene, and is refused with two lines that name it, so the reader's
+//     own screen confirms it. A name that is no scene is refused as such and changes nothing. A scene
+//     card never switches a latch on.
 //   - "refuse" or "refuse-<reason>": refused with that reason, certificationMissing when none is given,
 //     and with the server's words for it, or the stand-in's own for a reason the server has not yet.
-//     Each reason of the server's first slice can be made so: credentialUnknown, suspended,
-//     noMembership, membershipPending, membershipLapsed, membershipPaused.
 //   - "bare-<reason>": refused with that reason and no words, so the reader shows its own.
-//   - "overdue": allowed, with "Payment overdue".
+//   - "overdue": allowed at a door, with "Payment overdue".
 //   - "caller-<code>": that one check is refused as the server refuses a caller: permissionMissing,
-//     addressBlocked, overLimit, malformed or requestTooLarge.
-//   - Anything else: allowed. A door opens for the reader's own time. A device opens a session, and a
-//     scan by another person while it is open is refused as in use. A scan by the same person extends
-//     it where the device is on only, and ends it where it is on and off.
+//     addressBlocked, overLimit, malformed, requestTooLarge or noCredential.
+//   - "allow": allowed, even in a scene that refuses ordinary scans.
+//   - Anything else: allowed, or refused with the scene's reason where it has one. A door opens for the
+//     reader's own time. A device opens a session, and a scan by another person while it is open is
+//     refused as in use. A scan by the same person extends it where the device is on only, and ends it
+//     where it is on and off.
 //
-// While it is out of service every scan is refused with outOfService.
+// While it is out of service every scan is refused with outOfService. Cards lists what a presenter
+// scans, with what the reader then shows.
 package standin
 
 import (
@@ -35,7 +43,8 @@ import (
 	"unicode/utf8"
 )
 
-// Options say what the stand-in plays.
+// Options say what the stand-in plays as it starts, and how it serves. The fields that say what it
+// plays make the scene named started, which Play replaces with a named one.
 type Options struct {
 	// Device is set to play a device, which opens sessions, and is a door otherwise.
 	Device bool
@@ -150,14 +159,16 @@ func ClassInSession() *Screen {
 // Server answers the reader's calls.
 type Server struct {
 	o Options
+	// started is the scene its options describe.
+	started Scene
 
-	mu           sync.Mutex
-	outOfService string
-	session      *session
-	count        int
-	lastVersion  string
-	readers      map[string]*heard
-	enrolments   map[string]*enrolment
+	mu          sync.Mutex
+	play        Scene
+	session     *session
+	count       int
+	lastVersion string
+	readers     map[string]*heard
+	enrolments  map[string]*enrolment
 }
 
 type session struct {
@@ -166,11 +177,8 @@ type session struct {
 	ends   time.Time
 }
 
-// New makes a Server.
+// New makes a Server, playing the scene its options describe.
 func New(o Options) *Server {
-	if o.Seconds <= 0 && o.Device {
-		o.Seconds = 300
-	}
 	if o.Name == "" {
 		o.Name = "Stand-in reader"
 	}
@@ -183,7 +191,37 @@ func New(o Options) *Server {
 	if o.CodeSeconds <= 0 {
 		o.CodeSeconds = 600
 	}
-	return &Server{o: o, outOfService: o.OutOfService, readers: map[string]*heard{}, enrolments: map[string]*enrolment{}}
+	started := o.started()
+	return &Server{o: o, started: started, play: started, readers: map[string]*heard{}, enrolments: map[string]*enrolment{}}
+}
+
+// Play plays the named scene from now on, from start: any session the last scene had is forgotten.
+// The scene started is the one the options describe. A name that is no scene changes nothing, and is
+// answered with an error that lists the scenes.
+func (s *Server) Play(name string) error { return s.playBy(name, "asked") }
+
+func (s *Server) playBy(name, by string) error {
+	scene := s.started.copied()
+	if name != scene.Name {
+		found, err := FindScene(name)
+		if err != nil {
+			s.o.Log.Info("no scene by that name, so nothing changed", "scene", name, "by", by)
+			return err
+		}
+		scene = found
+	}
+	s.mu.Lock()
+	s.play, s.session = scene, nil
+	s.mu.Unlock()
+	s.o.Log.Info("the stand-in plays a scene", "scene", scene.Name, "by", by)
+	return nil
+}
+
+// Playing is the scene it plays now.
+func (s *Server) Playing() Scene {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.play.copied()
 }
 
 // SetOutOfService marks what the stand-in plays out of service with a reason, or back in service with
@@ -191,7 +229,7 @@ func New(o Options) *Server {
 func (s *Server) SetOutOfService(why string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.outOfService = why
+	s.play.OutOfService = why
 	s.o.Log.Info("the stand-in's service changed", "inService", why == "")
 }
 
@@ -199,17 +237,35 @@ func (s *Server) SetOutOfService(why string) {
 func (s *Server) ToggleService() {
 	s.mu.Lock()
 	why := ""
-	if s.outOfService == "" {
+	if s.play.OutOfService == "" {
 		why = "Marked out of service at the stand-in"
 	}
 	s.mu.Unlock()
 	s.SetOutOfService(why)
 }
 
+// RefuseCallers refuses every keyed call from now on as the server refuses a caller, with
+// permissionMissing, addressBlocked or overLimit, or stops refusing with an empty code.
+func (s *Server) RefuseCallers(code string) error {
+	switch code {
+	case "", "permissionMissing", "addressBlocked", "overLimit":
+	default:
+		return fmt.Errorf("%q is not permissionMissing, addressBlocked or overLimit", code)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.play.RefuseCaller = code
+	s.o.Log.Info("the stand-in's refusal of callers changed", "refuseCaller", code)
+	return nil
+}
+
+// checkPattern is the access check's route.
+const checkPattern = "POST /api/v1/access/check"
+
 // Handler answers the reader's calls.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/v1/access/check", s.keyed(s.check))
+	mux.HandleFunc(checkPattern, s.keyed(s.check))
 	mux.HandleFunc("POST /api/v1/access/sessions/{id}/end", s.keyed(s.end))
 	mux.HandleFunc("GET /api/v1/integrationKeys/current", s.keyed(s.state))
 	mux.HandleFunc("PUT /api/v1/integrations/self/health", s.keyed(s.health))
@@ -260,12 +316,19 @@ var words = map[string][2]string{
 	"membershipPending":    {"Not a member yet", "Finish joining"},
 	"membershipLapsed":     {"Dues not paid", "Pay to use this"},
 	"membershipPaused":     {"Membership paused", "Resume to use this"},
+	"badgeExpired":         {"Code too old", "Show the badge again"},
+	"badgeReplayed":        {"Code already used", "Wait for a new code"},
+	"enrollmentRevoked":    {"Phone not enrolled", "Set it up again"},
+	"outsideHours":         {"Outside your hours", "Check your plan"},
+	"passNotValidNow":      {"Pass not valid now", "Check the class time"},
+	"passNotValidHere":     {"Pass not valid here", "Use your class door"},
+	"ruleDenied":           {"Not allowed", "Ask a volunteer"},
 	"certificationMissing": {"Not certified", "Take Laser Basics"},
 	"certificationExpired": {"Certificate expired", "Take Laser Basics"},
 	"ageLimit":             {"Age limit", "Members 18 and over"},
 	"guardianRequired":     {"Guardian needed", "Come with a guardian"},
 	"agreementMissing":     {"Agreement needed", "Sign the waiver"},
-	"outOfService":         {"Out of service", ""},
+	"outOfService":         {"Out of service", "Back soon"},
 	"inUse":                {"In use", "Wait till it is free"},
 }
 
@@ -318,6 +381,15 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 		refuseCaller(w, "malformed", fields)
 		return
 	}
+	if name, ok := strings.CutPrefix(credential, SceneCard); ok {
+		reply(w, s.sceneCard(name))
+		return
+	}
+	play := s.Playing()
+	if play.Silent {
+		hold(w, r)
+		return
+	}
 	if code, ok := strings.CutPrefix(credential, "caller-"); ok {
 		if _, known := callerRefusals[code]; known {
 			s.o.Log.Info("access check refused as a caller", "code", code, "readerVersion", version)
@@ -325,7 +397,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 			return
 		}
 	}
-	if s.refusesChecks(r) {
+	if refusesChecks(r, play) {
 		refuseCaller(w, "permissionMissing", nil)
 		return
 	}
@@ -334,6 +406,28 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 	s.mu.Unlock()
 	s.o.Log.Info("access check", "allowed", given.Allowed, "reason", given.Reason, "session", given.SessionID, "readerVersion", version)
 	reply(w, given)
+}
+
+// sceneCard plays the scene a scene card names, and answers a refusal whose two lines say so: a scene
+// card never switches a latch on. A name that is no scene is refused as such.
+func (s *Server) sceneCard(name string) answer {
+	if err := s.playBy(name, "a scene card"); err != nil {
+		return answer{Reason: "sceneUnknown", Line1: UnknownScene[0], Line2: UnknownScene[1]}
+	}
+	return answer{Reason: "sceneChanged", Line1: s.Playing().Title, Line2: SceneChanged}
+}
+
+// holdFor is the longest a silent scene holds a call before it cuts it off.
+const holdFor = 30 * time.Second
+
+// hold answers nothing, as a server that does not answer: it waits until the caller gives up, or
+// holdFor, and cuts the call off.
+func hold(w http.ResponseWriter, r *http.Request) {
+	select {
+	case <-r.Context().Done():
+	case <-time.After(holdFor):
+	}
+	panic(http.ErrAbortHandler)
 }
 
 // readCheck reads the check's body as the server does: one object with credential, of 1 to 512
@@ -364,14 +458,15 @@ func readCheck(w http.ResponseWriter, r *http.Request) (string, map[string]strin
 }
 
 // refusesChecks says whether the key may not make the check: the key notReader, or every key while
-// the stand-in refuses the permission.
-func (s *Server) refusesChecks(r *http.Request) bool {
-	return r.Header.Get("MH-Integration-Key") == "notReader" || s.o.RefuseCaller == "permissionMissing"
+// the scene refuses the permission.
+func refusesChecks(r *http.Request, play Scene) bool {
+	return r.Header.Get("MH-Integration-Key") == "notReader" || play.RefuseCaller == "permissionMissing"
 }
 
-// decide answers one scan. The person is the scanned text, which is enough for a stand-in.
+// decide answers one scan in the scene playing. The person is the scanned text, which is enough for a
+// stand-in.
 func (s *Server) decide(credential string) answer {
-	now := s.o.Now()
+	now, play := s.o.Now(), s.play
 	if s.session != nil && now.After(s.session.ends) {
 		s.session = nil
 	}
@@ -382,29 +477,31 @@ func (s *Server) decide(credential string) answer {
 		return refusal(strings.TrimPrefix(credential, "refuse-"), false)
 	case strings.HasPrefix(credential, "refuse"):
 		return refusal("certificationMissing", false)
-	case credential == "overdue" && !s.o.Device:
-		return answer{Allowed: true, Line1: "Stand-in M.", Line2: "Payment overdue", Seconds: s.o.Seconds}
-	case s.outOfService != "":
+	case credential == "overdue" && !play.Device:
+		return answer{Allowed: true, Line1: play.Member, Line2: "Payment overdue", Seconds: play.Seconds}
+	case play.OutOfService != "":
 		refused := refusal("outOfService", false)
-		refused.Line2 = s.outOfService
+		refused.Line2 = play.OutOfService
 		return refused
-	case !s.o.Device:
-		return answer{Allowed: true, Line1: "Stand-in M.", Line2: "Go ahead", Seconds: s.o.Seconds}
+	case play.Refuses != "" && credential != AllowCard:
+		return refusal(play.Refuses, false)
+	case !play.Device:
+		return answer{Allowed: true, Line1: play.Member, Line2: play.Opened, Seconds: play.Seconds}
 	case s.session != nil && s.session.person != credential:
 		return refusal("inUse", false)
-	case s.session != nil && s.o.OnAndOff:
+	case s.session != nil && play.OnAndOff:
 		id := s.session.id
 		s.session = nil
-		return answer{Allowed: true, Line1: "Stand-in M.", Line2: "Session ended", SessionID: id, Seconds: 0}
+		return answer{Allowed: true, Line1: play.Member, Line2: "Session ended", SessionID: id, Seconds: 0}
 	case s.session != nil:
-		s.session.ends = now.Add(time.Duration(s.o.Seconds+60) * time.Second)
-		return answer{Allowed: true, Line1: "Stand-in M.", Line2: "Session extended", SessionID: s.session.id, Seconds: s.o.Seconds}
+		s.session.ends = now.Add(time.Duration(play.Seconds+60) * time.Second)
+		return answer{Allowed: true, Line1: play.Member, Line2: "Session extended", SessionID: s.session.id, Seconds: play.Seconds}
 	}
 	s.count++
 	// The stand-in ends a session itself a minute after its time, since a reader that restarts in the
 	// middle of one never says it ended.
-	s.session = &session{id: fmt.Sprintf("standIn%d", s.count), person: credential, ends: now.Add(time.Duration(s.o.Seconds+60) * time.Second)}
-	return answer{Allowed: true, Line1: "Stand-in M.", Line2: "Bench laser ready", SessionID: s.session.id, Seconds: s.o.Seconds}
+	s.session = &session{id: fmt.Sprintf("standIn%d", s.count), person: credential, ends: now.Add(time.Duration(play.Seconds+60) * time.Second)}
+	return answer{Allowed: true, Line1: play.Member, Line2: play.Opened, SessionID: s.session.id, Seconds: play.Seconds}
 }
 
 func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
@@ -429,22 +526,23 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, _ string) {
 	if s.session != nil && s.o.Now().After(s.session.ends) {
 		s.session = nil
 	}
+	play := s.play
 	held := []string{"access.check.start"}
-	if s.refusesChecks(r) {
+	if refusesChecks(r, play) {
 		held = []string{}
 	}
 	var every any
-	if s.o.ExpectedEvery > 0 {
-		every = s.o.ExpectedEvery
+	if play.ExpectedEvery > 0 {
+		every = play.ExpectedEvery
 	}
 	state := map[string]any{"name": s.o.Name, "permissionsHeld": held, "expectedEverySeconds": every, "endsAt": nil,
 		"screen": Screen{}}
-	if s.outOfService != "" {
+	if play.OutOfService != "" {
 		state["inService"] = false
-		state["outOfServiceReason"] = s.outOfService
+		state["outOfServiceReason"] = play.OutOfService
 	}
-	if s.o.Screen != nil {
-		screen := *s.o.Screen
+	if play.Screen != nil {
+		screen := *play.Screen
 		screen.Values = append([]Value(nil), screen.Values...)
 		for i, value := range screen.Values {
 			if value.Name == "state" && s.session != nil {
@@ -457,19 +555,24 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, _ string) {
 }
 
 // keyed refuses a call with no key, one whose key is "revoked", and one that sends an Authorization
-// header, as the server refuses a key it does not know, and every call while the stand-in refuses
-// callers as blocked or over a limit. The key "notReader" holds no permission to make the check. It
-// hands on the version the reader names in its User-Agent, and logs it when it changes.
+// header, as the server refuses a key it does not know, and every call while the scene refuses callers
+// as blocked or over a limit. The key "notReader" holds no permission to make the check. In a silent
+// scene it answers nothing but the access check, which answers a scene card. It hands on the version
+// the reader names in its User-Agent, and logs it when it changes.
 func (s *Server) keyed(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		version := s.version(r)
 		key := r.Header.Get("MH-Integration-Key")
+		play := s.Playing()
 		switch {
 		case key == "" || key == "revoked" || r.Header.Get("Authorization") != "":
 			refuseCaller(w, "noCredential", nil)
 			return
-		case s.o.RefuseCaller == "addressBlocked" || s.o.RefuseCaller == "overLimit":
-			refuseCaller(w, s.o.RefuseCaller, nil)
+		case play.RefuseCaller == "addressBlocked" || play.RefuseCaller == "overLimit":
+			refuseCaller(w, play.RefuseCaller, nil)
+			return
+		case play.Silent && r.Pattern != checkPattern:
+			hold(w, r)
 			return
 		}
 		s.heardFrom(r, key, version)

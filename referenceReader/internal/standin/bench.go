@@ -318,7 +318,113 @@ var setUpPage = template.Must(template.New("setUp").Parse(`<!doctype html>
 </body></html>
 `))
 
+// benchPage is the presenter's page: the scenes, one button each, and the buttons for what a scene
+// does not say, with the cards to scan for each answer.
+var benchPage = template.Must(template.New("bench").Parse(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stand-in server</title>
+<style>
+body{font:17px/1.4 sans-serif;margin:16px;max-width:44em}
+button{font-size:17px;padding:8px 14px;margin:2px 0}
+.scene{border:1px solid #888;border-radius:6px;padding:8px 12px;margin:8px 0}
+.playing{border:3px solid #000;background:#eee}
+.playing button{font-weight:bold}
+table{border-collapse:collapse;width:100%}
+td{padding:2px 10px 2px 0;vertical-align:top;overflow-wrap:anywhere}
+code{font-size:15px}
+input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing:border-box}
+</style>
+</head><body>
+<h1>Stand-in server</h1>
+<p>Playing now: <strong>{{.Playing.Title}}</strong>{{if .Playing.OutOfService}}, out of service ({{.Playing.OutOfService}}){{end}}{{if .Playing.RefuseCaller}}, refusing the reader as {{.Refusing}}{{end}}.</p>
+<p>The reader asks about every ten seconds, so a change shows on its screen within about that, and a panel takes a few seconds more to draw it.</p>
+<h2>Scenes</h2>
+{{range .Scenes}}<form method="post" action="/bench/scene" class="scene{{if eq .Name $.Playing.Name}} playing{{end}}">
+<input type="hidden" name="scene" value="{{.Name}}">
+<button type="submit">{{.Title}}</button>{{if eq .Name $.Playing.Name}} Playing now{{end}}
+<div>{{.Shows}}</div>
+<div><small>Card: <code>scene:{{.Name}}</code></small></div>
+</form>
+{{end}}
+<h2>Out of service</h2>
+<form method="post" action="/bench/service">
+<p><input type="text" name="why" value="{{if .Playing.OutOfService}}{{.Playing.OutOfService}}{{else}}Being looked at{{end}}" aria-label="Why it is out of service"></p>
+<button type="submit" name="out" value="yes">Mark out of service</button>
+<button type="submit" name="out" value="no">Back in service</button>
+</form>
+<h2>Refuse the reader itself</h2>
+<p>Every question the reader asks is refused, as the server refuses a reader, until you stop it. Scans are not sent meanwhile, so a scene card cannot stop it.</p>
+<form method="post" action="/bench/refuse">
+<button type="submit" name="code" value="addressBlocked">As blocked</button>
+<button type="submit" name="code" value="overLimit">As asking too often</button>
+<button type="submit" name="code" value="permissionMissing">As not allowed to check</button>
+<button type="submit" name="code" value="">Stop refusing</button>
+</form>
+<h2>What to scan</h2>
+<table>
+{{range .Cards}}<tr><td><code>{{.Scan}}</code></td><td>{{.Label}}</td><td>{{.Line1}}{{if .Line2}}, {{.Line2}}{{end}}</td></tr>
+{{end}}</table>
+<p><a href="/bench/readers">The readers it has heard from</a></p>
+<p><small>This page is the stand-in server's, for a bench only. Anyone on the network can open it.</small></p>
+</body></html>
+`))
+
+// refusing names each refusal of the caller in plain words, for the bench page.
+var refusing = map[string]string{
+	"addressBlocked":    "blocked",
+	"overLimit":         "asking too often",
+	"permissionMissing": "not allowed to check",
+}
+
+// allScenes is the named scenes and, last, the one its options describe.
+func (s *Server) allScenes() []Scene {
+	return append(Scenes(), s.started.copied())
+}
+
 func (s *Server) pages(mux *http.ServeMux) {
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/bench", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /bench", func(w http.ResponseWriter, _ *http.Request) {
+		var cards []Card
+		for _, card := range Cards() {
+			if card.Group != GroupScenes {
+				cards = append(cards, card)
+			}
+		}
+		playing := s.Playing()
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = benchPage.Execute(w, map[string]any{"Playing": playing, "Refusing": refusing[playing.RefuseCaller], "Scenes": s.allScenes(), "Cards": cards})
+	})
+	mux.HandleFunc("POST /bench/scene", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.playBy(r.PostFormValue("scene"), "the bench page"); err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		http.Redirect(w, r, "/bench", http.StatusSeeOther)
+	})
+	mux.HandleFunc("POST /bench/service", func(w http.ResponseWriter, r *http.Request) {
+		why := ""
+		if r.PostFormValue("out") == "yes" {
+			why = strings.Join(strings.Fields(r.PostFormValue("why")), " ")
+			if why == "" {
+				why = "Being looked at"
+			}
+			if runes := []rune(why); len(runes) > 100 {
+				why = string(runes[:100])
+			}
+		}
+		s.SetOutOfService(why)
+		http.Redirect(w, r, "/bench", http.StatusSeeOther)
+	})
+	mux.HandleFunc("POST /bench/refuse", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.RefuseCallers(r.PostFormValue("code")); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		http.Redirect(w, r, "/bench", http.StatusSeeOther)
+	})
 	mux.HandleFunc("GET /bench/readers", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte(s.Readers()))

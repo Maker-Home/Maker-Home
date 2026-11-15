@@ -22,6 +22,7 @@ How the reference reader is written, for the people who write it and the people 
 | `cmd/standInServer/` | The stand-in server, a program of its own that answers the access check as `docs/design.md` ACC-8 has it. It reads its flags and listens, and nothing more |
 | `cmd/panelBench/` | The e-paper panel's test for real hardware, run by hand: it draws fixed pictures each way and prints how long each took |
 | `cmd/update/` | The step that swaps the reader's program, run as root before each start and every minute: installed as `makerhome-update` |
+| `cmd/demoCards/` | Makes `demoCards.pdf`, the page of cards a presenter scans, from the stand-in's cards. `go generate ./internal/standin` runs it |
 | `cmd/signRelease/` | The tool for whoever signs releases: makes the key pair, signs a program, checks one. It never runs on a reader |
 | `plugins/` | What a plugin is built on: the input, output and latch interfaces, the status and the event, the lists the plugins register in, and a block of settings |
 | `plugins/builtin/` | The list of the plugins built into the reader, one line each |
@@ -36,10 +37,12 @@ How the reference reader is written, for the people who write it and the people 
 | `internal/accesscheck/` | The one caller of the server: the access check, the key's own state, the health report, the release's files and the one-time code |
 | `internal/release/` | What a signed release is: the statement, its signature, and the order of versions |
 | `internal/update/` | An update's two halves: the reader's, which fetches and checks, and root's, which checks again and swaps |
-| `internal/standin/` | What the stand-in server answers, which its program and the tests share, and its two bench pages |
+| `internal/standin/` | What the stand-in server answers, which its program and the tests share: its scenes, the cards a presenter scans, and its bench pages |
 | `internal/endtoend/` | The test of the whole reader against the stand-in server, with no hardware |
-| `etc/` | The example settings file, the services that run the reader and the bench's stand-in on the Pi, and the script that installs them |
+| `etc/` | The example settings file, the services that run the reader and the bench's stand-in on the Pi, the script that installs them, and the bench's script that swaps the reader between two servers |
 | `docs/` | The vendor manual for each piece of hardware, with its source and version, and the checklist for a bench |
+| `docs/screens/` | The gallery: a picture of the screen for every scene and every card, which a test draws again and compares |
+| `demoCards.pdf` | The page of cards, made by `cmd/demoCards` and never by hand |
 
 ## The loop and its parts
 - The loop is the same program at a bench, at a door and at a device. It reaches a scanner, an output, the latch and the server through four interfaces, and each has a stand-in beside the real one. Which are used is a setting.
@@ -140,6 +143,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - The server's answer is the only thing that switches the latch on. No setting, flag, build, input or plugin makes the reader allow. A latch plugin switches only when the loop tells it to.
 - During a session the server decides what a scan means. An allowed answer that names the open session with seconds keeps it on for that long from then. One with no seconds says the server has ended it, and the reader switches off and tells it nothing more. A refusal leaves the session as it was. An allowed answer for another session ends the first and tells the server.
 - The stand-in server is a separate program and is never part of the reader. At a bench the reader's real request goes to it.
+- A demonstration is a scene of the stand-in server, never a mode of the reader. A scene card is a credential like any other: the reader sends it, and the stand-in answers it with a refusal.
 - A scanned credential is sent as it was scanned, less the line ending. It is never changed, kept, logged or shown. What a person sees is the two lines the server sends back.
 - The latch is off when the reader starts, when it stops, and when anything fails. A server that cannot be reached is a refusal.
 
@@ -173,3 +177,6 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - That the latch is off after a failure of each kind has a test of its own.
 - Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with a code have tests against the stand-in. The swap is tested against a temporary folder.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.
+- Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.
+- Every scene and every card has a picture in `docs/screens`, drawn through the loop, the layouts and the file panel. A picture that differs from the one kept fails the test until it is made again with `REMAKE_SCREENS=1`.
+- `demoCards.pdf` is what `cmd/demoCards` makes from the cards, byte for byte, or a test fails.
