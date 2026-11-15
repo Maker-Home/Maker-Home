@@ -9,8 +9,11 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\FactTone;
 use App\Enums\Integrations\ImportKind;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
@@ -56,7 +59,7 @@ use App\Support\Refusal;
  * names a field the account does not have, which would otherwise read as empty on every contact, nor
  * where it reads an admin's own note.
  */
-final readonly class WildApricotImportSource implements ImportSourceInterface
+final readonly class WildApricotImportSource implements ImportSourceInterface, PluginFactReporter
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
@@ -124,6 +127,31 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
         }
 
         return new SelfTestOutcome(true, "The key was taken for account {$account}. The field map reads, and the account has every field it names.");
+    }
+
+    /**
+     * What it can say of itself from its settings alone, with no call to the account: which account it
+     * reads, whether its key is saved, which is read-only only as it was made at the account, and whether
+     * its field map is set, without which it reads nothing.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        $accountId = $this->context->settings->integer('accountId');
+        $keySaved = $this->context->settings->text('apiKey') !== null;
+        $map = $this->context->settings->text('fieldMap');
+
+        return [
+            new PluginFact('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
+            $keySaved
+                ? new PluginFact('Key', 'Saved. It changes nothing at the account when it was made with the read-only access setting.')
+                : new PluginFact('Key', 'Not saved yet', null, FactTone::Warning),
+            $map === null || trim($map) === ''
+                ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, FactTone::Warning)
+                : new PluginFact('Field map', 'Set'),
+        ];
     }
 
     /**

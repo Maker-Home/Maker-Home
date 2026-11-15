@@ -19,6 +19,17 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class ChallengeInterfaceConformance extends TestCase
 {
+    use FactCases;
+
+    /**
+     * The plugin under test, for what it says of itself.
+     */
+    #[\Override]
+    protected function reportingPlugin(): object
+    {
+        return $this->challenges();
+    }
+
     /**
      * A plugin to try.
      */

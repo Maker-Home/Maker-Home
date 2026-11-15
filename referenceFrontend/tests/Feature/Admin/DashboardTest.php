@@ -9,6 +9,7 @@ use App\Services\Admin\AdminDashboard;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers;
+use Tests\Support\PluginAnswers;
 
 /**
  * The admin home's cards (docs/design.md QUE-1, OPS-4, OPS-12, OPS-36, INT-15, SEC-28, MIG-3): what is
@@ -231,8 +232,25 @@ final class DashboardTest extends AdminTestCase
 
         $response->assertSee('Finished')->assertSee(self::shown('-55 minutes'));
         $response->assertSeeInOrder(['Records it could not place', '2']);
-        $response->assertSee('href="http://localhost/admin/imports/RunRunRunRunRunRunRun1"', false);
+        $response->assertSee('href="http://localhost/admin/plugins/SourceSourceSource0001/runs/RunRunRunRunRunRunRun1"', false);
+        $response->assertDontSee('data-testid="importWaiting"', false);
         $this->assertSame(['limit' => '1'], $this->api->callsTo('GET', '/api/v1/importRuns')[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plugins/SourceSourceSource0001'), 'A person who may not place records is not asked about them.');
+    }
+
+    public function test_where_the_last_run_left_records_waiting_the_home_says_so_in_one_line_to_a_person_who_may_place_them(): void
+    {
+        $this->holding(PermissionKey::SystemImportView, PermissionKey::SystemImportRun);
+        $this->api->always('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->always('GET', '/api/v1/importRuns', 200, self::page([self::importRun()]));
+        $this->api->answer('GET', '/api/v1/plugins/SourceSourceSource0001', 200, self::importSource(2));
+        $this->api->answer('GET', '/api/v1/plugins/SourceSourceSource0001', 200, self::importSource(0));
+
+        $waiting = $this->get('/admin')->assertOk();
+        $none = $this->get('/admin')->assertOk();
+
+        $waiting->assertSeeInOrder(['data-testid="importWaiting"', '2 records from Sample source wait for a person to place.', 'href="http://localhost/admin/plugins/SourceSourceSource0001"', 'Place them'], false);
+        $none->assertDontSee('data-testid="importWaiting"', false);
     }
 
     public function test_a_card_the_api_refuses_shows_the_refusal_in_its_words_and_the_page_still_stands(): void
@@ -304,7 +322,7 @@ final class DashboardTest extends AdminTestCase
      */
     private static function plugin(string $id, string $name, array $fields = []): array
     {
-        return [
+        return PluginAnswers::withSettings([
             'id' => $id,
             'name' => $name,
             'capability' => 'messageTransportInterface',
@@ -320,7 +338,7 @@ final class DashboardTest extends AdminTestCase
             'listensTo' => [],
             'recentFaultCount' => 0,
             ...$fields,
-        ];
+        ]);
     }
 
     /**
@@ -340,6 +358,20 @@ final class DashboardTest extends AdminTestCase
             'requestId' => 'Request0000000000000001',
             'createdAt' => self::at('-1 hour'),
         ];
+    }
+
+    /**
+     * The import source of the last run as readPlugin answers it to a person who may see its runs and not
+     * its settings.
+     *
+     * @param  int  $waiting  How many records its last run left waiting for a person.
+     * @return array<string, mixed>
+     */
+    private static function importSource(int $waiting): array
+    {
+        return PluginAnswers::without('SourceSourceSource0001', 'Sample source', 'importSourceInterface', [
+            PluginAnswers::section('importRuns', ['pluginId' => 'SourceSourceSource0001', 'mayStartRuns' => true, 'mayPlaceRecords' => true, 'mayRefreshPeople' => false, 'waitingForAPerson' => $waiting]),
+        ]);
     }
 
     /**

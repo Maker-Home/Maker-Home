@@ -25,6 +25,17 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class StorageInterfaceConformance extends TestCase
 {
+    use FactCases;
+
+    /**
+     * The plugin under test, for what it says of itself.
+     */
+    #[\Override]
+    protected function reportingPlugin(): object
+    {
+        return $this->plugin();
+    }
+
     /**
      * A plugin to try.
      */

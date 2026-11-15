@@ -10,6 +10,8 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\SearchInterface;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -18,6 +20,7 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
 use App\Services\RateLimits\AfterTransactions;
@@ -348,6 +351,63 @@ final readonly class PluginRegistry
         $capability = $plugin->manifest->capability->value;
 
         return $this->guard->call($plugin, $capability.'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+    }
+
+    /**
+     * What a plugin says of itself for its page, in any state, guarded (R575): nothing from one that does
+     * not declare {@see PluginOwnAbility::ReportsFacts}, that has no record yet, or that does not fit. An
+     * answer of more than {@see PluginFact::MOST_OWN} lines, or one that holds the value of a secret
+     * setting, is nonsense: a fault, and no line of it is shown.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return list<PluginFact>|Refusal A refusal with code `unavailable` for a fault.
+     */
+    public function ownFacts(InstalledPlugin $plugin): array|Refusal
+    {
+        if (! $plugin->can(PluginOwnAbility::ReportsFacts) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
+            return [];
+        }
+        $made = $this->make($plugin, null, null);
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+        if (! $made instanceof PluginFactReporter) {
+            return [];
+        }
+        $secrets = $this->secretsOf($plugin);
+
+        return $this->guard->call(
+            $plugin,
+            $plugin->manifest->capability->value.'.facts',
+            static fn (): array => $made->facts(),
+            static fn (mixed $answer): bool => is_array($answer) && self::factsAllowed($answer, $secrets),
+        );
+    }
+
+    /**
+     * Whether a plugin's answer about itself is one its contract allows: a short list of lines, none of
+     * which holds a secret.
+     *
+     * @param  array<array-key, mixed>  $answer  What it answered.
+     * @param  list<string>  $secrets  The values of its secret settings that are set.
+     */
+    private static function factsAllowed(array $answer, array $secrets): bool
+    {
+        if (! array_is_list($answer) || count($answer) > PluginFact::MOST_OWN) {
+            return false;
+        }
+        foreach ($answer as $fact) {
+            if (! $fact instanceof PluginFact) {
+                return false;
+            }
+            foreach ($secrets as $secret) {
+                if (str_contains($fact->label, $secret) || str_contains($fact->value, $secret)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

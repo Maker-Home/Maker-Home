@@ -16,6 +16,7 @@ use App\ApiClient\RoleList;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\PluginPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -110,6 +111,6 @@ final readonly class ShowQueueSettings
             return $this->refusals->forPerson($plugins, 'listPlugins');
         }
 
-        return array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => array_diff(self::POSTS_TO_A_PLACE, $plugin->abilities) === []));
+        return array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => array_diff(self::POSTS_TO_A_PLACE, PluginPage::settings($plugin)->abilities ?? []) === []));
     }
 }

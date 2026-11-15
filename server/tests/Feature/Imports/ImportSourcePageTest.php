@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Scheduling\Schedule;
+use App\Models\Scheduling\ScheduledJob;
+use App\Services\Scheduling\ScheduledJobs;
+use App\Support\Imports\ImportFields;
+use App\Support\People\NewPerson;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What an import source's page holds (docs/design.md MIG-3, MIG-6, R575, SEC-6), read by readPlugin and
+ * listPlugins: to a caller who may view imports and not plugins, the lines the imports part says of the
+ * source and the section of its runs with the acts the caller may take, and no setting; to one who may
+ * view plugins and not imports, the settings alone; to one who may view neither, nothing, as for a plugin
+ * that does not exist. How many records the last run left waiting for a person is worked out as it is
+ * read, so a record linked by hand leaves the count.
+ */
+final class ImportSourcePageTest extends ImportsTestCase
+{
+    public function test_a_caller_who_may_view_imports_alone_is_shown_the_runs_and_their_lines_and_no_setting(): void
+    {
+        $source = $this->source();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Waiting Sample', [ImportFields::EMAIL => $this->typedEmail('Typed Sample')]));
+        $run = $this->importFrom($source);
+        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+
+        $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
+
+        $page->assertStatus(200)->assertJsonPath('name', $source->name())->assertJsonPath('capability', 'importSourceInterface');
+        $this->assertSame(['facts', 'importRuns'], array_column((array) $page->json('sections'), 'kind'));
+        $this->assertStringNotContainsString('"settings":{', (string) $page->getContent(), 'No setting, state or address of the plugin is shown.');
+        $lines = (array) $page->json('sections.0.facts.lines');
+        $this->assertSame([
+            ['Last run', 'Finished', 'good'],
+            ['Now', 'No run is waiting or running', null],
+            ['Waiting for a person', '1 record', 'warning'],
+            ['Next run', 'Not on a schedule', null],
+        ], array_map(static fn (array $line): array => [$line['label'], $line['value'], $line['tone']], $lines));
+        $this->assertSame($run->finishedAt?->getTimestamp(), CarbonImmutable::parse((string) $lines[0]['at'])->getTimestamp());
+        $page->assertJsonPath('sections.1.importRuns', ['pluginId' => $source->id->value, 'mayStartRuns' => false, 'mayPlaceRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 1]);
+        $this->assertSame('no-store', $page->headers->get('Cache-Control'));
+    }
+
+    public function test_a_record_linked_by_hand_no_longer_waits_and_the_acts_follow_the_callers_permissions(): void
+    {
+        $source = $this->source();
+        $email = $this->typedEmail('Linked Sample');
+        $this->held->hold($source->name(), self::personRecord('p2', 'Linked Sample', [ImportFields::EMAIL => $email]));
+        $this->importFrom($source);
+        $person = $this->people->person();
+        [$adminId, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView, Permission::SystemImportRun, Permission::MembersPersonRefresh]);
+        $this->permissions->reach($adminId, $person->public_id);
+
+        $before = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'p2'], $as)->assertStatus(201);
+        $after = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
+
+        $before->assertJsonPath('sections.0.facts.lines.2.value', '1 record')
+            ->assertJsonPath('sections.1.importRuns.mayStartRuns', true)->assertJsonPath('sections.1.importRuns.mayPlaceRecords', true)->assertJsonPath('sections.1.importRuns.mayRefreshPeople', true);
+        $after->assertJsonPath('sections.0.facts.lines.2', ['label' => 'Waiting for a person', 'value' => 'None', 'at' => null, 'tone' => null])
+            ->assertJsonPath('sections.1.importRuns.waitingForAPerson', 0);
+    }
+
+    public function test_the_next_run_is_the_soonest_the_mirror_of_this_source_is_scheduled_for(): void
+    {
+        $source = $this->source();
+        $other = $this->source();
+        $scheduled = $this->app->make(ScheduledJobs::class);
+        [$hourly, $elsewhere] = DB::transaction(static fn (): array => [
+            $scheduled->schedule('imports.mirror', Schedule::Hourly, null, ['pluginId' => $source->id->value, 'dryRun' => false], null),
+            $scheduled->schedule('imports.mirror', Schedule::Minutely, null, ['pluginId' => $other->id->value], null),
+        ]);
+        $this->assertInstanceOf(ScheduledJob::class, $hourly);
+        $this->assertInstanceOf(ScheduledJob::class, $elsewhere);
+        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+
+        $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
+
+        $page->assertJsonPath('sections.0.facts.lines.0.value', 'None yet')->assertJsonPath('sections.0.facts.lines.2.label', 'Next run')
+            ->assertJsonPath('sections.0.facts.lines.2.value', 'A run is due');
+        $due = CarbonImmutable::parse((string) $page->json('sections.0.facts.lines.2.at'));
+        $now = CarbonImmutable::now();
+        $this->assertTrue($due > $now && $due <= $now->addHour(), 'An hourly mirror is due within the hour.');
+        $this->assertSame(0, $due->minute);
+    }
+
+    public function test_a_caller_who_may_view_plugins_alone_is_shown_the_settings_and_not_the_runs(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+
+        $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
+
+        $page->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.kind', 'settings')->assertJsonPath('sections.0.settings.state', 'inUse');
+    }
+
+    public function test_a_caller_who_may_view_neither_is_answered_as_for_a_plugin_that_does_not_exist_and_is_listed_none(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemPluginPageView]);
+
+        $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
+        $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
+        $listed = $this->callOperation('GET', '/api/v1/plugins?capability=importSourceInterface&limit=200', headers: $as);
+
+        $page->assertStatus(404);
+        $this->assertSame($missing->getContent(), $page->getContent());
+        $listed->assertStatus(200)->assertJsonPath('items', []);
+    }
+
+    public function test_the_list_gives_a_caller_who_may_view_imports_alone_the_section_of_the_runs_and_no_state_to_filter_by(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+
+        $listed = $this->callOperation('GET', '/api/v1/plugins?capability=importSourceInterface&limit=200', headers: $as)->assertStatus(200);
+        $byState = $this->callOperation('GET', '/api/v1/plugins?capability=importSourceInterface&state=inUse&limit=200', headers: $as)->assertStatus(200);
+
+        $mine = collect((array) $listed->json('items'))->firstWhere('id', $source->id->value);
+        $this->assertIsArray($mine);
+        $this->assertSame(['importRuns'], array_column($mine['sections'], 'kind'), 'A list gives no lines, and this caller no settings.');
+        $this->assertSame([], $byState->json('items'), 'A plugin\'s state is a part of its settings, which this caller may not see.');
+    }
+
+    /**
+     * The email address of a person who typed it and never confirmed it, so a record that gives it
+     * matches nobody and waits for a person.
+     *
+     * @param  string  $name  Their name.
+     */
+    private function typedEmail(string $name): string
+    {
+        $records = $this->app->make(PersonRecords::class);
+        $person = $records->create(new NewPerson(name: $name, email: 'typed-'.$this->tail().'@example.org'));
+
+        return (string) $records->email($person)?->value;
+    }
+}

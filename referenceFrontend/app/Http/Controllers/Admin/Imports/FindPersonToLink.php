@@ -6,11 +6,9 @@ namespace App\Http\Controllers\Admin\Imports;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -21,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/imports/{importRunId}/links`: find the person here that a record a run could not place is
+ * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links`: find the person here that a record a run could not place is
  * (docs/design.md MIG-25), by the words of their name or email address (`listPeople`), a page at a time.
  * The record is the one the run's page names by its reference in the query, beside the run's source, read
  * with `readImportRun` and named by `readPlugin` where the person may read plugins. Each person found
@@ -35,7 +33,6 @@ final readonly class FindPersonToLink
      * @param  IntegrationScreenAnswers  $answers  A refused read of the run as a page.
      * @param  AdminAnswers  $pages  The one refused page.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
-     * @param  CurrentPerson  $permissions  Whether to name the source.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -43,7 +40,6 @@ final readonly class FindPersonToLink
         private IntegrationScreenAnswers $answers,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
-        private CurrentPerson $permissions,
         private Factory $views,
     ) {}
 
@@ -51,9 +47,10 @@ final readonly class FindPersonToLink
      * The search, and what it found.
      *
      * @param  Request  $request  The request, with `sourceReference`, `search` and `cursor` in its query.
+     * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run whose record is linked.
      */
-    public function __invoke(Request $request, string $importRunId): Response|RedirectResponse
+    public function __invoke(Request $request, string $pluginId, string $importRunId): Response|RedirectResponse
     {
         $sourceReference = FormInput::query($request, 'sourceReference');
         if ($sourceReference === null) {
@@ -69,7 +66,7 @@ final readonly class FindPersonToLink
 
         return new Response($this->views->make('admin.imports.findPerson', [
             'run' => $run,
-            'sourceName' => self::sourceName($this->api, $this->permissions, $run),
+            'sourceName' => self::sourceName($this->api, $run),
             'sourceReference' => $sourceReference,
             'search' => $search,
             'people' => $people instanceof Refusal ? null : $people,
@@ -78,16 +75,15 @@ final readonly class FindPersonToLink
     }
 
     /**
-     * The run's source by its name, where the person may read plugins; null otherwise, and the page then
-     * names it by its id.
+     * The run's source by its name, as `readPlugin` answers it to anyone who may see its runs; null where
+     * it is refused, and the page then names it by its id.
      *
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $permissions  Whether the person may read plugins.
      * @param  ImportRun  $run  The run.
      */
-    public static function sourceName(ApiClient $api, CurrentPerson $permissions, ImportRun $run): ?string
+    public static function sourceName(ApiClient $api, ImportRun $run): ?string
     {
-        $source = $permissions->holds(PermissionKey::SystemPluginView) ? $api->readPlugin($run->pluginId) : null;
+        $source = $api->readPlugin($run->pluginId);
 
         return $source instanceof Plugin ? $source->name : null;
     }

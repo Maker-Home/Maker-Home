@@ -1,0 +1,62 @@
+{{--
+    An import source's section of its plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin): its
+    runs, each with what it did or would do and why it failed, filtered by status with plain choices that
+    are links, and, where the API says the person may start a run, the form that starts a dry run of this
+    source. A real run is started from a finished dry run's page, behind a confirm; one person is brought
+    up to date from their own page. On a phone the table stacks.
+--}}
+@php
+    use App\ApiClient\ImportRunState;
+    use App\Http\Controllers\Admin\Imports\ShowImportRun;
+    use App\Support\Admin\IntegrationWords;
+    $stateChips = [['label' => 'All', 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id]), 'current' => $runState === null]];
+    foreach (ImportRunState::cases() as $case) {
+        $stateChips[] = ['label' => IntegrationWords::importState($case), 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id, 'runState' => $case->value]), 'current' => $runState === $case];
+    }
+@endphp
+@if ($importRuns->mayStartRuns)
+    <section class="card mb-3" aria-labelledby="startTitle">
+        <div class="card-header"><h2 class="card-title" id="startTitle">Start a dry run</h2></div>
+        <div class="card-body">
+            <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-testid="startForm" novalidate>
+                @csrf
+                <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
+                <button type="submit" class="btn btn-primary">Start a dry run</button>
+            </form>
+        </div>
+    </section>
+@endif
+
+<div class="d-flex flex-column gap-2 mb-3" data-testid="runFilters">
+    <x-chips label="Show runs by status" :chips="$stateChips" />
+</div>
+
+<section class="card mb-3" aria-labelledby="runsTitle">
+    <div class="card-header"><h2 class="card-title" id="runsTitle">Import runs</h2></div>
+    @if ($runsRefusal !== null)
+        <div class="card-body"><x-refusal :refusal="$runsRefusal" /></div>
+    @elseif ($runs === [])
+        <div class="card-body">
+            <x-empty testid="noRuns">
+                {{ $runState !== null ? 'No runs match.' : 'No import has run yet.' }}
+                @if ($runState !== null)
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">Show all</a></x-slot:action>
+                @endif
+            </x-empty>
+        </div>
+    @else
+        <x-table label="The runs" :headings="['Started', 'Kind', 'Status', 'Finished', 'What it did', 'Not matched']" data-testid="runs">
+            @foreach ($runs as $run)
+                <tr data-testid="run">
+                    <td><a href="{{ route('admin.plugins.runs.show', ['pluginId' => $plugin->id, 'importRunId' => $run->id]) }}">@if ($run->startedAt !== null)<x-moment :at="$run->startedAt" />@else Not started yet @endif</a></td>
+                    <td>{{ $run->dryRun ? 'Dry run' : 'Real run' }}{{ $run->personId !== null ? ', one person' : '' }}</td>
+                    <td><span class="badge {{ IntegrationWords::stateBadge($run->state) }}">{{ IntegrationWords::importState($run->state) }}</span>@if ($run->failure !== null)<div class="text-danger" data-testid="runFailure">{{ $run->failure }}</div>@endif</td>
+                    <td><x-moment :at="$run->finishedAt" /></td>
+                    <td data-testid="runCounts">{{ ShowImportRun::whatItDid($run) }}</td>
+                    <td>{{ $run->unplacedCount }}</td>
+                </tr>
+            @endforeach
+        </x-table>
+    @endif
+    <x-admin.pager :first="$firstRuns" :next="$nextRuns" label="Pages of the runs" footer />
+</section>

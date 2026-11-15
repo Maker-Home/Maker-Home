@@ -9,17 +9,17 @@ use App\ApiClient\ImportRun;
 use App\ApiClient\StartImportRunRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Starts an import run (docs/design.md MIG-2, MIG-3), by `startImportRun`. `POST /admin/imports` starts a
- * dry run, which writes nothing, and nothing the form sends makes it another. `POST /admin/imports/real`
- * starts the run that writes; it is offered only on a finished dry run's page, behind a confirm that
- * names the source and says it writes. Started, the browser goes to the run's page; refused, back to the
- * page the form came from, in the API's words.
+ * Starts an import run of the source the address names (docs/design.md MIG-2, MIG-3, R575), by
+ * `startImportRun`. `POST /admin/plugins/{pluginId}/runs` starts a dry run, which writes nothing, and
+ * nothing the form sends makes it another; it is offered on the source's own page.
+ * `POST /admin/plugins/{pluginId}/runs/real` starts the run that writes; it is offered only on a finished
+ * dry run's page, behind a confirm that names the source and says it writes. Started, the browser goes
+ * to the run's page; refused, back to the page the form came from, in the API's words.
  */
 final readonly class StartImportRun
 {
@@ -39,41 +39,42 @@ final readonly class StartImportRun
     /**
      * Start a dry run.
      *
-     * @param  Request  $request  The form, with `pluginId`.
+     * @param  Request  $request  The form.
+     * @param  string  $pluginId  The import source's id.
      */
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request, string $pluginId): RedirectResponse
     {
-        return $this->start($request, true, $this->urls->route('admin.imports'));
+        return $this->start($pluginId, true, $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]));
     }
 
     /**
      * Start the run that writes, confirmed on a dry run's page.
      *
-     * @param  Request  $request  The confirmed form, with `pluginId`.
+     * @param  Request  $request  The confirmed form.
+     * @param  string  $pluginId  The import source's id.
      */
-    public function real(Request $request): RedirectResponse
+    public function real(Request $request, string $pluginId): RedirectResponse
     {
-        $back = $this->urls->previous($this->urls->route('admin.imports'));
+        $back = $this->urls->previous($this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]));
 
-        return $this->start($request, false, $back);
+        return $this->start($pluginId, false, $back);
     }
 
     /**
-     * Start a run of the source the form names.
+     * Start a run of the source.
      *
-     * @param  Request  $request  The form.
+     * @param  string  $pluginId  The import source's id.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  string  $back  Where a refusal is shown.
      */
-    private function start(Request $request, bool $dryRun, string $back): RedirectResponse
+    private function start(string $pluginId, bool $dryRun, string $back): RedirectResponse
     {
-        $pluginId = FormInput::sent($request, 'pluginId') ?? '';
         $answer = $this->api->startImportRun(new StartImportRunRequest($pluginId, $dryRun));
         if (! $answer instanceof ImportRun) {
             return $this->answers->settle($answer, 'startImportRun', $back, '', null, ['pluginId' => $pluginId]);
         }
         $this->feedback->done($answer->dryRun ? 'A dry run was started. It changes nothing.' : 'A real run was started. It saves what it finds.');
 
-        return new RedirectResponse($this->urls->route('admin.imports.show', ['importRunId' => $answer->id]), 303);
+        return new RedirectResponse($this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $answer->id]), 303);
     }
 }

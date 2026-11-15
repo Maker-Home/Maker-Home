@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use Tests\Support\PluginAnswers;
 
 /**
  * A queue's items (docs/design.md QUE-2): what each is about and where it leads, who took it and its
@@ -410,10 +411,10 @@ final class QueuesTest extends AdminTestCase
      */
     private static function transport(string $id, string $name): array
     {
-        return [
+        return PluginAnswers::withSettings([
             'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false,
             'abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
-        ];
+        ]);
     }
 
     /**

@@ -12,6 +12,7 @@ use App\ApiClient\PluginSettingType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\PluginPage;
 use App\Support\Admin\ProofFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -100,7 +101,7 @@ final readonly class ChangePluginSettings
     public static function changes(Plugin $plugin, #[\SensitiveParameter] array $typed, array $drawn, array $cleared = []): array
     {
         $changes = [];
-        foreach ($plugin->settings as $setting) {
+        foreach (PluginPage::settings($plugin)->settings ?? [] as $setting) {
             $text = $typed[$setting->key] ?? null;
             $type = self::fieldType($setting);
             if ($setting->secret) {
@@ -180,7 +181,7 @@ final readonly class ChangePluginSettings
      */
     private static function withoutSecrets(Plugin $plugin, #[\SensitiveParameter] array $typed): array
     {
-        foreach ($plugin->settings as $setting) {
+        foreach (PluginPage::settings($plugin)->settings ?? [] as $setting) {
             if ($setting->secret) {
                 unset($typed[$setting->key]);
             }

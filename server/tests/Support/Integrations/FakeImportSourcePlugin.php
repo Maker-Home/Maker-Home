@@ -8,6 +8,8 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Integrations\ImportKind;
 use App\Support\Api\StandardRefusals;
@@ -20,7 +22,7 @@ use App\Support\Refusal;
  * the people named when asked. Asked for outlines, it gives each invoice and payment it holds without its
  * lines and without what it pays, as a source's lists show them; it gives no outline of another kind.
  */
-final class FakeImportSourcePlugin implements ImportSourceInterface
+final class FakeImportSourcePlugin implements ImportSourceInterface, PluginFactReporter
 {
     /** The front of each cursor it gives. */
     private const string CURSOR = 'fake-offset:';
@@ -89,5 +91,16 @@ final class FakeImportSourcePlugin implements ImportSourceInterface
         $fields = array_filter($record->fields, static fn (string $name): bool => ! str_starts_with($name, 'lines.') && ! str_starts_with($name, 'pays.'), ARRAY_FILTER_USE_KEY);
 
         return new ImportedRecord($record->kind, $record->outsideId, $fields, $record->changedAt);
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake source in memory')];
     }
 }

@@ -9,10 +9,13 @@
     person works no queue. A key the client does not know is shown without a link. $unset names the
     organization's details not yet set, each leading to its setting. $server, $plugins, $failedJobs,
     $overLimits, $quietKeys and $lastImport are App\Services\Admin\AdminDashboard's parts. No card shows
-    a total that no operation gives.
+    a total that no operation gives. To a person who may place them, the last import's card says in one
+    line how many records its source's last run left waiting for a person ($importWaiting, the source as
+    the API answers it), and leads to the source's page.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Admin\IntegrationWords')
+@use('App\Support\Admin\PluginPage')
 @use('App\ApiClient\BackupOutcome')
 @use('App\ApiClient\HealthStatus')
 @use('App\ApiClient\JobQueueItemState')
@@ -132,12 +135,13 @@
                     <ul class="list-group list-group-flush">
                         @foreach ($plugins->items as $plugin)
                             @php
+                                $settings = PluginPage::settings($plugin);
                                 $why = [];
-                                if ($plugin->recentFaultCount > 0) {
-                                    $why[] = $plugin->recentFaultCount === 1 ? '1 recent fault' : $plugin->recentFaultCount.' recent faults';
+                                if ($settings !== null && $settings->recentFaultCount > 0) {
+                                    $why[] = $settings->recentFaultCount === 1 ? '1 recent fault' : $settings->recentFaultCount.' recent faults';
                                 }
-                                if ($plugin->state === PluginState::InUse && ! $plugin->fits) {
-                                    $why[] = lcfirst(IntegrationWords::notUsed($plugin));
+                                if ($settings !== null && $settings->state === PluginState::InUse && ! $settings->fits) {
+                                    $why[] = lcfirst(IntegrationWords::notUsed($settings));
                                 }
                             @endphp
                             <li class="list-group-item" data-testid="plugin-{{ $plugin->id }}">
@@ -215,7 +219,8 @@
 
         @if ($lastImport !== null)
             @php $run = $lastImport->items[0] ?? null; @endphp
-            <x-card title="The last import" id="lastImportTitle" :href="$run !== null ? route('admin.imports.show', ['importRunId' => $run->id]) : route('admin.imports')" :more="$run !== null ? 'See the run' : 'Imports'" testid="lastImport">
+            @php $waiting = $importWaiting === null ? 0 : (PluginPage::importRuns($importWaiting)->waitingForAPerson ?? 0); @endphp
+            <x-card title="The last import" id="lastImportTitle" :href="$run !== null ? route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id]) : route('admin.plugins')" :more="$run !== null ? 'See the run' : 'Plugins'" testid="lastImport">
                 @if ($lastImport->refusal !== null)
                     <x-refusal :refusal="$lastImport->refusal" />
                 @elseif ($run === null)
@@ -232,6 +237,9 @@
                         <dt>Records it could not place</dt>
                         <dd class="mb-0" data-testid="importUnplaced">{{ $run->unplacedCount }}</dd>
                     </dl>
+                    @if ($importWaiting !== null && $waiting > 0)
+                        <p class="mt-3 mb-0" data-testid="importWaiting">{{ $waiting === 1 ? '1 record' : $waiting.' records' }} from {{ $importWaiting->name }} {{ $waiting === 1 ? 'waits' : 'wait' }} for a person to place. <a href="{{ route('admin.plugins.show', ['pluginId' => $importWaiting->id]) }}">Place them</a></p>
+                    @endif
                 @endif
             </x-card>
         @endif

@@ -37,7 +37,7 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'realSystemInDevelopment');
         $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($inside)->id->value.'/state', ['state' => 'inUse'], $as)
-            ->assertStatus(200)->assertJsonPath('state', 'inUse');
+            ->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse');
         $this->assertSame(PluginState::Off, $this->plugin($outside)->state);
     }
 
@@ -45,16 +45,16 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
     {
         $outside = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $this->plugin($outside)->id);
         $words = 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.';
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($outside)->id->value, null, $as)->assertStatus(200);
         $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);
 
-        $this->assertSame([false, $words, true], [$read->json('fits'), $read->json('unfitReason'), $read->json('noDevelopmentMode')]);
+        $this->assertSame([false, $words, true], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode')]);
         $this->assertSame("No dev mode available: the plugin {$outside} is not used on this development site.", $refused->json('error.message'));
-        foreach ([(string) $read->json('unfitReason'), (string) $refused->json('error.message')] as $said) {
+        foreach ([(string) $read->json('sections.0.settings.unfitReason'), (string) $refused->json('error.message')] as $said) {
             $this->assertDoesNotMatchRegularExpression('/[A-Z]{2,}-\d+|handed to nothing|does not fit|whatever its state says|fake plugins/', $said, 'An admin reads no requirement id and none of the old jargon.');
         }
     }

@@ -21,6 +21,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * One import run (docs/design.md MIG-3), by `readImportRun`: whether it wrote anything, where it stands,
@@ -33,8 +34,9 @@ use Illuminate\Http\Response;
  * longer gives is settled ({@see SettleGoneImportRecord}); one settled says so.
  *
  * A finished dry run offers the real run of the same source, beside its counts, to a person the API
- * says may run imports, behind a confirm that names the source and says it writes. The source is named
- * by `readPlugin` where the person may read plugins, and by its id otherwise.
+ * says may run imports, behind a confirm that names the source and says it writes. The page stands under
+ * its source's own page (R575), and the source is named by `readPlugin`, which answers its name to anyone
+ * who may see its runs. A run of another source than the address names is not found.
  */
 final readonly class ShowImportRun
 {
@@ -44,7 +46,7 @@ final readonly class ShowImportRun
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of records as the page shows it.
-     * @param  CurrentPerson  $permissions  Whether to offer the real run, and to name the source.
+     * @param  CurrentPerson  $permissions  Whether to offer the real run.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -61,17 +63,23 @@ final readonly class ShowImportRun
      * The page.
      *
      * @param  Request  $request  The request, with the records' `cursor` in its query.
+     * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run's id.
+     *
+     * @throws NotFoundHttpException When the run is of another source than the address names.
      */
-    public function __invoke(Request $request, string $importRunId): View|Response|RedirectResponse
+    public function __invoke(Request $request, string $pluginId, string $importRunId): View|Response|RedirectResponse
     {
         $run = $this->api->readImportRun($importRunId);
         if (! $run instanceof ImportRun) {
             return $this->answers->unreadable($run, 'readImportRun', 'Import run');
         }
+        if ($run->pluginId !== $pluginId) {
+            throw new NotFoundHttpException;
+        }
         $unplaced = $this->api->listUnplacedRecords($importRunId, FormInput::query($request, 'cursor'));
-        $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
-        $source = $this->permissions->holds(PermissionKey::SystemPluginView) ? $this->api->readPlugin($run->pluginId) : null;
+        $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
+        $source = $this->api->readPlugin($pluginId);
 
         return $this->views->make('admin.imports.show', [
             'run' => $run,

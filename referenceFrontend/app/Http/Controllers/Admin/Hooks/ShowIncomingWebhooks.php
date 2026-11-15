@@ -17,6 +17,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\PluginPage;
 use App\Support\Admin\ProofFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -88,7 +89,7 @@ final readonly class ShowIncomingWebhooks
             'waitingForSenderSince' => $answer instanceof IncomingWebhookList ? $answer->waitingForSenderSince : null,
             'pluginId' => $pluginId,
             'state' => $state,
-            'plugins' => $plugins instanceof PluginList ? array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => $plugin->incomingWebhookAddress !== null)) : null,
+            'plugins' => $plugins instanceof PluginList ? array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => PluginPage::settings($plugin)?->incomingWebhookAddress !== null)) : null,
             'names' => $names,
             'filterRefusal' => $filterRefusal,
             'firstPage' => $this->urls->route('admin.incomingWebhooks', $filters),

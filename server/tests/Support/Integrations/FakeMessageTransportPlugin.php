@@ -6,6 +6,8 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
@@ -21,7 +23,7 @@ use Psr\Clock\ClockInterface;
  * address the test refuses is refused as the outside system would refuse it. It finds the accounts the
  * test names by their email address, and none for an address the test gives two accounts.
  */
-final class FakeMessageTransportPlugin implements MessageTransportInterface
+final class FakeMessageTransportPlugin implements MessageTransportInterface, PluginFactReporter
 {
     /** @var list<array{message: OutgoingMessage, sent: SentMessage}> Every message it carried, in order. */
     public array $carried = [];
@@ -96,5 +98,16 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface
         $found = $this->accounts[$emailAddress] ?? null;
 
         return is_array($found) ? null : $found;
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake transport in memory')];
     }
 }

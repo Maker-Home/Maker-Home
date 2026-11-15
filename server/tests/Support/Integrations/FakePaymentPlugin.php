@@ -34,6 +34,8 @@ use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
@@ -89,7 +91,7 @@ use Psr\Clock\ClockInterface;
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
  */
-final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, WebhookReceiver
+final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PluginFactReporter, WebhookReceiver
 {
     /** The setting that holds the secret its calls are signed with. */
     public const string SECRET_SETTING = 'signingSecret';
@@ -905,5 +907,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         $data = json_decode($call->body, true);
 
         return is_array($data) ? $data : [];
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake payment company in memory')];
     }
 }

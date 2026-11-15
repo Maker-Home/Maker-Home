@@ -34,6 +34,7 @@ final class SearchInterfaceConformanceFailsBrokenPluginsTest extends TestCase
         'test_an_ask_that_fails_fails_alone',
         'test_an_ask_answers_its_limit_from_its_place_and_says_whether_there_are_more',
         'test_a_plugin_that_says_it_reports_matches_names_the_words_that_matched',
+        'test_what_it_says_of_itself_is_a_few_short_lines_and_the_same_each_time',
     ];
 
     /**

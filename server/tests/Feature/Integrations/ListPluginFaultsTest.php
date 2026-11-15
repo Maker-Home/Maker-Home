@@ -17,7 +17,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin();
         $plugin = $this->plugin($name);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $plugin->id);
         $this->script->misbehave($name, 'selfTest', 'throw');
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/tests', headers: $as)->assertStatus(200);
@@ -33,7 +33,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
             ->assertJsonPath('items.1.action', 'messageTransportInterface.selfTest')
             ->assertJsonPath('items.0.requestId', $test->headers->get('MH-Request-Id'));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->assertJsonPath('recentFaultCount', 2);
+        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->assertJsonPath('sections.0.settings.recentFaultCount', 2);
     }
 
     public function test_another_persons_plugin_is_not_found_and_an_undeclared_field_is_refused(): void

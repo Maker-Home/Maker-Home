@@ -122,6 +122,13 @@ enum Permission: string
     /** Read the installed plugins and their recent faults (ADM-4). */
     case SystemPluginView = 'system.plugin.view';
 
+    /**
+     * Open the list of plugins and a plugin's page (INT-6, R575). It shows nothing by itself: each section
+     * of the page asks its own permission besides, and a plugin of which the caller may be shown no
+     * section is not found.
+     */
+    case SystemPluginPageView = 'system.pluginPage.view';
+
     /** Change a plugin's state and run its test (INT-15, SEC-25). */
     case SystemPluginManage = 'system.plugin.manage';
 
@@ -645,6 +652,7 @@ enum Permission: string
             self::SystemIntegrationKeyView,
             self::SystemIntegrationKeyManage,
             self::SystemPluginView,
+            self::SystemPluginPageView,
             self::SystemPluginManage,
             self::SystemPluginChangeKeys,
             self::SystemWebhookSubscriptionView,
@@ -823,6 +831,7 @@ enum Permission: string
             self::SystemClientView,
             self::SystemIntegrationKeyView,
             self::SystemPluginView,
+            self::SystemPluginPageView,
             self::SystemWebhookSubscriptionView,
             self::SystemWebhookDeliveryView,
             self::SystemIncomingWebhookView,
@@ -1241,6 +1250,7 @@ enum Permission: string
             self::SystemClientView,
             self::SystemIntegrationKeyView,
             self::SystemPluginView,
+            self::SystemPluginPageView,
             self::SystemWebhookSubscriptionView,
             self::SystemWebhookDeliveryView,
             self::SystemWebhookDeliveryReplay,

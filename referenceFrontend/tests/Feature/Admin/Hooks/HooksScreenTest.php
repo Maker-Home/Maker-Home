@@ -8,6 +8,7 @@ use App\ApiClient\HookName;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\FreshProofs;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\PluginAnswers;
 
 /**
  * The hooks and webhooks screens (docs/design.md ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
@@ -523,7 +524,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
      */
     private static function receivingPlugin(): array
     {
-        return [
+        return PluginAnswers::withSettings([
             'id' => 'PluginId00000000000001',
             'name' => 'Sample chat',
             'capability' => 'messageTransportInterface',
@@ -538,6 +539,6 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'incomingWebhookAddress' => 'https://server.mh.test/api/v1/plugins/PluginId00000000000001/incomingWebhooks',
             'listensTo' => [],
             'recentFaultCount' => 0,
-        ];
+        ]);
     }
 }

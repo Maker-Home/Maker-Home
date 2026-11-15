@@ -2703,7 +2703,7 @@ final readonly class ApiClient
     /**
      * List the installed plugins.
      *
-     * `GET /api/v1/plugins`, permission system.plugin.view.
+     * `GET /api/v1/plugins`, permission system.pluginPage.view.
      *
      * @param  Capability|null  $capability  Only plugins of this capability.
      * @param  PluginState|null  $state  Only plugins in this state.
@@ -2736,9 +2736,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one plugin.
+     * Read one plugin's page.
      *
-     * `GET /api/v1/plugins/{pluginId}`, permission system.plugin.view.
+     * `GET /api/v1/plugins/{pluginId}`, permission system.pluginPage.view.
      *
      * @param  string  $pluginId  The plugin's id.
      *

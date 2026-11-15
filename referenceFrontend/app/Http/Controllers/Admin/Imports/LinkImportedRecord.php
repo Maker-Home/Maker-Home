@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/imports/{importRunId}/links/{personId}`: link a record a run could not place to a person
+ * `POST /admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}`: link a record a run could not place to a person
  * here by hand (docs/design.md MIG-3, MIG-25), by `linkImportedRecord`. It is sent only from the confirm
  * that named the person ({@see ConfirmImportLink}), which the person reached by finding them
  * ({@see FindPersonToLink}), so no typed id is ever sent. The form names the source and the record as the
@@ -39,12 +39,13 @@ final readonly class LinkImportedRecord
      * Link the record.
      *
      * @param  Request  $request  The form: `pluginId` and `sourceReference`.
+     * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run whose page the record is on.
      * @param  string  $personId  The person the confirm named.
      */
-    public function __invoke(Request $request, string $importRunId, string $personId): RedirectResponse
+    public function __invoke(Request $request, string $pluginId, string $importRunId, string $personId): RedirectResponse
     {
-        $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
+        $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
         $pluginId = FormInput::sent($request, 'pluginId') ?? '';
         $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
         $answer = $this->api->linkImportedRecord($personId, new LinkImportedRecordRequest($pluginId, $sourceReference));

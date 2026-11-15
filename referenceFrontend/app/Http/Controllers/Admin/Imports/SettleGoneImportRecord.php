@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/imports/{importRunId}/settlements`: settle a record linked here that the source no longer
+ * `POST /admin/plugins/{pluginId}/runs/{importRunId}/settlements`: settle a record linked here that the source no longer
  * gives (docs/design.md MIG-3, R117), by `settleGoneImportRecord`, from its row on the run's page behind a
  * confirm that says what follows: the record is listed and counted no more, and for a membership, where a
  * last day is given, each of its spans that reads later is corrected to it. A last day left empty changes
@@ -45,11 +45,12 @@ final readonly class SettleGoneImportRecord
      *
      * @param  Request  $request  The confirmed form: `pluginId`, `kind`, `sourceReference` and, for a
      *                            membership, `endsOn` (a day, or empty).
+     * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run whose page the record is on.
      */
-    public function __invoke(Request $request, string $importRunId): RedirectResponse
+    public function __invoke(Request $request, string $pluginId, string $importRunId): RedirectResponse
     {
-        $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
+        $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
         $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
         $endsOn = FormInput::filled($request, self::ENDS_ON_FIELD);
         $typed = ['sourceReference' => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];

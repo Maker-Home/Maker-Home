@@ -20,6 +20,17 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class BackupDestinationInterfaceConformance extends TestCase
 {
+    use FactCases;
+
+    /**
+     * The plugin under test, for what it says of itself.
+     */
+    #[\Override]
+    protected function reportingPlugin(): object
+    {
+        return $this->destination();
+    }
+
     /**
      * A destination to try, holding nothing yet.
      */

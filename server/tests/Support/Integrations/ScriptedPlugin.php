@@ -10,6 +10,8 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
@@ -29,9 +31,10 @@ use Psr\Clock\ClockInterface;
  * its signature having verified. A proven call that carries `answer` is answered with it, as XML where
  * it says `"answerAsXml": true` and as plain text otherwise. Processing keeps the call's id in the script and in its own store,
  * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
- * reach a caller who proved nothing.
+ * reach a caller who proved nothing. Where its manifest declares that it says something of itself, it says
+ * whether its signing secret is set, and told to answer nonsense it names the secret itself.
  */
-final readonly class ScriptedPlugin implements MessageTransportInterface, WebhookReceiver
+final readonly class ScriptedPlugin implements MessageTransportInterface, PluginFactReporter, WebhookReceiver
 {
     /** The header of the signature. */
     public const string SIGNATURE = 'x-test-signature';
@@ -71,6 +74,22 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Webhoo
         return $this->context->settings->text('signingSecret') === null
             ? new SelfTestOutcome(false, 'No signing secret is set.')
             : new SelfTestOutcome(true, 'The signing secret is set.');
+    }
+
+    /**
+     * Whether the signing secret is set; told to answer nonsense, the secret itself.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        $secret = $this->context->settings->text('signingSecret');
+        if ($this->script->before($this->context->name, 'facts')) {
+            return [new PluginFact('Signing secret', 'It is '.($secret ?? 'not set'))];
+        }
+
+        return [new PluginFact('Signing secret', $secret === null ? 'Not set' : 'Set')];
     }
 
     /**

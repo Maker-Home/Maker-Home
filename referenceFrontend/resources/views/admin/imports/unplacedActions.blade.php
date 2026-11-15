@@ -27,7 +27,7 @@
     @if ($record->personId !== null)
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
         @if ($mayLink && ! $record->gone && $record->kind === ImportLineKind::People->value)
-            <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.imports.unlink', ['importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3">
+            <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3">
                 <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
                 <p>Nothing from this import is linked to the person any more. Their details stay as they are now, and later imports no longer update them.</p>
                 <p class="mb-0">The record then waits here for you to link it to the right person. You may be asked to confirm it is you.</p>
@@ -35,13 +35,13 @@
         @endif
     @endif
 @elseif ($mayLink && $record->linkable)
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.imports.findPerson', ['importRunId' => $run->id, 'sourceReference' => $record->sourceReference]) }}" data-testid="findPersonToLink">Find the person</a>
+    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $record->sourceReference]) }}" data-testid="findPersonToLink">Find the person</a>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::Undone)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. An admin undid its link</span>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::LeftHousehold)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. Its link ended when the person left the household</span>
 @elseif ($mayLink && $record->gone)
-    <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as dealt with" :title="'Mark record '.$record->sourceReference.' as dealt with?'" confirm="Mark as dealt with" :action="route('admin.imports.settle', ['importRunId' => $run->id])" :level="3" :open="$thisRow">
+    <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as dealt with" :title="'Mark record '.$record->sourceReference.' as dealt with?'" confirm="Mark as dealt with" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
         <x-slot:fields>
             <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
             <input type="hidden" name="kind" value="{{ $record->kind }}">

@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Plugins;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\FreshProofs;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\PluginAnswers;
 
 /**
  * The plugins screens (docs/design.md ADM-4, INT-2, INT-4, INT-6, INT-11, INT-15): the list with its
@@ -38,6 +39,40 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/plugins?capability=messageTransportInterface&amp;state=inUse&amp;cursor=nextPageCursor"', false);
         $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
+    }
+
+    public function test_a_person_who_may_see_only_an_imports_runs_is_offered_plugins_and_listed_the_one_plugin_without_its_status(): void
+    {
+        $this->holding(PermissionKey::SystemImportView);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [PluginAnswers::without('PluginId00000000000009', 'Sample source', 'importSourceInterface', [
+            PluginAnswers::section('importRuns', ['pluginId' => 'PluginId00000000000009', 'mayStartRuns' => false, 'mayPlaceRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
+        ])], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins');
+
+        $response->assertOk();
+        self::assertMenuOffers($response, 'Plugins', true);
+        $response->assertSee('href="http://localhost/admin/plugins/PluginId00000000000009"', false)->assertSee('Sample source');
+        $response->assertDontSee('data-testid="pluginFilters"', false)->assertDontSee('data-testid="pluginUnfit"', false)->assertDontSee('>On<', false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="plugin"'));
+    }
+
+    public function test_a_plugins_facts_are_drawn_as_a_short_list_after_its_settings(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, PluginAnswers::withSettings(self::flat(), [
+            PluginAnswers::section('facts', ['lines' => [
+                ['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null],
+                ['label' => 'Key', 'value' => 'Not saved yet', 'at' => null, 'tone' => 'warning'],
+            ]]),
+        ]));
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
+
+        $response->assertSeeInOrder(['Settings and keys', 'Recent problems', 'At a glance', 'Account', 'Number 4711', 'Key', 'Not saved yet'], false);
+        $response->assertSee('<dd class="mb-0 text-warning" data-testid="pluginFact">Not saved yet</dd>', false);
+        $response->assertDontSee('Import runs');
     }
 
     public function test_the_next_page_sends_the_apis_cursor(): void
@@ -84,7 +119,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
         $response->assertSeeInOrder([self::shown('-1 day'), 'Too slow or no answer', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?cursor=faultsCursor"', false);
-        $response->assertSee('data-testid="stateForm"', false)->assertSee('data-testid="testForm"', false);
+        $response->assertSee('data-testid="windDownForm"', false)->assertSee('data-testid="testForm"', false);
     }
 
     public function test_a_fault_and_the_abilities_are_drawn_in_plain_words_and_the_page_never_names_an_interface(): void
@@ -163,7 +198,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
         $response->assertOk()->assertSee('data-testid="settingsList"', false)->assertSee('saved, hidden')->assertDontSee('a secret, set');
-        $response->assertDontSee('data-testid="settingsForm"', false)->assertDontSee('data-testid="stateForm"', false)->assertDontSee('data-testid="testForm"', false);
+        $response->assertDontSee('data-testid="settingsForm"', false)->assertDontSee('data-testid="windDownForm"', false)->assertDontSee('data-testid="testForm"', false);
     }
 
     public function test_a_plugin_the_api_does_not_find_is_its_refusal(): void
@@ -439,7 +474,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertSame([$key, $key], $keys, 'The press after the unsure answer repeats the first sending.');
     }
 
-    public function test_the_actions_lead_the_page_with_switch_off_behind_a_box_and_every_status_said_with_its_meaning(): void
+    public function test_the_actions_lead_the_page_with_one_plain_switch_and_winding_down_said_with_its_meaning(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
@@ -447,8 +482,9 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
-        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Switch off', 'Test it now', 'data-testid="stateForm"', 'Switch on or off', 'Settings and keys', 'Recent problems'], false);
+        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Switch off', 'Test it now', 'data-testid="windDownForm"', 'Wind it down', 'Settings and keys', 'Recent problems'], false);
         $response->assertSee('<input type="hidden" name="state" value="off">', false)->assertDontSee('data-testid="switchOnForm"', false);
+        $response->assertDontSee('Switch on or off')->assertDontSee('name="state" value="inUse"', false);
         $response->assertSee('Winding down: Takes nothing new. Goes on with what it already has.')->assertSee('Past records only: Does nothing new. Still answers about the past: a refund, a dispute, a delivery record.');
         $response->assertSee('data-testid="pluginState">On</span>', false)->assertSee('No problems recorded.');
         $response->assertDontSee('data-bs-toggle="modal"', false)->assertDontSee('prove it is you');
@@ -532,12 +568,23 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     }
 
     /**
-     * A plugin as readPlugin answers it.
+     * A plugin as readPlugin answers it to a person who may see its settings.
      *
      * @param  array<string, mixed>  $overrides  Fields to change.
      * @return array<string, mixed>
      */
     private static function plugin(array $overrides = []): array
+    {
+        return PluginAnswers::withSettings(self::flat($overrides));
+    }
+
+    /**
+     * A plugin's id, name and capability and its settings section's fields, in one flat list.
+     *
+     * @param  array<string, mixed>  $overrides  Fields to change.
+     * @return array<string, mixed>
+     */
+    private static function flat(array $overrides = []): array
     {
         return [...[
             'id' => self::PLUGIN_ID,

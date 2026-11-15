@@ -47,14 +47,15 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::MessagesAndPages, $groups['Notifications']);
         $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Audit trail']);
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Queues']);
-        $this->assertSame(AdminMenuGroup::Connections, $groups['Imports']);
+        $this->assertSame(AdminMenuGroup::Connections, $groups['Plugins']);
+        $this->assertArrayNotHasKey('Imports', $groups, 'The imports stand on their plugin\'s page.');
         $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);
         $this->assertSame(AdminMenuGroup::Events, $groups['Events']);
         $this->assertSame(AdminMenuGroup::Events, $groups['Rooms']);
         $this->assertSame(AdminMenuGroup::Courses, $groups['All courses']);
         $this->assertSame(AdminMenuGroup::Courses, $groups['Add a course']);
         $this->assertSame(AdminMenuGroup::Access, $groups['Readers']);
-        $this->assertCount(25, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships and the second factor resets.');
+        $this->assertCount(24, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),

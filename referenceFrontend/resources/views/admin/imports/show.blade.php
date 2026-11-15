@@ -12,15 +12,14 @@
     $source = $sourceName ?? 'that system';
 @endphp
 <x-layouts.admin title="Import run">
-    <x-page-header :title="($run->dryRun ? 'A dry run' : 'A real run').($run->personId !== null ? ' for one person' : '')" :back="route('admin.imports')" back-label="Imports">
+    <x-page-header :title="($run->dryRun ? 'A dry run' : 'A real run').($run->personId !== null ? ' for one person' : '')" :back="route('admin.plugins.show', ['pluginId' => $run->pluginId])" :back-label="$sourceName ?? 'The import plugin'">
         @if ($run->dryRun)
             <span class="badge bg-info-lt me-1" data-testid="dryRun">A dry run changes nothing</span>
         @endif
         <span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</span>
         @if ($offerRealRun)
             <x-slot:actions>
-                <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.imports.startReal')">
-                    <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
+                <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])">
                     <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
                     <p class="mb-0">It starts at once and runs in the background.</p>
                 </x-confirm-action>

@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginLog;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
+use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * The operation readPlugin (docs/design.md INT-2, INT-4, INT-6, INT-12, SEC-10, SEC-25): one plugin,
- * whether it fits and why not, its settings and whether each is set, never a secret; a plugin the
- * caller cannot reach is answered as one that does not exist.
+ * The operation readPlugin (docs/design.md INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
+ * one plugin's page, whose settings section says whether it fits and why not and gives its settings and
+ * whether each is set, never a secret; the lines it says of itself, to a caller who may view plugins, and
+ * never one that names a secret; a plugin the caller cannot reach, or of which the caller may be shown no
+ * section, is answered as one that does not exist.
  */
 final class ReadPluginTest extends IntegrationsTestCase
 {
@@ -24,19 +28,59 @@ final class ReadPluginTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin();
         $plugin = $this->enable($name, PluginState::HistoryOnly, ['signingSecret' => 'read-secret-value', 'retries' => 3]);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 
         // A setting with no value still says its type, so a screen can give a number or a yes or no its first value.
-        $response->assertStatus(200)->assertJsonPath('name', $name)->assertJsonPath('state', 'historyOnly')
-            ->assertJsonPath('fits', true)->assertJsonPath('unfitReason', null)
-            ->assertJsonPath('settings.0.isSet', true)->assertJsonPath('settings.0.value', null)->assertJsonPath('settings.3.value', 3)
-            ->assertJsonPath('settings.3.type', 'integer')->assertJsonPath('settings.3.description', 'How often it tries.')
-            ->assertJsonPath('settings.2.type', 'address');
+        $response->assertStatus(200)->assertJsonPath('name', $name)->assertJsonPath('capability', 'messageTransportInterface')
+            ->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.kind', 'settings')
+            ->assertJsonPath('sections.0.facts', null)->assertJsonPath('sections.0.importRuns', null)
+            ->assertJsonPath('sections.0.settings.state', 'historyOnly')
+            ->assertJsonPath('sections.0.settings.fits', true)->assertJsonPath('sections.0.settings.unfitReason', null)
+            ->assertJsonPath('sections.0.settings.settings.0.isSet', true)->assertJsonPath('sections.0.settings.settings.0.value', null)->assertJsonPath('sections.0.settings.settings.3.value', 3)
+            ->assertJsonPath('sections.0.settings.settings.3.type', 'integer')->assertJsonPath('sections.0.settings.settings.3.description', 'How often it tries.')
+            ->assertJsonPath('sections.0.settings.settings.2.type', 'address');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString('read-secret-value', (string) $response->getContent());
+    }
+
+    public function test_a_plugin_that_declares_it_says_what_it_says_of_itself_after_its_settings(): void
+    {
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'kept-secret-value']);
+        $silent = $this->enable($this->placePlugin(), PluginState::Off, ['signingSecret' => 'other-secret-value']);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->reach($adminId, $silent->id);
+
+        $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
+        $quiet = $this->callOperation('GET', '/api/v1/plugins/'.$silent->id->value, headers: $as);
+
+        $response->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.kind', 'facts')
+            ->assertJsonPath('sections.1.settings', null)
+            ->assertJsonPath('sections.1.facts.lines', [['label' => 'Signing secret', 'value' => 'Set', 'at' => null, 'tone' => null]]);
+        $this->assertContains('reportsFacts', (array) $response->json('sections.0.settings.abilities'), 'The ability is declared like any other.');
+        $this->assertStringNotContainsString('kept-secret-value', (string) $response->getContent());
+        $quiet->assertStatus(200)->assertJsonCount(1, 'sections');
+    }
+
+    public function test_a_line_that_names_a_secret_is_never_shown_and_is_recorded_as_a_fault_without_it(): void
+    {
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
+        $this->script->misbehave($name, 'facts', 'nonsense');
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        $this->permissions->reach($adminId, $plugin->id);
+
+        $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
+
+        $response->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.kind', 'settings');
+        $this->assertStringNotContainsString('leaked-secret-value', (string) $response->getContent());
+        $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['kind', 'action', 'summary']);
+        $this->assertSame([['nonsense', 'messageTransportInterface.facts']], $faults->map(static fn (object $fault): array => [$fault->kind, $fault->action])->all());
+        $this->assertStringNotContainsString('leaked-secret-value', (string) json_encode($faults->all()));
     }
 
     public function test_a_plugin_in_use_whose_folder_changed_reads_that_it_does_not_fit_and_why_and_the_log_says_so_at_error(): void
@@ -45,7 +89,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
         $this->placePlugin();
-        [$adminId, $as] = $this->person([Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
         $this->permissions->reach($adminId, $plugin->id);
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
@@ -56,8 +100,8 @@ final class ReadPluginTest extends IntegrationsTestCase
         $registry = $this->app->make(PluginRegistry::class);
         $handed = $registry->ofCapability(Capability::MessageTransportInterface);
 
-        $response->assertStatus(200)->assertJsonPath('state', 'inUse')->assertJsonPath('fits', false);
-        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $response->json('unfitReason'));
+        $response->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('sections.0.settings.fits', false);
+        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $response->json('sections.0.settings.unfitReason'));
         $this->assertNotContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $handed));
         $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error' && ($entry['context']['plugin'] ?? null) === $plugin->name()));
         $this->assertNotSame([], $errors, 'A plugin in use that is handed to nothing is a fault somebody should look at.');
@@ -67,7 +111,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_a_plugin_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [, $as] = $this->person([Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
 
         $notTheirs = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
@@ -77,12 +121,37 @@ final class ReadPluginTest extends IntegrationsTestCase
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
     }
 
+    public function test_a_plugin_of_which_the_caller_may_be_shown_no_section_is_answered_as_one_that_does_not_exist(): void
+    {
+        $plugin = $this->plugin($this->placePlugin());
+        [$personId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        $this->permissions->reach($personId, $plugin->id);
+
+        $nothing = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
+        $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
+
+        $nothing->assertStatus(404);
+        $this->assertSame($missing->getContent(), $nothing->getContent(), 'A message transport has no section of the imports, and its settings are not this caller\'s to see.');
+    }
+
     public function test_an_undeclared_input_field_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'?full=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['full']]]);
+    }
+
+    public function test_the_operation_refuses_what_its_declarations_refuse(): void
+    {
+        $plugin = $this->plugin($this->placePlugin());
+        [, $plain] = $this->person([Permission::SystemPluginView]);
+        [, $personal] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView], TokenScope::PersonalToken);
+
+        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $plain)->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.pluginPage.view');
+        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

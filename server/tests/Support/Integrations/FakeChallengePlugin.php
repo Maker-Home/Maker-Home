@@ -9,13 +9,15 @@ use App\Contracts\Capabilities\ChallengeAnswer;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 
 /**
  * A working challenge plugin in memory (docs/design.md INT-5, SEC-15): a challenge it issued passes
  * once, answered with {@see passingResponse()}, and anything else fails.
  */
-final class FakeChallengePlugin implements ChallengeInterface
+final class FakeChallengePlugin implements ChallengeInterface, PluginFactReporter
 {
     /** @var array<string, bool> The challenges it issued, by id, and whether each is still open. */
     private array $open = [];
@@ -67,5 +69,16 @@ final class FakeChallengePlugin implements ChallengeInterface
         $this->open[$answer->challengeId] = false;
 
         return $answer->response === 'pass:'.$answer->challengeId ? new ChallengeVerdict(true) : new ChallengeVerdict(false, 'The answer is wrong.');
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake challenge in memory')];
     }
 }

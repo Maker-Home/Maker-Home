@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Notifications;
 
 use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\PluginAnswers;
 
 /**
  * The notifications screens (docs/design.md NTF-1, MSG-2, MSG-8, SLK-5, D201): the catalogue listed and
@@ -412,7 +413,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
      */
     private static function transport(): array
     {
-        return [
+        return PluginAnswers::withSettings([
             'id' => 'ChatPluginId0000000001',
             'name' => 'Sample chat',
             'capability' => 'messageTransportInterface',
@@ -427,6 +428,6 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'incomingWebhookAddress' => null,
             'listensTo' => [],
             'recentFaultCount' => 0,
-        ];
+        ]);
     }
 }

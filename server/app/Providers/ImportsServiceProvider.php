@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Integrations\PluginPageSource;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Integrations\Capability;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportedMembershipFreshness;
 use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportRuns;
+use App\Services\Imports\ImportSourcePage;
 use App\Services\Imports\ImportsReferenceHolder;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Integrations\PluginPageSources;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\PathRecords;
 use App\Support\Imports\ImportSettings;
@@ -34,7 +38,8 @@ use Illuminate\Support\ServiceProvider;
  * It binds the people part's answer to whether an import source is in charge of a person's details, in
  * place of its stand-in. It declares its settings, with the checks that refuse a plan map entry that
  * names no plan here and a run's time limit or keep days out of bounds, resolves the path parameter `importRunId`, registers
- * its holder of references to people for a merge, registers the mirror as a schedulable job, and
+ * its holder of references to people for a merge, registers the mirror as a schedulable job, adds what an
+ * import source's page shows of its runs, and
  * schedules the daily purge of old runs (R88). It schedules no mirror itself: which source is mirrored,
  * and how often, is a person's choice (OPS-12).
  */
@@ -73,6 +78,8 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $plugin->recordId !== null && $this->app->make(ImportRuns::class)->underWay($plugin->recordId)
             ? 'An import run from it is waiting or running; let it end first.'
             : null);
+        // An import source's page says how its runs stand, and holds them (R575).
+        $this->app->make(PluginPageSources::class)->add(Capability::ImportSourceInterface, fn (): PluginPageSource => $this->app->make(ImportSourcePage::class));
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeImportRuns::class)->daily();
         });

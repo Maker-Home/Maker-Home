@@ -6,6 +6,8 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Support\Api\StandardRefusals;
@@ -17,7 +19,7 @@ use Psr\Clock\ClockInterface;
  * A working backup destination in memory (docs/design.md INT-5, OPS-34): it keeps each backup's bytes,
  * gives them back, lists them the newest first and removes them.
  */
-final class FakeBackupDestinationPlugin implements BackupDestinationInterface
+final class FakeBackupDestinationPlugin implements BackupDestinationInterface, PluginFactReporter
 {
     /** @var array<string, array{backup: StoredBackup, bytes: string}> What it holds, by name. */
     private array $held = [];
@@ -101,5 +103,16 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface
         unset($this->held[$backup->name]);
 
         return true;
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake backup destination in memory')];
     }
 }

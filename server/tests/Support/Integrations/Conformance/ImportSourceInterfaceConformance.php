@@ -23,6 +23,17 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class ImportSourceInterfaceConformance extends TestCase
 {
+    use FactCases;
+
+    /**
+     * The plugin under test, for what it says of itself.
+     */
+    #[\Override]
+    protected function reportingPlugin(): object
+    {
+        return $this->source();
+    }
+
     /** The most pages the suite follows before it calls a source endless. */
     private const int MAXIMUM_PAGES = 1000;
 

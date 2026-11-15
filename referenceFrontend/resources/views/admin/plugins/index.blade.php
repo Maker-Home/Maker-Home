@@ -3,11 +3,14 @@
     status word (On, Winding down, Past records only, Off, or, where it is not used here, No dev mode for
     one held back on a development site and Not used for any other reason, the server's reason on hover;
     the plugin's page says it whole) and its problems in the last day, filtered by status
-    with plain choices that are links, a page at a time. On a phone the table stacks.
+    with plain choices that are links, a page at a time. The list holds the plugins the API shows the
+    person something of; a plugin whose settings the person may not see has no status or problems drawn,
+    and the choices of status are offered only to a person who may see them. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
+    use App\Support\Admin\PluginPage;
     $chips = [['label' => 'All', 'href' => route('admin.plugins'), 'current' => $state === null]];
     foreach (PluginState::cases() as $case) {
         $chips[] = ['label' => IntegrationWords::pluginState($case), 'href' => route('admin.plugins', ['state' => $case->value]), 'current' => $state === $case];
@@ -17,7 +20,9 @@
 <x-layouts.admin title="Plugins">
     <x-page-header title="Plugins">Each plugin connects one outside system, such as a payment company, email or chat.</x-page-header>
 
-    <x-chips label="Show plugins by status" :chips="$chips" class="mb-3" data-testid="pluginFilters" />
+    @if ($mayFilterByState)
+        <x-chips label="Show plugins by status" :chips="$chips" class="mb-3" data-testid="pluginFilters" />
+    @endif
 
     <section class="card" aria-labelledby="pluginsTitle">
         <div class="card-header"><h2 class="card-title" id="pluginsTitle">Installed plugins</h2></div>
@@ -33,19 +38,24 @@
         @else
             <x-table label="The plugins" :headings="['Plugin', 'Used for', 'Status', 'Problems in the last day']" data-testid="plugins">
                 @foreach ($plugins as $plugin)
+                    @php($settings = PluginPage::settings($plugin))
                     <tr data-testid="plugin">
                         <td><a href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">{{ $plugin->name }}</a></td>
                         <td>{{ IntegrationWords::capability($plugin->capability) }}</td>
                         <td>
-                            @if ($plugin->fits)
-                                <span class="badge {{ IntegrationWords::pluginStateBadge($plugin->state) }}">{{ IntegrationWords::pluginState($plugin->state) }}</span>
+                            @if ($settings === null)
+                                <span class="text-secondary">—</span>
+                            @elseif ($settings->fits)
+                                <span class="badge {{ IntegrationWords::pluginStateBadge($settings->state) }}">{{ IntegrationWords::pluginState($settings->state) }}</span>
                             @else
-                                <span class="badge bg-danger-lt" data-testid="pluginUnfit" title="{{ $plugin->unfitReason }}">{{ IntegrationWords::notUsed($plugin) }}</span>
+                                <span class="badge bg-danger-lt" data-testid="pluginUnfit" title="{{ $settings->unfitReason }}">{{ IntegrationWords::notUsed($settings) }}</span>
                             @endif
                         </td>
                         <td>
-                            @if ($plugin->recentFaultCount > 0)
-                                <span class="badge bg-danger-lt">{{ $plugin->recentFaultCount }}</span>
+                            @if ($settings === null)
+                                <span class="text-secondary">—</span>
+                            @elseif ($settings->recentFaultCount > 0)
+                                <span class="badge bg-danger-lt">{{ $settings->recentFaultCount }}</span>
                             @else
                                 None
                             @endif

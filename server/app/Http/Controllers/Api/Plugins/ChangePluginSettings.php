@@ -41,6 +41,6 @@ final readonly class ChangePluginSettings
     {
         $changed = $this->administration->changeSettings($pluginId, $request->values());
 
-        return $changed instanceof Refusal ? $changed : $this->answers->one($changed);
+        return $changed instanceof Refusal ? $changed : $this->answers->changed($changed);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
@@ -17,7 +19,7 @@ use App\Support\Refusal;
  * under its name, gives them back, lists them in byte order and removes them, and refuses a name that is
  * not a plain path of segments, as a real store must.
  */
-final class FakeStoragePlugin implements StorageInterface
+final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
 {
     /** One segment of a name, as the conformance suite holds every plugin to. */
     private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/';
@@ -148,5 +150,16 @@ final class FakeStoragePlugin implements StorageInterface
     private static function outside(): Refusal
     {
         return new Refusal(RefusalCode::Malformed, 'That name would reach outside the store.', 'A name is a plain path of segments.');
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake store in memory')];
     }
 }

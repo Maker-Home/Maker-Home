@@ -94,6 +94,17 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class PaymentInterfaceConformance extends TestCase
 {
+    use FactCases;
+
+    /**
+     * The plugin under test, for what it says of itself.
+     */
+    #[\Override]
+    protected function reportingPlugin(): object
+    {
+        return $this->plugin();
+    }
+
     /** The currency the suite charges in. */
     protected const string CURRENCY = 'USD';
 

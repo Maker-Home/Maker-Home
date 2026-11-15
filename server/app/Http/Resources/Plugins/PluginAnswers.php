@@ -4,16 +4,28 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Plugins;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Services\Integrations\PluginFaults;
+use App\Services\Integrations\PluginPageSources;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginSettingValues;
+use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Makes the answer for installed plugins (docs/design.md INT-2, INT-6, INT-9): each with its settings
- * as an admin may see them, its address for incoming calls and its recent faults.
+ * Makes the answer for installed plugins (docs/design.md INT-2, INT-6, INT-9, R575, SEC-6): each plugin's
+ * page as one caller may be shown it. The settings section, and the lines the plugin says of itself, are
+ * shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
+ * is shown to a caller who holds that part's permission. A plugin of which the caller may be shown no
+ * section is not found, and is left out of a list.
+ *
+ * The operation's own permission has let the caller reach the plugin, or every plugin for a list; each
+ * section's permission is one no relationship gives, so whether the caller holds it is asked once, as an
+ * operation's is. A list gives no lines, which would make every plugin listed.
  */
 final readonly class PluginAnswers
 {
@@ -21,38 +33,108 @@ final readonly class PluginAnswers
      * @param  PluginSettingValues  $settings  The settings as an admin may see them.
      * @param  IncomingWebhookAddresses  $addresses  Each plugin's address for incoming calls.
      * @param  PluginFaults  $faults  The recent faults.
+     * @param  PluginPageSources  $sources  What each capability's part adds.
+     * @param  PluginRegistry  $registry  What a plugin says of itself.
+     * @param  PermissionAnswer  $permissions  Which sections the caller may be shown.
      */
     public function __construct(
         private PluginSettingValues $settings,
         private IncomingWebhookAddresses $addresses,
         private PluginFaults $faults,
+        private PluginPageSources $sources,
+        private PluginRegistry $registry,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
-     * The answer for one plugin.
+     * A plugin's page, as the caller may be shown it.
      *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @return Plugin|Refusal A refusal with code `notFound` should no answer be made for it.
+     * @param  InstalledPlugin  $plugin  The plugin, which the caller reached.
+     * @param  Caller  $caller  Who is calling.
+     * @return Plugin|Refusal A refusal with code `notFound` where the caller may be shown no section of it.
      */
-    public function one(InstalledPlugin $plugin): Plugin|Refusal
+    public function one(InstalledPlugin $plugin, Caller $caller): Plugin|Refusal
     {
-        return $this->many([$plugin])[0] ?? StandardRefusals::notFound();
+        $source = $this->sources->sourceOf($plugin->manifest->capability);
+        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginView) === true;
+        $seesSource = $source !== null && $this->permissions->forOperation($caller, $source->permission()) === true;
+        if (! $seesSettings && ! $seesSource) {
+            return StandardRefusals::notFound();
+        }
+        $sections = $seesSettings ? [$this->settingsSection($plugin, $this->faults->recentCounts())] : [];
+        $facts = $seesSource ? $source->facts($plugin) : [];
+        if ($seesSettings) {
+            $own = $this->registry->ownFacts($plugin);
+            $facts = [...$facts, ...($own instanceof Refusal ? [] : $own)];
+        }
+        if ($facts !== []) {
+            $sections[] = PluginSection::ofFacts(new PluginFacts(array_map(PluginFactLine::of(...), $facts)));
+        }
+        $section = $seesSource ? $source->section($plugin, $caller) : null;
+        if ($section !== null) {
+            $sections[] = $section;
+        }
+
+        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability->listed(), $sections);
     }
 
     /**
-     * The answers for some plugins.
+     * The plugins of which the caller may be shown something, each as the caller may be shown it in a
+     * list, in the order given. With `$settingsOnly`, only those whose settings the caller may see, as a
+     * list filtered by a plugin's state is, since the state is a part of the settings.
      *
      * @param  list<InstalledPlugin>  $plugins  The plugins.
+     * @param  Caller  $caller  Who is calling.
+     * @param  bool  $settingsOnly  Whether a plugin whose settings the caller may not see is left out.
      * @return list<Plugin>
      */
-    public function many(array $plugins): array
+    public function many(array $plugins, Caller $caller, bool $settingsOnly = false): array
     {
-        $counts = $this->faults->recentCounts();
+        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginView) === true;
+        $counts = $seesSettings ? $this->faults->recentCounts() : [];
+        /** @var array<string, bool> $held Whether the caller holds each source's permission, by its key. */
+        $held = [];
         $answers = [];
         foreach ($plugins as $plugin) {
-            $answers[] = Plugin::of($plugin, $plugin->manifest->capability->listed(), $this->settings->views($plugin), $this->addresses->of($plugin), $counts[$plugin->recordId ?? 0] ?? 0);
+            $source = $this->sources->sourceOf($plugin->manifest->capability);
+            $seesSource = false;
+            if ($source !== null) {
+                $key = $source->permission()->value;
+                $held[$key] ??= $this->permissions->forOperation($caller, $source->permission()) === true;
+                $seesSource = $held[$key];
+            }
+            if (! $seesSettings && ($settingsOnly || ! $seesSource)) {
+                continue;
+            }
+            $sections = $seesSettings ? [$this->settingsSection($plugin, $counts)] : [];
+            $section = $seesSource ? $source->section($plugin, $caller) : null;
+            if ($section !== null) {
+                $sections[] = $section;
+            }
+            $answers[] = new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability->listed(), $sections);
         }
 
         return $answers;
+    }
+
+    /**
+     * A plugin as an admin just changed it: its settings section alone, which is what was changed.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     */
+    public function changed(InstalledPlugin $plugin): Plugin
+    {
+        return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())]);
+    }
+
+    /**
+     * The settings section of a plugin.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  array<int, int>  $counts  The recent faults, by plugin record.
+     */
+    private function settingsSection(InstalledPlugin $plugin, array $counts): PluginSection
+    {
+        return PluginSection::ofSettings(PluginSettings::of($plugin, $this->settings->views($plugin), $this->addresses->of($plugin), $counts[$plugin->recordId ?? 0] ?? 0));
     }
 }

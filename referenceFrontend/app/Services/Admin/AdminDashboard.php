@@ -20,6 +20,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\DashboardList;
 use App\Support\Admin\DashboardServer;
+use App\Support\Admin\PluginPage;
 
 /**
  * The parts of the admin home that need attention or are worth a glance (docs/design.md QUE-1, OPS-4,
@@ -100,7 +101,7 @@ final readonly class AdminDashboard
         }
         $needing = array_values(array_filter(
             $answer->items,
-            static fn (Plugin $plugin): bool => $plugin->recentFaultCount > 0 || ($plugin->state === PluginState::InUse && ! $plugin->fits),
+            static fn (Plugin $plugin): bool => ($settings = PluginPage::settings($plugin)) !== null && ($settings->recentFaultCount > 0 || ($settings->state === PluginState::InUse && ! $settings->fits)),
         ));
 
         return DashboardList::of(array_slice($needing, 0, self::FIRST), count($needing) > self::FIRST || $answer->nextCursor !== null);
@@ -176,6 +177,27 @@ final readonly class AdminDashboard
         }
 
         return DashboardList::of(array_slice($answer->items, 0, 1), $answer->nextCursor !== null);
+    }
+
+    /**
+     * The import source whose newest run is the last import, by `readPlugin`, where the person may place a
+     * record an import could not place and its page says records wait for a person (R575): the home says
+     * so in one line and leads to the page. Null otherwise.
+     *
+     * @param  ?DashboardList<ImportRun>  $lastImport  The last import, as {@see lastImport()} gave it.
+     */
+    public function importWaiting(?DashboardList $lastImport): ?Plugin
+    {
+        $run = $lastImport?->items[0] ?? null;
+        if ($run === null || ! $this->access->holds(PermissionKey::SystemImportRun)) {
+            return null;
+        }
+        $source = $this->api->readPlugin($run->pluginId);
+        if ($source instanceof Refusal) {
+            return null;
+        }
+
+        return (PluginPage::importRuns($source)->waitingForAPerson ?? 0) > 0 ? $source : null;
     }
 
     /**

@@ -4,7 +4,7 @@
   "capability": "importSourceInterface",
   "contractVersion": "1",
   "class": "Plugins\\WildApricot\\WildApricotImportSource",
-  "abilities": ["readsPeople", "readsMemberships", "readsInvoices", "readsPayments", "readsOutlines"],
+  "abilities": ["readsPeople", "readsMemberships", "readsInvoices", "readsPayments", "readsOutlines", "reportsFacts"],
   "settings": [
     {"key": "apiKey", "type": "text", "secret": true, "description": "The API key of a server application authorized on the account with the read-only access setting."},
     {"key": "accountId", "type": "integer", "secret": false, "description": "The account's number. Left empty, the account the key's token names is read."},

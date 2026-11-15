@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SearchAsk;
 use App\Contracts\Capabilities\SearchCollection;
 use App\Contracts\Capabilities\SearchDocument;
@@ -30,7 +32,7 @@ use App\Support\Refusal;
  * A word is a run of letters and digits; the words typed are matched as words and never read as anything
  * else, so a mark an engine reads as a filter is no more than a gap between words here.
  */
-final readonly class FakeSearchPlugin implements SearchInterface
+final readonly class FakeSearchPlugin implements PluginFactReporter, SearchInterface
 {
     /** The abilities its manifest declares, so a test of the registry can place it. */
     public const array ABILITIES = [SearchAbility::ReportsMatches, SearchAbility::MakesNarrowKey];
@@ -311,5 +313,16 @@ final readonly class FakeSearchPlugin implements SearchInterface
         $refusal = StandardRefusals::notFound();
 
         return new Refusal($refusal->code, 'That search collection is not set up.', 'The fake engine holds no collection of that name fitted to those fields.');
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Kind', 'A fake search in memory')];
     }
 }

@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin\Plugins;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Capability;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -18,9 +20,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The plugins (docs/design.md ADM-4, INT-2, INT-15): every plugin whose directory is in place, with
- * its capability, its state and its recent faults, by `listPlugins`, filtered by capability and state
- * as the operation takes them, a page at a time by the API's cursor.
+ * The plugins (docs/design.md ADM-4, INT-2, INT-15, R575): every plugin whose directory is in place and
+ * that the API shows the person something of, with its capability, and its state and its recent faults
+ * where the person may see its settings, by `listPlugins`, filtered by capability and state as the
+ * operation takes them, a page at a time by the API's cursor. The filter by state is offered to a person
+ * the API says may see plugins' settings.
  */
 final readonly class ShowPlugins
 {
@@ -29,12 +33,14 @@ final readonly class ShowPlugins
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
+     * @param  CurrentPerson  $permissions  Whether to offer the filter by state.
      */
     public function __construct(
         private ApiClient $api,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private UrlGenerator $urls,
+        private CurrentPerson $permissions,
     ) {}
 
     /**
@@ -56,6 +62,7 @@ final readonly class ShowPlugins
             'plugins' => $answer->items,
             'capability' => $capability,
             'state' => $state,
+            'mayFilterByState' => $this->permissions->holds(PermissionKey::SystemPluginView),
             'firstPage' => $this->urls->route('admin.plugins', $filters),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->nextCursor]),
         ]);

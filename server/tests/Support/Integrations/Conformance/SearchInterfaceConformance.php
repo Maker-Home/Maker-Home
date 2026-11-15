@@ -36,6 +36,17 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class SearchInterfaceConformance extends TestCase
 {
+    use FactCases;
+
+    /**
+     * The plugin under test, for what it says of itself.
+     */
+    #[\Override]
+    protected function reportingPlugin(): object
+    {
+        return $this->plugin();
+    }
+
     /**
      * Words that hold every mark an engine reads as part of a filter or a query, each with a word of the
      * documents beside it: a condition must hold whatever they say.

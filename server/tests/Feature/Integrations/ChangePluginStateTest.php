@@ -49,9 +49,9 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $closing = $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'closing'], $as);
         $off = $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as);
 
-        $inUse->assertStatus(200)->assertJsonPath('state', 'inUse')->assertJsonPath('id', $plugin->id->value);
-        $closing->assertStatus(200)->assertJsonPath('state', 'closing');
-        $off->assertStatus(200)->assertJsonPath('state', 'off')->assertJsonPath('incomingWebhookAddress', null);
+        $inUse->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('id', $plugin->id->value);
+        $closing->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
+        $off->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off')->assertJsonPath('sections.0.settings.incomingWebhookAddress', null);
         $this->assertSame('no-store', $inUse->headers->get('Cache-Control'));
         $this->assertSame(['created', 'updated', 'updated', 'updated'], DB::table('audit_entries')->where('record_kind', 'pluginRecord')
             ->where('record_public_id', $plugin->id->value)->orderBy('sequence')->pluck('action')->all());
@@ -65,7 +65,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
 
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('state', 'closing');
+        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
@@ -110,7 +110,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->assertSame(PluginState::InUse, $this->plugin($only->name())->state, 'Sign-in links and notices still go by it.');
 
         $this->enable($this->placePlugin());
-        $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('state', 'closing');
+        $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'closing'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
     }
 
     public function test_the_only_transport_email_goes_by_with_an_update_waiting_is_not_wound_down_by_the_change_that_accepts_it(): void
@@ -259,8 +259,8 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->assertStringContainsString('signingSecret, fromName', (string) $neither->json('error.message'));
         $oneEmpty->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
         $this->assertSame(['fromName'], array_keys((array) $oneEmpty->json('error.fields')), 'A text of nothing but spaces is not set.');
-        $closing->assertStatus(200)->assertJsonPath('state', 'closing');
-        $both->assertStatus(200)->assertJsonPath('state', 'inUse');
+        $closing->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
+        $both->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse');
     }
 
     public function test_a_state_there_is_not_an_undeclared_field_and_another_persons_plugin_are_refused(): void

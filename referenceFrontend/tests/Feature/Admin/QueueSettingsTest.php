@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\Http\Middleware\AnswerModal;
+use Tests\Support\PluginAnswers;
 
 /**
  * A queue's settings (docs/design.md QUE-3, QUE-4, D155): the roles that work it and where it posts,
@@ -291,10 +292,10 @@ final class QueueSettingsTest extends AdminTestCase
      */
     private static function transport(string $id, string $name, array $abilities): array
     {
-        return [
+        return PluginAnswers::withSettings([
             'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false,
             'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
-        ];
+        ]);
     }
 
     /**

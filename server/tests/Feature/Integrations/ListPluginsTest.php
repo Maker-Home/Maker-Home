@@ -10,17 +10,18 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PluginState;
 
 /**
- * The operation listPlugins (docs/design.md INT-2, ADM-4): every plugin whose folder is in place, as
- * its manifest describes it, in name order, by capability and state, a page at a time; a secret is never
- * in it.
+ * The operation listPlugins (docs/design.md INT-2, ADM-4, R575, SEC-6): every plugin whose folder is in
+ * place and of which the caller may be shown something, with its settings section as its manifest
+ * describes it to a caller who may view plugins, in name order, by capability and state, a page at a
+ * time; a secret is never in it, and nor are the lines a plugin says of itself.
  */
 final class ListPluginsTest extends IntegrationsTestCase
 {
     public function test_every_installed_plugin_is_listed_as_its_manifest_describes_it(): void
     {
-        $name = $this->placePlugin();
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
         $this->enable($name, PluginState::InUse, ['signingSecret' => 'listed-secret-value', 'fromName' => 'The front desk']);
-        [, $as] = $this->person([Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
 
         $response = $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $as);
 
@@ -33,19 +34,21 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertContains('TinyEcho', $items->pluck('name')->all());
         $mine = $items->firstWhere('name', $name);
         $this->assertIsArray($mine);
-        $this->assertSame(['messageTransportInterface', MessageTransportInterface::VERSION, 'inUse', ['carriesEmail'], 'A key that can only send.', [], 0],
-            [$mine['capability'], $mine['interfaceVersion'], $mine['state'], $mine['abilities'], $mine['leastAuthority'], $mine['listensTo'], $mine['recentFaultCount']]);
+        $this->assertSame(['messageTransportInterface', 1, 'settings'], [$mine['capability'], count($mine['sections']), $mine['sections'][0]['kind']]);
+        $section = $mine['sections'][0]['settings'];
+        $this->assertSame([MessageTransportInterface::VERSION, 'inUse', ['carriesEmail', 'reportsFacts'], 'A key that can only send.', [], 0],
+            [$section['interfaceVersion'], $section['state'], $section['abilities'], $section['leastAuthority'], $section['listensTo'], $section['recentFaultCount']]);
         $this->assertSame([
             ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null],
             ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk'],
             ['key' => 'endpoint', 'type' => 'address', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null],
             ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null],
-        ], $mine['settings']);
-        $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $mine['incomingWebhookAddress']);
+        ], $section['settings']);
+        $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $section['incomingWebhookAddress']);
         $tiny = $items->firstWhere('name', 'TinyEcho');
         $this->assertIsArray($tiny);
-        $this->assertArrayHasKey('incomingWebhookAddress', $tiny);
-        $this->assertNull($tiny['incomingWebhookAddress'], 'A plugin that receives no calls has no address.');
+        $this->assertArrayHasKey('incomingWebhookAddress', $tiny['sections'][0]['settings']);
+        $this->assertNull($tiny['sections'][0]['settings']['incomingWebhookAddress'], 'A plugin that receives no calls has no address.');
     }
 
     public function test_the_list_is_filtered_by_state_and_capability_and_paged_in_name_order(): void
@@ -54,7 +57,7 @@ final class ListPluginsTest extends IntegrationsTestCase
         $second = $this->placePlugin();
         $this->enable($first, PluginState::Closing);
         $this->enable($second, PluginState::Closing);
-        [, $as] = $this->person([Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
 
         $closing = array_column((array) $this->callOperation('GET', '/api/v1/plugins?state=closing&limit=200', headers: $as)->assertStatus(200)->json('items'), 'name');
         $challenges = $this->callOperation('GET', '/api/v1/plugins?capability=challengeInterface', headers: $as)->assertStatus(200)->json('items');
@@ -69,9 +72,20 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertGreaterThan(0, strcmp((string) $next->json('items.0.name'), (string) $page->json('items.0.name')));
     }
 
+    public function test_a_caller_who_may_be_shown_nothing_of_a_plugin_is_listed_none(): void
+    {
+        $this->enable($this->placePlugin(), PluginState::InUse);
+        [, $neither] = $this->person([Permission::SystemPluginPageView]);
+        [, $imports] = $this->person([Permission::SystemPluginPageView, Permission::SystemImportView]);
+
+        $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $neither)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
+        $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $imports)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/plugins?state=inUse&limit=200', headers: $imports)->assertStatus(200)->assertJsonPath('items', []);
+    }
+
     public function test_a_cursor_the_list_did_not_give_and_an_undeclared_field_are_refused(): void
     {
-        [, $as] = $this->person([Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
 
         $this->callOperation('GET', '/api/v1/plugins?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/plugins?colour=blue', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
@@ -80,7 +94,7 @@ final class ListPluginsTest extends IntegrationsTestCase
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
-        [, $plain] = $this->person();
+        [, $plain] = $this->person([Permission::SystemPluginView]);
         [, $personal] = $this->person([Permission::SystemPluginView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/plugins')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');

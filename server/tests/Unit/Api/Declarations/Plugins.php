@@ -48,7 +48,7 @@ final class Plugins
             'refusals' => [],
         ],
         'listPlugins' => [
-            'permission' => 'system.plugin.view',
+            'permission' => 'system.pluginPage.view',
             'rateLimitClass' => 'admin',
             'freshProof' => 'none',
             'scopes' => ['everything'],
@@ -58,7 +58,7 @@ final class Plugins
             'refusals' => [],
         ],
         'readPlugin' => [
-            'permission' => 'system.plugin.view',
+            'permission' => 'system.pluginPage.view',
             'rateLimitClass' => 'admin',
             'freshProof' => 'none',
             'scopes' => ['everything'],

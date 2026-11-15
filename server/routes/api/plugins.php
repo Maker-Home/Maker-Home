@@ -2,8 +2,9 @@
 
 /*
  * The operations of the plugins tag (docs/design.md INT-2, INT-4, INT-6, INT-11, INT-12, INT-15,
- * ADM-4): the installed plugins, their settings, their state, their test and their faults. Loaded
- * under /api/v1 in the api group.
+ * ADM-4, R575): the installed plugins, each one's page, its settings, its state, its test and its faults.
+ * The list and a plugin's page ask the permission to open them, and each section of a page asks its own
+ * besides, in the answer. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -28,13 +29,13 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/plugins', [ListPlugins::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginView),
+    CheckPermission::using(Permission::SystemPluginPageView),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginView),
+    CheckPermission::using(Permission::SystemPluginPageView),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),

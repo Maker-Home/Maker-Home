@@ -79,6 +79,8 @@ final readonly class ShowHome
             $queues = null;
         }
 
+        $lastImport = $this->dashboard->lastImport();
+
         return new Response($this->views->make('admin.home.index', [
             'queues' => $queues,
             'refusal' => $refusal,
@@ -90,7 +92,8 @@ final readonly class ShowHome
             'failedJobs' => $this->dashboard->failedJobs(),
             'overLimits' => $this->dashboard->overLimits(),
             'quietKeys' => $this->dashboard->quietKeys(),
-            'lastImport' => $this->dashboard->lastImport(),
+            'lastImport' => $lastImport,
+            'importWaiting' => $this->dashboard->importWaiting($lastImport),
             'canListMemberships' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
         ])->render(), $status);
     }

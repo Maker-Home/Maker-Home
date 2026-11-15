@@ -10,8 +10,8 @@ use App\ApiClient\Channel;
 use App\ApiClient\HookName;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
-use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultKind;
+use App\ApiClient\PluginSettings;
 use App\ApiClient\PluginState;
 use App\ApiClient\Timing;
 use App\ApiClient\WebhookDeliveryState;
@@ -182,6 +182,9 @@ final readonly class IntegrationWords
         if (in_array($ability, ['asksBack', 'answersWithText'], true)) {
             return null;
         }
+        if ($ability === 'reportsFacts') {
+            return 'Tells you a few things about itself on this page';
+        }
         $words = match ($capability) {
             Capability::PaymentInterface => self::PAYMENT_ABILITIES[$ability] ?? null,
             Capability::MessageTransportInterface => self::MESSAGE_ABILITIES[$ability] ?? null,
@@ -201,10 +204,10 @@ final readonly class IntegrationWords
      * because this is a development site, "No dev mode available" on its own page, and "Not used" for any
      * other reason, which its page gives whole.
      *
-     * @param  Plugin  $plugin  The plugin, which does not fit.
+     * @param  PluginSettings  $plugin  The settings section of the plugin, which does not fit.
      * @param  bool  $onItsPage  Whether the words stand on the plugin's own page, where there is room to say more.
      */
-    public static function notUsed(Plugin $plugin, bool $onItsPage = false): string
+    public static function notUsed(PluginSettings $plugin, bool $onItsPage = false): string
     {
         if (! $plugin->noDevelopmentMode) {
             return 'Not used';

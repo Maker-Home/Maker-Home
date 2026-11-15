@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginSettingType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 
@@ -48,7 +49,8 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * the longest, in whole days, its sender may send a call again, which the sender's id of a stored call
  * outlives (R205); a receiver of the current contract says it, and reading refuses one that is not a
  * whole number of days from 1 to {@see RESEND_DAYS_MOST}; `abilities` may hold
- * those of its capability and, for one that receives calls, those of the webhook receiver. `services`
+ * those of its capability, those any plugin may declare ({@see PluginOwnAbility}) and, for one that
+ * receives calls, those of the webhook receiver. `services`
  * names each core service the plugin's classes take besides their context (SEC-25, INT-6): the
  * registry compares it with what their constructors ask for and with the services a plugin may take
  * at all. `local`, false when it is left out, says the plugin reaches nothing beyond this machine
@@ -234,7 +236,7 @@ final readonly class PluginManifest
     }
 
     /**
-     * The abilities, each one the capability's contract or the webhook receiver names.
+     * The abilities, each one the capability's contract, every plugin or the webhook receiver names.
      *
      * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The field as decoded: a list of text.
      * @param  Capability  $capability  The capability.
@@ -249,7 +251,7 @@ final readonly class PluginManifest
         if (! is_array($value) || ! array_is_list($value)) {
             throw new ManifestRefused("The manifest of {$folder} gives its abilities as something other than a list.");
         }
-        $known = [...$capability->abilities(), ...($receivesCalls ? WebhookReceiverAbility::cases() : [])];
+        $known = [...$capability->abilities(), ...PluginOwnAbility::cases(), ...($receivesCalls ? WebhookReceiverAbility::cases() : [])];
         $abilities = [];
         foreach ($value as $item) {
             $found = null;

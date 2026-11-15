@@ -6,11 +6,11 @@
     of its own and never a modal.
 --}}
 <x-layouts.admin title="Link a record" width="reading">
-    <x-page-header title="Link a record to a person" :back="route('admin.imports.show', ['importRunId' => $run->id])" back-label="The import run">
+    <x-page-header title="Link a record to a person" :back="route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" back-label="The import run">
         <span data-testid="linkRecord">The record <code>{{ $sourceReference }}</code> from {{ $sourceName ?? 'the system you are importing from' }}</span>
     </x-page-header>
     <x-card title="Find the person" id="findTitle" class="mb-3">
-        <form method="get" action="{{ route('admin.imports.findPerson', ['importRunId' => $run->id]) }}" role="search" data-testid="findPersonForm">
+        <form method="get" action="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id]) }}" role="search" data-testid="findPersonForm">
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
             <label class="form-label" for="search">Name or email address</label>
             <div class="input-group">
@@ -27,7 +27,7 @@
         <x-card title="Found" id="foundTitle" flush data-testid="peopleFound">
             <div class="list-group list-group-flush">
                 @forelse ($people->items as $person)
-                    <a class="list-group-item list-group-item-action" href="{{ route('admin.imports.confirmLink', ['importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
+                    <a class="list-group-item list-group-item-action" href="{{ route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
                         {{ $person->name }}
                         @if ($person->email !== null)
                             <span class="text-secondary d-block">{{ $person->email }}</span>

@@ -482,6 +482,67 @@ final readonly class ImportRuns
         }
         /** @var list<object{kind: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $rows */
         $rows = $found->items;
+
+        return new Page($this->entriesOf($run, $rows), $found->nextCursor);
+    }
+
+    /**
+     * How many of the records a run could not place still wait for a person (R575): a person it could
+     * not place that nobody has linked since, and a record the source no longer gives whose link has not
+     * ended since. Worked out as it is read, as the run's page shows them.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     */
+    public function waitingForAPerson(ImportRunRecord $run): int
+    {
+        $waiting = 0;
+        $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $run->id)->orderBy('id')
+            ->chunk(self::CHUNK, function (iterable $rows) use ($run, &$waiting): void {
+                /** @var list<object{kind: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $listed */
+                $listed = [...$rows];
+                foreach ($this->entriesOf($run, $listed) as $entry) {
+                    $waiting += $entry->linkable || ($entry->gone && $entry->linkEnd === null) ? 1 : 0;
+                }
+            });
+
+        return $waiting;
+    }
+
+    /**
+     * The newest run of the whole source that has ended, finished or failed, or only finished when asked,
+     * refreshes of one person left out; null while none has.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  bool  $finishedOnly  Whether a failed run is passed over.
+     */
+    public function latestEnded(int $pluginId, bool $finishedOnly = false): ?ImportRunRecord
+    {
+        $states = $finishedOnly ? [ImportRunState::Finished->value] : [ImportRunState::Finished->value, ImportRunState::Failed->value];
+        $row = $this->rows()->where('plugin_id', $pluginId)->whereNull('person_id')->whereIn('state', $states)->orderByDesc('id')->first();
+
+        return $row === null ? null : self::record($row);
+    }
+
+    /**
+     * Whether a run of a source waits or runs, as the table says now; unlike {@see underWay()} it fails
+     * no run nobody works, and writes nothing.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     */
+    public function waitingOrRunning(int $pluginId): bool
+    {
+        return $this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists();
+    }
+
+    /**
+     * The entries of some of a run's records it could not place, each with whether it is settled since.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @param  list<object{kind: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}>  $rows  Their rows.
+     * @return list<UnplacedEntry>
+     */
+    private function entriesOf(ImportRunRecord $run, array $rows): array
+    {
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (object $row): ?int => $row->person_id === null ? null : (int) $row->person_id, $rows))))->get()->keyBy('id');
         $references = array_map(static fn (object $row): string => $row->source_reference, $rows);
         $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('plugin_id', $run->pluginId)->where('kind', ImportLinkKind::Person->value)
@@ -508,7 +569,7 @@ final readonly class ImportRuns
             $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason, $person?->publicId(), $settled, $linkable && ! $settled, $gone, $linkEnd);
         }
 
-        return new Page($entries, $found->nextCursor);
+        return $entries;
     }
 
     /**
