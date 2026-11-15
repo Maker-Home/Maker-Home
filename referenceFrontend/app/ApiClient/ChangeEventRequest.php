@@ -24,6 +24,9 @@ final readonly class ChangeEventRequest
      * @param  ChangeEventRequestPrices|Omitted  $prices  The prices sent change, each in the organization's currency; null for none stated.
      * @param  bool|Omitted  $waiverAsked  Whether it asks the liability waiver.
      * @param  list<ChangeEventRequestAgeLines>|Omitted  $ageLines  Its age lines, which replace those it has: each band once, by the age it starts at.
+     * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.
+     * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.
+     * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,
@@ -36,6 +39,9 @@ final readonly class ChangeEventRequest
         public ChangeEventRequestPrices|Omitted $prices = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
         public array|Omitted $ageLines = Omitted::Field,
+        public int|Omitted $cancelHoursBefore = Omitted::Field,
+        public int|Omitted $refundPercentAfter = Omitted::Field,
+        public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
     ) {}
 
     /**
@@ -58,6 +64,9 @@ final readonly class ChangeEventRequest
             prices: array_key_exists('prices', $data) ? (ChangeEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             ageLines: array_key_exists('ageLines', $data) ? (array_map(static fn (mixed $item): ChangeEventRequestAgeLines => ChangeEventRequestAgeLines::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines']))) : Omitted::Field,
+            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
+            refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
+            registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
         );
     }
 
@@ -98,6 +107,15 @@ final readonly class ChangeEventRequest
         }
         if ($this->ageLines !== Omitted::Field) {
             $fields['ageLines'] = array_map(static fn (ChangeEventRequestAgeLines $item): array => $item->toArray(), $this->ageLines);
+        }
+        if ($this->cancelHoursBefore !== Omitted::Field) {
+            $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        }
+        if ($this->refundPercentAfter !== Omitted::Field) {
+            $fields['refundPercentAfter'] = $this->refundPercentAfter;
+        }
+        if ($this->registrationClosesAt !== Omitted::Field) {
+            $fields['registrationClosesAt'] = $this->registrationClosesAt === null ? null : Decode::moment($this->registrationClosesAt);
         }
 
         return $fields;

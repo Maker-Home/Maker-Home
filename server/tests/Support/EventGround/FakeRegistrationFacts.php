@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\EventGround;
 
 use App\Contracts\EventGround\RegistrationFacts;
+use App\Enums\EventGround\RegistrationState;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\EventGround\RegistrationFact;
@@ -49,5 +50,25 @@ final class FakeRegistrationFacts implements RegistrationFacts
         }
 
         return $facts;
+    }
+
+    /**
+     * The events a test set a registration for, for the person.
+     *
+     * @param  Person  $person  The person.
+     * @return list<int> The events' row keys.
+     */
+    #[\Override]
+    public function heldEventKeys(Person $person): array
+    {
+        $keys = [];
+        foreach ($this->facts as $joined => $fact) {
+            [$personKey, $eventKey] = array_map('intval', explode(':', $joined));
+            if ($personKey === $person->id && $fact->registrationId !== null && $fact->state !== RegistrationState::Canceled) {
+                $keys[] = $eventKey;
+            }
+        }
+
+        return $keys;
     }
 }

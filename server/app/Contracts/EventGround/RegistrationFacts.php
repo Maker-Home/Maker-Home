@@ -24,4 +24,13 @@ interface RegistrationFacts
      * @return array<int, RegistrationFact> By the events' row keys, every event given among them.
      */
     public function forPerson(Person $person, array $events): array;
+
+    /**
+     * The events a person holds a registration for that is not canceled, for the calendar's filter of the
+     * caller's own.
+     *
+     * @param  Person  $person  The person.
+     * @return list<int> The events' row keys, each once.
+     */
+    public function heldEventKeys(Person $person): array;
 }

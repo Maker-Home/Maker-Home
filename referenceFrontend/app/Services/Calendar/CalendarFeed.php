@@ -150,6 +150,7 @@ final readonly class CalendarFeed
                     $query->shows(CalendarShow::Free) ? true : null,
                     $query->shows(CalendarShow::NoSignUp) ? EventRegistration::None : null,
                     $query->view === CalendarView::List ? true : null,
+                    null,
                     $cursor,
                     self::PAGE,
                 );

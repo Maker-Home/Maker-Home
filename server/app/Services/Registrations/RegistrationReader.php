@@ -98,6 +98,28 @@ final readonly class RegistrationReader
     }
 
     /**
+     * The events one person holds a registration for that is not canceled.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<int> The events' row keys, each once, in no order a caller relies on.
+     */
+    public function liveEventKeysOf(int $personKey): array
+    {
+        return array_values(array_unique(array_map(static fn (mixed $key): int => (int) $key, Registration::query()->where('person_id', $personKey)->whereNull('canceled_at')->pluck('event_id')->all())));
+    }
+
+    /**
+     * The registrations not canceled of one event, the oldest first.
+     *
+     * @param  int  $eventKey  The event's row key.
+     * @return list<Registration>
+     */
+    public function liveOfEvent(int $eventKey): array
+    {
+        return array_values(Registration::query()->where('event_id', $eventKey)->whereNull('canceled_at')->orderBy('id')->get()->all());
+    }
+
+    /**
      * One page of registrations, the oldest first.
      *
      * @param  RegistrationFilter  $filter  Which.

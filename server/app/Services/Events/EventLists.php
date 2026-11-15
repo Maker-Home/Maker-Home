@@ -65,10 +65,16 @@ final readonly class EventLists
      * @param  CalendarFilter  $filter  The span and the filters.
      * @param  bool  $members  Whether the caller is a member, who also sees the events for members.
      * @param  PageRequest  $request  The page of the list asked for.
+     * @param  list<int>  $ownKeys  For a filter of the caller's own, the row keys of the events they hold a
+     *                              registration for, as the registrations part answers them; none for a
+     *                              caller nobody signed in.
      * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function calendar(CalendarFilter $filter, bool $members, PageRequest $request): ListPage|Refusal
+    public function calendar(CalendarFilter $filter, bool $members, PageRequest $request, array $ownKeys = []): ListPage|Refusal
     {
+        if ($filter->mine && $ownKeys === []) {
+            return new ListPage([], null);
+        }
         $from = $this->days->startOf($filter->from)->format(self::MOMENT);
         $until = $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
@@ -106,6 +112,9 @@ final readonly class EventLists
         }
         if ($filter->free !== null) {
             $filter->free ? self::free($inner) : self::notFree($inner);
+        }
+        if ($filter->mine) {
+            $inner->whereIn('events.id', $ownKeys);
         }
         if ($filter->comingOnly) {
             $inner->whereExists(static function (QueryBuilder $later) use ($now): void {

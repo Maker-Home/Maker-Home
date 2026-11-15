@@ -10,6 +10,8 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
+use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Registrations\RegistrationFactsReader;
@@ -23,6 +25,7 @@ use App\Services\Registrations\RegistrationsReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\SeatsTaken;
+use App\Support\Hooks\HookListeners;
 use App\Support\Ledger\DueItem;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
@@ -45,7 +48,9 @@ use Illuminate\Support\ServiceProvider;
  * `materialsFee`; and registers what follows a charge of the origin `eventRegistration`: a charge that
  * failed or was dropped cancels the registrations it was for. It resolves the path parameter
  * `eventRegistrationId`, registers its holder of references to people for a merge, and declares the two
- * settings of an event's terms, the setting that names the waiver, and its two notices.
+ * settings of an event's terms, the setting that names the waiver, and its four notices. It listens to
+ * `event.canceled`, to cancel every registration of the event with a full refund, and to `event.changed`,
+ * to tell each registration of a move.
  */
 final class RegistrationsServiceProvider extends ServiceProvider
 {
@@ -85,6 +90,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(EventTermsSettings::CANCEL_HOURS_BEFORE, SettingChecks::atLeast(0));
         $checks->add(EventTermsSettings::REFUND_AFTER_DEADLINE, SettingChecks::between(0, 100));
+        $listeners = $this->app->make(HookListeners::class);
+        $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
+        $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (RegistrationNotices::entries() as $entry) {
             $catalogue->declare($entry);

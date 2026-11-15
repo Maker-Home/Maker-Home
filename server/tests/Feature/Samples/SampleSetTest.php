@@ -30,6 +30,7 @@ use App\Support\Audit\Actor;
 use App\Support\Events\ManagedFilter;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\OrganizationSamples;
@@ -201,6 +202,41 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame('members', $orientation[0]['audience']);
         foreach ($items as $item) {
             $this->assertSame('member', $item['priceFor']);
+        }
+    }
+
+    public function test_the_set_names_its_waiver_and_a_sample_member_registers_for_a_free_public_class(): void
+    {
+        $this->assertArrayHasKey(OrganizationSamples::WAIVER, SampleSetWords::AGREEMENTS);
+        $ada = $this->person('Ada');
+        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
+        DB::beginTransaction();
+        try {
+            $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings());
+            $this->app->make(StoredSettings::class)->refresh();
+            $today = CarbonImmutable::now()->utc();
+            $query = '/api/v1/events?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
+            $titles = [SampleSetWords::EVENTS['tableTop']['title'], SampleSetWords::EVENTS['teachToSew']['title']];
+            $free = [];
+            $cursor = null;
+            do {
+                Once::flush();
+                $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
+                foreach ((array) $answer->json('items') as $item) {
+                    if (in_array($item['title'], $titles, true) && $item['yours']['mayRegister'] === true) {
+                        $free[] = $item;
+                    }
+                }
+                $cursor = $answer->json('nextCursor');
+            } while (is_string($cursor));
+            $this->assertNotEmpty($free, 'The calendar says the sample member may register for a free public class.');
+            $this->assertSame(0, $free[0]['prices']['member']['amount']);
+
+            $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $free[0]['id']], [...$signedIn['headers'], 'Idempotency-Key' => 'sample-'.bin2hex(random_bytes(8))])
+                ->assertStatus(201)->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('charge', null);
+        } finally {
+            DB::rollBack();
+            $this->app->make(StoredSettings::class)->refresh();
         }
     }
 

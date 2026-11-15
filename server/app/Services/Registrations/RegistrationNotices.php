@@ -16,6 +16,8 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -39,8 +41,17 @@ final readonly class RegistrationNotices
     /** A registration canceled because its payment did not go through. */
     public const string NOT_PAID = 'events.registrationNotPaid';
 
+    /** The event of a registration moved by the organization after it was published. */
+    public const string CHANGED = 'events.registrationChanged';
+
+    /** A registration canceled because the organization canceled its event. */
+    public const string CANCELED = 'events.registrationCanceled';
+
+    /** Every key, in the catalogue's order. */
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED];
+
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, 25.00 USD, is on its way back to the card it came from.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -49,6 +60,7 @@ final readonly class RegistrationNotices
      * @param  RoomBook  $rooms  Its event's room.
      * @param  EventDays  $days  The organization's time of a meeting.
      * @param  SettingsReader  $settings  The organization's name.
+     * @param  Registrations  $registrations  The refund a cancel ordered.
      */
     public function __construct(
         private Notifier $notifier,
@@ -57,10 +69,11 @@ final readonly class RegistrationNotices
         private RoomBook $rooms,
         private EventDays $days,
         private SettingsReader $settings,
+        private Registrations $registrations,
     ) {}
 
     /**
-     * The two, as the catalogue of notifications holds them.
+     * The four, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -71,26 +84,36 @@ final readonly class RegistrationNotices
                 'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}.'),
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
                 'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat let go. Check your saved card, then register again if seats are left.'),
+            self::entry(self::CHANGED, '{event} has moved',
+                'Hello {name}. {event} with {organization}, which {person} is registered for, has moved. The reason given: {reason}. It now starts {when}, at {where}. If that no longer suits, the registration can be canceled for a full refund until it starts.'),
+            self::entry(self::CANCELED, '{event} was canceled',
+                'Hello {name}. {event} with {organization} was canceled. The reason given: {reason}. The registration of {person} is canceled. {refund}'),
         ];
     }
 
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the two keys.
+     * @param  string  $key  One of the four keys.
      * @param  string  $registrationId  The registration's public id.
+     * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
      *              longer stands as the notice says.
      *
-     * @throws \LogicException For a key that is not one of the two.
+     * @throws \LogicException For a key that is not one of the four.
      */
-    public function send(string $key, string $registrationId): bool
+    public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
-        if (! in_array($key, [self::REGISTERED, self::NOT_PAID], true)) {
+        if (! in_array($key, self::KEYS, true)) {
             throw new \LogicException("The registrations send no notice {$key}.");
         }
         $registration = $this->reader->find($registrationId);
-        if ($registration === null || ($key === self::REGISTERED ? $registration->canceled_at !== null || $registration->confirmed_at === null : $registration->canceled_at === null)) {
+        $holds = $registration !== null && match ($key) {
+            self::REGISTERED => $registration->canceled_at === null && $registration->confirmed_at !== null,
+            self::CHANGED => $registration->canceled_at === null,
+            default => $registration->canceled_at !== null,
+        };
+        if ($registration === null || ! $holds) {
             return false;
         }
         $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
@@ -110,9 +133,29 @@ final readonly class RegistrationNotices
             'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'where' => $this->where($event),
         ];
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters), $key.'.'.$registration->public_id);
+        if ($key === self::CHANGED || $key === self::CANCELED) {
+            $parameters['reason'] = rtrim((string) ($key === self::CANCELED ? $event->cancel_reason : $event->move_reason), '.');
+        }
+        if ($key === self::CANCELED) {
+            $parameters['refund'] = $this->refundWords($registration);
+        }
+        $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
 
         return true;
+    }
+
+    /**
+     * What a cancel gives back, as one sentence.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function refundWords(Registration $registration): string
+    {
+        $refund = $this->registrations->refundOf($registration);
+
+        return $refund === null
+            ? 'Nothing was paid for it, so nothing is given back.'
+            : 'What was paid for it, '.LedgerAmounts::words(new Money($refund->amount, $refund->currency)).', is on its way back to the card it came from.';
     }
 
     /**

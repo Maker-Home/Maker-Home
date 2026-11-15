@@ -50,6 +50,9 @@ final class EventFields
     /** The most seats of one event. */
     private const int MOST_SEATS = 10000;
 
+    /** The most hours before an event that the full refund may end: a year. */
+    private const int MOST_CANCEL_HOURS = 8760;
+
     /** The most minor units of one price. */
     private const int MOST_MINOR_UNITS = 100000000;
 
@@ -77,6 +80,9 @@ final class EventFields
             'ageLines.*' => ['array'],
             'ageLines.*.fromAge' => ['required', 'integer:strict', 'min:0', 'max:150'],
             'ageLines.*.line' => ['required', Rule::enum(AgeLine::class)],
+            'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
+            'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
+            'registrationClosesAt' => ['sometimes', 'nullable', 'string', self::MOMENT_FORMATS],
         ];
         foreach (['member', 'nonmember', 'materialsFee'] as $price) {
             $rules["prices.{$price}"] = ['sometimes', 'nullable', 'array', 'min:1'];
@@ -226,6 +232,9 @@ final class EventFields
             materialsFee: self::money($prices['materialsFee'] ?? null),
             waiverAsked: is_bool($body['waiverAsked'] ?? null) ? $body['waiverAsked'] : null,
             ageLines: $lines,
+            cancelHoursBefore: is_int($body['cancelHoursBefore'] ?? null) ? $body['cancelHoursBefore'] : null,
+            refundPercentAfter: is_int($body['refundPercentAfter'] ?? null) ? $body['refundPercentAfter'] : null,
+            registrationClosesAt: is_string($body['registrationClosesAt'] ?? null) ? CarbonImmutable::parse($body['registrationClosesAt'])->utc()->toDateTimeImmutable() : null,
         );
     }
 

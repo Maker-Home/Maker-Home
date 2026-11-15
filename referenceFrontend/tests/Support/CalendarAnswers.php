@@ -61,6 +61,7 @@ final class CalendarAnswers
             'over' => false,
             'move' => null,
             'cancellation' => null,
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
         ], $fields);
     }
 

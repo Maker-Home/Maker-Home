@@ -27,6 +27,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.', field: 'free')]
 #[Describes('Only events a person comes to this way: none is what a person can simply come to.', field: 'registration')]
 #[Describes('True for only the events still to come or under way: those with a meeting that has not ended by the server\'s clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.', field: 'coming')]
+#[Describes('True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.', field: 'mine')]
 final class ListEventsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -51,6 +52,7 @@ final class ListEventsRequest extends ApiRequest
             'free' => ['sometimes', new QueryBoolean],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'coming' => ['sometimes', new QueryBoolean],
+            'mine' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
     }
@@ -87,6 +89,7 @@ final class ListEventsRequest extends ApiRequest
         $registration = $text('registration');
         $free = $this->validated('free');
         $coming = $this->validated('coming');
+        $mine = $this->validated('mine');
 
         return new CalendarFilter(
             from: (string) $this->validated('from'),
@@ -101,6 +104,7 @@ final class ListEventsRequest extends ApiRequest
             },
             registration: $registration === null ? null : EventRegistration::from($registration),
             comingOnly: $coming === true || $coming === 'true',
+            mine: $mine === true || $mine === 'true',
         );
     }
 }

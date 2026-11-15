@@ -57,11 +57,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $canceled_at
  * @property ?string $cancel_reason
  * @property ?int $first_of_run_event_id The first event of its run, for a repeat.
+ * @property ?int $cancel_hours_before The hours before its first meeting until which a cancel gives back everything; null for an event made before events stated it, which the settings give.
+ * @property ?int $refund_percent_after The share given back after that, in whole percent; null as above.
+ * @property ?CarbonImmutable $registration_closes_at When registration closes, where before the first meeting starts; null for at the start.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at'])]
 final class Event extends Model implements AuditedRecord
 {
     use Audited;
@@ -77,7 +80,7 @@ final class Event extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -162,6 +165,9 @@ final class Event extends Model implements AuditedRecord
             'moved_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',
             'first_of_run_event_id' => 'integer',
+            'cancel_hours_before' => 'integer',
+            'refund_percent_after' => 'integer',
+            'registration_closes_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

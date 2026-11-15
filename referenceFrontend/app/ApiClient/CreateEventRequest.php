@@ -22,6 +22,9 @@ final readonly class CreateEventRequest
      * @param  CreateEventRequestPrices|Omitted  $prices  Its prices before tax, each in the organization's currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember's price.
      * @param  bool|Omitted  $waiverAsked  Whether it asks the liability waiver. Left out, it does.
      * @param  list<CreateEventRequestAgeLines>|Omitted  $ageLines  A line for each age band named by the age it starts at, each band once; a band left out comes alone. An age that starts no band is refused with ageBandUnknown.
+     * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event's, else the setting eventCancelHoursBefore.
+     * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event's, else the setting eventRefundAfterDeadline.
+     * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.
      * @param  string|Omitted  $fromEventId  A previous event to start from: its course, categories, text, prices, seats, place, audience, how a person comes and its age lines fill what is left out. Its meetings are not taken.
      * @param  CreateEventRequestPlace|Omitted  $place  Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
      * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its room, and one at a time the room is held is refused with roomClash.
@@ -37,6 +40,9 @@ final readonly class CreateEventRequest
         public CreateEventRequestPrices|Omitted $prices = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
         public array|Omitted $ageLines = Omitted::Field,
+        public int|Omitted $cancelHoursBefore = Omitted::Field,
+        public int|Omitted $refundPercentAfter = Omitted::Field,
+        public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
         public string|Omitted $fromEventId = Omitted::Field,
         public CreateEventRequestPlace|Omitted $place = Omitted::Field,
         public array|Omitted $meetings = Omitted::Field,
@@ -62,6 +68,9 @@ final readonly class CreateEventRequest
             prices: array_key_exists('prices', $data) ? (CreateEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             ageLines: array_key_exists('ageLines', $data) ? (array_map(static fn (mixed $item): CreateEventRequestAgeLines => CreateEventRequestAgeLines::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines']))) : Omitted::Field,
+            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
+            refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
+            registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
             fromEventId: array_key_exists('fromEventId', $data) ? (Decode::asString($data['fromEventId'])) : Omitted::Field,
             place: array_key_exists('place', $data) ? (CreateEventRequestPlace::fromArray(Decode::asObject($data['place']))) : Omitted::Field,
             meetings: array_key_exists('meetings', $data) ? (array_map(static fn (mixed $item): CreateEventRequestMeetings => CreateEventRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList($data['meetings']))) : Omitted::Field,
@@ -103,6 +112,15 @@ final readonly class CreateEventRequest
         }
         if ($this->ageLines !== Omitted::Field) {
             $fields['ageLines'] = array_map(static fn (CreateEventRequestAgeLines $item): array => $item->toArray(), $this->ageLines);
+        }
+        if ($this->cancelHoursBefore !== Omitted::Field) {
+            $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        }
+        if ($this->refundPercentAfter !== Omitted::Field) {
+            $fields['refundPercentAfter'] = $this->refundPercentAfter;
+        }
+        if ($this->registrationClosesAt !== Omitted::Field) {
+            $fields['registrationClosesAt'] = $this->registrationClosesAt === null ? null : Decode::moment($this->registrationClosesAt);
         }
         if ($this->fromEventId !== Omitted::Field) {
             $fields['fromEventId'] = $this->fromEventId;

@@ -135,6 +135,7 @@ final class NothingSecretKeptTest extends TestCase
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
             'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'nonmember' => ['amount' => 4000, 'currency' => 'USD'], 'materialsFee' => null],
             'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [], 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
         ]);
         $this->app->instance(ApiTransport::class, $this->api);
         Http::preventStrayRequests();

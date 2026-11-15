@@ -33,6 +33,8 @@ final readonly class CalendarEvent
      * @param  bool  $over  Whether its last meeting has ended.
      * @param  CalendarMove|null  $move  Its last move after it was published; null for none.
      * @param  CalendarCancellation|null  $cancellation  Its canceling; null while it is not canceled.
+     * @param  CalendarTerms  $terms  Its terms for registering and canceling.
+     * @param  CalendarYours|null  $yours  What it is to the signed-in caller; null for a caller nobody signed in, and on the admins' answer.
      */
     public function __construct(
         public string $id,
@@ -54,6 +56,8 @@ final readonly class CalendarEvent
         public bool $over,
         public ?CalendarMove $move,
         public ?CalendarCancellation $cancellation,
+        public CalendarTerms $terms,
+        public ?CalendarYours $yours,
     ) {}
 
     /**
@@ -85,6 +89,8 @@ final readonly class CalendarEvent
             over: Decode::asBool(Decode::field($data, 'over')),
             move: (Decode::field($data, 'move')) === null ? null : CalendarMove::fromArray(Decode::asObject(Decode::field($data, 'move'))),
             cancellation: (Decode::field($data, 'cancellation')) === null ? null : CalendarCancellation::fromArray(Decode::asObject(Decode::field($data, 'cancellation'))),
+            terms: CalendarTerms::fromArray(Decode::asObject(Decode::field($data, 'terms'))),
+            yours: (Decode::field($data, 'yours')) === null ? null : CalendarYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
         );
     }
 
@@ -115,6 +121,8 @@ final readonly class CalendarEvent
         $fields['over'] = $this->over;
         $fields['move'] = $this->move === null ? null : $this->move->toArray();
         $fields['cancellation'] = $this->cancellation === null ? null : $this->cancellation->toArray();
+        $fields['terms'] = $this->terms->toArray();
+        $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
 
         return $fields;
     }

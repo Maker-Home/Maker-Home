@@ -25,6 +25,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlace;
@@ -545,6 +546,9 @@ final readonly class EventBook
             $event->length_seconds,
             $event->waiver_asked,
             $this->ageLinesOf([$event])[$event->id],
+            $event->cancel_hours_before,
+            $event->refund_percent_after,
+            $event->registration_closes_at?->toDateTimeImmutable(),
         );
     }
 
@@ -617,13 +621,14 @@ final readonly class EventBook
 
     /**
      * The facts a new event starts from with nothing to fill it: for everyone, registered for here, asking
-     * the waiver.
+     * the waiver, on the settings' terms, closing when it starts.
      *
      * @param  EventInput  $input  What was sent, for the title.
      */
     private function blank(EventInput $input): EventFacts
     {
-        return new EventFacts((string) $input->title, '', [], null, EventAudience::Everyone, EventRegistration::Here, null, null, null, null, null, true, new AgeLines([]));
+        return new EventFacts((string) $input->title, '', [], null, EventAudience::Everyone, EventRegistration::Here, null, null, null, null, null, true, new AgeLines([]),
+            $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE), null);
     }
 
     /**
@@ -634,7 +639,7 @@ final readonly class EventBook
      */
     private static function fromCourse(EventFacts $base, CourseFacts $course): EventFacts
     {
-        return new EventFacts($base->title, $course->description, $base->categoryKeys, $course->key, $base->audience, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->waiverAsked, $course->ageLines);
+        return new EventFacts($base->title, $course->description, $base->categoryKeys, $course->key, $base->audience, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->waiverAsked, $course->ageLines, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt);
     }
 
     /**
@@ -713,6 +718,9 @@ final readonly class EventBook
             $base->lengthSeconds,
             $input->has('waiverAsked') && $input->waiverAsked !== null ? $input->waiverAsked : $base->waiverAsked,
             $ageLines,
+            $input->has('cancelHoursBefore') && $input->cancelHoursBefore !== null ? $input->cancelHoursBefore : $base->cancelHoursBefore,
+            $input->has('refundPercentAfter') && $input->refundPercentAfter !== null ? $input->refundPercentAfter : $base->refundPercentAfter,
+            $input->has('registrationClosesAt') ? $input->registrationClosesAt : $base->registrationClosesAt,
         ))->settled($currency);
     }
 
@@ -851,6 +859,9 @@ final readonly class EventBook
             'materials_fee_currency' => $facts->materialsFee?->currency,
             'length_seconds' => $facts->lengthSeconds,
             'waiver_asked' => $facts->waiverAsked,
+            'cancel_hours_before' => $facts->cancelHoursBefore,
+            'refund_percent_after' => $facts->refundPercentAfter,
+            'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
         ]);
     }
 
@@ -933,6 +944,8 @@ final readonly class EventBook
             'prices' => ! $sameMoney($before->memberPrice, $after->memberPrice) || ! $sameMoney($before->nonmemberPrice, $after->nonmemberPrice) || ! $sameMoney($before->materialsFee, $after->materialsFee),
             'waiverAsked' => $before->waiverAsked !== $after->waiverAsked,
             'ageLines' => $lines($before->ageLines) !== $lines($after->ageLines),
+            'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
+            'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
         ];
 
         return array_keys(array_filter($changed));

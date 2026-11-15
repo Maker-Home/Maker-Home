@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'audience', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'ageLines'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'audience', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'ageLines', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
@@ -34,6 +34,9 @@ final readonly class EventInput
      * @param  ?Money  $materialsFee  The materials fee.
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver.
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named.
+     * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything.
+     * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent.
+     * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null, sent, for when the first meeting starts.
      *
      * @throws \InvalidArgumentException When a fact named as sent is not one of {@see FIELDS}.
      */
@@ -51,6 +54,9 @@ final readonly class EventInput
         public ?Money $materialsFee = null,
         public ?bool $waiverAsked = null,
         public ?array $ageLines = null,
+        public ?int $cancelHoursBefore = null,
+        public ?int $refundPercentAfter = null,
+        public ?\DateTimeImmutable $registrationClosesAt = null,
     ) {
         if (array_diff($sent, self::FIELDS) !== []) {
             throw new \InvalidArgumentException('Only the facts of an event are sent.');

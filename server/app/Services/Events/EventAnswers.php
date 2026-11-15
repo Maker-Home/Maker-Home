@@ -6,6 +6,7 @@ namespace App\Services\Events;
 
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\EventGround\RoomBook;
 use App\Enums\Events\EventAskKind;
 use App\Enums\Events\EventAudience;
@@ -16,18 +17,25 @@ use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Calendar\CalendarMeeting;
+use App\Http\Resources\Calendar\CalendarMissing;
 use App\Http\Resources\Calendar\CalendarMove;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Calendar\CalendarPlace;
 use App\Http\Resources\Calendar\CalendarPrices;
+use App\Http\Resources\Calendar\CalendarTerms;
+use App\Http\Resources\Calendar\CalendarYours;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
 use App\Services\EventGround\AgeLineCheck;
+use App\Services\EventGround\EventTermsReader;
 use App\Support\EventGround\AgeLines;
+use App\Support\EventGround\RegistrationFact;
 use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
+use App\Support\PublicId;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -46,6 +54,8 @@ final readonly class EventAnswers
      * @param  EventCategoryBook  $categories  The categories' names.
      * @param  CourseBook  $courses  The courses' names.
      * @param  ConnectionInterface  $database  Reads the last meeting of each run.
+     * @param  EventTermsReader  $terms  Each event's terms.
+     * @param  RegistrationFacts  $registrations  What each event is to the caller, as the registrations part answers it.
      */
     public function __construct(
         private EventBook $book,
@@ -56,6 +66,8 @@ final readonly class EventAnswers
         private EventCategoryBook $categories,
         private CourseBook $courses,
         private ConnectionInterface $database,
+        private EventTermsReader $terms,
+        private RegistrationFacts $registrations,
     ) {}
 
     /**
@@ -63,9 +75,10 @@ final readonly class EventAnswers
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
+     * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null): array
     {
         if ($events === []) {
             return [];
@@ -77,8 +90,9 @@ final readonly class EventAnswers
         $rooms = $this->rooms->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->room_id, $events), static fn (?int $key): bool => $key !== null))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
+        $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
 
-        return array_map(function (Event $event) use ($meetings, $categoryKeys, $lines, $seats, $rooms, $courses, $categories, $viewer): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $categoryKeys, $lines, $seats, $rooms, $courses, $categories, $viewer, $yours): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
             $room = $event->room_id === null ? null : ($rooms[$event->room_id] ?? null);
@@ -118,6 +132,8 @@ final readonly class EventAnswers
                 $this->book->isOver($own),
                 $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
                 $event->canceled_at === null || $event->cancel_reason === null ? null : new CalendarCancellation($event->canceled_at, $event->cancel_reason),
+                $this->termsAnswer($event, $own),
+                isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
             );
         }, $events);
     }
@@ -149,6 +165,36 @@ final readonly class EventAnswers
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
             $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
         ), $events, $calendar);
+    }
+
+    /**
+     * An event's terms as the calendar gives them.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
+     */
+    private function termsAnswer(Event $event, array $meetings): CalendarTerms
+    {
+        $terms = $this->terms->termsOf($event, $meetings);
+
+        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $terms->fullRefundUntil, $terms->closesAt);
+    }
+
+    /**
+     * What an event is to the caller, as the registrations part answered it.
+     *
+     * @param  RegistrationFact  $fact  Its answer.
+     */
+    private static function yoursAnswer(RegistrationFact $fact): CalendarYours
+    {
+        $id = $fact->registrationId === null ? null : PublicId::fromText($fact->registrationId);
+
+        return new CalendarYours(
+            $id instanceof PublicId ? $id : null,
+            $fact->state,
+            $fact->mayRegister,
+            $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
+        );
     }
 
     /**

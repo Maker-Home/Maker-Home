@@ -218,6 +218,56 @@ final readonly class Registrations
     }
 
     /**
+     * Cancel a registration because the organization canceled its event (EVT-8; proposal N8 of the plan):
+     * everything paid is given back, whatever the deadline, and the person is told. One canceled already is
+     * answered as it is, and orders nothing more, so a hook delivered twice refunds once.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $by  Who orders the refund: the admin who canceled the event, or the person who registered.
+     * @param  string  $reason  Why the event was canceled, in plain words.
+     * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is not yet
+     *                                      settled; what the refunds part refuses. Nothing is written where
+     *                                      it refuses.
+     */
+    public function cancelForCanceledEvent(Registration $registration, Person $by, string $reason): RegistrationCanceled|Refusal
+    {
+        try {
+            return $this->database->transaction(function () use ($registration, $by, $reason): RegistrationCanceled {
+                $wasLive = Registration::query()->whereKey($registration->id)->whereNull('canceled_at')->exists();
+                $canceled = $this->canceling($registration, $by, true, $reason, 100);
+                if ($wasLive) {
+                    $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
+                }
+
+                return $canceled;
+            });
+        } catch (RegistrationRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * The registrations not canceled of an event, the oldest first.
+     *
+     * @param  Event  $event  The event.
+     * @return list<Registration>
+     */
+    public function liveOf(Event $event): array
+    {
+        return $this->reader->liveOfEvent($event->id);
+    }
+
+    /**
+     * Who registered a registration's person; null for one merged away, which a merge never leaves.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public function registrarOf(Registration $registration): ?Person
+    {
+        return Person::query()->whereKey($registration->registered_by_person_id)->first();
+    }
+
+    /**
      * The refund a cancel ordered, as it is stored; null for none.
      *
      * @param  Registration  $registration  The registration.
@@ -264,6 +314,13 @@ final readonly class Registrations
         }
         $made = array_map(static fn (array $pair): Registration => $pair[0], $registrations);
         if ($ask->withoutCharge) {
+            array_map($this->confirm(...), $made);
+
+            return new RegistrationsMade($made, null);
+        }
+        $fee = $event->materialsFee();
+        if (($fee === null || $fee->amount <= 0) && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
+            // Nothing to price: every seat is free and nothing is charged for materials.
             array_map($this->confirm(...), $made);
 
             return new RegistrationsMade($made, null);
@@ -377,10 +434,11 @@ final readonly class Registrations
      * @param  Person  $by  Who cancels it.
      * @param  bool  $asAdmin  Whether as an admin.
      * @param  string  $reason  Why.
+     * @param  ?int  $percent  The share given back whatever the terms say, in whole percent; null for the terms'.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
-    private function canceling(Registration $registration, Person $by, bool $asAdmin, string $reason): RegistrationCanceled
+    private function canceling(Registration $registration, Person $by, bool $asAdmin, string $reason, ?int $percent = null): RegistrationCanceled
     {
         $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
         if ($stored->canceled_at !== null) {
@@ -400,7 +458,7 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason);
-        $refund = $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason);
+        $refund = $this->giveBack($stored, $lines, $charges, $percent ?? $terms->refundPercentAt($now), $by, $reason);
         if ($refund !== null) {
             $stored->refund_order_id = $refund->id;
             $stored->save();

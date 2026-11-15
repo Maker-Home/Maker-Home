@@ -38,6 +38,8 @@ final readonly class CalendarEvent
      * @param  bool  $over  Whether its last meeting has ended.
      * @param  ?CalendarMove  $move  Its last move after it was published; null for none.
      * @param  ?CalendarCancellation  $cancellation  Its canceling; null while it is not canceled.
+     * @param  CalendarTerms  $terms  Its terms for registering and canceling.
+     * @param  ?CalendarYours  $yours  What it is to the signed-in caller; null for a caller nobody signed in, and on the admins' answer.
      */
     public function __construct(
         public PublicId $id,
@@ -59,5 +61,7 @@ final readonly class CalendarEvent
         public bool $over,
         public ?CalendarMove $move,
         public ?CalendarCancellation $cancellation,
+        public CalendarTerms $terms,
+        public ?CalendarYours $yours,
     ) {}
 }

@@ -30,6 +30,9 @@ final readonly class EventFacts
      * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given.
      * @param  bool  $waiverAsked  Whether it asks the liability waiver.
      * @param  AgeLines  $ageLines  Its line for each age band that has one.
+     * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything; null for the settings'.
+     * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent; null for the settings'.
+     * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null for when the first meeting starts.
      */
     public function __construct(
         public string $title,
@@ -45,6 +48,9 @@ final readonly class EventFacts
         public ?int $lengthSeconds,
         public bool $waiverAsked,
         public AgeLines $ageLines,
+        public ?int $cancelHoursBefore = null,
+        public ?int $refundPercentAfter = null,
+        public ?\DateTimeImmutable $registrationClosesAt = null,
     ) {}
 
     /**
@@ -66,6 +72,16 @@ final readonly class EventFacts
             $nonmember = null;
         }
 
-        return new self($this->title, $this->description, array_values(array_unique($this->categoryKeys)), $this->courseKey, $this->audience, $this->registration, $seats, $member, $nonmember, $materials, $this->lengthSeconds, $this->waiverAsked, $this->ageLines);
+        return new self($this->title, $this->description, array_values(array_unique($this->categoryKeys)), $this->courseKey, $this->audience, $this->registration, $seats, $member, $nonmember, $materials, $this->lengthSeconds, $this->waiverAsked, $this->ageLines, $this->cancelHoursBefore, $this->refundPercentAfter, $this->registrationClosesAt);
+    }
+
+    /**
+     * The same facts with registration closing at another moment, as a repeat moved by some days has it.
+     *
+     * @param  ?\DateTimeImmutable  $closesAt  The moment; null for when the first meeting starts.
+     */
+    public function closingAt(?\DateTimeImmutable $closesAt): self
+    {
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->audience, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->waiverAsked, $this->ageLines, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt);
     }
 }

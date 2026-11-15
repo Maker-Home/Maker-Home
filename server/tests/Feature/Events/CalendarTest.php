@@ -217,7 +217,7 @@ final class CalendarTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(93)->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(92)->format('Y-m-d').'&categoryId='.$this->unknownId()->value)->assertStatus(200)->assertJsonPath('items', []);
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
-        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->format('Y-m-d').'&mine=true')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['mine']]]);
+        $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->format('Y-m-d').'&ownOnly=true')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ownOnly']]]);
     }
 
     public function test_the_public_answers_hold_no_field_of_a_person_and_no_online_link(): void

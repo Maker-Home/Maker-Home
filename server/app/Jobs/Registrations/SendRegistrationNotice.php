@@ -18,10 +18,13 @@ final class SendRegistrationNotice extends QueuedJob
     /**
      * @param  string  $notice  The notice's key, one of {@see RegistrationNotices}'s.
      * @param  string  $registrationId  The public id of the registration it is about.
+     * @param  ?string  $cause  What caused it where one registration can be told of it more than once, such as
+     *                          the hook of each move of its event; null where it is told once.
      */
     public function __construct(
         public readonly string $notice,
         public readonly string $registrationId,
+        public readonly ?string $cause = null,
     ) {}
 
     /**
@@ -31,6 +34,6 @@ final class SendRegistrationNotice extends QueuedJob
      */
     public function handle(RegistrationNotices $notices): void
     {
-        $notices->send($this->notice, $this->registrationId);
+        $notices->send($this->notice, $this->registrationId, $this->cause);
     }
 }

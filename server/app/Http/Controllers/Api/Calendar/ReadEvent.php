@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Calendar;
 
+use App\Contracts\People\PersonRecords;
 use App\Enums\Events\EventAudience;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
@@ -18,17 +19,21 @@ use Illuminate\Http\Request;
  * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16): the event as the calendar answers it. A
  * draft and a private event are not found, to every caller. An event for members is refused to a caller
  * outside its audience with `audienceExcludes`, which says who it is for, since its being there is no
- * secret (decision 14 of the plan). No answer names a person or carries an online link.
+ * secret (decision 14 of the plan). No answer names a person or carries an online link. It gives the
+ * event's terms to every caller, and to a signed-in caller what the event is to them: registered, free to
+ * register, or what is missing, in the words registering would refuse with.
  */
 final readonly class ReadEvent
 {
     /**
      * @param  EventAnswers  $answers  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member, asked once.
+     * @param  PersonRecords  $people  The person signed in.
      */
     public function __construct(
         private EventAnswers $answers,
         private EventAudiences $audiences,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -44,11 +49,15 @@ final readonly class ReadEvent
         if ($eventId->published_at === null || $eventId->audience === EventAudience::Private) {
             return StandardRefusals::notFound();
         }
-        $viewer = $this->audiences->viewerOf(Caller::of($request));
+        $caller = Caller::of($request);
+        $viewer = $this->audiences->viewerOf($caller);
         if ($eventId->audience === EventAudience::Members && $viewer->excluded !== null) {
             return $viewer->excluded;
         }
 
-        return $this->answers->calendar([$eventId], $viewer)[0];
+        $personId = $caller->signedInPersonId();
+        $person = $personId === null ? null : $this->people->find($personId->value);
+
+        return $this->answers->calendar([$eventId], $viewer, $person)[0];
     }
 }

@@ -52,4 +52,16 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
 
         return $facts;
     }
+
+    /**
+     * The events the person holds a registration for that is not canceled.
+     *
+     * @param  Person  $person  The person.
+     * @return list<int> The events' row keys, each once.
+     */
+    #[\Override]
+    public function heldEventKeys(Person $person): array
+    {
+        return $this->registrations->liveEventKeysOf($person->id);
+    }
 }
